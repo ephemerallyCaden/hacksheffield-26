@@ -19,3 +19,6 @@ export const HexInfo = z.strictObject({
   deadZoneHint: z.boolean(),
 });
 export type HexInfo = z.infer<typeof HexInfo>;
+
+/** The pipeline's rarity sample (`fixtures/rarity/`): one `HexInfo` per demo-area hex. */
+export const HexInfoSample = z.array(HexInfo);

@@ -1,0 +1,283 @@
+[
+ {
+  "h3": "8919420c903ffff",
+  "terrain": "town",
+  "elevation": 52.3,
+  "density": 0.369,
+  "landmark": "viewpoint"
+ },
+ {
+  "h3": "8919420c907ffff",
+  "terrain": "town",
+  "elevation": 56.0,
+  "density": 0.369,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420c90bffff",
+  "terrain": "town",
+  "elevation": 57.4,
+  "density": 0.369
+ },
+ {
+  "h3": "8919420c90fffff",
+  "terrain": "town",
+  "elevation": 71.9,
+  "density": 0.369,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c91bffff",
+  "terrain": "town",
+  "elevation": 48.5,
+  "density": 0.369,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c92bffff",
+  "terrain": "town",
+  "elevation": 60.0,
+  "density": 0.273,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420c93bffff",
+  "terrain": "town",
+  "elevation": 57.8,
+  "density": 0.273
+ },
+ {
+  "h3": "8919420c943ffff",
+  "terrain": "town",
+  "elevation": 55.5,
+  "density": 0.844,
+  "landmark": "heritage"
+ },
+ {
+  "h3": "8919420c947ffff",
+  "terrain": "town",
+  "elevation": 68.0,
+  "density": 0.844
+ },
+ {
+  "h3": "8919420c94bffff",
+  "terrain": "town",
+  "elevation": 66.3,
+  "density": 0.844
+ },
+ {
+  "h3": "8919420c94fffff",
+  "terrain": "town",
+  "elevation": 75.5,
+  "density": 0.844,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c957ffff",
+  "terrain": "town",
+  "elevation": 50.8,
+  "density": 0.844,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c963ffff",
+  "terrain": "town",
+  "elevation": 90.1,
+  "density": 0.66,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c967ffff",
+  "terrain": "town",
+  "elevation": 73.3,
+  "density": 0.66,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420c96bffff",
+  "terrain": "town",
+  "elevation": 92.8,
+  "density": 0.66,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420c96fffff",
+  "terrain": "town",
+  "elevation": 79.1,
+  "density": 0.66,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420c973ffff",
+  "terrain": "town",
+  "elevation": 82.1,
+  "density": 0.66,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c977ffff",
+  "terrain": "town",
+  "elevation": 79.5,
+  "density": 0.66,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420c97bffff",
+  "terrain": "town",
+  "elevation": 83.0,
+  "density": 0.66
+ },
+ {
+  "h3": "8919420cb03ffff",
+  "terrain": "town",
+  "elevation": 157.7,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb07ffff",
+  "terrain": "town",
+  "elevation": 136.9,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb0bffff",
+  "terrain": "town",
+  "elevation": 190.3,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb0fffff",
+  "terrain": "town",
+  "elevation": 165.4,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb13ffff",
+  "terrain": "town",
+  "elevation": 149.9,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb17ffff",
+  "terrain": "grass",
+  "elevation": 126.7,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb1bffff",
+  "terrain": "town",
+  "elevation": 181.4,
+  "density": 0.955
+ },
+ {
+  "h3": "8919420cb23ffff",
+  "terrain": "town",
+  "elevation": 126.6,
+  "density": 0.524
+ },
+ {
+  "h3": "8919420cb2bffff",
+  "terrain": "town",
+  "elevation": 145.7,
+  "density": 0.524
+ },
+ {
+  "h3": "8919420cb33ffff",
+  "terrain": "town",
+  "elevation": 129.7,
+  "density": 0.524
+ },
+ {
+  "h3": "8919420cb37ffff",
+  "terrain": "woodland",
+  "elevation": 103.9,
+  "density": 0.524
+ },
+ {
+  "h3": "8919420cb3bffff",
+  "terrain": "town",
+  "elevation": 152.2,
+  "density": 0.524,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420cb77ffff",
+  "terrain": "town",
+  "elevation": 171.2,
+  "density": 0.756
+ },
+ {
+  "h3": "8919420cb87ffff",
+  "terrain": "grass",
+  "elevation": 85.0,
+  "density": 0.71,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420cb8fffff",
+  "terrain": "woodland",
+  "elevation": 112.4,
+  "density": 0.71
+ },
+ {
+  "h3": "8919420cba3ffff",
+  "terrain": "town",
+  "elevation": 106.7,
+  "density": 1.0,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420cba7ffff",
+  "terrain": "town",
+  "elevation": 95.6,
+  "density": 1.0,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420cbabffff",
+  "terrain": "grass",
+  "elevation": 128.9,
+  "density": 1.0,
+  "landmark": "memorial"
+ },
+ {
+  "h3": "8919420cbafffff",
+  "terrain": "town",
+  "elevation": 104.8,
+  "density": 1.0,
+  "landmark": "church"
+ },
+ {
+  "h3": "8919420cbb3ffff",
+  "terrain": "town",
+  "elevation": 86.1,
+  "density": 1.0
+ },
+ {
+  "h3": "8919420cbb7ffff",
+  "terrain": "town",
+  "elevation": 98.7,
+  "density": 1.0,
+  "landmark": "heritage"
+ },
+ {
+  "h3": "8919420cbbbffff",
+  "terrain": "town",
+  "elevation": 109.1,
+  "density": 1.0
+ },
+ {
+  "h3": "891942396d3ffff",
+  "terrain": "town",
+  "elevation": 81.5,
+  "density": 1.0,
+  "landmark": "church"
+ },
+ {
+  "h3": "891942396dbffff",
+  "terrain": "town",
+  "elevation": 87.9,
+  "density": 1.0,
+  "landmark": "church"
+ }
+]
