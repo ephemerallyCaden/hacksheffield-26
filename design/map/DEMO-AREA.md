@@ -57,7 +57,7 @@ Route: Weston Park → the Diamond → Sheffield Cathedral, **≈ 1.8 km** (725 
 
 The walk crosses 7 res-9 cells, in this order: `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond) → `8919420c96bffff` → `8919420c97bffff` → `8919420c973ffff` (the cathedral).
 
-**Open question:** the demo starts at the Diamond, but this route passes through the Diamond halfway. One option is to start the simulated walk at waypoint 9 and play only the Diamond → cathedral leg (4 hexes). The other is to start the demo at Weston Park.
+**Settled (2026-11-28, 23:35):** the simulated walk plays only the first leg, waypoints 1–9, Weston Park → the Diamond (≈ 725 m). It crosses 4 res-9 cells, `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond), and ends in the Diamond's hex, where the demo table physically is. Waypoints 10–20 stay here for the map art and a later phase.
 
 The waypoints are public places, used only on the phone to fake a position. The server still sees only H3 cells (P1).
 
@@ -88,4 +88,4 @@ These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for
 
 ## Decisions (art owner, 2026-11-28)
 - **Hex size:** H3 res 9 everywhere (map, fog, server and rarity). No finer map grid.
-- **Demo start:** the simulated walk starts at **Weston Park** and follows the full route, Weston Park → the Diamond → Sheffield Cathedral (about 1.8 km, 7 hexes).
+- **Demo walk:** the simulated walk starts at **Weston Park** and ends at **the Diamond**, in the demo table's hex: waypoints 1–9 (about 725 m, 4 hexes). It replaces the earlier full route to the Cathedral (revised 23:35, so the walk ends where the judges are).
