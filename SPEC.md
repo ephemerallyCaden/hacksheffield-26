@@ -247,11 +247,11 @@ Phase 5 issues are filed only once phase 4 is green.
 ## Team
 - **Accounts:** Caden owns Vultr, the domain, the Auth0 tenant, the Google login client and the demo phone (Android). **Rand owns AI and data**: her own Gemini and Groq accounts and keys (`GEMINI_API_KEY`, `GROQ_API_KEY`), the AI fixtures, the AI identify work and the rarity pipeline. Keys are never shared in chat or committed; each owner puts theirs in `.env` themselves, including on the VM.
 - **Roles:**
-  - **Caden: frontend + design.** The look of every screen (UI style, HUD, the develop and pop-out animation design), the design of every creature (models and look), the pixel map + walk (#16 in GitHub) and the collection (#21). No AR or Android plumbing, so he isn't pulled off design.
+  - **Caden: frontend + design.** The look of every screen (UI style, HUD, the develop and pop-out animation design), the design of every creature (models and look) and the pixel map + walk (#16 in GitHub). He designs the collection; Haris builds it. No AR or Android plumbing, so he isn't pulled off design.
   - **Aweseome245: AR + Android technical owner.** The AR spike, the app scaffold, detector events, the "!" markers and Interact, including the pop-out mechanics built to Caden's designs (#6, #9, #14, #19, #20). Also the Android build owner: builds and runs the APK after every merge that touches `mobile/`. Uses Caden's phone (the demo phone) while building.
-  - **Rand: AI + data.** Contracts, the YOLOE export, the AI fixtures, AI identify, catalogue data and the rarity pipeline.
-  - **Haris-Sul: server.** The database and `POST /api/finds` (#11, #18).
-  - **To assign:** Ticket lead, Demo owner, and **content + pitch** (no longer Aweseome245's). Everyone runs a factory worker.
+  - **Rand: AI + data.** Contracts, the YOLOE export, the AI fixtures, AI identify, catalogue data and the rarity pipeline. Also **content** (Local names, lore, loot names; Caden approves the tone) and **Ticket lead until 02:00**.
+  - **Haris-Sul: server + demo.** The database, `POST /api/finds` and `GET /api/me` (#11, #18, #17), the gate wiring for `mobile/`, the demo map image, props and the collection screen (#21, built to Caden's design system). Also **Demo owner** (2-hourly demo checks, deploy, `/secure`), the **pitch and submission**, and **Ticket lead from 02:00**.
+  - Everyone runs a factory worker on their own machine, logged into `gh` as themselves. A worker claims only `ready` issues that are assigned to its user (or unassigned), so every factory issue has an owner.
 - **Entire:** enabled by a teammate on a personal machine (`scripts/factory/entire.sh enable`). Everyone with a personal machine runs `enable` + `selftest` after pulling. Factory workers run where Entire is enabled.
 
 ## Hand-test early (hours 1–3, on the demo Android phone)
