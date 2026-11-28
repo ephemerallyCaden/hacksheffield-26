@@ -24,12 +24,26 @@ Run these from the repo root.
 | Command | What it does |
 |---|---|
 | `npm run creatures:build -- <id> …` | `src/<id>.mjs` → `out/<id>.glb`, the 3/4 hero render `out/<id>.png` and the turnaround sheet `out/<id>-sheet.png` (front, side, back, top). With no ids it builds every module. Prints one row per creature: id, triangles, materials, KB, height in metres, PASS/FAIL, and why each failure failed. |
-| `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
+| `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, outline triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
 | `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
+| `npm run creatures:sprites -- <id> …` | Renders every clip of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. With no ids it does every module with clips. The same input gives the same bytes. |
 
-The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their size and background
-are set by `style.render`.
+The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their
+size and background are set by `style.render`. The lighting is for painted art, and the gallery uses the same: a high
+ambient (0.75) and a soft key light (0.35) from `kit.tone`'s upper front-right, `[0.35, 0.8, 0.5]`, fixed in the world.
+The darkest face is three quarters as bright as a lit one, so the painted tones read as paint and nothing goes
+near-black.
+
+With `style.outline.enabled` (default off), creatures get an ink outline, in `style.outline.color`:
+- The GLB gets an `outline` node: an inverted hull `style.outline.thickness` metres out round every mesh except the
+  face and glowing parts. Each hull is made from its whole mesh, so it stays closed across tone and texture seams.
+- The hero and the sheet get an edge pass `style.outline.pixels` wide (default 2):
+  - the silhouette;
+  - wherever one part passes in front of another;
+  - creases sharper than 80°.
+
+  It draws crisp pixels, not anti-aliased ones, and these renders skip the hull.
 
 The checks are:
 
@@ -37,7 +51,8 @@ The checks are:
 |---|---|
 | `validator` | glTF-Validator reports no errors |
 | `viro` | there is one root node, named after the id, with no vertex colours or extensions, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0` |
-| `triangles` | the triangle count is within `budgets.triangles` |
+| `palette` | the art follows AGENTS.md P3, with colours measured in OKLCH. Every ramp the body uses has a `-shade` that isn't grey (chroma ≥ 0.03), isn't near-black (lightness ≥ 0.25), and turns at least 8° in hue from its base (unless the base is itself near-neutral, like `white`). No texture layer is `grime`, `scuffs` or `grain`, has a feature `size` under 0.012 m, or uses ink or a grey (white and cream are fine). Ink (the face and outline colour) appears only in the face and the outline. Each failure names the entry. |
+| `triangles` | the triangle count, outline aside, is within `budgets.triangles`; the outline's triangles are reported apart |
 | `materials` | the material count is within `budgets.materials` |
 | `kb` | the file size is within `budgets.kb` |
 | `height` | the height is within `budgets.height` (metres) |
@@ -91,18 +106,23 @@ Every shape helper takes `{ glow: true }` among its options for the colour's glo
 | `kit.face({ x, y, z, tilt, spacing, size, mouth, colour })` | a `face` group: eyes and a mouth (`"smile"`, `"line"`, `"o"`, `"none"`) in the style's face type (`dots` or `pixel`), facing +Z. `tilt` leans it back, in radians, to sit on a sloped surface. Every creature needs one, because the `facing` check looks for it. |
 | `kit.voxels(layers, legend, { size })` | a voxel model. `layers` runs bottom to top; each layer is an array of strings with rows from back to front and characters from left to right. `legend` maps a character to a colour, and `.` or a space is empty. It is centred, with its base at y = 0. |
 | `kit.mergeByMaterial(object)` | one mesh per material, keeping the face apart; toned parts stay toned |
-| `kit.outline(object, { thickness, colour })` | an inverted-hull outline for `object`; add it under the same parent |
+| `kit.outline(object, { thickness, colour })` | an inverted-hull outline for `object`; add it under the same parent. It goes into the GLB's `outline` node, like `style.outline.enabled`'s hull. |
 
 ### Textures
 
 | Pattern | Draws | `size` (default) | `density` (default) | `strength` (default) |
 |---|---|---|---|---|
 | `specks` | scattered round specks, like a glazed pot | speck diameter (0.006 m) | 0.04 | 0.8 |
-| `grime` | blotchy dirt, heaviest at the bottom of the part and along its outer edges | blotch scale (0.025 m) | how far it spreads (0.5) | 0.45 |
-| `scuffs` | short thin streaks at random angles | streak length (0.02 m) | 0.03 | 0.5 |
-| `grain` | paper or crayon grain all over, in square grains | grain (0.004 m, rounded to whole texels) | 0.3 | 0.15 |
+| `grime` | blotchy dirt, heaviest at the bottom of the part and along its outer edges. **Fails the `palette` check (P3):** kept only so old modules still build. | blotch scale (0.025 m) | how far it spreads (0.5) | 0.45 |
+| `scuffs` | short thin streaks at random angles. **Fails the `palette` check (P3).** | streak length (0.02 m) | 0.03 | 0.5 |
+| `grain` | paper or crayon grain all over, in square grains. **Fails the `palette` check (single-pixel noise).** | grain (0.004 m, rounded to whole texels) | 0.3 | 0.15 |
 | `dots` | a regular grid of dots, alternate rows offset | dot diameter (0.012 m) | 0.15 | 1 |
 | `stripes` | horizontal stripes round the sides | stripe width (0.012 m) | 0.3 | 1 |
+| `patches` | a few large, soft, organic blobs of painted colour, each a wobbly round shape with a solid core and a half-strength rim. Both are clean at texel scale, with no dithering. | blob diameter (0.06 m) | 0.3 | 0.6 |
+
+Give every layer a vibrant palette `colour`. The default, the face colour, is ink, which the `palette` check rejects.
+Keep every feature at least 0.012 m: the check rejects anything smaller, and `grain`, as single-pixel noise. So
+`specks` need `size: 0.012` or more.
 
 When the creature is exported, every material that has texture layers gets its own texture: its colour (each tone
 of a toned part, so `<hue>-light`, `<hue>` and `<hue>-shade` each get one) with the layers painted over it. Parts with
@@ -110,9 +130,79 @@ the same layers share one overlay, so the pattern runs straight across tone edge
 the creature's space: each face takes the two axes across its normal, from the part's lowest corner, at a fixed 460
 texels per metre, so a pattern is the same size in metres on every part. Textures are square, power-of-two and 16–256
 px, so the largest spans 0.56 m. Bigger parts repeat it. They are sampled nearest, for crisp pixel steps, and stored as
-palette PNGs, a few KB each. The material keeps its roughness and metalness, with a white `baseColorFactor`. Texture
+palette PNGs, a few KB each. The material keeps its roughness and metalness, with a white `baseColorFactor`, and its
+extras list the layers (`{ textures: [{ pattern, colour }] }`), which the `palette` check reads. Texture
 layers are seeded from `style.seed`, the id and the layer's options, so builds stay byte-identical. Untextured parts
 are exported exactly as before.
+
+## Animation
+
+A module can export clips that keyframe its rig: rigid named parts, each a group pivoting at its joint, named by the
+convention in `design/ANIMATION.md`:
+- `body`, `head` and `face`;
+- `ear-l`, `ear-r`, `arm-l`, `arm-r`, `leg-l` and `leg-r`;
+- `extra-<name>`.
+
+Any other track name is an error.
+
+```js
+export const clips = {
+  idle: {
+    fps: 6, frames: 6, loop: true,
+    tracks: {
+      body: [{ at: 0, scale: [1, 1, 1] }, { at: 0.5, scale: [1.06, 0.94, 1.06] }, { at: 1, scale: [1, 1, 1] }],
+      head: { offset: 0.1, keys: [{ at: 0, rotation: [0, 0, 0.05] }, { at: 0.5, rotation: [0, 0, -0.05] }, { at: 1, rotation: [0, 0, 0.05] }] },
+    },
+  },
+};
+```
+
+**Clips:**
+- `fps` (1–60, default 30, as `design/ANIMATION.md` asks) and `frames` (1–64) set the length.
+- A `loop` clip (the default) samples clip time `t = frame / frames`, so it never repeats its first frame at the end.
+- A one-shot (`loop: false`) samples `t = frame / (frames - 1)`, so it runs from its first key to its last.
+
+**Tracks:**
+- A track is a list of keys, or `{ offset, keys }`.
+- Each key has an `at` time (0–1, ascending) and any of three channels, all relative to the part's rest pose:
+  - `position`: a [x, y, z] offset in metres;
+  - `rotation`: [x, y, z] radians, added to the rest rotation;
+  - `scale`: a number or [x, y, z], multiplied;
+  - or `squash: s`, which is volume-preserving: y scales by s, x and z by 1/√s.
+- Each channel interpolates between the keys that set it, and holds before the first and after the last.
+- A key's `ease` (`linear`, `in`, `out` or the default `inOut`) shapes the segment to the next key.
+- Positions follow a Catmull-Rom curve through their keys.
+
+**The 12 principles:**
+- Squash and stretch: scale the part, with its pivot (the group's origin) at the feet so it stays grounded.
+- Anticipation: a key before the move.
+- Follow-through and overlap: a track `offset` (clip time), which delays that part's motion.
+- Arcs: position keys.
+- Slow in and slow out: the eases.
+
+Posing is a pure function of the clip and the frame, so playback is deterministic. Each frame comes out as every
+animated part's local translation, rotation (a quaternion) and scale: the TRS keyframes a glTF animation channel holds.
+
+### Sprite sheets
+
+`creatures:sprites` renders each clip in `style.sprites.directions` directions (default 8), from a top-down 3/4
+orthographic camera.
+- **Camera:** it looks down at `elevation` degrees (default 35) from the south.
+- **Directions:** the creature turns clockwise seen from above, starting from `s` (facing the camera): `s`, `sw`, `w`,
+  `nw`, `n`, `ne`, `e`, `se`. The light stays put.
+- **Frames:** each frame is `width` × `height` px (default 32 × 32), rendered `supersample` times larger (default 4)
+  and scaled down nearest. The ink edge pass, `outline` px (default 1), runs at the final size.
+- **Framing:** one camera scale frames every frame and direction, so the creature never changes size between frames.
+- **Sheet layout:** one row per clip and direction (clips in export order, then directions), one column per frame. The
+  background is clear.
+
+The JSON gives:
+- `size`: [w, h];
+- `directions`: their names;
+- `anchor`: the pixel in each frame where the creature's origin (its feet) stands;
+- per clip: `fps`, `loop`, and `frames[direction][frame]` as `{ x, y, w, h }` rects in the sheet.
+
+Tones and texture UVs are worked out again for each pose and direction, so the paint follows the fixed light.
 
 ## Viro compatibility
 
@@ -120,4 +210,5 @@ The GLBs are glTF 2.0 with PBR metallic-roughness materials. Colour comes from e
 plus the core `emissiveFactor` for glow materials and one embedded PNG `baseColorTexture` for textured ones, with no
 vertex colours, other textures or extensions.
 Normals are per face, which gives the flat-shaded low-poly look. Whether Viro shows `emissiveFactor` on Android still
-needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child and a `face` child.
+needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child, a `face` child
+and, with `style.outline.enabled`, an `outline` child.

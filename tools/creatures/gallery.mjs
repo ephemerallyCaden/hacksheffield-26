@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatKb } from "./inspect.mjs";
+import { LIGHTING } from "./lighting.mjs";
 import { HERO_VIEW } from "./render.mjs";
 
 const THREE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.resolve("three"))), "..");
@@ -88,7 +89,7 @@ export function galleryHtml(style, results) {
 </style>
 <script type="importmap">${importMap}</script>
 </head>
-<body data-hero="${escapeHtml(JSON.stringify(HERO_VIEW))}">
+<body data-hero="${escapeHtml(JSON.stringify(HERO_VIEW))}" data-lighting="${escapeHtml(JSON.stringify(LIGHTING))}">
 <header>
   <h1>Creature gallery</h1>
   <p>${passing}/${results.length} pass · style “${escapeHtml(style.name)}” · budgets: ${budgets.triangles} triangles, ${budgets.materials} materials, ${budgets.kb} KB, ${budgets.height.min}–${budgets.height.max} m · drag a model to orbit it, click a card to open it full-screen</p>

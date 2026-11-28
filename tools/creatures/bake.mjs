@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** True when `node` sits inside a subtree called `name` (such as kit.face's "face"), below `root`. */
 export function inPart(node, root, name) {
@@ -62,6 +62,39 @@ function parts(node, matrix, paint) {
   return triangles(node.geometry, matrix, userData.tone).map((geometry, i) => [material[i], geometry, textures]);
 }
 
+/**
+ * An inverted hull round `geometry`: its surface with shared vertices welded, pushed out along the smoothed normals
+ * by `thickness` and wound inside out, so only its inside shows, as an ink rim behind the edges.
+ */
+export function hull(geometry, thickness) {
+  const smooth = mergeVertices(new THREE.BufferGeometry().setAttribute("position", geometry.getAttribute("position")), 1e-5);
+  smooth.computeVertexNormals();
+  const position = smooth.getAttribute("position");
+  const normal = smooth.getAttribute("normal");
+  for (let i = 0; i < position.count; i++) {
+    position.setXYZ(
+      i,
+      position.getX(i) + normal.getX(i) * thickness,
+      position.getY(i) + normal.getY(i) * thickness,
+      position.getZ(i) + normal.getZ(i) * thickness,
+    );
+  }
+  const index = smooth.getIndex();
+  for (let i = 0; i < index.count; i += 3) {
+    const b = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, b);
+  }
+  return smooth;
+}
+
+const IDENTITY = new THREE.Matrix4();
+
+const glowing = (material) => {
+  const emissive = (Array.isArray(material) ? material[0] : material).emissive;
+  return Boolean(emissive && (emissive.r || emissive.g || emissive.b));
+};
+
 function merged(groups) {
   return [...groups].map(([key, parts]) => {
     const { material, userData } = key.isMaterial ? { material: key, userData: null } : key;
@@ -77,13 +110,17 @@ function merged(groups) {
  * has its faces sorted into its three tone materials, by where they face in root space; with `paint: false` it stays
  * unpainted instead, merged with others toned the same way. Parts with texture layers are kept apart from the same
  * material without them, and an entry's `userData` holds what to put back on a mesh (tone, textures) or null.
- * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body }}
+ * Meshes inside an "outline" subtree (from `kit.outline`) go to `outline`. With `outline: { thickness, material }`,
+ * `outline` also gets an inverted hull `thickness` metres out round every body mesh but glowing ones, in `material`,
+ * each hull made from its whole mesh so it stays closed across tone and texture seams.
+ * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body, outline: typeof body }}
  */
-export function bake(root, { paint = true } = {}) {
+export function bake(root, { paint = true, outline } = {}) {
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert();
   const body = new Map();
   const face = new Map();
+  const rims = new Map();
   const keys = new Map();
   const keyFor = (material, userData) => {
     if (!userData) return material;
@@ -91,15 +128,23 @@ export function bake(root, { paint = true } = {}) {
     if (!keys.has(id)) keys.set(id, { material, userData });
     return keys.get(id);
   };
+  const add = (target, key, geometry) => {
+    if (!target.has(key)) target.set(key, []);
+    target.get(key).push(geometry);
+  };
   root.traverseVisible((node) => {
     if (!node.isMesh) return;
-    const target = inFace(node, root) ? face : body;
-    for (const [material, geometry, userData] of parts(node, inverse.clone().multiply(node.matrixWorld), paint)) {
-      if (geometry.getAttribute("position").count === 0) continue;
-      const key = keyFor(material, userData);
-      if (!target.has(key)) target.set(key, []);
-      target.get(key).push(geometry);
+    const inside = inFace(node, root);
+    const drawn = inPart(node, root, "outline");
+    const target = inside ? face : drawn ? rims : body;
+    const matrix = inverse.clone().multiply(node.matrixWorld);
+    for (const [material, geometry, userData] of parts(node, matrix, paint)) {
+      if (geometry.getAttribute("position").count) add(target, keyFor(material, userData), geometry);
+    }
+    if (outline && !inside && !drawn && !glowing(node.material)) {
+      const surface = triangles(node.geometry, matrix)[0];
+      if (surface.getAttribute("position").count) add(rims, outline.material, triangles(hull(surface, outline.thickness), IDENTITY)[0]);
     }
   });
-  return { body: merged(body), face: merged(face) };
+  return { body: merged(body), face: merged(face), outline: merged(rims) };
 }

@@ -27,6 +27,9 @@ function encode(width, height, type, pixels, extra = []) {
 /** An RGB PNG. */
 export const encodePng = (width, height, rgb) => encode(width, height, 2, rgb);
 
+/** An RGBA PNG. */
+export const encodeRgbaPng = (width, height, rgba) => encode(width, height, 6, rgba);
+
 /** "#rrggbb" as [r, g, b] bytes. */
 export function hexBytes(hex) {
   const n = Number.parseInt(hex.slice(1), 16);

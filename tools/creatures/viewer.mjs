@@ -20,6 +20,7 @@ function model(url) {
 }
 const background = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 const hero = JSON.parse(document.body.dataset.hero);
+const lighting = JSON.parse(document.body.dataset.lighting);
 
 /**
  * A three.js view of the GLB at `url` on a new canvas, `size` pixels square and framed like the hero render. Calls
@@ -38,9 +39,10 @@ function createView(url, size, ready) {
   renderer.setSize(size, size, false);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.6));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(-0.6, 1, 0.8);
+  // The software renderer's painted-art lighting. three's lights reach a matte surface divided by π, so each takes π.
+  scene.add(new THREE.AmbientLight(0xffffff, lighting.ambient * Math.PI));
+  const key = new THREE.DirectionalLight(0xffffff, lighting.key.strength * Math.PI);
+  key.position.set(...lighting.key.direction);
   scene.add(key);
   const camera = new THREE.PerspectiveCamera(hero.fov, 1, 0.01, 20);
   const controls = new OrbitControls(camera, canvas);

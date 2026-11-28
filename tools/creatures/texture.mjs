@@ -41,11 +41,15 @@ function valueNoise(n, cells, salt) {
   return out;
 }
 
+/** No single-pixel noise (STYLE rule 14): the palette check fails texture features smaller than this, in metres. */
+export const SMALLEST_FEATURE = 0.012;
+
 /**
  * The patterns: defaults (`size` the feature size in metres, `density` the share of the surface covered, `strength`
  * the opacity) and a painter that returns one layer's alpha map, n × n texels with values 0, 0.5 or 1. Texel (x, y)
  * sits (x, y) / TEXELS_PER_METRE metres from the part's lowest corner along its projection, so rows run up its sides.
- * The maps tile, except grime's, which follows the part.
+ * The maps tile, except grime's, which follows the part. A pattern with `rejected` still paints, so old modules still
+ * build, but fails the palette check (AGENTS.md P3) with that reason.
  */
 export const PATTERNS = {
   specks: {
@@ -62,6 +66,7 @@ export const PATTERNS = {
   },
   /** Blotchy dirt, heaviest at the bottom of the part and along its outer edges. */
   grime: {
+    rejected: "textures decorate, never dirt; use patches, dots, stripes or specks",
     density: 0.5,
     size: 0.025,
     strength: 0.45,
@@ -86,6 +91,7 @@ export const PATTERNS = {
     },
   },
   scuffs: {
+    rejected: "textures decorate, never dirt; use patches, dots, stripes or specks",
     density: 0.03,
     size: 0.02,
     strength: 0.5,
@@ -102,6 +108,7 @@ export const PATTERNS = {
     },
   },
   grain: {
+    rejected: "it is single-pixel noise; use patches, dots or stripes",
     density: 0.3,
     size: 0.004,
     strength: 0.15,
@@ -144,6 +151,38 @@ export const PATTERNS = {
       const width = Math.max(1, size * TEXELS_PER_METRE);
       const period = n / Math.max(1, Math.round((n * density) / width));
       for (let y = 0; y < n; y++) if ((y + 0.5) % period < width) alpha.fill(1, y * n, (y + 1) * n);
+      return alpha;
+    },
+  },
+  /**
+   * A few large, soft, organic blobs of painted colour: each a wobbly round shape with a solid core and a half-strength
+   * rim, both clean at texel scale (no dithering). Overlapping blobs merge.
+   */
+  patches: {
+    density: 0.3,
+    size: 0.06,
+    strength: 0.6,
+    paint({ density, size }, n, random) {
+      const alpha = new Float32Array(n * n);
+      const mean = Math.min(n * 0.3, (size / 2) * TEXELS_PER_METRE);
+      const count = Math.max(1, Math.round((density * n * n) / (Math.PI * mean * mean)));
+      for (let i = 0; i < count; i++) {
+        const [cx, cy, radius] = [random() * n, random() * n, mean * (0.75 + 0.5 * random())];
+        const wobble = [0.12 + 0.08 * random(), 0.06 + 0.06 * random(), random() * 2 * Math.PI, random() * 2 * Math.PI];
+        const reach = Math.ceil(radius * 1.3);
+        for (let dy = -reach; dy <= reach; dy++) {
+          for (let dx = -reach; dx <= reach; dx++) {
+            const [x, y] = [Math.floor(cx) + dx, Math.floor(cy) + dy];
+            const [ox, oy] = [x + 0.5 - cx, y + 0.5 - cy];
+            const angle = Math.atan2(oy, ox);
+            const edge = radius * (1 + wobble[0] * Math.sin(2 * angle + wobble[2]) + wobble[1] * Math.sin(3 * angle + wobble[3]));
+            const distance = Math.hypot(ox, oy);
+            const value = distance <= edge * 0.75 ? 1 : distance <= edge ? 0.5 : 0;
+            const at = wrap(y, n) * n + wrap(x, n);
+            alpha[at] = Math.max(alpha[at], value);
+          }
+        }
+      }
       return alpha;
     },
   },
