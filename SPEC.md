@@ -65,6 +65,9 @@ Each category is also a Local family with one fallback model.
 ## AR and the pixel renderer
 - **AR reveal:** when a photo develops, the camera opens with ARCore. The Local appears on the detected surface where the photo's object stands (tap to place if no plane is found), plays `emerge` and then idles.
 - **Pixel renderer:** every 3D model renders through a pixelation pass (low-resolution render, nearest-neighbour upscale, limited palette, outline), so the models in AR match the pixel map. Card and journal sprites are pre-rendered from the same models through the same pass.
+  - With ViroReact: the built-in `"pixelated"` effect through the `postProcessEffects` prop, GLSL `shaderModifiers` (fragment) for the palette, and `magnificationFilter: "Nearest"`.
+  - Unknown: whether the effect also pixelates the camera feed, and whether its pixel size can be set.
+  - Fallback: bake the look into the assets (low-resolution textures, Nearest filtering, `Constant` lighting).
 - **Fallback (C2):** no ARCore, camera access denied, or no plane after a few seconds → the flat pop-out sequence with the same model. Logged, with no UI marker.
 
 ## Screens / surfaces
@@ -78,7 +81,7 @@ Each category is also a Local family with one fallback model.
 
 ## Architecture
 Two parts in one repo:
-- **App:** a native Android app, sideloaded as an APK. The judges play on Caden's phone. **Stack: being researched** (Expo/React Native with ViroReact, Kotlin with SceneView and MapLibre Native, or Unity with AR Foundation). It's decided by ARCore support, a custom pixelation pass, offline H3 fog on a pixel map, and whether the factory gate can build, typecheck, lint and test it headlessly.
+- **App** (`mobile/`): a native Android app, sideloaded as an APK. The judges play on Caden's phone. **Stack (decided from the scout report, pending the hour-1 spike in #2): Expo + ViroReact + MapLibre React Native, in TypeScript.** It imports the repo's Zod `contracts/` and `h3-js` directly, and its pure logic runs under the existing Vitest gate. **Fallback** if the spike fails: Kotlin/Compose + SceneView + MapLibre Android. Unity was rejected (no map stack, a poor fit with the gate), and so was Godot (no maintained ARCore plugin). It lives in `mobile/`, not `app/`, because a root `app/` folder would take over from Next.js's `src/app`.
 - **Server:** the Next.js 16 app (App Router, TypeScript ~6.0; the scaffold in PR #4) is the API backend and serves the `/live` web map. It runs on a Vultr VM behind Caddy (HTTPS) on a .tech domain.
 ```
 app (pixel map, H3 fog, ARCore, on-device queue, bundled Sheffield tiles + Local models) → Next.js route handlers (Auth0 bearer token) → Tiger Cloud Postgres
@@ -99,12 +102,23 @@ pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + Kont
 **Stack versions (checked 2026-11-28):**
 - Server: Next.js 16.4.6, React 19.3.1, TypeScript ~6.0 (7.x conflicts with typescript-eslint 8.74).
 - Tests: Vitest 5.1.2, Playwright 1.65.1 (`/live` only).
-- Auth: `@auth0/nextjs-auth0` 4.33.0. How the API verifies the app's bearer tokens is **being researched**, along with the app stack.
+- Auth: `@auth0/nextjs-auth0` 4.33.0 for the `/live` cookie session, plus `@auth0/auth0-api-js` 1.7.0 (`new ApiClient({domain, audience}).verifyAccessToken({accessToken})`, which checks iss, aud and exp against the JWKS) for the app's bearer tokens. A single `getPlayer(req)` tries the bearer token first, then the session. In Auth0, set up a Native application and an API (its identifier is the `audience`). Without an audience, Auth0 issues an opaque token that the API can't verify.
 - Web map (`/live`): `maplibre-gl` 6.20.0, `pmtiles` 4.5.0, `@protomaps/basemaps` 5.7.2, `h3-js` 4.5.0.
 - Database: `postgres` 4.1.1.
-- App: **being researched** (see above).
+- App:
+  - Expo SDK 58.1.0 (React Native 0.88.1).
+  - `@reactvision/react-viro` 3.3.0. It's hard-pinned to `expo >=58 <59` and `react-native >=0.88 <0.89`, released 2026-11-27 after 11 releases since September, and bundles ARCore 1.43.0.
+  - `@maplibre/maplibre-react-native` 11.5.1, with the Expo plugin option `android.nativeVersion: "13.8.0"` for `pmtiles://asset://`. That override is untested.
+  - `react-native-auth0` 6.2.1 (an Expo plugin; New Architecture only, so it needs a dev client). It calls `authorize({audience, scope: "openid profile email offline_access"})`, and `offline_access` lets queued uploads refresh the token when signal returns.
+  - `expo-camera` 58.0.14, `expo-image-manipulator` 58.0.16 (re-encodes the photo, which drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (a hint only; the ping decides), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
+  - Fallback stack: `io.github.sceneview:arsceneview` 4.76.0 (needs compileSdk 37, AGP 9.4 and Kotlin 2.3; the dev machine has only android-36 installed), `org.maplibre.gl:android-sdk` 13.8.0, `com.uber:h3` 4.5.1, Auth0.Android 4.3.1 and CameraX 1.7.0.
 
-**Map rendering:** the pixel look is low-resolution rendering with a nearest-neighbour upscale, basemap labels hidden, stepped integer zoom, and no rotate or pitch. The fog is a single polygon layer built from the revealed H3 cells. The Sheffield Protomaps pack (~21 MB, or ~4.9 MB for the centre) ships inside the app. The `/live` web map uses MapLibre with `pixelRatio: 0.25` and CSS `image-rendering: pixelated`. Fallback: one pre-rendered PNG of the demo area.
+**Map rendering:**
+- **App:** MapLibre React Native has no `pixelRatio` prop, so the web trick doesn't carry over. Instead, the pipeline pre-renders raster tiles of Sheffield from the Protomaps extract at low resolution. They ship inside the app as a raster PMTiles pack and are drawn with `raster-resampling: "nearest"`.
+- **Style:** basemap labels hidden, stepped integer zoom, no rotate or pitch.
+- **Fog:** a single fill layer built from the revealed H3 cells, with `fill-antialias: false`.
+- **`/live` web map:** MapLibre with `pixelRatio: 0.25` and CSS `image-rendering: pixelated`.
+- **Fallback:** one pre-rendered PNG of the demo area.
 
 **Rarity pipeline (decided from the scout reports):**
 - Inputs: Geograph photos, Overture places and Wikipedia articles per hex. Wikimedia Commons is excluded because 75–95% of its Sheffield photos are Geograph copies.
@@ -124,6 +138,7 @@ pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + Kont
 - Uploads are tried on app start, on a connectivity change, on app resume, every 3 s while the queue isn't empty, and from the "Develop now" button.
 - The client generates each find's and drop's id, which makes retries idempotent.
 - Simulated walk: it follows only the fixed demo track. Drops and finds made on it are tagged `simulated`, and it logs "simulated position". No UI marker (C2).
+- **The demo build is a release APK with the JS bundled in.** A debug dev client loads its JS from Metro, so it dies in airplane mode. Release builds on Expo 58 turn on R8 shrinking, so test the release build early.
 
 **Demo login:** the fixture login exists only when `DEMO_MODE=fixtures` **and** the server is bound to 127.0.0.1. The server refuses to start with `DEMO_MODE` set on any other bind. In development the phone reaches the 127.0.0.1 server over USB with `adb reverse`. On the deployed server, players log in for real.
 
@@ -162,41 +177,41 @@ Battles, evolution, trading, and throwing anything to catch a creature (Locals c
 **Stretch (P2, only once P0 and P1 are green):** wearing items as gear on the avatar; data-generated quests and regional sets; first-finder marks; Locals in crowded hexes pointing you to a lonely neighbour; computing non-Sheffield hexes properly on first visit.
 
 ## Issue list
-Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffolds → contracts, fixtures and content → P0 demo path → P1 → P2. "App" paths are inside `app/`, exact once the stack is chosen.
+Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffolds → contracts, fixtures and content → P0 demo path → P1 → P2. App paths are inside `mobile/`.
 
 | # | P | Issue | Outcome / acceptance criteria (1–5) | Likely files | Blocked by |
 |---|---|---|---|---|---|
 | 1 | P0 | **Server scaffold** (PR #4, human with Claude) | A Next.js 16 app with a server/client import-boundary lint rule (C1); lint, typecheck and one passing Vitest test; `DEMO_MODE=fixtures` wiring; a Playwright smoke test; a `contracts/` fixture-test harness; dev bound to 127.0.0.1; `factory.config` filled in; `gate.sh --no-red` passing; CI green; `.env.example` placeholders renamed. It is now the API backend and `/live`. | everything at the root | — |
-| 2 | P0 | **App scaffold** (human with Claude, interactive) | The Android app in the chosen stack builds a debug APK, with lint, typecheck and one passing unit test, all run by the factory gate headlessly. It declares camera, location and ARCore. A dev build reaches the 127.0.0.1 server through `adb reverse`. | `app/**`, `factory.config` | 1, app stack decision |
+| 2 | P0 | **App scaffold** (human with Claude, interactive) | **Hour-1 spike first:** a GLB with its animation on a detected plane with the `"pixelated"` effect, on the demo phone; if it fails, switch to the Kotlin fallback. Then the Expo app in `mobile/` builds a dev-client APK. Lint, typecheck and one unit test run in the factory gate headlessly: `FACTORY_DEP_DIRS` includes `mobile/node_modules`, the root Vitest config picks up `mobile/src/**/*.test.ts` (logic modules don't import `react-native`), and the build step is `cd mobile && npx expo export -p android`. `android/` is generated and gitignored. The app declares camera, location and ARCore, and a dev build reaches the 127.0.0.1 server through `adb reverse`. | `mobile/**`, `factory.config` | 1 |
 | 3 | P0 | **Contracts** | Every schema in the table above exists, with fixtures and a passing validation test. `ItemCategory` has exactly the 22 categories, each mapped to one role. The catalogue has exactly one family entry per category and no locations. | `contracts/**`, `fixtures/**` | 1 |
 | 4 | P0 | **Record fixtures** (human, needs keys) | The real AI, Auth0 and demo-track fixtures above, committed and validated by #3's tests | `fixtures/**` | 3, 6 |
 | 5 | P0 | **Rarity pipeline** (human with Claude: downloads, visual check) | `data/hexes.json` (gitignored) for Sheffield, plus `fixtures/rarity/sample.v1.json`, valid against `HexInfo`. The demo hex has water/tree/wildlife items, place facts and the demo Unique. `ATTRIBUTION.md` lists every source. | `pipeline/**`, `fixtures/rarity/**`, `ATTRIBUTION.md` | 3 |
-| 6 | P0 | **Local catalogue v1** (human with Claude; models `no-tests`) | The P0 rows of the catalogue table: three species, their three families and one Unique, each a GLB with `emerge` and `idle` clips, with lore and match hints. Valid against `LocalCatalogue`. | `app/assets/locals/**`, `contracts/fixtures/catalogue*` | 3 |
+| 6 | P0 | **Local catalogue v1** (human with Claude; models `no-tests`) | The P0 rows of the catalogue table: three species, their three families and one Unique, each a GLB with `emerge` and `idle` clips, with lore and match hints. Valid against `LocalCatalogue`. | `mobile/assets/locals/**`, `contracts/fixtures/catalogue*` | 3 |
 | 7 | P0 | **Database schema** | Migrations for players, drops (no h3), finds, hex_visits (a hypertable with a continuous aggregate on Tiger), hex_cache. Tests run without a network (PGlite or Docker, the agent's choice). | `src/server/db/**`, `migrations/**` | 1, 3 |
-| 8 | P0 | **Auth0 login + `/api/me`** | Google login works in the app. The API accepts its bearer token: `/api/me` returns `PlayerProfile` with a valid token and 401 without one. The fixture login works only with `DEMO_MODE=fixtures` on 127.0.0.1, and the server refuses to start with `DEMO_MODE` on any other bind. | `src/server/auth*`, `src/app/api/me/**`, `app/**/auth*` | 2, 3 |
+| 8 | P0 | **Auth0 login + `/api/me`** | Google login works in the app with the Auth0 API audience and `offline_access`. The API verifies its bearer token with `@auth0/auth0-api-js`: `/api/me` returns `PlayerProfile` with a valid token and 401 without one. The fixture login works only with `DEMO_MODE=fixtures` on 127.0.0.1, and the server refuses to start with `DEMO_MODE` on any other bind. | `src/server/auth*`, `src/app/api/me/**`, `mobile/**/auth*` | 2, 3 |
 | 9 | P0 | **`GET /api/map`** | Returns `MapLayers` for a bbox. No response ever contains rarity, items, Uniques or gem flags. A hex with < 3 distinct players is never in `popular`. | `src/app/api/map/**`, `src/server/hexes*` | 3, 7 |
-| 10 | P0 | **Hex visits → popular layer** | Entering a hex posts `{h3}` once per hex per day. After 3 distinct players visit a hex it shows as popular, and after 2 it doesn't. No lat/lng is stored. | `src/app/api/visits/**`, `app/**/visits*` | 7, 17 |
+| 10 | P0 | **Hex visits → popular layer** | Entering a hex posts `{h3}` once per hex per day. After 3 distinct players visit a hex it shows as popular, and after 2 it doesn't. No lat/lng is stored. | `src/app/api/visits/**`, `mobile/**/visits*` | 7, 17 |
 | 11 | P0 | **Progression rules** | Pure functions for tier odds, the seeded roll, XP, repeat decay, level and dual title match `Progression`. A fixed seed gives a fixed result. Something already collected in the same hex awards 0. Offline adds +1 tier, capped at legendary. | `src/server/progression*` | 3 |
 | 12 | P0 | **AI identify + fallback** | `classifyPhoto` returns a `ClassifyResult` whose ids come only from the given catalogue and Uniques, plus `none`. Gemini is tried first, then Groq on a 429. Under `DEMO_MODE` it serves fixtures. A timeout or error yields a fallback signal. Unsafe content, people as the subject, screens and blank photos give no Local. | `src/server/ai/**` | 3, 4 |
 | 13 | P0 | **`POST /api/drops`** | Authenticated and idempotent on `clientId`. It rolls an item from the hex's candidates, applies the offline bonus, updates the profile and returns `DropResult`. The drops row has no h3. Past the daily cap it returns `capped`. | `src/app/api/drops/**`, `src/server/drops*` | 7, 8, 11 |
 | 14 | P0 | **`POST /api/finds`** | Authenticated and idempotent on `clientId`. It resolves Unique > species > family and returns `local`, `miss` or `fallback` per the rules. A Unique matches only in its own hex or a neighbouring one. It stores the photo (shared with other finders of that hex by default), updates the profile and emits a `LiveFind`. Request schemas contain no lat/lng. | `src/app/api/finds/**`, `src/server/finds*` | 7, 8, 11, 12 |
-| 15 | P0 | **Live finds feed + `/live`** | A find by player A appears on player B's map, and on `/live`, within 5 s via SSE, or via polling `GET /api/finds?since=` when SSE fails. It never includes a photo. `/live` needs no login and shows only `LiveFind` fields. | `src/app/api/live/**`, `src/app/live/**`, `app/**/live*` | 14 |
-| 16 | P0 | **Pixel map shell** (app) | The app renders the demo area from the bundled tiles with the pixel look, hidden labels, stepped zoom, a player sprite at the current position and the attribution text | `app/**/map*` | 2 |
-| 17 | P0 | **Fog and overlays** (app) | Entering a hex removes it from the fog and persists that on the phone across restarts. Hint, popular and dead-zone hexes from `MapLayers` are drawn. | `app/**/fog*`, `app/**/layers*` | 3, 16 |
-| 18 | P0 | **Offline-ready + ping** | `/api/ping` returns the exact JSON and is never cached. In airplane mode the app cold-starts to a working map, fog, camera and Local models. The badge shows only when the tiles and catalogue are present. | `src/app/api/ping/**`, `app/**/offline*` | 1, 16 |
-| 19 | P0 | **Simulated walk** (app) | "Simulate walk" follows `tracks/demo-walk.json`, revealing hexes, and logs "simulated position" with no UI marker. Drops and finds made on it are sent with `simulated: true`. | `app/**/simwalk*` | 17 |
-| 20 | P0 | **Item drops** (app) | Entering a hex for the first time posts a drop, and the item pops on the map with its tier. Offline, the drop is queued as sealed and opens when back online. A hex already entered never posts again. | `app/**/drops*` | 13, 17, 18 |
-| 21 | P0 | **Camera + save-first queue** (app) | Taking a photo stores an undeveloped item on the phone (clientId, h3, takenAt, offline flag, a JPEG ≤ 1024 px with no EXIF) before any network call. The undeveloped card is visible. | `app/**/camera*`, `app/**/queue*` | 2, 3, 18 |
-| 22 | P0 | **Pixel renderer** (app) | A catalogue model renders through the pixelation pass (low-resolution render, nearest-neighbour upscale, palette, outline) at ≥ 30 fps on the demo phone. The same pass pre-renders each model's card sprite. | `app/**/pixel*` | 2, 6 |
-| 23 | P0 | **Develop + pop-out** (app) | Queued photos and sealed drops upload on start, connectivity change, resume, every 3 s and "Develop now". On `local`, the flat pop-out shows the Local's model, name, tier colour, place lore, XP gain, any level-up, "+1 <Role>" and a title change. On `miss`, the gentle message. | `app/**/develop*`, `app/**/popout*` | 14, 21, 22 |
-| 24 | P0 | **AR reveal** (app) | On `local`, the camera opens with ARCore and the model appears on the detected surface (or where the judge taps), plays `emerge`, then idles, pixel-rendered. With no ARCore, camera access denied, or no plane after a few seconds, it falls back to #23's pop-out and logs why. | `app/**/ar*` | 22, 23 |
-| 25 | P1 | **Field journal** (app) | The Pack page has 22 item slots and the Locals page has the whole catalogue, with silhouettes for anything not yet found. Each Local card shows its sprite, name, tier, lore, place lore and place stamp. | `app/**/journal*` | 3, 8, 22 |
-| 26 | P1 | **Art** (human, `no-tests`) | 22 item icons, the avatar and UI frames in one pixel style from the moodboard | `app/assets/**` | 3 |
-| 27 | P1 | **Full catalogue** (human, `no-tests` for models) | The P1 rows of the catalogue table: all 22 families, about 10 more species and 5–8 Uniques, valid against `LocalCatalogue`, with the Uniques attached in the pipeline | `app/assets/locals/**`, `pipeline/**` | 6 |
-| 28 | P1 | **Credits + safety notices** | The credits screen lists every source from `ATTRIBUTION.md` and the tier odds. A one-time safety notice before the first walk, a stronger warning when heading into a hidden-gem or dead-zone hint area, and a notice before the first photo that the Gemini free tier may use photos to improve Google's products. | `app/**/credits*` | 5 |
+| 15 | P0 | **Live finds feed + `/live`** | A find by player A appears on player B's map, and on `/live`, within 5 s via SSE, or via polling `GET /api/finds?since=` when SSE fails. It never includes a photo. `/live` needs no login and shows only `LiveFind` fields. | `src/app/api/live/**`, `src/app/live/**`, `mobile/**/live*` | 14 |
+| 16 | P0 | **Pixel map shell** (app) | The app renders the demo area from the bundled low-res raster PMTiles pack (pre-rendered by a pipeline script) with `raster-resampling: "nearest"`, hidden labels, stepped zoom, a player sprite at the current position and the attribution text | `mobile/**/map*`, `pipeline/tiles*` | 2 |
+| 17 | P0 | **Fog and overlays** (app) | Entering a hex removes it from the fog and persists that on the phone across restarts. Hint, popular and dead-zone hexes from `MapLayers` are drawn. | `mobile/**/fog*`, `mobile/**/layers*` | 3, 16 |
+| 18 | P0 | **Offline-ready + ping** | `/api/ping` returns the exact JSON and is never cached. In airplane mode, the **release APK** cold-starts to a working map, fog, camera and Local models. The badge shows only when the tiles and catalogue are present. | `src/app/api/ping/**`, `mobile/**/offline*` | 1, 16 |
+| 19 | P0 | **Simulated walk** (app) | "Simulate walk" follows `tracks/demo-walk.json`, revealing hexes, and logs "simulated position" with no UI marker. Drops and finds made on it are sent with `simulated: true`. | `mobile/**/simwalk*` | 17 |
+| 20 | P0 | **Item drops** (app) | Entering a hex for the first time posts a drop, and the item pops on the map with its tier. Offline, the drop is queued as sealed and opens when back online. A hex already entered never posts again. | `mobile/**/drops*` | 13, 17, 18 |
+| 21 | P0 | **Camera + save-first queue** (app) | Taking a photo stores an undeveloped item on the phone (clientId, h3, takenAt, offline flag, a JPEG ≤ 1024 px with no EXIF) before any network call. The undeveloped card is visible. | `mobile/**/camera*`, `mobile/**/queue*` | 2, 3, 18 |
+| 22 | P0 | **Pixel renderer** (app) | A catalogue model renders through the pixelation pass (low-resolution render, nearest-neighbour upscale, palette, outline) at ≥ 30 fps on the demo phone. The same pass pre-renders each model's card sprite. | `mobile/**/pixel*` | 2, 6 |
+| 23 | P0 | **Develop + pop-out** (app) | Queued photos and sealed drops upload on start, connectivity change, resume, every 3 s and "Develop now". On `local`, the flat pop-out shows the Local's model, name, tier colour, place lore, XP gain, any level-up, "+1 <Role>" and a title change. On `miss`, the gentle message. | `mobile/**/develop*`, `mobile/**/popout*` | 14, 21, 22 |
+| 24 | P0 | **AR reveal** (app) | On `local`, the camera opens with ARCore and the model appears on the detected surface (or where the judge taps), plays `emerge`, then idles, pixel-rendered. With no ARCore, camera access denied, or no plane after a few seconds, it falls back to #23's pop-out and logs why. | `mobile/**/ar*` | 22, 23 |
+| 25 | P1 | **Field journal** (app) | The Pack page has 22 item slots and the Locals page has the whole catalogue, with silhouettes for anything not yet found. Each Local card shows its sprite, name, tier, lore, place lore and place stamp. | `mobile/**/journal*` | 3, 8, 22 |
+| 26 | P1 | **Art** (human, `no-tests`) | 22 item icons, the avatar and UI frames in one pixel style from the moodboard | `mobile/assets/**` | 3 |
+| 27 | P1 | **Full catalogue** (human, `no-tests` for models) | The P1 rows of the catalogue table: all 22 families, about 10 more species and 5–8 Uniques, valid against `LocalCatalogue`, with the Uniques attached in the pipeline | `mobile/assets/locals/**`, `pipeline/**` | 6 |
+| 28 | P1 | **Credits + safety notices** | The credits screen lists every source from `ATTRIBUTION.md` and the tier odds. A one-time safety notice before the first walk, a stronger warning when heading into a hidden-gem or dead-zone hint area, and a notice before the first photo that the Gemini free tier may use photos to improve Google's products. | `mobile/**/credits*` | 5 |
 | 29 | P1 | **Deploy + demo phone** (human, `/secure` first) | Vultr VM, Caddy HTTPS on the .tech domain, Auth0 callbacks set, `.env` on the box, `DEMO_MODE` refused. A release APK pointing at it is installed on the demo phone. | — | 8, 15, 18 |
-| 30 | P1 | **Shared photos for finders** | After a find in hex X, the player sees other finders' photos of X via short-lived links. A player with no find in X gets 403. "Keep private" hides a photo from everyone else in one tap. | `src/app/api/hexes/**`, `src/app/api/finds/[id]/**`, `app/**/photos*` | 14 |
-| 31 | P1 | **Finishes** | A find rolls a finish with the `Progression` odds. The pixel pass renders Sepia, Negative and Double Exposure on the same model, and the journal counts a new finish as a new card. | `src/server/progression*`, `app/**/pixel*` | 11, 22 |
+| 30 | P1 | **Shared photos for finders** | After a find in hex X, the player sees other finders' photos of X via short-lived links. A player with no find in X gets 403. "Keep private" hides a photo from everyone else in one tap. | `src/app/api/hexes/**`, `src/app/api/finds/[id]/**`, `mobile/**/photos*` | 14 |
+| 31 | P1 | **Finishes** | A find rolls a finish with the `Progression` odds. The pixel pass renders Sepia, Negative and Double Exposure on the same model, and the journal counts a new finish as a new card. | `src/server/progression*`, `mobile/**/pixel*` | 11, 22 |
 | 32 | P2 | Items as avatar gear | — | — | 13, 26 |
 | 33 | P2 | Quests + regional sets | — | — | 14 |
 | 34 | P2 | First-finder marks | — | — | 14, 15 |
@@ -204,7 +219,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffolds → con
 
 ## Team
 - **Accounts:** Caden owns Vultr, the domain, the Auth0 tenant, the Google login client, the AI key and the demo phone (Android). Keys are shared privately and live only in `.env`.
-- **Roles (to assign):** Ticket lead, Demo owner, server scaffold owner, app scaffold + Android build owner, AR + pixel renderer owner, pipeline owner, art and catalogue curator (models, lore, Uniques), phone hand-tester. Everyone runs a factory worker.
+- **Roles (to assign):** Ticket lead, Demo owner, server scaffold owner, app scaffold + Android build owner (the gate can't prove native integration, so they build and smoke-test the APK after every merge that touches `mobile/`), AR + pixel renderer owner, pipeline owner, art and catalogue curator (models, lore, Uniques), phone hand-tester. Everyone runs a factory worker.
 - **Entire:** enabled by a teammate on a personal machine (`scripts/factory/entire.sh enable`). Everyone with a personal machine runs `enable` + `selftest` after pulling. Factory workers run where Entire is enabled.
 
 ## Hand-test early (hours 1–3, on the demo Android phone)
@@ -216,9 +231,11 @@ Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffolds → con
 6. GPS fix in airplane mode, indoors and outdoors.
 7. AI recognition of the three demo objects under venue lighting.
 8. Time from signal returning to a Local standing on the table.
+9. Whether Viro's `"pixelated"` effect also pixelates the camera feed, and whether its pixel size can be set.
+10. A release APK (R8 on): login, AR and the map all still work.
 
 ## Open decisions
-- **App stack** (scout report pending): Expo/React Native + ViroReact, Kotlin + SceneView + MapLibre Native, or Unity + AR Foundation.
+- **App stack:** Expo + ViroReact unless the hour-1 spike in #2 fails, in which case Kotlin + SceneView.
 - **Name.**
 - **Roles.**
 - **Offline bonus = +1 tier**, now for both drops and Locals: an assumption standing in for "the rarest gems reveal only offline". Confirm or change.
