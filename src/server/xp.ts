@@ -1,7 +1,14 @@
 import "server-only";
 import type { Progression } from "../../contracts/progression";
-import type { Role } from "../../contracts/role";
+import { Role } from "../../contracts/role";
 import type { Tier } from "../../contracts/tier";
+
+/** Extra XP, as a multiple of the find's XP, for the first Local of a family and the first find in an area. */
+const NEW_FAMILY_BONUS = 1;
+const NEW_AREA_BONUS = 1;
+
+/** The title of a player who hasn't met a Local with a role yet. */
+const NO_ROLE_TITLE = "Explorer";
 
 export type XpForInput = {
   /** The XP rules (the `Progression` fixture). */
@@ -17,8 +24,10 @@ export type XpForInput = {
 };
 
 /** The XP one find earns. */
-export function xpFor(_input: XpForInput): number {
-  throw new Error("not implemented");
+export function xpFor({ progression, tier, isNewFamily, isNewArea, repeatsOfSpecies }: XpForInput): number {
+  const decayed = progression.xpPerTier[tier]! * progression.repeatDecay ** Math.max(0, repeatsOfSpecies);
+  const bonus = 1 + (isNewFamily ? NEW_FAMILY_BONUS : 0) + (isNewArea ? NEW_AREA_BONUS : 0);
+  return Math.round(decayed * bonus);
 }
 
 export type LevelForInput = {
@@ -30,12 +39,20 @@ export type LevelForInput = {
   xpGained: number;
 };
 
+const levelAt = (thresholds: readonly number[], xp: number) => thresholds.filter((threshold) => threshold <= xp).length;
+
 /** The player's level for their total XP, and whether this find's XP crossed a threshold. */
-export function levelFor(_input: LevelForInput): { level: number; levelUp: boolean } {
-  throw new Error("not implemented");
+export function levelFor({ progression, totalXp, xpGained }: LevelForInput): { level: number; levelUp: boolean } {
+  const level = Math.max(1, levelAt(progression.levelThresholds, totalXp));
+  const before = Math.max(1, levelAt(progression.levelThresholds, totalXp - xpGained));
+  return { level, levelUp: level > before };
 }
 
-/** The explorer title: the two strongest roles joined ("Naturalist-Architect"), or the only one. */
-export function titleFor(_roleCounts: Partial<Record<Role, number>>): string {
-  throw new Error("not implemented");
+/** The explorer title: the two strongest roles joined ("Naturalist-Architect"), or the only one. Ties go by `Role` order. */
+export function titleFor(roleCounts: Partial<Record<Role, number>>): string {
+  const strongest = Role.options
+    .filter((role) => (roleCounts[role] ?? 0) > 0)
+    .sort((a, b) => roleCounts[b]! - roleCounts[a]! || Role.options.indexOf(a) - Role.options.indexOf(b))
+    .slice(0, 2);
+  return strongest.length > 0 ? strongest.join("-") : NO_ROLE_TITLE;
 }
