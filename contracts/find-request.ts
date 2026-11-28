@@ -11,5 +11,7 @@ export const FindRequest = z.strictObject({
   simulated: z.boolean(),
   /** The marker's label (a species id). */
   marker: z.string().min(1),
+  /** Made with no signal (phase 2): the find earns +1 tier. */
+  offline: z.boolean().default(false),
 });
 export type FindRequest = z.infer<typeof FindRequest>;
