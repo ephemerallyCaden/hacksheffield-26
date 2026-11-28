@@ -12,6 +12,7 @@
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "db:migrate": "node --conditions=react-server --env-file-if-exists=.env tools/db/migrate.mjs",
     "creatures:build": "node tools/creatures/cli.mjs build",
     "creatures:check": "node tools/creatures/cli.mjs check",
     "creatures:gallery": "node tools/creatures/cli.mjs gallery",
