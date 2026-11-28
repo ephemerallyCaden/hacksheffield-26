@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-response";
 import { ClassifyResult } from "./classify-result";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
@@ -30,4 +31,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "hexinfo", schema: HexInfo },
   { dir: "map-layers", schema: MapLayers },
   { dir: "progression", schema: Progression },
+  { dir: "ai/gemini", schema: GeminiInteraction },
+  { dir: "ai/groq", schema: GroqChatCompletion },
+  { dir: "ai/errors", schema: ProviderError },
 ];
