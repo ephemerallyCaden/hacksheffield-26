@@ -50,6 +50,7 @@ unset _factory_env_snapshot _factory_line
 : "${FACTORY_AUTO_MERGE:=1}"
 : "${FACTORY_WORKER:=}"
 : "${FACTORY_ENTIRE:=auto}"    # auto: use Entire if `entire` is on PATH and the repo is enabled; 0: never
+: "${FACTORY_ENTIRE_GRAPH:=auto}"   # agents may run `entire graph`, even with capture off. auto: if `entire graph --help` works; 1: always; 0: never
 : "${FACTORY_ENTIRE_BRAIN:=0}"   # 1: build agents may ask Entire Brain for a memory brief (opt-in, hour ~8)
 : "${FACTORY_EVENT_START:=}"     # ISO-8601 UTC, e.g. 2026-11-28T14:00:00Z: entire.sh enable refuses before it; the judge dry run needs it
 : "${FACTORY_ENTIRE_SELFTEST_SECONDS:=300}"
