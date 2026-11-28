@@ -43,7 +43,7 @@ factory_redact() { # stdin → stdout: everything posted to GitHub passes here (
             $user = $ENV{FR_USER}; $user = "" if length($user) < 3 || $user eq $ENV{FR_ME}; }
     s/\Q$home\E/~/g if length($home) > 1;
     s#/(?:Users|home)/[^/\s\x27"`<>)\]]+#~#g;
-    for my $h (@hosts) { s/\Q$h\E/<host>/gi }
+    for my $h (@hosts) { s/(?<![[:alnum:]_-])\Q$h\E(?![[:alnum:]_-])/<host>/gi }
     s/\b\Q$user\E\b/<user>/g if $user ne "";
     s/\barn:aws[a-zA-Z-]*:[^\s"\x27`<>)\]]+/<redacted>/g;
     s/\b[0-9]{12}\b/<redacted>/g if /aws|account/i;

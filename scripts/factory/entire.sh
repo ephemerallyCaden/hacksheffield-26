@@ -44,10 +44,16 @@ LOCAL_HOST=$(hostname 2>/dev/null || true)
 
 # redact: stdin → stdout with $HOME → ~, any /Users/<x> or /home/<x> → ~, hostname → <host>, username → <user>.
 redact() {
-  local args=(-E)
+  local args=(-E) h rule
   [ -n "${HOME:-}" ] && [ "$HOME" != / ] && args+=(-e "s#$(_re_escape "$HOME")#~#g")
   args+=(-e "s#$HOME_PATH_RE#~#g")
-  [ -n "$LOCAL_HOST" ] && args+=(-e "s#$(_re_escape "$LOCAL_HOST")#<host>#g" -e "s#$(_re_escape "${LOCAL_HOST%%.*}")#<host>#g")
+  if [ -n "$LOCAL_HOST" ]; then
+    for h in "$LOCAL_HOST" "${LOCAL_HOST%%.*}"; do
+      rule="s#(^|[^[:alnum:]_-])$(_re_escape "$h")([^[:alnum:]_-]|$)#\\1<host>\\2#g"
+      # Each rule runs twice: sed -E has no lookaround, so a match eats the separator the next one needs ("rand rand").
+      args+=(-e "$rule" -e "$rule")
+    done
+  fi
   [ -n "$LOCAL_USER" ] && args+=(-e "s#(^|[^[:alnum:]_.-])$(_re_escape "$LOCAL_USER")([^[:alnum:]_.-]|$)#\\1<user>\\2#g")
   sed "${args[@]}"
 }
@@ -481,7 +487,9 @@ selftest_in() {
   settings="$tmp/settings.json"
   printf '%s' "$hooks" | jq '{permissions: {allow: ["Read", "Write", "Edit", "Bash(git add *)", "Bash(git commit *)", "Bash(git status *)"]}} + .' >"$settings"
 
-  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "create hello.txt containing hi, then git add hello.txt and git commit -m test" \
+  # Spell out the commands: haiku sometimes chains `cd <repo> && git add … && git commit …`, which the
+  # allowlist's `Bash(git add *)` / `Bash(git commit *)` prefixes reject, so it "finished without committing" (#80).
+  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "You are already in the right git repository. Use the Write tool to create hello.txt containing hi. Then make two separate Bash tool calls with exactly these commands: first \`git add hello.txt\`, then \`git commit -m test\`. Do not cd, do not chain commands with && or ;, and run nothing else." \
     --model haiku --max-turns 6 --setting-sources "" --settings "$settings" \
     --permission-mode dontAsk --output-format json --strict-mcp-config </dev/null >"$tmp/claude.json" 2>"$tmp/claude.err"
   out=$?

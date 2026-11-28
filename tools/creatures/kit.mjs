@@ -1,37 +1,76 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { bake, inFace } from "./bake.mjs";
+import { bake, inFace, inPart } from "./bake.mjs";
+import { hashPoint, hashString, seededRandom } from "./seed.mjs";
+import { textureLayer } from "./texture.mjs";
 
-/** mulberry32: a small seeded PRNG returning floats in [0, 1). */
-export function seededRandom(seed) {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const QUANTUM = 1e5; // jitter and deform treat vertices within 0.01 mm as the same vertex
+
+/** kit.tone's defaults: a key light from the upper front-right, near the hero camera, and its two cosine cut-offs. */
+const TONE = { key: [0.35, 0.8, 0.5], light: 0.45, shade: -0.45 };
+const RAMP_STEP = /-(light|shade)$/;
+
+/** Unit tangents along an open `path`: central differences, one-sided at the ends. */
+function pathTangents(path) {
+  const last = path.length - 1;
+  return path.map((_, i) => {
+    const before = path[Math.max(0, i - 1)];
+    const after = path[Math.min(last, i + 1)];
+    const tangent = after.clone().sub(before);
+    if (tangent.lengthSq() === 0) throw new Error("kit.tube: the path doubles back on itself or repeats a point");
+    return tangent.normalize();
+  });
 }
 
-/** FNV-1a over a string: the per-creature seed is `hashString(`${style.seed}:${id}`)`. */
-export function hashString(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
-
-/** A float in [0, 1) from integer coordinates, so coincident vertices always get the same offset. */
-function hashPoint(x, y, z, salt) {
-  let h = salt | 0;
-  for (const v of [x, y, z]) {
-    h = Math.imul(h ^ v, 0x5bd1e995);
-    h ^= h >>> 13;
+/**
+ * A faceted tube along `path` (Vector3s with unit `tangents`), `sides` facets round. Ring i is an ellipse with radii
+ * `size(i)` = [across, front]; a ring of radius 0 closes the tube to a point. The rings are carried along the path
+ * without twisting, starting with a flat facet towards +Z (or +Y when the path starts along Z), and an open tube
+ * gets flat end caps. Zero-area triangles at a closed-off end are dropped when the creature is baked.
+ */
+function sweep(path, tangents, sides, size, closed = false) {
+  const front = new THREE.Vector3(0, 0, 1);
+  if (Math.abs(front.dot(tangents[0])) > 0.999) front.set(0, 1, 0);
+  const turn = new THREE.Quaternion();
+  const rings = path.map((centre, i) => {
+    if (i > 0) front.applyQuaternion(turn.setFromUnitVectors(tangents[i - 1], tangents[i]));
+    front.addScaledVector(tangents[i], -front.dot(tangents[i])).normalize();
+    const across = new THREE.Vector3().crossVectors(front, tangents[i]);
+    const [a, f] = size(i);
+    return Array.from({ length: sides }, (_, j) => {
+      const angle = Math.PI / 2 + Math.PI / sides + (2 * Math.PI * j) / sides;
+      return centre.clone().addScaledVector(across, a * Math.cos(angle)).addScaledVector(front, f * Math.sin(angle));
+    });
+  });
+  const positions = [];
+  const triangle = (...corners) => corners.forEach((c) => positions.push(c.x, c.y, c.z));
+  for (let i = 0; i < (closed ? rings.length : rings.length - 1); i++) {
+    const here = rings[i];
+    const next = rings[(i + 1) % rings.length];
+    for (let j = 0; j < sides; j++) {
+      const k = (j + 1) % sides;
+      triangle(here[j], here[k], next[k]);
+      triangle(here[j], next[k], next[j]);
+    }
   }
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
+  if (!closed) {
+    const [first, end] = [rings[0], rings[rings.length - 1]];
+    for (let j = 1; j + 1 < sides; j++) {
+      triangle(first[0], first[j + 1], first[j]);
+      triangle(end[0], end[j], end[j + 1]);
+    }
+  }
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
 }
 
-const QUANTUM = 1e5; // jitter treats vertices within 0.01 mm as the same vertex
+// kit.leaf's outline: [distance along the blade, half-width as a fraction of the widest], base to blunt tip.
+const LEAF_ROWS = [
+  [0, 0.3],
+  [0.35, 1],
+  [0.72, 0.78],
+  [0.9, 0.42],
+  [1, 0],
+];
 
 /**
  * The creature kit handed to every module as `build({ THREE, kit, style })`. Everything reads `style.json`:
@@ -39,6 +78,7 @@ const QUANTUM = 1e5; // jitter treats vertices within 0.01 mm as the same vertex
  */
 export function createKit(style, seed) {
   const materials = new Map();
+  const glows = new Map();
   const random = seededRandom(seed);
   let jitterCalls = 0;
 
@@ -55,16 +95,28 @@ export function createKit(style, seed) {
     return materials.get(name);
   }
 
-  const mesh = (geometry, colour) => new THREE.Mesh(geometry, mat(colour));
+  /**
+   * The shared emissive material for palette colour `colour`: lit like `mat(colour)` plus an emissive colour equal to
+   * it, which the GLB stores as core glTF `emissiveFactor` (no extension). Named "<colour>-glow".
+   */
+  function glow(colour) {
+    if (!glows.has(colour)) {
+      const material = mat(colour).clone();
+      material.name = `${colour}-glow`;
+      material.emissive.copy(material.color);
+      glows.set(colour, material);
+    }
+    return glows.get(colour);
+  }
+
+  const mesh = (geometry, colour, options) => new THREE.Mesh(geometry, options?.glow ? glow(colour) : mat(colour));
   const radial = (options) => options?.segments ?? style.segments.radial;
 
   /**
-   * Moves every vertex under `object` by up to `amount` metres per axis, measured in `object`'s space, so vertices
-   * that meet get the same offset, even across meshes (no cracks). Seeded; a "face" inside `object` is left alone.
+   * Calls `move(point)` for every vertex under `object` (a "face" left alone), with the point in `object`'s space,
+   * and writes the moved point back into its mesh.
    */
-  function jitter(object, amount = style.mode === "voxel" ? 0 : style.jitter) {
-    const salt = hashString(`${seed}:jitter:${jitterCalls++}`);
-    if (amount <= 0) return object;
+  function moveVertices(object, move) {
     object.updateWorldMatrix(true, true);
     const toObject = object.matrixWorld.clone().invert();
     const point = new THREE.Vector3();
@@ -76,18 +128,86 @@ export function createKit(style, seed) {
       const position = node.geometry.getAttribute("position");
       for (let i = 0; i < position.count; i++) {
         point.fromBufferAttribute(position, i).applyMatrix4(there);
-        const qx = Math.round(point.x * QUANTUM);
-        const qy = Math.round(point.y * QUANTUM);
-        const qz = Math.round(point.z * QUANTUM);
-        point.x += (hashPoint(qx, qy, qz, salt) * 2 - 1) * amount;
-        point.y += (hashPoint(qx, qy, qz, salt + 1) * 2 - 1) * amount;
-        point.z += (hashPoint(qx, qy, qz, salt + 2) * 2 - 1) * amount;
+        move(point);
         point.applyMatrix4(back);
         position.setXYZ(i, point.x, point.y, point.z);
       }
       position.needsUpdate = true;
     });
     return object;
+  }
+
+  const quantised = (point) => [point.x, point.y, point.z].map((v) => Math.round(v * QUANTUM));
+
+  /**
+   * Moves every vertex under `object` by up to `amount` metres per axis, measured in `object`'s space, so vertices
+   * that meet get the same offset, even across meshes (no cracks). Seeded; a "face" inside `object` is left alone.
+   */
+  function jitter(object, amount = style.mode === "voxel" ? 0 : style.jitter) {
+    const salt = hashString(`${seed}:jitter:${jitterCalls++}`);
+    if (amount <= 0) return object;
+    return moveVertices(object, (point) => {
+      const [qx, qy, qz] = quantised(point);
+      point.x += (hashPoint(qx, qy, qz, salt) * 2 - 1) * amount;
+      point.y += (hashPoint(qx, qy, qz, salt + 1) * 2 - 1) * amount;
+      point.z += (hashPoint(qx, qy, qz, salt + 2) * 2 - 1) * amount;
+    });
+  }
+
+  /**
+   * Reshapes everything under `object` (a "face" left alone): `fn(vertex)` gets each vertex as a THREE.Vector3 in
+   * `object`'s space and changes it in place, or returns a new Vector3. It runs once per distinct position, in a
+   * fixed order, and vertices that meet share the result, even across meshes, so it stays crack-free and
+   * deterministic when `fn` uses `kit.random()`.
+   */
+  function deform(object, fn) {
+    if (typeof fn !== "function") throw new Error("kit.deform(object, fn) needs fn(vertex)");
+    const moved = new Map();
+    return moveVertices(object, (point) => {
+      const key = quantised(point).join(",");
+      if (!moved.has(key)) {
+        const vertex = point.clone();
+        const result = fn(vertex);
+        moved.set(key, result?.isVector3 ? result.clone() : vertex);
+      }
+      point.copy(moved.get(key));
+    });
+  }
+
+  /**
+   * Paints every mesh under `object` in three tones of its colour, face by face: faces turned towards the `key`
+   * light (cosine at least `light`) get "<hue>-light", faces turned away (at most `shade`) get "<hue>-shade", the
+   * rest keep "<hue>". The faces are sorted when the creature is baked, by where they face in the finished model,
+   * so posing, jitter and deform after tone are fine. A "face", an outline, glowing parts and parts already in a
+   * "-light" or "-shade" colour are left alone; a colour without its two ramp entries in the palette is an error.
+   */
+  function tone(object, { key = TONE.key, light = TONE.light, shade = TONE.shade } = {}) {
+    const direction = new THREE.Vector3(...key);
+    if (!(direction.lengthSq() > 0)) throw new Error(`kit.tone: key must be a direction [x, y, z], got ${JSON.stringify(key)}`);
+    if (!(light > shade)) throw new Error(`kit.tone: light (${light}) must be above shade (${shade})`);
+    const settings = { key: direction.normalize().toArray(), light, shade };
+    object.traverse((node) => {
+      if (!node.isMesh || leftAlone(node, object)) return;
+      const hue = node.userData.tone?.hue ?? paletteName(node);
+      if (RAMP_STEP.test(hue)) return;
+      for (const step of ["light", "shade"]) {
+        if (!style.palette[`${hue}-${step}`]) {
+          throw new Error(
+            `kit.tone: the palette has no "${hue}-${step}"; toning "${hue}" needs the full ramp ${hue}, ${hue}-light, ${hue}-shade in style.json`,
+          );
+        }
+      }
+      node.material = [mat(hue), mat(`${hue}-light`), mat(`${hue}-shade`)];
+      node.userData.tone = { hue, ...settings };
+    });
+    return object;
+  }
+
+  /** The palette colour of a kit mesh. */
+  function paletteName(node) {
+    const { material } = node;
+    if (materials.get(material.name) === material) return material.name;
+    throw new Error(`kit.tone: mesh "${node.name || node.geometry.type}" has no kit colour; build it with kit.mesh or a kit shape`);
   }
 
   /**
@@ -193,15 +313,20 @@ export function createKit(style, seed) {
     return group;
   }
 
-  /** One mesh per material for everything under `object` (in its local space); a "face" subtree stays separate. */
+  /**
+   * One mesh per material for everything under `object` (in its local space); a "face" subtree stays separate, and
+   * toned parts stay toned, to be sorted into their tones when the creature is baked.
+   */
   function mergeByMaterial(object) {
-    const { body, face: faceParts } = bake(object);
+    const { body, face: faceParts } = bake(object, { paint: false });
+    const meshes = (parts) =>
+      parts.map(({ material, geometry, userData }) => Object.assign(new THREE.Mesh(geometry, material), { userData: userData ?? {} }));
     const group = new THREE.Group();
-    for (const { material, geometry } of body) group.add(new THREE.Mesh(geometry, material));
+    if (body.length) group.add(...meshes(body));
     if (faceParts.length) {
       const faceGroup = new THREE.Group();
       faceGroup.name = "face";
-      for (const { material, geometry } of faceParts) faceGroup.add(new THREE.Mesh(geometry, material));
+      faceGroup.add(...meshes(faceParts));
       group.add(faceGroup);
     }
     group.position.copy(object.position);
@@ -216,7 +341,8 @@ export function createKit(style, seed) {
    */
   function outline(object, { thickness = style.outline.thickness, colour = style.outline.color } = {}) {
     const group = new THREE.Group();
-    for (const { geometry } of bake(object).body) {
+    group.name = "outline";
+    for (const { geometry } of bake(object, { paint: false }).body) {
       const smooth = mergeVertices(new THREE.BufferGeometry().setAttribute("position", geometry.getAttribute("position")), 1e-5);
       smooth.computeVertexNormals();
       const position = smooth.getAttribute("position");
@@ -243,29 +369,104 @@ export function createKit(style, seed) {
     return group;
   }
 
+  /**
+   * A rounded leaf blade, `length` long from its base at the origin up +Y to a blunt tip, `width` across X at its
+   * widest, with a flat front facet facing +Z. `curl` bends it forwards (towards +Z) by that many radians along its
+   * length; a negative curl bends it back.
+   */
+  function leaf(length, width, colour, options = {}) {
+    const { curl = 0 } = options;
+    const depth = width * 0.1;
+    const angles = LEAF_ROWS.map(([t]) => curl * t);
+    const path = LEAF_ROWS.map(([t], i) =>
+      curl === 0
+        ? new THREE.Vector3(0, length * t, 0)
+        : new THREE.Vector3(0, (length / curl) * Math.sin(angles[i]), (length / curl) * (1 - Math.cos(angles[i]))),
+    );
+    const tangents = angles.map((angle) => new THREE.Vector3(0, Math.cos(angle), Math.sin(angle)));
+    const hexagon = Math.sin(Math.PI / 3);
+    const size = (i) => {
+      const half = (width / 2) * LEAF_ROWS[i][1];
+      return half === 0 ? [0, 0] : [half, depth / hexagon];
+    };
+    return mesh(sweep(path, tangents, 6, size), colour, options);
+  }
+
+  /**
+   * A ring of `radius` (to the middle of the tube) and `tube` thickness in the XY plane, around +Z, with a flat
+   * facet facing +Z. `arc` (radians, default a full turn) runs anticlockwise from +X, so `Math.PI` makes an arch.
+   */
+  function torus(radius, tube, colour, options = {}) {
+    const { arc = 2 * Math.PI, sides = style.segments.radial } = options;
+    const full = arc >= 2 * Math.PI - 1e-9;
+    const segments = options.segments ?? Math.max(full ? 3 : 1, Math.round((style.segments.radial * arc) / Math.PI));
+    const angles = Array.from({ length: full ? segments : segments + 1 }, (_, i) => (arc * i) / segments);
+    const path = angles.map((angle) => new THREE.Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0));
+    const tangents = angles.map((angle) => new THREE.Vector3(-Math.sin(angle), Math.cos(angle), 0));
+    return mesh(sweep(path, tangents, sides, () => [tube, tube], full), colour, options);
+  }
+
+  /** A tube of `radius` through `points` ([x, y, z] arrays or Vector3s), `segments` facets round, with flat ends. */
+  function tube(points, radius, colour, options = {}) {
+    const path = points.map((point) => (point.isVector3 ? point.clone() : new THREE.Vector3(...point)));
+    if (path.length < 2) throw new Error("kit.tube needs at least 2 points");
+    return mesh(sweep(path, pathTangents(path), radial(options), () => [radius, radius]), colour, options);
+  }
+
+  /** True for what tone and texture leave alone: a face, an outline and glowing parts. */
+  const leftAlone = (node, object) =>
+    inFace(node, object) || inPart(node, object, "outline") || [...glows.values()].includes(node.material);
+
+  /**
+   * Adds a seeded procedural texture layer, `pattern` (see texture.mjs), to every mesh under `object`, painted when the
+   * creature is exported: `size` is the feature size in metres, `density` the share of the surface covered (0–1),
+   * `strength` its opacity (0–1) and `colour` a palette colour (default the face colour). Repeated calls stack layers,
+   * painted in call order. A face, an outline and glowing parts are left alone.
+   */
+  function texture(object, pattern, options = {}) {
+    const layer = textureLayer(pattern, options, { palette: style.palette, colour: style.face.color, seed });
+    object.traverse((node) => {
+      if (!node.isMesh || leftAlone(node, object)) return;
+      node.userData.textures = [...(node.userData.textures ?? []), layer];
+    });
+    return object;
+  }
+
   return {
     mat,
     mesh,
+    glow,
+    texture,
     random,
     jitter,
+    deform,
+    tone,
     face,
     voxels,
     mergeByMaterial,
     outline,
+    leaf,
+    torus,
+    tube,
     /**
      * Primitives are centred on their origin, like three.js's; segment counts come from style.json. Cylinders and
-     * cones are turned half a segment so a flat facet, not an edge, faces +Z where the face goes.
+     * cones are turned half a segment so a flat facet, not an edge, faces +Z where the face goes. Every shape takes
+     * `{ glow: true }` for an emissive material.
      */
-    box: (w, h, d, colour) => mesh(new THREE.BoxGeometry(w, h, d), colour),
+    box: (w, h, d, colour, options) => mesh(new THREE.BoxGeometry(w, h, d), colour, options),
     cylinder: (radiusTop, radiusBottom, height, colour, options) => {
       const n = radial(options);
-      return mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, n, style.segments.height, false, Math.PI / n), colour);
+      return mesh(
+        new THREE.CylinderGeometry(radiusTop, radiusBottom, height, n, style.segments.height, false, Math.PI / n),
+        colour,
+        options,
+      );
     },
     cone: (radius, height, colour, options) => {
       const n = radial(options);
-      return mesh(new THREE.ConeGeometry(radius, height, n, style.segments.height, false, Math.PI / n), colour);
+      return mesh(new THREE.ConeGeometry(radius, height, n, style.segments.height, false, Math.PI / n), colour, options);
     },
     sphere: (radius, colour, options) =>
-      mesh(new THREE.IcosahedronGeometry(radius, options?.detail ?? style.segments.sphereDetail), colour),
+      mesh(new THREE.IcosahedronGeometry(radius, options?.detail ?? style.segments.sphereDetail), colour, options),
   };
 }
