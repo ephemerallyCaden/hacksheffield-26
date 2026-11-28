@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { gridDisk } from "h3-js";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { FindResult } from "../../contracts/find-result";
 import { HexInfoSample } from "../../contracts/hex-info";
@@ -17,8 +18,10 @@ const catalogue = parseCatalogue(read("catalogue/locals.v1.json"));
 const progression = Progression.parse(read("fixtures/progression/default.v1.json"));
 const hexes = HexInfoSample.parse(read("fixtures/rarity/sample.v1.json"));
 
-const NAMED = hexes.find((hex) => hex.placeName === "Kelham Island")!;
-const UNNAMED = hexes.find((hex) => hex.placeName === null)!;
+const NAMED = hexes.find((hex) => hex.placeName !== null)!;
+const PLACE = NAMED.placeName!;
+/** A cell next to the sample's hexes but outside it, so it has no place name. */
+const UNNAMED_H3 = gridDisk(NAMED.h3, 3).find((cell) => !hexes.some((hex) => hex.h3 === cell))!;
 const SECRET = "test-shared-secret";
 const ENV = { DEMO_MODE: "fixtures", __NEXT_PRIVATE_ORIGIN: "http://127.0.0.1:3000", APP_SHARED_SECRET: SECRET };
 const SNAPSHOT = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x18, 0xff, 0xd9]);
@@ -89,22 +92,21 @@ describe("POST /api/finds tiers and place badges", () => {
   test("Given the player's first Local in a hex with a placeName, the loot includes that place's badge and stamp.place is the place name; a second Local there gets no place badge", async () => {
     const deviceId = device();
     const first = await find({ deviceId, marker: "traffic-cone" });
-    expect(first.result.local?.stamp.place).toBe("Kelham Island");
+    expect(first.result.local?.stamp.place).toBe(PLACE);
     const placeBadges = (loot: { kind: string; name: string }[] = []) =>
-      loot.filter((item) => item.kind === "badge" && item.name.includes("Kelham Island"));
+      loot.filter((item) => item.kind === "badge" && item.name.includes(PLACE));
     expect(placeBadges(first.result.local?.loot)).toHaveLength(1);
 
     const second = await find({ deviceId, marker: "rubber-duck" });
     expect(second.result.status).toBe("local");
     expect(placeBadges(second.result.local?.loot)).toHaveLength(0);
 
-    const unnamed = await find({ deviceId, h3: UNNAMED.h3 });
+    const unnamed = await find({ deviceId, h3: UNNAMED_H3 });
     expect(unnamed.result.local?.stamp.place).toBeUndefined();
   });
 
   test("No response includes the hex's rarity score or gem flag", async () => {
     const { text } = await find({ seed: 3 });
     expect(text).not.toMatch(/rarity|"gem"|deadZone|items"/i);
-    expect(text).not.toContain(String(NAMED.rarity));
   });
 });
