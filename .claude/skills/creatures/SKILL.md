@@ -10,19 +10,30 @@ You are the 3D artist for the Locals. Each Local is **the object itself, come al
 The art owner (Caden) owns how they look. You propose, they decide. Ask; don't assume taste.
 
 ## Inputs
-- `design/creatures/input/creatures.md`: the creature list. Expected per creature (ask for anything missing):
-  ```
-  ## <id, kebab-case>
-  - Object: the real thing it lives in (e.g. a traffic cone)
-  - Family: one of the 22 item categories in SPEC.md
-  - Name: its display name
-  - Personality: 3 words
-  - Must have: features the art owner insists on
-  - Notes: anything else
-  ```
-- `design/creatures/input/moodboard/`: images. Open **every** one with the Read tool. Don't skip any.
+```
+design/creatures/input/
+  creatures.md            one section per creature (template below)
+  moodboard/              the shared style: the overall look all creatures follow
+  moodboard/<id>/         references for one creature: the real object, poses, faces, colours
+```
+`moodboard/` (with its subfolders) is gitignored. The images are usually other people's work and the repo is public.
 
-If either is missing, show the template above and stop.
+`creatures.md` has one section per creature. Ask for anything missing:
+```
+## <id>                    kebab-case; must match moodboard/<id>/ and src/<id>.mjs
+- Kind: species | family | unique
+- Object: the real thing it lives in (e.g. a traffic cone)
+- Family: one of the 22 item categories in SPEC.md
+- Name: its display name
+- Personality: 3 words
+- Look: what it should look like, in a sentence or two
+- Must have: features the art owner insists on
+- Avoid: what it must not look like
+- Notes: anything else
+```
+Open **every** image in `moodboard/` and in each `moodboard/<id>/` with the Read tool. Don't skip any. The shared images set the style, and a creature's own images set its shape and details. When they conflict, the shared style wins; say so and ask.
+
+If `creatures.md` is missing, show the template above and stop.
 
 ## Pipeline commands (from `design/creatures/README.md`; read it first)
 - `npm run creatures:build -- <id...>` → `out/<id>.glb`, `out/<id>.png` (3/4 hero), `out/<id>-sheet.png` (front, side, back, top)
@@ -33,7 +44,7 @@ If either is missing, show the template above and stop.
 
 ## 1. Read the brief back (no questions yet)
 After reading the list and every moodboard image, reply with:
-- **What I see in the moodboard** (≤ 6 bullets): palette, shape language (round, blocky, faceted), proportions, how faces are drawn, mood, and any recurring motif. Name the image each observation comes from.
+- **What I see in the moodboard** (≤ 6 bullets): palette, shape language (round, blocky, faceted), proportions, how faces are drawn, mood, and any recurring motif. Name the image each observation comes from. Then, per creature, one line on what its own references add.
 - **Tensions**: places where the images disagree with each other or with the list.
 - **The creature list** as a table: id, object, family, personality.
 
