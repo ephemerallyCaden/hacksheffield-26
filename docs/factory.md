@@ -27,7 +27,8 @@ review   r1: fresh read-only reviewer on the whole diff → findings JSON → PR
          action_required? → call C (`--resume` B) validates each, fixes with tests, dispositions → gate → push
          r2: reviewer on the delta + dispositions … at most 2 fix rounds, then a final verification review
 merge    FACTORY_MODE=run, main CI not red, review clean on head, gate green on head updated with latest base
-         → `gh pr merge --squash --match-head-commit <sha> --delete-branch`; issue closes via `Closes #<N>`
+         → `gh pr merge --squash --match-head-commit <sha>` (no `--delete-branch`: gh runs git for it), then
+         `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>` (a failure only logs); issue closes via `Closes #<N>`
 demo     `gate.sh --demo --ref origin/<base>` (FACTORY_DEMO_CMD); fails → `demo-broken` P0 issue, stop the line
 else     `needs-human` + a comment saying exactly why and what a human should do; PR stays open; next issue
 ```

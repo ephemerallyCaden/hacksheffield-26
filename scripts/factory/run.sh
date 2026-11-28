@@ -476,7 +476,7 @@ $(tail -n 60 "$log")
 \`\`\`" demo-broken P0 ready) && log "demo check failed: filed #$n (stop the line)"
 }
 merge_stage() { # → 0 merged or held; 1 needs-human; 5/6/7
-  local why sha rc links
+  local why sha rc links repo
   why=$(merge_hold_reason)
   case $why in FACTORY_MODE=stop*) STOP_AFTER=1 ;; esac
   [ -n "$why" ] && { hold "$why"; return 0; }
@@ -490,8 +490,11 @@ merge_stage() { # → 0 merged or held; 1 needs-human; 5/6/7
   [ "$sha" = "$FACTORY_PUSHED" ] || { factory_needs_human "HEAD \`$sha\` is not the pushed head \`$FACTORY_PUSHED\`"; return 1; }
   summary_comment
   links=$(factory_entire pr-links "$BASE_SHA" "$sha" | factory_redact)
-  (cd / && gh pr merge "$FACTORY_PR" -R "$(factory_repo)" --squash --match-head-commit "$sha" --delete-branch ${links:+--body "$links"}) >"$FACTORY_TMP/merge.out" 2>&1 || {
+  repo=$(factory_repo)
+  (cd / && gh pr merge "$FACTORY_PR" -R "$repo" --squash --match-head-commit "$sha" ${links:+--body "$links"}) >"$FACTORY_TMP/merge.out" 2>&1 || {
     factory_needs_human "merge failed: $(tail -c 300 "$FACTORY_TMP/merge.out")" "check PR #$FACTORY_PR for branch protection or a moved head, then merge it by hand."; return 1; }
+  gh api -X DELETE "repos/$repo/git/refs/heads/$FACTORY_BRANCH" >/dev/null 2>"$FACTORY_TMP/delete-branch.err" ||
+    log "PR #$FACTORY_PR merged, but deleting branch $FACTORY_BRANCH failed: $(tail -c 200 "$FACTORY_TMP/delete-branch.err")"
   gh issue edit "$FACTORY_ISSUE" --remove-label in-review >/dev/null 2>&1
   factory_outcome "$FACTORY_ISSUE" merged
   log "#$FACTORY_ISSUE merged via PR #$FACTORY_PR at $sha"
