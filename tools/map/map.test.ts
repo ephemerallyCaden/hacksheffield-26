@@ -260,7 +260,7 @@ describe("map tile pipeline (#99)", () => {
       expect(none.code).not.toBe(0);
       expect(none.output).toContain("map-style.json");
 
-      const { shade: _shade, ...partial } = MAP_STYLE.ramps.grass;
+      const partial = { light: MAP_STYLE.ramps.grass.light, base: MAP_STYLE.ramps.grass.base };
       const broken = workspace({ grass: GRASS }, { ...MAP_STYLE, ramps: { ...MAP_STYLE.ramps, grass: partial } });
       const bad = npmRun(broken, "map:tiles");
       expect(bad.code).not.toBe(0);
