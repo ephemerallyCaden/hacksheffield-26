@@ -132,6 +132,7 @@ t_eq() { [ "$1" = "$2" ] || t_fail "${3:-values differ}: expected [$2], got [$1]
 t_contains() { case $1 in *"$2"*) ;; *) t_fail "${3:-missing text}: [$2] not in output"; esac; }
 t_not_contains() { case $1 in *"$2"*) t_fail "${3:-unexpected text}: [$2] found" ;; esac; }
 t_out_contains() { t_contains "$(cat "$T/out")" "$1" "${2:-run output}"; }
+t_no_leak() { t_not_contains "$1" "$2" "${3:-leak}"; }   # text name [msg] → fails if the name is in the text
 
 t_main() {
   local fn pass=0 fail=0 failed="" log

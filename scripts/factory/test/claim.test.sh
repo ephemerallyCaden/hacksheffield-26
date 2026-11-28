@@ -22,8 +22,13 @@ test_claim_assigns_relabels_and_comments_an_anonymous_worker_id() {
   local c; c=$(t_comments 1 | head -n 1)
   t_contains "$c" "<!-- factory:claim worker=$FACTORY_WORKER_ID branch=agent/1-greet-users -->" "claim marker"
   echo "$FACTORY_WORKER_ID" | grep -qE '^factory-bot-[0-9a-f]{4}$' || t_fail "worker id is <gh login>-<4 hex>: $FACTORY_WORKER_ID"
-  t_not_contains "$(t_comments 1)" "$(hostname -s)" "no hostname posted"
+  t_no_leak "$(t_comments 1)" "$(hostname -s)" "no hostname posted"
   t_contains "$(cat ".git/factory/workers/$FACTORY_WORKER_ID")" "pid=$$" "pid kept in the local worker record"
+}
+
+test_hostname_leak_check_matches_whole_words_in_any_case() { # #28: the check above, on a machine named Rand
+  t_eq "$(T_FAILED=0; t_no_leak 'worker random-ab12 for brand' Rand >/dev/null; echo "$T_FAILED")" 0 "random and brand aren't a leak"
+  t_eq "$(T_FAILED=0; t_no_leak 'claimed on rand: done' Rand >/dev/null; echo "$T_FAILED")" 1 "rand is a leak"
 }
 
 test_claim_race_backs_off_and_restores_only_its_own_changes() {
