@@ -1440,8 +1440,13 @@ describe("creature pipeline v3 (#98)", () => {
         const [r, g, b] = linear(`#${texel(front, i)}`);
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
+      // The ball's inside only: its rim pixels are anti-aliased into the (lighter) background, so they aren't paint.
+      const outside = (i: number) => i < 0 || i >= 160 * 160 || sameColour(front, i, background);
       const ball: { i: number; l: number }[] = [];
-      for (let i = 0; i < 160 * 160; i++) if (!sameColour(front, i, background)) ball.push({ i, l: luminance(i) });
+      for (let i = 0; i < 160 * 160; i++) {
+        if ([i, i - 1, i + 1, i - 160, i + 160].some(outside)) continue;
+        ball.push({ i, l: luminance(i) });
+      }
       const levels = ball.map((p) => p.l).sort((a, b) => a - b);
       const [darkest, brightest] = [levels[Math.floor(levels.length * 0.02)], levels[levels.length - 1]];
       expect(darkest / brightest).toBeGreaterThan(0.6);
