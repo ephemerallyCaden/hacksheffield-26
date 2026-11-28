@@ -406,7 +406,7 @@ t_host_redaction() {
       "$(redact_as_host "$h" random brand operand)" 'random|brand|operand|'
   done
   check_eq "the hostname as a whole word is still redacted" \
-    "$(redact_as_host rand.local rand rand.local 'on rand: done' 'rand rand')" '<host>|<host>|<host>|on <host>: done|<host> <host>|'
+    "$(redact_as_host rand.local rand rand.local 'on rand: done' 'rand rand')" '<host>|<host>|on <host>: done|<host> <host>|'
   check_eq "the hostname is still redacted in its own case" "$(redact_as_host Rand.local Rand Rand.local)" '<host>|<host>|'
   check_eq "a hostname with - and . is still redacted" \
     "$(redact_as_host build-box.corp.example.com 'ssh build-box.corp.example.com' 'on build-box: done' 'build-box.lan')" \
