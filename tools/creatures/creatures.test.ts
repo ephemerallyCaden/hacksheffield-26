@@ -1177,7 +1177,7 @@ const V21_PALETTE = {
   "navy-shade": "#2a2f72",
 };
 
-/** A creature with one toned box per colour, side by side, a texture layer on the first, and a face. */
+/** A creature with one toned box per colour, side by side, then `extra` (texture layers or more parts), and a face. */
 const paletteModule = (id: string, colours: string[], extra = "") => `
 export const meta = { id: "${id}", name: "${id}", object: "a test shelf", family: "oddity", notes: "" };
 export default function build({ THREE, kit }) {
@@ -1188,8 +1188,8 @@ export default function build({ THREE, kit }) {
     box.position.set((i - ${(colours.length - 1) / 2}) * 0.05, 0.08, 0);
     root.add(box);
   });
-  ${extra}
   kit.tone(root);
+  ${extra}
   root.add(kit.face({ y: 0.12, z: 0.021 }));
   return root;
 }
