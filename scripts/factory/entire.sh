@@ -184,6 +184,9 @@ cmd_allow_rules() {
   return 0
 }
 
+# The code map works on this machine, whether or not sessions are captured (FACTORY_ENTIRE_GRAPH=auto, lib.sh).
+cmd_graph_available() { has_entire && entire graph --help </dev/null >/dev/null 2>&1; }
+
 # Entire's Claude hook entries (command runs `entire hooks …`), keeping their matcher groups.
 cmd_claude_hooks() {
   local f="$FACTORY_ROOT/.claude/settings.json"
@@ -544,7 +547,7 @@ EOF
 
 cmd_env() { printf '%s\n' $ENTIRE_ENV; }
 
-SUBCOMMANDS="available env enable preflight claude-hooks allow-rules prepare-worktree tripwire pr-links attach-review salvage-note explain tokens selftest dispatch judge trails-setup"
+SUBCOMMANDS="available graph-available env enable preflight claude-hooks allow-rules prepare-worktree tripwire pr-links attach-review salvage-note explain tokens selftest dispatch judge trails-setup"
 
 main() {
   [ $# -ge 1 ] || usage_die "usage: entire.sh <$(echo "$SUBCOMMANDS" | tr ' ' '|')> [args]"
@@ -554,7 +557,7 @@ main() {
   local fn="cmd_$(printf '%s' "$sub" | tr - _)"
   case "$sub" in
     # Machine output for the runner's hot path (fixed text or committed JSON), and terminal handoffs.
-    available | env | claude-hooks | allow-rules | dispatch | judge) "$fn" "$@" ;;
+    available | graph-available | env | claude-hooks | allow-rules | dispatch | judge) "$fn" "$@" ;;
     *) set -o pipefail; "$fn" "$@" | redact ;;
   esac
 }
