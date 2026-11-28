@@ -44,7 +44,7 @@ export default function build({ THREE, kit }) {
   const core = kit.sphere(BALL.radius, "wire");
   core.scale.y = BALL.squash;
   kit.deform(core, (vertex) => vertex.multiplyScalar(1 + (kit.random() - 0.5) * BALL.lumps));
-  ball.add(kit.tone(core, { light: 0.95, shade: -0.2 }));
+  ball.add(kit.tone(core, { light: 0.7 }));
 
   /** A bulb on a socket, its base at `at`, pointing along `axis`. */
   const bulb = (at, axis, colour) => {
@@ -137,6 +137,6 @@ export default function build({ THREE, kit }) {
     root.add(kit.tone(kit.jitter(leg)));
   }
 
-  kit.texture(root, "grain", { colour: "wire-light", density: 0.3, strength: 0.4 });
+  kit.texture(root, "grain", { colour: "wire-light", density: 0.3, strength: 0.3 });
   return root;
 }
