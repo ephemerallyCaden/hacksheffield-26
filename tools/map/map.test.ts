@@ -22,7 +22,7 @@ const MAP_STYLE = {
     water: { light: "#7fc0b8", base: "#3f8a8f", shade: "#2f557f" },
     cliff: { light: "#d9b98c", base: "#a8845f", shade: "#7a5a6b" },
     log: { light: "#c99a5f", base: "#94683f", shade: "#6b3f4f" },
-    shore: { light: "#f4ead0", base: "#e3d3a8", shade: "#c7a88f" },
+    "water-foam": { light: "#f4ead0", base: "#e3d3a8", shade: "#c7a88f" },
     flower: { light: "#f2a6b8", base: "#d96f8f", shade: "#a3487f" },
   },
   render: { hexWidth: 80, pixelsPerMetre: 144 },
