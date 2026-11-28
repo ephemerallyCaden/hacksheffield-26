@@ -7,9 +7,14 @@ export default function build({ THREE, kit, tile }) {
   kit.texture(ground, "patches", { colour: "moor-light", size: 0.05 });
   root.add(ground);
   for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 3))) {
-    const heather = kit.sphere(0.035, "moor", { detail: 0 });
-    heather.scale.y = 0.6;
-    heather.position.set(x, 0.01, z);
+    const heather = new THREE.Group();
+    for (let ball = 0; ball < 2; ball++) {
+      const puff = kit.sphere(0.04 + kit.random() * 0.015, "moor", { detail: 0 });
+      puff.scale.y = 0.7;
+      puff.position.set((ball - 0.5) * 0.045, 0.025, kit.random() * 0.02);
+      heather.add(puff);
+    }
+    heather.position.set(x, 0, z);
     root.add(kit.tone(heather));
   }
   return root;

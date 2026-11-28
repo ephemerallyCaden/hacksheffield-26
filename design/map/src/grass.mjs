@@ -9,7 +9,7 @@ export default function build({ THREE, kit, tile }) {
   for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4))) {
     const tuft = new THREE.Group();
     for (let blade = 0; blade < 3; blade++) {
-      const leaf = kit.leaf(0.08, 0.03, "grass", { curl: 0.5 });
+      const leaf = kit.leaf(0.11, 0.045, "grass", { curl: 0.5 });
       leaf.rotation.set(-0.3, (blade * 2 * Math.PI) / 3, 0.35);
       tuft.add(leaf);
     }

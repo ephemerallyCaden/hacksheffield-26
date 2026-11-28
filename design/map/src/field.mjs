@@ -7,8 +7,8 @@ export default function build({ THREE, kit, tile }) {
   kit.texture(ground, "stripes", { colour: "field-shade", size: 0.014, density: 0.35 });
   root.add(ground);
   for (const [x, z] of tile.spots(Math.floor(kit.random() * 2))) {
-    const stook = kit.cone(0.025, 0.06, "field", { segments: 5 });
-    stook.position.set(x, 0.03, z);
+    const stook = kit.cone(0.04, 0.1, "field", { segments: 5 });
+    stook.position.set(x, 0.05, z);
     root.add(kit.tone(stook));
   }
   return root;
