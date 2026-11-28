@@ -124,7 +124,7 @@ export default function build({ THREE, kit }) {
   head.add(kit.face({ y: FACE.y, z, tilt: slope, spacing: FACE.spacing, size: FACE.size }));
 
   kit.tone(root);
-  kit.tone(head, { light: 0.7 });
+  kit.tone(head, { light: 0.55, shade: -0.6 });
   return root;
 }
 
