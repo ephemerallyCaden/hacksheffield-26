@@ -40,7 +40,7 @@ If `creatures.md` is missing, show the template above and stop.
 - `npm run creatures:check` → validates every GLB against `style.json` budgets, writes `out/report.json`
 - `npm run creatures:gallery` → `gallery/index.html`, served on 127.0.0.1
 - `npm run creatures:publish -- <id...>` → copies passing GLBs to `mobile/assets/models/`
-- A module is `design/creatures/src/<id>.mjs`, exporting `meta` and a default `build({ THREE, kit, style })` that returns a group. Use the `kit` helpers (palette materials, low-poly primitives, jitter, face, voxels, outline) rather than raw geometry, so every creature shares one look. `sample-cone.mjs` is the reference.
+- A module is `design/creatures/src/<id>.mjs`, exporting `meta` and a default `build({ THREE, kit, style })` that returns a group. Use the `kit` helpers rather than raw geometry, so every creature shares one look. Call them **exactly as the README's kit table documents them** (e.g. `kit.face({ y, z, tilt })`), not from memory. `sample-cone.mjs` is the reference. The GLB stores `meta` in the root node's `extras`.
 
 ## 1. Read the brief back (no questions yet)
 After reading the list and every moodboard image, reply with:
@@ -99,7 +99,7 @@ Stop after 4 rounds unless an answer opens a real new question.
 
 ## 7. Publish
 1. Once the art owner approves, run `creatures:publish` for the approved ids.
-2. Commit on a branch for issue #10, staging explicit paths: the `src/` modules, `STYLE.md`, `style.json`, the published GLBs and the `out/` renders. Never commit `input/` images unless the art owner says they're cleared to be public: the repo is public, and moodboard images are usually someone else's work.
+2. Commit on a branch for issue #10, staging explicit paths: the `src/` modules, `STYLE.md`, `style.json` and the published GLBs in `mobile/assets/models/`. `out/` and `gallery/` are gitignored build output; anyone can rebuild them with `creatures:build`. Never commit `input/` images unless the art owner says they're cleared to be public: the repo is public, and moodboard images are usually someone else's work.
 3. Tell Rand (AI + data, catalogue data) which ids now have models.
 
 ## Self-critique checklist (every render)
