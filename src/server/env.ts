@@ -14,6 +14,7 @@ const EnvSchema = z.object({
   APP_BASE_URL: optional,
   DATABASE_URL: optional,
   APP_SHARED_SECRET: optional,
+  SNAPSHOT_DIR: optional,
 });
 
 export type Env = z.infer<typeof EnvSchema>;
