@@ -1,0 +1,72 @@
+[
+  {
+    "id": "street-furniture",
+    "kind": "family",
+    "name": "Kerbkin",
+    "family": "street-furniture",
+    "model": "models/street-furniture.glb",
+    "sprite": "sprites/street-furniture.png",
+    "lore": "Kerbkin live in the bits of a street nobody looks at twice.",
+    "matchHint": "post boxes, lamps, benches, bollards and other street furniture",
+    "loot": [
+      { "id": "hi-vis-sash", "name": "Hi-Vis Sash", "icon": "icons/hi-vis-sash.png" },
+      { "id": "lamp-oil", "name": "Lamp Oil", "icon": "icons/lamp-oil.png" }
+    ]
+  },
+  {
+    "id": "oddity",
+    "kind": "family",
+    "name": "Oddling",
+    "family": "oddity",
+    "model": "models/oddity.glb",
+    "sprite": "sprites/oddity.png",
+    "lore": "Oddlings turn up wherever something is not quite where it should be.",
+    "matchHint": "anything odd, misplaced or out of the ordinary",
+    "loot": [
+      { "id": "lost-button", "name": "Lost Button", "icon": "icons/lost-button.png" }
+    ]
+  },
+  {
+    "id": "flower-plant",
+    "kind": "family",
+    "name": "Sprigling",
+    "family": "flower-plant",
+    "model": "models/flower-plant.glb",
+    "sprite": "sprites/flower-plant.png",
+    "lore": "Spriglings root in any pot, crack or verge with a little light.",
+    "matchHint": "flowers, potted plants and greenery",
+    "loot": [
+      { "id": "seed-pouch", "name": "Seed Pouch", "icon": "icons/seed-pouch.png" }
+    ]
+  },
+  {
+    "id": "traffic-cone",
+    "kind": "species",
+    "name": "Conekin",
+    "family": "street-furniture",
+    "model": "models/traffic-cone.glb",
+    "sprite": "sprites/traffic-cone.png",
+    "lore": "A Conekin guards a hole that was filled in years ago, and nobody has told it.",
+    "matchHint": "an orange and white traffic cone"
+  },
+  {
+    "id": "rubber-duck",
+    "kind": "species",
+    "name": "Quackle",
+    "family": "oddity",
+    "model": "models/rubber-duck.glb",
+    "sprite": "sprites/rubber-duck.png",
+    "lore": "Quackles float far from any bath and never explain how they got there.",
+    "matchHint": "a yellow rubber duck"
+  },
+  {
+    "id": "potted-plant",
+    "kind": "species",
+    "name": "Pottle",
+    "family": "flower-plant",
+    "model": "models/potted-plant.glb",
+    "sprite": "sprites/potted-plant.png",
+    "lore": "A Pottle leans toward the window and listens to everything said near it.",
+    "matchHint": "a small plant in a pot"
+  }
+]

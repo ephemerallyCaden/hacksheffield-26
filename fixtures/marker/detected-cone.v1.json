@@ -1,0 +1,7 @@
+{
+  "label": "traffic-cone",
+  "confidence": 0.82,
+  "box": { "x": 120, "y": 340, "width": 96, "height": 140 },
+  "anchor": [0.12, -0.4, -1.3],
+  "source": "detected"
+}
