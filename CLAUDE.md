@@ -30,6 +30,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - `contracts/`: Zod schemas shared by issues (C3). Add a contract by adding its file, a fixture under `fixtures/<dir>/`, and the pair in `contracts/registry.ts`; `contracts/contracts.test.ts` validates every fixture.
 - `fixtures/`: recorded responses and sample data. `e2e/`: the Playwright demo test (not in the Vitest suite).
 - `migrations/` (#6), `pipeline/` (#15, human-run, outside lint/tsc/tests), `public/`.
+- `tools/creatures/` + `design/creatures/`: the creature GLB pipeline (#26) and `/creatures` skill; see `design/creatures/README.md`. Moodboards (`design/moodboard/`, `design/creatures/input/moodboard/`) are gitignored.
 - Tests sit next to the code as `*.test.ts`. Import app code as `@/…` (= `src/…`).
 
 ## AI providers

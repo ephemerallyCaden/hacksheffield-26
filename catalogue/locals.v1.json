@@ -1,0 +1,77 @@
+[
+  {
+    "id": "street-furniture",
+    "kind": "family",
+    "name": "Kerbkin",
+    "family": "street-furniture",
+    "model": "family-fallback",
+    "sprite": "street-furniture",
+    "lore": "Kerbkin live in the bits of a street nobody looks at twice: bollards, bins, benches and lamp posts. They keep the pavement running and expect no thanks.",
+    "matchHint": "post boxes, lamp posts, benches, bollards, bins and other street furniture",
+    "loot": [
+      { "id": "hi-vis-sash", "name": "Hi-Vis Sash", "icon": "icons/hi-vis-sash.png" },
+      { "id": "lamp-oil", "name": "Lamp Oil", "icon": "icons/lamp-oil.png" },
+      { "id": "bollard-cap", "name": "Bollard Cap", "icon": "icons/bollard-cap.png" }
+    ]
+  },
+  {
+    "id": "oddity",
+    "kind": "family",
+    "name": "Oddling",
+    "family": "oddity",
+    "model": "family-fallback",
+    "sprite": "oddity",
+    "lore": "Oddlings turn up wherever something is not quite where it should be. Nobody has ever seen one arrive, and nobody remembers them leaving.",
+    "matchHint": "anything odd, misplaced or out of the ordinary",
+    "loot": [
+      { "id": "lost-button", "name": "Lost Button", "icon": "icons/lost-button.png" },
+      { "id": "odd-sock", "name": "Odd Sock", "icon": "icons/odd-sock.png" },
+      { "id": "mystery-key", "name": "Mystery Key", "icon": "icons/mystery-key.png" }
+    ]
+  },
+  {
+    "id": "flower-plant",
+    "kind": "family",
+    "name": "Sprigling",
+    "family": "flower-plant",
+    "model": "family-fallback",
+    "sprite": "flower-plant",
+    "lore": "Spriglings root in any pot, crack or verge with a little light, and grow a bit braver every time someone stops to look.",
+    "matchHint": "flowers, potted plants, shrubs and other greenery",
+    "loot": [
+      { "id": "seed-pouch", "name": "Seed Pouch", "icon": "icons/seed-pouch.png" },
+      { "id": "tiny-watering-can", "name": "Tiny Watering Can", "icon": "icons/tiny-watering-can.png" },
+      { "id": "pressed-petal", "name": "Pressed Petal", "icon": "icons/pressed-petal.png" }
+    ]
+  },
+  {
+    "id": "traffic-cone",
+    "kind": "species",
+    "name": "Conekin",
+    "family": "street-furniture",
+    "model": "traffic-cone",
+    "sprite": "traffic-cone",
+    "lore": "A Conekin guards a hole that was filled in years ago, and nobody has had the heart to tell it. It takes the job very seriously.",
+    "matchHint": "an orange traffic cone, usually with white reflective bands"
+  },
+  {
+    "id": "rubber-duck",
+    "kind": "species",
+    "name": "Quackle",
+    "family": "oddity",
+    "model": "rubber-duck",
+    "sprite": "rubber-duck",
+    "lore": "Quackles float far from any bath and never explain how they got there. Squeeze one and it will tell you, at length, about the sea.",
+    "matchHint": "a yellow rubber bath duck"
+  },
+  {
+    "id": "potted-plant",
+    "kind": "species",
+    "name": "Pottle",
+    "family": "flower-plant",
+    "model": "potted-plant",
+    "sprite": "potted-plant",
+    "lore": "A Pottle leans toward the window and listens to everything said near it. It knows every secret in the room and keeps none of them.",
+    "matchHint": "a small houseplant growing in a pot"
+  }
+]
