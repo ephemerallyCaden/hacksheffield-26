@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
+/** A ramp step's suffix: "<hue>-light" and "<hue>-shade" are the light and shade tones of "<hue>". */
+export const RAMP_STEP = /-(light|shade)$/;
+
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected a #rrggbb colour");
 const metres = z.number().positive();
 
@@ -20,7 +23,12 @@ const Style = z
     jitter: z.number().min(0),
     voxel: z.object({ size: metres }),
     face: z.object({ type: z.enum(["dots", "pixel"]), color: z.string(), eyeSize: metres, eyeSpacing: metres }),
-    outline: z.object({ color: z.string(), thickness: metres }),
+    outline: z.object({
+      color: z.string(),
+      thickness: metres,
+      enabled: z.boolean().default(false),
+      pixels: z.number().int().min(1).max(16).default(2),
+    }),
     budgets: z.object({
       triangles: z.number().int().positive(),
       materials: z.number().int().positive(),
@@ -30,6 +38,16 @@ const Style = z
       centreTolerance: z.number().min(0),
     }),
     render: z.object({ background: hex, hero: z.number().int().min(64).max(2048), tile: z.number().int().min(64).max(1024) }),
+    sprites: z
+      .object({
+        directions: z.number().int().min(1).max(16).default(8),
+        width: z.number().int().min(8).max(256).default(32),
+        height: z.number().int().min(8).max(256).default(32),
+        elevation: z.number().min(0).max(90).default(35),
+        supersample: z.number().int().min(1).max(8).default(4),
+        outline: z.number().int().min(0).max(4).default(1),
+      })
+      .prefault({}),
   })
   .superRefine((style, ctx) => {
     if (Object.keys(style.palette).length === 0) ctx.addIssue({ code: "custom", path: ["palette"], message: "the palette is empty" });

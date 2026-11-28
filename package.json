@@ -16,7 +16,8 @@
     "creatures:build": "node tools/creatures/cli.mjs build",
     "creatures:check": "node tools/creatures/cli.mjs check",
     "creatures:gallery": "node tools/creatures/cli.mjs gallery",
-    "creatures:publish": "node tools/creatures/cli.mjs publish"
+    "creatures:publish": "node tools/creatures/cli.mjs publish",
+    "creatures:sprites": "node tools/creatures/cli.mjs sprites"
   },
   "dependencies": {
     "@google/genai": "3.6.1",

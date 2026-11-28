@@ -402,10 +402,11 @@ describe("creature pipeline (#26)", () => {
 
 // ---- Creature kit v2 (#85) -------------------------------------------------------------------------------------
 
-// The test style plus one full ramp: orange, orange-light and orange-shade. Wood has no ramp.
+// The test style plus one full ramp: orange, orange-light and orange-shade, its shade hue-shifted as AGENTS.md P3
+// requires. Wood has no ramp.
 const RAMP_STYLE = {
   ...STYLE,
-  palette: { ...STYLE.palette, "orange-light": "#ffa15c", "orange-shade": "#d9480f" },
+  palette: { ...STYLE.palette, "orange-light": "#ffa15c", "orange-shade": "#d63a3a" },
 };
 
 // A box toned with the default key light, and one toned with options (key light from +X, tight thresholds).
@@ -770,7 +771,7 @@ export default function build({ THREE, kit }) {
   return root;
 }
 `;
-const TEXTURED_BOX = textureBox("textured-box", `kit.texture(body, "specks", { colour: "white", strength: 1 });\n  kit.texture(body, "grime");`);
+const TEXTURED_BOX = textureBox("textured-box", `kit.texture(body, "specks", { colour: "white", strength: 1, size: 0.012 });\n  kit.texture(body, "dots", { colour: "yellow" });`);
 const PLAIN_BOX = textureBox("plain-box", "");
 
 // The same specked box under two ids: the pattern is seeded per creature.
@@ -817,11 +818,11 @@ export default function build({ THREE, kit }) {
 }
 `;
 
-type Image = { width: number; height: number; rgb: Uint8Array };
+type Image = { width: number; height: number; rgb: Uint8Array; alpha: Uint8Array };
 type UvTriangle = { points: Vec[]; uvs: [number, number][]; normal: Vec };
 type Primitive = { node: string; factor: number[]; mime: string | null; png: Uint8Array | null; texture: Image | null; triangles: UvTriangle[] };
 
-/** Decodes an 8-bit, non-interlaced RGB, palette or RGBA PNG into RGB bytes, undoing every row filter. */
+/** Decodes an 8-bit, non-interlaced RGB, palette or RGBA PNG into RGB and alpha bytes, undoing every row filter. */
 function decodePng(bytes: Uint8Array): Image {
   const file = Buffer.from(bytes);
   expect(file.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -859,10 +860,12 @@ function decodePng(bytes: Uint8Array): Image {
     }
   }
   const rgb = new Uint8Array(width * height * 3);
+  const alpha = new Uint8Array(width * height).fill(255);
   for (let i = 0; i < width * height; i++) {
     for (let c = 0; c < 3; c++) rgb[i * 3 + c] = type === 3 ? palette[data[i] * 3 + c] : data[i * channels + c];
+    if (channels === 4) alpha[i] = data[i * 4 + 3];
   }
-  return { width, height, rgb };
+  return { width, height, rgb, alpha };
 }
 
 const texel = (image: Image, i: number) => Array.from(image.rgb.subarray(i * 3, i * 3 + 3), (c) => c.toString(16).padStart(2, "0")).join("");
@@ -1020,6 +1023,552 @@ describe("creature kit v2: texture pass (#85)", () => {
       npmRun(root, "creatures:check");
       expect(entry(root, "textured-box").checks.find((c) => c.name === "viro")?.pass).toBe(true);
       expect(entry(root, "bumpy").checks.find((c) => c.name === "viro")).toMatchObject({ pass: false });
+    },
+    SLOW,
+  );
+});
+
+// ---- Creature pipeline v3 (#98) ---------------------------------------------------------------------------------
+
+const OUTLINE_STYLE = { ...STYLE, outline: { color: "ink", thickness: 0.003, enabled: true, pixels: 3 } };
+const thinOutline = { ...OUTLINE_STYLE, outline: { ...OUTLINE_STYLE.outline, pixels: 1 } };
+
+// A box body, a glowing bulb and a face: only the box gets an outline hull.
+const OUTLINED = `
+export const meta = { id: "outlined", name: "Outlined", object: "a test lamp", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.box(0.1, 0.16, 0.08, "orange");
+  body.position.y = 0.08;
+  const bulb = kit.mesh(new THREE.IcosahedronGeometry(0.02, 0), "yellow", { glow: true });
+  bulb.position.set(0, 0.18, 0);
+  root.add(body, bulb, kit.face({ y: 0.11, z: 0.04 }));
+  return root;
+}
+`;
+
+// A creature with two clips on named part groups: a looping bob and a one-shot squash.
+const HOPPER = `
+export const meta = { id: "hopper", name: "Hopper", object: "a test hopper", family: "oddity", notes: "" };
+export const clips = {
+  bob: {
+    fps: 8,
+    frames: 4,
+    loop: true,
+    tracks: {
+      body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.06, 0] }, { at: 1, position: [0, 0, 0] }],
+      "arm-r": { offset: 0.25, keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0, 1] }, { at: 1, rotation: [0, 0, 0] }] },
+    },
+  },
+  squash: {
+    fps: 12,
+    frames: 3,
+    loop: false,
+    tracks: { body: [{ at: 0, scale: [1, 1, 1] }, { at: 0.5, scale: [1.4, 0.5, 1.4], ease: "out" }, { at: 1, scale: [1, 1, 1] }] },
+  },
+};
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = "body";
+  const torso = kit.box(0.08, 0.16, 0.06, "orange");
+  torso.position.y = 0.08;
+  const arm = kit.box(0.08, 0.02, 0.02, "sky");
+  arm.name = "arm-r";
+  arm.position.set(0.08, 0.1, 0);
+  body.add(torso, arm, kit.face({ y: 0.11, z: 0.03 }));
+  root.add(body);
+  return root;
+}
+`;
+
+const LOST_PART = `
+export const meta = { id: "lost-part", name: "Lost Part", object: "a test box", family: "oddity", notes: "" };
+export const clips = { wag: { fps: 8, frames: 2, loop: true, tracks: { "extra-tail": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 1, 0] }] } } };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.box(0.1, 0.16, 0.08, "orange");
+  body.position.y = 0.08;
+  root.add(body, kit.face({ y: 0.11, z: 0.04 }));
+  return root;
+}
+`;
+
+// A big untoned ball, for reading the lighting off the renders.
+const BALL = `
+export const meta = { id: "ball", name: "Ball", object: "a test ball", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const ball = kit.sphere(0.1, "sky", { detail: 3 });
+  ball.position.y = 0.1;
+  root.add(ball);
+  return root;
+}
+`;
+
+// Ramps for the palette check: one good (hue-shifted) and three bad shades, plus grey and ink texture colours.
+const PALETTE_STYLE = {
+  ...STYLE,
+  budgets: { ...STYLE.budgets, materials: 60, triangles: 5000, kb: 400 },
+  palette: {
+    ...STYLE.palette,
+    plum: "#8a6cff",
+    "plum-light": "#d6a6ff",
+    "plum-shade": "#4a3fbf",
+    slate: "#7a8fa3",
+    "slate-light": "#a9bccc",
+    "slate-shade": "#6b6b6b",
+    coal: "#a8401f",
+    "coal-light": "#ff9a3c",
+    "coal-shade": "#140a08",
+    flat: "#ff6a1a",
+    "flat-light": "#ffb347",
+    "flat-shade": "#d9480f",
+  },
+};
+
+// The art owner's v2.1 hue-shifted palette (design/creatures/style.json on the #10 branch): it must pass.
+const V21_PALETTE = {
+  "orange": "#ff6a1a",
+  "orange-light": "#ffb347",
+  "orange-shade": "#d63a3a",
+  "yellow": "#ffc21a",
+  "yellow-light": "#fff07a",
+  "yellow-shade": "#f07c1a",
+  "green": "#3fbf5a",
+  "green-light": "#b8ec6a",
+  "green-shade": "#1c8a7a",
+  "purple": "#8a6cff",
+  "purple-light": "#d6a6ff",
+  "purple-shade": "#4a3fbf",
+  "cream": "#fff1d6",
+  "cream-light": "#fffbe8",
+  "cream-shade": "#f0b98a",
+  "pink": "#ff6fa3",
+  "pink-light": "#ffc8b8",
+  "pink-shade": "#c23a8a",
+  "red": "#f2392b",
+  "red-light": "#ff9a5c",
+  "red-shade": "#b8225a",
+  "sky": "#3fb6f2",
+  "sky-light": "#b8f5e8",
+  "sky-shade": "#3a5fd1",
+  "stone": "#b8a894",
+  "stone-light": "#efe3c8",
+  "stone-shade": "#7a6a8a",
+  "terracotta": "#e0663a",
+  "terracotta-light": "#ffb07a",
+  "terracotta-shade": "#a8344a",
+  "wire": "#3a2f5a",
+  "wire-light": "#6a5a8a",
+  "wire-shade": "#24204a",
+  "white": "#f7f3ea",
+  "white-light": "#ffffff",
+  "white-shade": "#d8c8e0",
+  "rust": "#d9631a",
+  "rust-light": "#ff9a3c",
+  "rust-shade": "#a8401f",
+  "moss": "#6aa832",
+  "moss-light": "#a8d84a",
+  "moss-shade": "#3a7a3a",
+  "ink": "#2a1f3d",
+  "navy": "#2c4f9e",
+  "navy-light": "#5a86d6",
+  "navy-shade": "#2a2f72",
+};
+
+/** A creature with one toned box per colour, side by side, then `extra` (texture layers or more parts), and a face. */
+const paletteModule = (id: string, colours: string[], extra = "") => `
+export const meta = { id: "${id}", name: "${id}", object: "a test shelf", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  ${JSON.stringify(colours)}.forEach((colour, i) => {
+    const box = kit.box(0.04, 0.16, 0.04, colour);
+    box.name = "box-" + i;
+    box.position.set((i - ${(colours.length - 1) / 2}) * 0.05, 0.08, 0);
+    root.add(box);
+  });
+  kit.tone(root);
+  ${extra}
+  root.add(kit.face({ y: 0.12, z: 0.021 }));
+  return root;
+}
+`;
+
+const V21_HUES = Object.keys(V21_PALETTE).filter((name) => `${name}-shade` in V21_PALETTE);
+
+const sameColour = (image: Image, i: number, rgb: number[]) => [0, 1, 2].every((c) => image.rgb[i * 3 + c] === rgb[c]);
+const countColour = (image: Image, rgb: number[]) => {
+  let n = 0;
+  for (let i = 0; i < image.width * image.height; i++) if (sameColour(image, i, rgb)) n++;
+  return n;
+};
+const hexRgb = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+const INK = hexRgb(STYLE.palette.ink);
+
+type Rect = { x: number; y: number; w: number; h: number };
+type SpriteSheet = {
+  size: [number, number];
+  directions: string[];
+  anchor: [number, number];
+  clips: Record<string, { fps: number; loop: boolean; frames: Rect[][] }>;
+};
+
+/** One frame of a sprite sheet as its own image. */
+function crop(sheet: Image, { x, y, w, h }: Rect): Image {
+  const rgb = new Uint8Array(w * h * 3);
+  const alpha = new Uint8Array(w * h);
+  for (let row = 0; row < h; row++) {
+    for (let column = 0; column < w; column++) {
+      const from = (y + row) * sheet.width + x + column;
+      rgb.set(sheet.rgb.subarray(from * 3, from * 3 + 3), (row * w + column) * 3);
+      alpha[row * w + column] = sheet.alpha[from];
+    }
+  }
+  return { width: w, height: h, rgb, alpha };
+}
+
+/** The rows a frame's opaque pixels span, top and bottom. */
+function opaqueRows(frame: Image): [number, number] {
+  let [top, bottom] = [Infinity, -Infinity];
+  for (let i = 0; i < frame.width * frame.height; i++) {
+    if (!frame.alpha[i]) continue;
+    const row = Math.floor(i / frame.width);
+    [top, bottom] = [Math.min(top, row), Math.max(bottom, row)];
+  }
+  return [top, bottom];
+}
+
+const samePixels = (a: Image, b: Image) => Buffer.from(a.rgb).equals(Buffer.from(b.rgb)) && Buffer.from(a.alpha).equals(Buffer.from(b.alpha));
+
+describe("creature pipeline v3 (#98)", () => {
+  it(
+    "ink outline in GLBs: with style.outline.enabled, bake adds an inverted-hull outline to every mesh except faces and glow, budgeted apart from the model, and the viro check still passes",
+    async () => {
+      const root = workspace({ outlined: OUTLINED }, OUTLINE_STYLE);
+      const plain = workspace({ outlined: OUTLINED });
+      npmRun(root, "creatures:build");
+      npmRun(plain, "creatures:build");
+      npmRun(root, "creatures:check");
+      npmRun(plain, "creatures:check");
+
+      const withOutline = report(root).creatures[0] as ReportEntry & { triangles: number; outlineTriangles: number };
+      const without = report(plain).creatures[0] as ReportEntry & { triangles: number; outlineTriangles: number };
+      expect(withOutline.triangles).toBe(without.triangles);
+      expect(withOutline.outlineTriangles).toBe(12);
+      expect(without.outlineTriangles).toBe(0);
+      expect(withOutline.checks.find((c) => c.name === "viro")?.pass).toBe(true);
+      expect(withOutline.pass, JSON.stringify(withOutline.checks)).toBe(true);
+
+      const triangles = await glbTriangles(out(root, "outlined.glb"), OUTLINE_STYLE.palette);
+      const hull = triangles.filter((t) => t.node === "outline");
+      expect(hull).toHaveLength(12);
+      expect(new Set(hull.map((t) => t.colour))).toEqual(new Set(["ink"]));
+      const body = bounds(triangles.filter((t) => t.node === "body" && t.colour === "orange"));
+      const rim = bounds(hull);
+      for (let k = 0; k < 3; k++) {
+        expect(rim.min[k]).toBeLessThan(body.min[k]);
+        expect(rim.max[k]).toBeGreaterThan(body.max[k]);
+        expect(body.min[k] - rim.min[k]).toBeLessThanOrEqual(0.003 + 1e-6);
+      }
+      const volume = hull.reduce((sum, { points: [a, b, c] }) => {
+        const cross = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
+        return sum + (a[0] * cross[0] + a[1] * cross[1] + a[2] * cross[2]) / 6;
+      }, 0);
+      expect(volume).toBeLessThan(0);
+    },
+    SLOW,
+  );
+
+  it(
+    "ink outline in renders: the hero PNG and sheet get a crisp outline-coloured rim, as thick in pixels as style.json says",
+    () => {
+      const thick = workspace({ outlined: OUTLINED }, OUTLINE_STYLE);
+      const thin = workspace({ outlined: OUTLINED }, thinOutline);
+      const none = workspace({ outlined: OUTLINED });
+      for (const root of [thick, thin, none]) npmRun(root, "creatures:build");
+      const inked = (root: string, file: string) => countColour(decodePng(new Uint8Array(readFileSync(out(root, file)))), INK);
+
+      expect(inked(thin, "outlined.png")).toBeGreaterThan(100);
+      expect(inked(thin, "outlined.png")).toBeGreaterThan(10 * inked(none, "outlined.png"));
+      expect(inked(thick, "outlined.png")).toBeGreaterThan(2 * inked(thin, "outlined.png"));
+      expect(inked(thin, "outlined-sheet.png")).toBeGreaterThan(10 * inked(none, "outlined-sheet.png"));
+    },
+    SLOW,
+  );
+
+  it(
+    "animation: a module's named clips keyframe part groups' position, rotation and scale at a set fps, looping or one-shot, and play back deterministically",
+    () => {
+      const root = workspace({ hopper: HOPPER, "lost-part": LOST_PART });
+      const run = npmRun(root, "creatures:sprites", "hopper");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = decodePng(new Uint8Array(readFileSync(out(root, "hopper-sprites.png"))));
+      const meta: SpriteSheet = JSON.parse(readFileSync(out(root, "hopper-sprites.json"), "utf8"));
+      expect(meta.clips.bob).toMatchObject({ fps: 8, loop: true });
+      expect(meta.clips.squash).toMatchObject({ fps: 12, loop: false });
+      const frame = (clip: string, f: number, direction = 0) => crop(sheet, meta.clips[clip].frames[direction][f]);
+
+      // A loop samples t = i / frames: bob is at its top at frame 2. Its body is at the same height at frames 1 and 3,
+      // so they differ only through the arm's phase offset (follow-through).
+      expect(opaqueRows(frame("bob", 2))[0]).toBeLessThan(opaqueRows(frame("bob", 0))[0]);
+      expect(opaqueRows(frame("bob", 2))[1]).toBeLessThan(opaqueRows(frame("bob", 0))[1]);
+      expect(samePixels(frame("bob", 1), frame("bob", 3))).toBe(false);
+      // A one-shot runs from its first key to its last: squash is flattest in the middle and back at rest at the end.
+      // Squash shows as shape (height over width): from the 3/4 camera the widened top face adds height of its own.
+      const aspect = (image: Image) => {
+        const [top, bottom] = opaqueRows(image);
+        const columns = Array.from({ length: image.width }, (_, x) => x).filter((x) =>
+          Array.from({ length: image.height }, (_, y) => image.alpha[y * image.width + x]).some(Boolean),
+        );
+        return (bottom - top) / (columns[columns.length - 1] - columns[0]);
+      };
+      expect(aspect(frame("squash", 1))).toBeLessThan(aspect(frame("squash", 0)) * 0.75);
+      expect(samePixels(frame("squash", 2), frame("squash", 0))).toBe(true);
+
+      const again = workspace({ hopper: HOPPER });
+      npmRun(again, "creatures:sprites", "hopper");
+      expect(readFileSync(out(again, "hopper-sprites.png")).equals(readFileSync(out(root, "hopper-sprites.png")))).toBe(true);
+
+      const lost = npmRun(root, "creatures:sprites", "lost-part");
+      expect(lost.code).not.toBe(0);
+      expect(lost.stdout + lost.stderr).toMatch(/extra-tail/);
+
+      // Parts follow the rig convention in design/ANIMATION.md, so #118 can export the same clips as glTF channels.
+      writeFileSync(path.join(root, "design/creatures/src/lost-part.mjs"), LOST_PART.replace('"extra-tail"', "tail"));
+      const unnamed = npmRun(root, "creatures:sprites", "lost-part");
+      expect(unnamed.code).not.toBe(0);
+      expect(unnamed.stdout + unnamed.stderr).toMatch(/extra-<name>/);
+    },
+    SLOW,
+  );
+
+  it(
+    "sprite sheets: creatures:sprites renders every clip in 8 directions at 32×32 px with the outline and nearest pixels, into out/<id>-sprites.png and a JSON of frame rects, byte for byte the same each time",
+    () => {
+      const root = workspace({ hopper: HOPPER });
+      const first = npmRun(root, "creatures:sprites", "hopper");
+      expect(first.code, first.stdout + first.stderr).toBe(0);
+      const png = readFileSync(out(root, "hopper-sprites.png"));
+      const json = readFileSync(out(root, "hopper-sprites.json"));
+      const sheet = decodePng(new Uint8Array(png));
+      const meta: SpriteSheet = JSON.parse(json.toString("utf8"));
+
+      expect(meta.size).toEqual([32, 32]);
+      expect(meta.directions).toHaveLength(8);
+      expect(Object.keys(meta.clips)).toEqual(["bob", "squash"]);
+      expect(sheet.width).toBe(4 * 32);
+      expect(sheet.height).toBe(2 * 8 * 32);
+      const rects = Object.values(meta.clips).flatMap((clip) => clip.frames.flat());
+      expect(rects).toHaveLength(8 * 4 + 8 * 3);
+      expect(new Set(rects.map((r) => `${r.x},${r.y}`)).size).toBe(rects.length);
+      for (const { x, y, w, h } of rects) {
+        expect([w, h]).toEqual([32, 32]);
+        expect(x + w).toBeLessThanOrEqual(sheet.width);
+        expect(y + h).toBeLessThanOrEqual(sheet.height);
+      }
+      for (const clip of Object.values(meta.clips)) expect(clip.frames).toHaveLength(8);
+
+      expect(new Set(sheet.alpha)).toEqual(new Set([0, 255]));
+      for (const rect of rects) {
+        const frame = crop(sheet, rect);
+        expect(frame.alpha.some(Boolean)).toBe(true);
+        for (const corner of [0, 31, 32 * 31, 32 * 32 - 1]) expect(frame.alpha[corner]).toBe(0);
+        for (let i = 0; i < 32 * 32; i++) {
+          if (!frame.alpha[i]) continue;
+          const [x, y] = [i % 32, Math.floor(i / 32)];
+          const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !frame.alpha[(y + dy) * 32 + x + dx]);
+          if (edge) expect(sameColour(frame, i, INK), `rim pixel ${x},${y}`).toBe(true);
+        }
+      }
+      const south = crop(sheet, meta.clips.bob.frames[0][0]);
+      const north = crop(sheet, meta.clips.bob.frames[4][0]);
+      expect(samePixels(south, north)).toBe(false);
+
+      npmRun(root, "creatures:sprites", "hopper");
+      expect(readFileSync(out(root, "hopper-sprites.png")).equals(png)).toBe(true);
+      expect(readFileSync(out(root, "hopper-sprites.json")).equals(json)).toBe(true);
+    },
+    SLOW,
+  );
+
+  it(
+    "palette check (AGENTS.md P3): creatures:check fails, naming the entry, on grey, near-black or unshifted shades, on grime and scuffs, and on ink or grey textures or ink outside the face; the v2.1 palette passes",
+    () => {
+      const root = workspace(
+        {
+          "good-paint": paletteModule("good-paint", ["plum"], `kit.texture(root, "dots", { colour: "yellow" });\n  kit.texture(root, "specks", { colour: "white", size: 0.012 });`),
+          "grey-shade": paletteModule("grey-shade", ["slate"]),
+          "dark-shade": paletteModule("dark-shade", ["coal"]),
+          "flat-shade": paletteModule("flat-shade", ["flat"]),
+          grimy: paletteModule("grimy", ["plum"], `kit.texture(root, "grime", { colour: "plum-shade" });`),
+          scuffed: paletteModule("scuffed", ["plum"], `kit.texture(root, "scuffs", { colour: "plum-light" });`),
+          "ink-texture": paletteModule("ink-texture", ["plum"], `kit.texture(root, "grain", { colour: "ink" });`),
+          "grey-texture": paletteModule("grey-texture", ["plum"], `kit.texture(root, "dots", { colour: "stone" });`),
+          "ink-body": paletteModule("ink-body", ["plum"], `const boot = kit.box(0.03, 0.02, 0.04, "ink");\n  boot.position.y = 0.01;\n  root.add(boot);`),
+        },
+        PALETTE_STYLE,
+      );
+      npmRun(root, "creatures:build");
+      const checked = npmRun(root, "creatures:check");
+      expect(checked.code).not.toBe(0);
+      const palette = (id: string) => (entry(root, id).checks as (Check & { message: string })[]).find((c) => c.name === "palette");
+
+      expect(palette("good-paint"), JSON.stringify(palette("good-paint"))).toMatchObject({ pass: true });
+      for (const [id, named] of [
+        ["grey-shade", "slate-shade"],
+        ["dark-shade", "coal-shade"],
+        ["flat-shade", "flat-shade"],
+        ["grimy", "grime"],
+        ["scuffed", "scuffs"],
+        ["ink-texture", "ink"],
+        ["grey-texture", "stone"],
+        ["ink-body", "ink"],
+      ]) {
+        const check = palette(id);
+        expect(check?.pass, id).toBe(false);
+        expect(check?.message, id).toContain(named);
+      }
+
+      const v21 = workspace(
+        { "v21-ramps": paletteModule("v21-ramps", V21_HUES, `kit.texture(root, "dots", { colour: "yellow-light" });`) },
+        { ...PALETTE_STYLE, palette: V21_PALETTE },
+      );
+      npmRun(v21, "creatures:build");
+      npmRun(v21, "creatures:check");
+      const v21Check = (entry(v21, "v21-ramps").checks as (Check & { message: string })[]).find((c) => c.name === "palette");
+      expect(v21Check, JSON.stringify(v21Check)).toMatchObject({ pass: true });
+    },
+    SLOW,
+  );
+
+  it(
+    "lighting for painted art: renders use a high ambient and a soft key from kit.tone's upper front-right, with no near-black terminator, and the gallery uses the same",
+    async () => {
+      const root = workspace({ ball: BALL });
+      npmRun(root, "creatures:build");
+      const front = crop(decodePng(new Uint8Array(readFileSync(out(root, "ball-sheet.png")))), { x: 0, y: 0, w: 160, h: 160 });
+      const background = hexRgb(STYLE.render.background);
+      const luminance = (i: number) => {
+        const [r, g, b] = linear(`#${texel(front, i)}`);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      // The ball's inside only: its rim pixels are anti-aliased into the (lighter) background, so they aren't paint.
+      const outside = (i: number) => i < 0 || i >= 160 * 160 || sameColour(front, i, background);
+      const ball: { i: number; l: number }[] = [];
+      for (let i = 0; i < 160 * 160; i++) {
+        if ([i, i - 1, i + 1, i - 160, i + 160].some(outside)) continue;
+        ball.push({ i, l: luminance(i) });
+      }
+      const levels = ball.map((p) => p.l).sort((a, b) => a - b);
+      const [darkest, brightest] = [levels[Math.floor(levels.length * 0.02)], levels[levels.length - 1]];
+      expect(darkest / brightest).toBeGreaterThan(0.6);
+
+      const centre = ball.reduce((sum, { i }) => [sum[0] + (i % 160), sum[1] + Math.floor(i / 160)], [0, 0]).map((v) => v / ball.length);
+      const lit = ball.filter((p) => p.l >= levels[Math.floor(levels.length * 0.95)]);
+      const spot = lit.reduce((sum, { i }) => [sum[0] + (i % 160), sum[1] + Math.floor(i / 160)], [0, 0]).map((v) => v / lit.length);
+      expect(spot[0]).toBeGreaterThan(centre[0]);
+      expect(spot[1]).toBeLessThan(centre[1]);
+
+      const { base } = await startGallery(root);
+      const html = await (await fetch(new URL("gallery/index.html", base))).text();
+      const lighting = JSON.parse((/data-lighting="([^"]+)"/.exec(html)?.[1] ?? "{}").replaceAll("&quot;", '"'));
+      expect(lighting.ambient).toBeGreaterThanOrEqual(0.7);
+      expect(lighting.key.strength).toBeLessThanOrEqual(0.4);
+      const key = lighting.key.direction as number[];
+      const length = Math.hypot(0.35, 0.8, 0.5);
+      expect(near(key.map((v) => v / Math.hypot(...key)), [0.35 / length, 0.8 / length, 0.5 / length], 1e-3)).toBe(true);
+    },
+    SLOW,
+  );
+});
+
+// ---- No single-pixel noise (#98, AGENTS.md P3, STYLE rule 14) -----------------------------------------------------
+
+/** A toned box with one texture layer, for reading a pattern off its texture. */
+const layered = (id: string, layer: string) => `
+export const meta = { id: "${id}", name: "${id}", object: "a test box", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.box(0.12, 0.16, 0.1, "orange");
+  body.position.y = 0.08;
+  kit.texture(body, ${layer});
+  root.add(kit.tone(body), kit.face({ y: 0.11, z: 0.05 }));
+  return root;
+}
+`;
+
+/** The overlay's 4-connected regions on a repeating tile, as their sizes in texels. */
+function regions(mask: boolean[], n: number): number[] {
+  const seen = new Uint8Array(n * n);
+  const sizes: number[] = [];
+  for (let start = 0; start < n * n; start++) {
+    if (!mask[start] || seen[start]) continue;
+    let size = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const at = stack.pop()!;
+      size++;
+      const [x, y] = [at % n, Math.floor(at / n)];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = ((y + dy + n) % n) * n + ((x + dx + n) % n);
+        if (mask[next] && !seen[next]) {
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  return sizes;
+}
+
+describe("creature pipeline v3: no single-pixel noise (#98)", () => {
+  it(
+    "the palette check fails a texture layer that uses grain or a feature size under 0.012 m, and the patches pattern paints a few large, clean-edged, seeded blobs that pass",
+    async () => {
+      const root = workspace(
+        {
+          grainy: layered("grainy", `"grain", { colour: "yellow" }`),
+          "tiny-specks": layered("tiny-specks", `"specks", { colour: "yellow", size: 0.006 }`),
+          patchy: layered("patchy", `"patches", { colour: "yellow" }`),
+        },
+        TEXTURE_STYLE,
+      );
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout).patchy, built.stdout).toBeDefined();
+      npmRun(root, "creatures:check");
+      const palette = (id: string) => (entry(root, id).checks as (Check & { message: string })[]).find((c) => c.name === "palette");
+
+      expect(palette("grainy")?.pass).toBe(false);
+      expect(palette("grainy")?.message).toContain("grain");
+      expect(palette("tiny-specks")?.pass).toBe(false);
+      expect(palette("tiny-specks")?.message).toContain("0.012");
+      expect(palette("patchy"), JSON.stringify(palette("patchy"))).toMatchObject({ pass: true });
+
+      const textured = (await primitives(out(root, "patchy.glb"))).filter((p) => p.texture);
+      expect(textured).toHaveLength(3);
+      for (const { texture } of textured) {
+        const image = texture!;
+        const mask = overlay(image);
+        const blobs = regions(mask, image.width);
+        expect(blobs.length, "some patches").toBeGreaterThan(0);
+        expect(blobs.length, "a few patches, not noise").toBeLessThanOrEqual(24);
+        expect(Math.min(...blobs), "no tiny fragments").toBeGreaterThanOrEqual(16);
+        const isolated = mask.filter((on, at) => {
+          if (!on) return false;
+          const [x, y, n] = [at % image.width, Math.floor(at / image.width), image.width];
+          return ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => mask[((y + dy + n) % n) * n + ((x + dx + n) % n)]);
+        });
+        expect(isolated, "no lone texels").toHaveLength(0);
+        const colours = new Set(Array.from({ length: image.width * image.height }, (_, i) => texel(image, i)));
+        expect(colours.size, "flat painted steps, no dithering").toBeLessThanOrEqual(3);
+      }
+
+      const again = workspace({ patchy: layered("patchy", `"patches", { colour: "yellow" }`) }, TEXTURE_STYLE);
+      npmRun(again, "creatures:build");
+      expect(readFileSync(out(again, "patchy.glb")).equals(readFileSync(out(root, "patchy.glb")))).toBe(true);
     },
     SLOW,
   );
