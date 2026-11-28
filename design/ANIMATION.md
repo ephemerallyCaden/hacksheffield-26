@@ -12,10 +12,12 @@ A rig is a hierarchy of **rigid named parts**, each pivoting at its joint. There
 | `face` | the face group (already required) | the face centre; child of `head` or `body` |
 | `ear-l`, `ear-r` | ears, petals or any top appendage | the root |
 | `arm-l`, `arm-r` | leaf arms, block arms | the shoulder |
+| `forearm-l`, `forearm-r` | the lower arm, a child of `arm-*` (optional) | the elbow |
 | `leg-l`, `leg-r` | boots, feet, wire loops | the hip |
+| `shin-l`, `shin-r` | the lower leg, a child of `leg-*` (optional) | the knee |
 | `extra-<name>` | secondary parts: halo, tail, bulbs, sprout, wings, bill | the attachment point |
 
-A creature uses only the parts it has. A part's children follow it.
+A creature uses only the parts it has. A part's children follow it. Joints (`forearm-*`, `shin-*`) bend in arcs: knees flex on contact and passing, and elbows trail the shoulder swing by 1–2 frames (overlap).
 
 ## The principles, as rules
 1. **Squash and stretch, preserving volume:** when y scales by s, x and z scale by 1/√s. Squash happens on contact and stretch on launch. Exaggerate it: up to 0.7 on squash, 1.3 on stretch for the pop-out; 0.95–1.05 for idles.

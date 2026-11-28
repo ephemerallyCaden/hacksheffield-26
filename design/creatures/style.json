@@ -90,8 +90,8 @@
     "tile": 320
   },
   "sprites": {
-    "width": 80,
-    "height": 80,
+    "width": 128,
+    "height": 128,
     "outline": 2
   }
 }
