@@ -1,29 +1,59 @@
-import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { FindRequest } from "../contracts/find-request";
+import { FindResult } from "../contracts/find-result";
+import { PlayerProfile } from "../contracts/player-profile";
 
-// The 3-step demo path from SPEC.md, run by `gate.sh --demo` with DEMO_MODE=fixtures on 127.0.0.1.
-// Each step asserts what exists so far; the issue named in it extends the step as it lands.
-test("demo path: log in, simulate a walk and photograph offline, develop the find", async ({ page }) => {
-  const map = page.getByTestId("map");
+// The server half of the phase-1 demo path (SPEC.md → Build phases), run by `gate.sh --demo` with
+// DEMO_MODE=fixtures on 127.0.0.1: Interact on the cone posts a find, then the collection shows its Local (#47).
+// playwright.config.ts sends the test-only X-App-Secret on every request.
 
-  await test.step("1. scan the QR code, log in, see the map of Sheffield", async () => {
-    // Login is #8, the pixel map #5, fog and overlays #6, the offline-ready badge #10.
-    await page.goto("/");
-    await page.getByRole("link", { name: "Play" }).click();
-    await expect(page).toHaveURL(/\/play$/);
-    await expect(map).toBeVisible();
+const DEVICE_ID = "5b0e3c2a-7f41-4d8e-a6b9-2c4d6e8f0a1b";
+const CONE = FindRequest.parse(
+  JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "find-request", "cone.v1.json"), "utf8")),
+);
+/** Stand-in AR-view grab, as in the route's tests: under DEMO_MODE=fixtures identify keys off the marker. */
+const SNAPSHOT = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x18, 0xff, 0xd9]);
+
+async function postCone(request: APIRequestContext): Promise<FindResult> {
+  const res = await request.post("/api/finds", {
+    headers: { "X-Device-Id": DEVICE_ID },
+    multipart: {
+      clientId: CONE.clientId,
+      h3: CONE.h3,
+      takenAt: CONE.takenAt,
+      simulated: String(CONE.simulated),
+      marker: CONE.marker,
+      snapshot: { name: "snapshot.jpg", mimeType: "image/jpeg", buffer: SNAPSHOT },
+    },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+  return FindResult.parse(await res.json());
+}
+
+async function profile(request: APIRequestContext): Promise<PlayerProfile> {
+  const res = await request.get("/api/me", { headers: { "X-Device-Id": DEVICE_ID } });
+  expect(res.status(), await res.text()).toBe(200);
+  return PlayerProfile.parse(await res.json());
+}
+
+test("demo path: Interact on the cone posts a find, and its Local and loot land in the collection", async ({ request }) => {
+  const first = await test.step("POST /api/finds with the cone snapshot returns status local with loot", async () => {
+    const result = await postCone(request);
+    expect(result).toMatchObject({ status: "local", local: { localId: "traffic-cone" } });
+    expect(result.local?.loot.length).toBeGreaterThan(0);
+    return result;
   });
 
-  await test.step("2. simulate a walk into the gem hex and photograph the object offline", async () => {
-    // The simulated walk is #18, the camera and save-first queue #11.
-    await expect(map).toBeVisible();
-    const box = await map.boundingBox();
-    expect(box?.width).toBeGreaterThan(0);
-    expect(box?.height).toBeGreaterThan(0);
+  await test.step("GET /api/me for the same device lists the cone's Local", async () => {
+    expect((await profile(request)).locals.map((local) => local.localId)).toEqual(["traffic-cone"]);
   });
 
-  await test.step("3. signal returns, the photo develops, the find shows on the live map", async () => {
-    // Develop and pop-out is #15, the live finds feed #16.
-    await page.reload();
-    await expect(map).toBeVisible();
+  await test.step("posting the same clientId again returns the same result, and /api/me still lists one find", async () => {
+    expect(await postCone(request)).toEqual(first);
+    const me = await profile(request);
+    expect(me.locals.map((local) => local.localId)).toEqual(["traffic-cone"]);
+    expect(me.loot).toHaveLength(first.local?.loot.length ?? -1);
   });
 });
