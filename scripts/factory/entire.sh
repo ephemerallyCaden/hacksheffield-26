@@ -44,10 +44,16 @@ LOCAL_HOST=$(hostname 2>/dev/null || true)
 
 # redact: stdin → stdout with $HOME → ~, any /Users/<x> or /home/<x> → ~, hostname → <host>, username → <user>.
 redact() {
-  local args=(-E)
+  local args=(-E) h rule
   [ -n "${HOME:-}" ] && [ "$HOME" != / ] && args+=(-e "s#$(_re_escape "$HOME")#~#g")
   args+=(-e "s#$HOME_PATH_RE#~#g")
-  [ -n "$LOCAL_HOST" ] && args+=(-e "s#$(_re_escape "$LOCAL_HOST")#<host>#g" -e "s#$(_re_escape "${LOCAL_HOST%%.*}")#<host>#g")
+  if [ -n "$LOCAL_HOST" ]; then
+    for h in "$LOCAL_HOST" "${LOCAL_HOST%%.*}"; do
+      rule="s#(^|[^[:alnum:]_-])$(_re_escape "$h")([^[:alnum:]_-]|$)#\\1<host>\\2#g"
+      # Each rule runs twice: sed -E has no lookaround, so a match eats the separator the next one needs ("rand rand").
+      args+=(-e "$rule" -e "$rule")
+    done
+  fi
   [ -n "$LOCAL_USER" ] && args+=(-e "s#(^|[^[:alnum:]_.-])$(_re_escape "$LOCAL_USER")([^[:alnum:]_.-]|$)#\\1<user>\\2#g")
   sed "${args[@]}"
 }
