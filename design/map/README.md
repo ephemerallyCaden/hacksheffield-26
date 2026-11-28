@@ -97,8 +97,10 @@ export default function build({ THREE, kit, tile }) {
   - It is toned so its fill paints in light, base and shade.
   - Texture it with `kit.texture`. Use large shapes only, such as `patches` or bold `stripes`: the `palette` check
     rejects grain, specks under 0.012 m, grime and scuffs.
-- `tile.spots(count)`: up to `count` seeded `[x, z]` spots inside the hex, off its edges and apart, for decor (MAP-STYLE
-  rule 6: 0–4 props).
+- `tile.spots(count, { inset })`: up to `count` seeded `[x, z]` spots inside the hex, kept `inset` (a share of the
+  apothem, default 0.3) off its edges and apart, for decor (MAP-STYLE rule 6: 0–4 props). Props are never clipped to
+  the hex: a low inset (the woodland starter uses 0.1) lets canopies and roofs overhang the neighbours.
+- `tile.ground` names its mesh `ground`. The atlas renders that mesh as the ground layer and everything else as props.
 - `tile.radius` and `tile.variant`.
 
 ## The atlas
@@ -109,18 +111,32 @@ column `q`, row `r` (odd columns shifted half a row south), `height` steps up, s
 - x = `q · board.column`;
 - y = `(r + (q odd ? ½ : 0)) · board.row − height · board.rise`.
 
-Draw the tiles back to front, then the edge pieces. That's what `map:preview` does, from `tiles.json` alone.
+Props stick out beyond the hex, as on the reference map: tree canopies, buildings and roofs, rocks and the cliff and
+log edges are taller than the hex and overhang its neighbours. So the frame is bigger than the hex on every side the
+props reach, and every tile comes in two layers as well as whole:
+- **`layers.ground`**: the hex ground with its dashed border.
+- **`layers.props`**: everything on it, with solid rims, unclipped.
+
+Draw the board in two passes, back to front (north rows first, then by column):
+1. every hex's ground layer;
+2. for each hex in turn, its edge pieces, then its props layer.
+
+A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it.
+`tiles[type][variant]` is the whole tile, for anywhere one tile is shown on its own. That's what `map:preview` does,
+from `tiles.json` alone.
 
 `tiles.json` holds:
 - the frame and anchor, `pixelsPerMetre`;
 - `hex` (`width`, `radius`, `step`) and `board` (`column`, `row`, `rise`);
 - `sides`: `n`, `ne`, `se`, `s`, `sw`, `nw`, clockwise from north;
-- `tiles[type][variant]` and `edges[style][side]`, as `{ x, y, w, h }` rects in the atlas.
+- `{ x, y, w, h }` rects in the atlas for `tiles[type][variant]`, `layers.ground[type][variant]`,
+  `layers.props[type][variant]` and `edges[style][side]`.
 
 **Edge pieces** go over a tile, along one side:
 - `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower.
 - `shore`, painted in `water-foam`, lies along a water hex's side where its neighbour is land.
 
 **Rendering:**
-- Every 3D object gets the ink rim.
-- The ground's own rim, which is the hex border, is drawn dashed, as `MAP-STYLE.md` rule 1 asks.
+- Every 3D object gets the ink rim, `render.outline` px.
+- The ground layer's rim, which is the hex border, is 1 px dashed (3 on, 2 off), as `MAP-STYLE.md` rule 1 and the
+  palette notes ask.

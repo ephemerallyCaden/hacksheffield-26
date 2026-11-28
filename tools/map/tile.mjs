@@ -12,6 +12,8 @@ import { corners, insideHex } from "./hex.mjs";
 // Ground tones: up-facing facets take the base tone, facets tipped towards the key light the light one, facets
 // tipped away the shade, so a little relief paints the fill in three tones.
 const GROUND_TONE = { light: 0.84, shade: 0.74 };
+/** The name `tile.ground` gives its mesh: the atlas renders the ground and the props on it as separate layers. */
+export const GROUND = "ground";
 const RINGS = 3;
 
 /**
@@ -21,7 +23,9 @@ const RINGS = 3;
  * - `ground(colour, { relief })`: a flat-top hex ground in a map ramp colour, top at y = 0. It is subdivided, bumped
  *   by up to `relief` metres (default 0.012, edges kept flat so neighbours meet) and toned, so the fill paints in
  *   light, base and shade. Texture it with `kit.texture`.
- * - `spots(count)`: up to `count` seeded [x, z] spots inside the hex, kept off its edges and apart, for decor.
+ * - `spots(count, { inset })`: up to `count` seeded [x, z] spots inside the hex, kept `inset` (a share of the apothem,
+ *   default 0.3) off its edges and apart, for decor. Props aren't clipped to the hex: a lower inset lets tree canopies
+ *   and roofs overhang the neighbours, as on the reference map.
  */
 function tileHelpers(kit, radius, variant) {
   function ground(colour, { relief = 0.012 } = {}) {
@@ -45,13 +49,14 @@ function tileHelpers(kit, radius, variant) {
         if (insideHex(vertex.x, vertex.z, radius, 0.05)) vertex.y += (kit.random() * 2 - 1) * relief;
       });
     }
+    mesh.name = GROUND;
     return kit.tone(mesh, GROUND_TONE);
   }
-  function spots(count) {
+  function spots(count, { inset = 0.3 } = {}) {
     const found = [];
     for (let tries = 0; found.length < count && tries < count * 20; tries++) {
       const [x, z] = [(kit.random() * 2 - 1) * radius, (kit.random() * 2 - 1) * radius];
-      if (!insideHex(x, z, radius, 0.3)) continue;
+      if (!insideHex(x, z, radius, inset)) continue;
       if (found.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < radius * 0.3)) continue;
       found.push([x, z]);
     }

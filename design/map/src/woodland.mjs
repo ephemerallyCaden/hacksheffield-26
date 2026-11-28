@@ -6,7 +6,7 @@ export default function build({ THREE, kit, tile }) {
   const ground = tile.ground("woodland");
   kit.texture(ground, "patches", { colour: "woodland-light" });
   root.add(ground);
-  for (const [x, z] of tile.spots(2 + Math.floor(kit.random() * 3))) {
+  for (const [x, z] of tile.spots(2 + Math.floor(kit.random() * 3), { inset: 0.1 })) {
     const tree = new THREE.Group();
     const trunk = kit.cylinder(0.012, 0.016, 0.05, "cliff", { segments: 5 });
     trunk.position.y = 0.025;

@@ -63,8 +63,9 @@ export function board(tiles, seed) {
 }
 
 /**
- * The board drawn from the atlas (`json` and `frames` from renderAtlas) on `background`, back to front: every tile,
- * then every edge piece over it. Uses only the atlas's own layout: its frame, anchor and board pitches.
+ * The board drawn from the atlas (`json` and `frames` from renderAtlas) on `background`, in two layers so props can
+ * overhang their hex: first every hex's ground, back to front (north rows first), then every hex's edge pieces and
+ * props, back to front. Uses only the atlas's own layout: its frame, anchor and board pitches.
  */
 export function drawBoard({ hexes, edges }, { json, frames }, background) {
   const [width, height] = json.frame;
@@ -88,8 +89,13 @@ export function drawBoard({ hexes, edges }, { json, frames }, background) {
       }
     }
   };
-  const order = (list) => [...list].sort((a, b) => a.r + (a.q & 1) / 2 - (b.r + (b.q & 1) / 2) || a.q - b.q);
-  for (const hex of order(hexes)) stamp(frames.tiles[hex.tile][hex.variant], place(hex));
-  for (const edge of order(edges)) stamp(frames.edges[edge.style][SIDES.indexOf(edge.side)], place(edge));
+  const order = [...hexes].sort((a, b) => a.r + (a.q & 1) / 2 - (b.r + (b.q & 1) / 2) || a.q - b.q);
+  for (const hex of order) stamp(frames.ground[hex.tile][hex.variant], place(hex));
+  for (const hex of order) {
+    for (const edge of edges.filter(({ q, r }) => q === hex.q && r === hex.r)) {
+      stamp(frames.edges[edge.style][SIDES.indexOf(edge.side)], place(edge));
+    }
+    stamp(frames.props[hex.tile][hex.variant], place(hex));
+  }
   return encodePng(boardWidth, boardHeight, rgb);
 }

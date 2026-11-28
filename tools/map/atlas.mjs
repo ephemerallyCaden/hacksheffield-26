@@ -8,17 +8,17 @@ import { renderSprite } from "../creatures/render.mjs";
 import { addToExtent, emptyExtent, screenAxes, spriteCamera } from "../creatures/sprites.mjs";
 import { buildEdge, EDGE_STYLES } from "./edges.mjs";
 import { SIDES, outside, side } from "./hex.mjs";
-import { buildTile } from "./tile.mjs";
+import { inPart } from "../creatures/bake.mjs";
+import { GROUND, buildTile } from "./tile.mjs";
 
 // The hex border, as map-style.json's notes ask: one pixel of ink, in dashes of 3 with gaps of 2, at tile scale.
 const [DASH, GAP] = [3, 2];
 
 /**
- * Where the silhouette rim of a tile's ground (its hex border) is drawn. A rim pixel just outside the hex outline is
- * kept on the first pixel out and on the dashes, counted along each side's length on screen; rims elsewhere (decor)
- * stay solid, at the full outline width.
+ * Where the silhouette rim of a tile's ground layer (its hex border) is drawn: on the first pixel outside the hex
+ * outline, on the dashes, counted along each side's length on screen.
  */
-function hexBorder({ anchor, metresPerPixel, radius, squash, outline }) {
+function hexBorder({ anchor, metresPerPixel, radius, squash }) {
   const sides = SIDES.map((_, k) => side(k, radius));
   const across = sides.map(({ normal }) => Math.hypot(normal.x, normal.z * squash));
   const lengths = sides.map(({ normal }) => (radius * Math.hypot(normal.z, normal.x * squash)) / metresPerPixel);
@@ -27,21 +27,23 @@ function hexBorder({ anchor, metresPerPixel, radius, squash, outline }) {
   return (x, y) => {
     const point = new THREE.Vector3((x + 0.5 - anchor[0]) * metresPerPixel, 0, ((y + 0.5 - anchor[1]) * metresPerPixel) / squash);
     const { side: k, beyond } = outside(point.x, point.z, radius);
-    const pixels = (beyond * apothem * across[k]) / metresPerPixel;
-    if (pixels < -1 || pixels > outline + 1) return true;
-    if (pixels > 1) return false;
+    if ((beyond * apothem * across[k]) / metresPerPixel > 1) return false;
     const along = starts[k] + (point.clone().sub(sides[k].middle).dot(sides[k].tangent) / radius + 0.5) * lengths[k];
     return ((Math.floor(along) % (DASH + GAP)) + DASH + GAP) % (DASH + GAP) < DASH;
   };
 }
 
 /**
- * Renders the atlas for `tiles` (from loadTiles) in the map style. Returns:
- * - `png`: the atlas, one row per tile type (its variants), then one row per edge style (its six sides);
+ * Renders the atlas for `tiles` (from loadTiles) in the map style. A tile is rendered as two layers: its ground (the
+ * mesh `tile.ground` made, with the dashed hex border) and its props (everything else, with solid rims, free to
+ * overhang the hex), and as both together. Returns:
+ * - `png`: the atlas: per tile type, a row of its variants whole, one of their grounds and one of their props; then
+ *   one row per edge style (its six sides);
  * - `json`: the frame size and the anchor (the hex centre's pixel in every frame), the density, the hex size, the
- *   board pitches in pixels (`board`: per column, per row, and the rise per height step), the side names, and a rect
- *   per tile type and variant (`tiles`) and per edge piece (`edges`);
- * - `frames`: each frame's RGBA pixels, in the same shape: `frames.tiles[id][variant]`, `frames.edges[style][side]`;
+ *   board pitches in pixels (`board`: per column, per row, and the rise per height step), the side names, and rects
+ *   per tile type and variant (`tiles`, and `layers.ground` and `layers.props`) and per edge piece (`edges`);
+ * - `frames`: each frame's RGBA pixels, in the same shape (`frames.tiles`, `frames.ground`, `frames.props`,
+ *   `frames.edges`);
  * - `problems`: the palette check's problems (AGENTS.md P3), by tile id or edge style.
  */
 export async function renderAtlas(tiles, { map, kitStyle }) {
@@ -68,29 +70,57 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
   const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach });
   const { up } = screenAxes(elevation);
   const settings = { width, height, supersample, outline };
-  const border = { ...settings, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z, outline }) };
+  const border = { ...settings, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
 
-  const columns = Math.max(...rows.map((row) => row.pieces.length));
-  const sheet = new Uint8Array(columns * width * rows.length * height * 4);
-  const layout = { tiles: {}, edges: {} };
-  const frames = { tiles: {}, edges: {} };
   const problems = new Map();
-  for (const [r, row] of rows.entries()) {
-    const found = new Set();
+  /** Renders the meshes of `piece` that `keep` picks (all, by default), and notes their palette problems under `id`. */
+  async function render(piece, id, options, keep = () => true) {
+    const hidden = [];
+    piece.traverse((node) => {
+      if (node.isMesh && node.visible && !keep(node)) hidden.push(node);
+    });
+    for (const node of hidden) node.visible = false;
+    const model = await readModel(new Uint8Array(await toGlb(new THREE.Group().add(piece), { id })));
+    for (const node of hidden) node.visible = true;
+    const found = paletteProblems(model, kitStyle);
+    if (found.length) problems.set(id, [...new Set([...(problems.get(id) ?? []), ...found])]);
+    return renderSprite(model, camera, options, map.ink, radius);
+  }
+  const over = (top, bottom) => bottom.map((value, i) => (top[i - (i % 4) + 3] ? top[i] : value));
+
+  // Each tile row becomes three atlas rows (whole, ground, props); each edge row one.
+  const sheetRows = [];
+  for (const row of rows) {
+    if (!row.ground) {
+      const pieces = [];
+      for (const piece of row.pieces) pieces.push(await render(piece, row.id, settings));
+      sheetRows.push({ group: "edges", id: row.id, pieces });
+      continue;
+    }
+    const [whole, grounds, props] = [[], [], []];
+    for (const piece of row.pieces) {
+      const isGround = (node) => inPart(node, piece, GROUND);
+      grounds.push(await render(piece, row.id, border, isGround));
+      props.push(await render(piece, row.id, settings, (node) => !isGround(node)));
+      whole.push(over(props.at(-1), grounds.at(-1)));
+    }
+    sheetRows.push({ group: "tiles", id: row.id, pieces: whole }, { group: "ground", id: row.id, pieces: grounds }, { group: "props", id: row.id, pieces: props });
+  }
+
+  const columns = Math.max(...sheetRows.map((row) => row.pieces.length));
+  const sheet = new Uint8Array(columns * width * sheetRows.length * height * 4);
+  const layout = { tiles: {}, ground: {}, props: {}, edges: {} };
+  const frames = { tiles: {}, ground: {}, props: {}, edges: {} };
+  for (const [r, row] of sheetRows.entries()) {
     layout[row.group][row.id] = [];
-    frames[row.group][row.id] = [];
-    for (const [c, piece] of row.pieces.entries()) {
+    frames[row.group][row.id] = row.pieces;
+    for (const [c, pixels] of row.pieces.entries()) {
       const rect = { x: c * width, y: r * height, w: width, h: height };
-      const model = await readModel(new Uint8Array(await toGlb(new THREE.Group().add(piece), { id: row.id })));
-      for (const problem of paletteProblems(model, kitStyle)) found.add(problem);
-      const pixels = renderSprite(model, camera, row.ground ? border : settings, map.ink, radius);
       for (let line = 0; line < height; line++) {
         sheet.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), ((rect.y + line) * columns * width + rect.x) * 4);
       }
       layout[row.group][row.id].push(rect);
-      frames[row.group][row.id].push(pixels);
     }
-    if (found.size) problems.set(row.id, [...found]);
   }
   const pitch = (vector) => Number((vector.dot(up) * pixelsPerMetre).toFixed(3));
   const json = {
@@ -105,7 +135,9 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
       rise: pitch(new THREE.Vector3(0, step, 0)),
     },
     sides: SIDES,
-    ...layout,
+    tiles: layout.tiles,
+    layers: { ground: layout.ground, props: layout.props },
+    edges: layout.edges,
   };
-  return { png: encodeRgbaPng(columns * width, rows.length * height, sheet), json, frames, problems };
+  return { png: encodeRgbaPng(columns * width, sheetRows.length * height, sheet), json, frames, problems };
 }
