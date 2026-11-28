@@ -45,7 +45,10 @@
     "moss": "#6aa832",
     "moss-light": "#a8d84a",
     "moss-shade": "#3a7a3a",
-    "ink": "#2a1f3d"
+    "ink": "#2a1f3d",
+    "navy": "#2c4f9e",
+    "navy-light": "#5a86d6",
+    "navy-shade": "#2a2f72"
   },
   "material": {
     "roughness": 1,
