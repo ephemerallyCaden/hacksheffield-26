@@ -40,7 +40,7 @@ If `creatures.md` is missing, show the template above and stop.
 - `npm run creatures:check` → validates every GLB against `style.json` budgets, writes `out/report.json`
 - `npm run creatures:gallery` → `gallery/index.html`, served on 127.0.0.1
 - `npm run creatures:publish -- <id...>` → copies passing GLBs to `mobile/assets/models/`
-- A module is `design/creatures/src/<id>.mjs`, exporting `meta` and a default `build({ THREE, kit, style })` that returns a group. Use the `kit` helpers rather than raw geometry, so every creature shares one look. Call them **exactly as the README's kit table documents them** (e.g. `kit.face({ y, z, tilt })`), not from memory. `traffic-cone.mjs` (Coney) is the style anchor; read `design/creatures/STYLE.md` before any build. The GLB stores `meta` in the root node's `extras`.
+- A module is `design/creatures/src/<id>.mjs`, exporting `meta` and a default `build({ THREE, kit, style })` that returns a group. Use the `kit` helpers rather than raw geometry, so every creature shares one look. Call them **exactly as the README's kit table documents them** (e.g. `kit.face({ y, z, tilt })`), not from memory. `traffic-cone.mjs` (Coney) is the style anchor; read `design/creatures/STYLE.md` before any build. Kit v2 (#85): paint every main part with `kit.tone` (3 tones per hue, so **each toned hue costs 3 materials**; keep within the materials budget), give every creature a `kit.texture` pass (STYLE rule 14), use `kit.glow` only for things that light up, and build organic parts with `kit.leaf`, `kit.torus`, `kit.tube` and `kit.deform`. The GLB stores `meta` in the root node's `extras`.
 
 ## 1. Read the brief back (no questions yet)
 After reading the list and every moodboard image, reply with:
