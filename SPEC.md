@@ -29,7 +29,7 @@ Each phase ends **feature complete**: its demo runs end to end on the demo phone
 ## Game rules
 - **Hexes** (P1): H3 resolution 9 (~200 m edge). A whole hex is revealed when you enter it, and revealed hexes stay on the phone.
 - **A new place wakes up** (P1): entering a hex for the first time shows "Something stirs here". One tap opens AR mode (assumption: a prompt, not automatic, so nobody walks into a road staring at the camera).
-- **"!" markers** (P1): in AR mode, a "!" floats over each object in view that the game can turn into a Local, meaning anything in the catalogue as a species or a family. How objects are detected is **being researched**; the fallback is to place a "!" where the player taps.
+- **"!" markers** (P1): in AR mode, a "!" floats over each object in view that the on-device detector recognises. Its classes are the catalogue's species, so the 3 demo objects in P1 and more from P3. Detection runs on the phone, so markers also appear offline. Fallback, and the way to try anything else: tap an object to drop a "!" on it, and the AI names it when the photo develops.
 - **A find** (P1): photograph a "!" object. While the photo develops, the server identifies it as a **species** (a specific pre-made Local: traffic cone, rubber duck, potted plant…) or else its **family** (one of the 22 categories below). **Uniques** are added in P3.
   - **Gentle miss** for a blank photo, a screen, people as the main subject, unsafe content, or no match: "Nothing stirs here… try something stranger."
   - **AI error or timeout:** the photo stays "Still developing…" and retries. It never gives a wrong creature.
@@ -72,7 +72,16 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 **Models:** static voxel GLBs, made beforehand (by hand or with image-to-3D, curated by a human), never generated at runtime. Textures use Nearest filtering so they read as pixel art from P1. Card sprites are exported from the modelling tool. The catalogue shipped in the app has names, lore and models but **no locations**. Where each Unique lives is server-only, in `HexInfo`.
 
 ## AR
-- **AR mode** (P1): ViroReact with ARCore. "!" markers are anchored in the world over detected objects (detection method being researched), and each find's creature pops out at its "!" anchor.
+- **AR mode** (P1): `ViroARSceneNavigator` with `depthEnabled`, so it uses ARCore depth where the phone supports it.
+- **Detection:** `<ViroObjectDetector>` from `@reactvision/react-viro-onnx`, running a YOLOE model exported with the species names as its classes. It's bundled as a `.onnx` in the Android assets and set with the `model` prop, with `maxFPS={5}` and `confidenceThreshold={0.5}`.
+  - It reads the AR session's own camera feed, so there's no second camera session (another camera library would conflict with ARCore).
+  - It only sees the central ~55–60% of the vertical view, and runs on arm64 phones only.
+  - On Android it reports a screen bounding box in dp, not a world position.
+- **Placing a "!":**
+  - A label gets a marker only after it appears in 3 of the last 5 detections.
+  - Hit-test the box's **bottom-centre** (where the object meets the table) with `performARHitTestWithPoint`. It takes physical pixels, so multiply the dp coordinates by `PixelRatio.get()`. A ray through the centre of a small object usually hits the table behind it.
+  - Place one billboard "!" about 0.15 m above that point, as a direct child of `ViroARScene`, which anchors it. Then lock it, because hit results expire after 30 s.
+- **The photo:** hide the markers, then call `takeScreenshot`. It copies the composited view (camera feed plus anything rendered), so the markers would otherwise appear in the photo. The screenshot is resized to 1024 px and saved to the queue. The marker's anchor is remembered, and the creature pops out there.
 - **Pixel look:** P1 gets it from voxel models with Nearest-filtered textures. P3 adds Viro's built-in `"pixelated"` post-process effect (`postProcessEffects`), GLSL `shaderModifiers` for a limited palette, and an outline. Unknown: whether the effect also pixelates the camera feed, and whether its pixel size can be set.
 - **Fallback (C2):** no ARCore, camera access denied, or no surface after a few seconds → the flat pop-out with the same model. Logged, with no UI marker.
 
@@ -95,7 +104,7 @@ app (map, hexes, ViroReact AR, "!" markers, on-device queue, bundled map + model
 P1 app → POST /api/finds { clientId, h3, takenAt, simulated, marker, photo } → device id + shared secret (C6)
            → AI identifies the object against the catalogue (DEMO_MODE: fixtures) → species > family → loot roll → finds + loot, photo saved privately
 P1 app → GET  /api/me                        → profile: Locals and loot (P3: XP, level, title, role counts)
-P1 "!" detection: on the phone or POST /api/detect (being researched)
+P1 "!" detection: on the phone (ViroObjectDetector + YOLOE, offline), no server call
 P2 app → GET  /api/ping                      → { ok: "pong" } (never cached; the online check)
 P2 app → GET  /api/map?bbox                  → hint hexes, dead-zone hints (P4: popular hexes); never rarity, items, Uniques or gem flags
 P2 /api/finds adds: offline flag, hex lookup, tier roll, place badge
@@ -117,7 +126,8 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
   - `@reactvision/react-viro` 3.3.0. It's hard-pinned to `expo >=58 <59` and `react-native >=0.88 <0.89`, released 2026-11-27 after 11 releases since September, and bundles ARCore 1.43.0.
   - `@maplibre/maplibre-react-native` 11.5.1, with the Expo plugin option `android.nativeVersion: "13.8.0"` for `pmtiles://asset://`. That override is untested.
   - `react-native-auth0` 6.2.1 (P4; an Expo plugin, New Architecture only, so it needs a dev client). It calls `authorize({audience, scope: "openid profile email offline_access"})`, and `offline_access` lets queued uploads refresh the token when signal returns.
-  - `expo-camera` 58.0.14, `expo-image-manipulator` 58.0.16 (re-encodes the photo, which drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (a hint only; the ping decides), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
+  - `@reactvision/react-viro-onnx` 1.1.0 (ONNX Runtime on the NNAPI accelerator at FP16, with a CPU fallback; R8 rules ship since 1.0.3). The YOLOE model is exported with `scripts/export_text_model.py` (from the package; needs `pip install ultralytics` and torch). ML Kit and `react-native-fast-tflite` were rejected: both need a separate frame source and neither is verified on Expo 58.
+  - Photos come from Viro's `takeScreenshot`, not a camera library. `expo-image-manipulator` 58.0.16 resizes them (and its re-encode drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (a hint only; the ping decides), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
   - Fallback stack: `io.github.sceneview:arsceneview` 4.76.0 (needs compileSdk 37, AGP 9.4 and Kotlin 2.3; the dev machine has only android-36 installed), `org.maplibre.gl:android-sdk` 13.8.0, `com.uber:h3` 4.5.1, Auth0.Android 4.3.1 and CameraX 1.7.0.
 
 **Map rendering:**
@@ -163,7 +173,7 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 |---|---|---|---|
 | 1 | `ItemCategory` | the 22 categories above (enum); from P3 also the map from each category to its `Role` | #4, #7, #8, #24 |
 | 1 | `LocalCatalogue` (ships in the app) | `{id, name, kind: family \| species \| unique, family: ItemCategory, model, sprite, lore (≤ 40 words), matchHint (≤ 12 words, for the AI)}[]`, plus each family's `loot: {id, name, icon}[]`. Exactly one `family` entry per category; **no locations**. | #4, #7–#9, #11–#13, #28 |
-| 1 | `Marker` | the shape of a detected "!" (label, position): **set from the detection research** | #5, #11 |
+| 1 | `Marker` (app-only) | `label` (a species id), `confidence`, the screen bounding box (dp) as the detector emits it, `anchor` (the world position from the hit test), `source: detected \| tapped` | #5, #11, #12 |
 | 1 | `Loot` | `{kind: badge \| item, id, name}`; P2 adds `tier` | #8, #9, #12, #13 |
 | 1 | `FindRequest` | `clientId` (uuid), `h3`, `takenAt` (ISO), `simulated: boolean`, `marker` (label), photo (multipart JPEG ≤ 1 MB); P2 adds `offline: boolean` | #9, #12, #19 |
 | 1 | `FindResult` | `status: local \| miss \| developing \| duplicate`, `local?: {localId, kind, name, stamp: {date, gridRef}, loot: Loot[]}`; P2 adds `tier` and `stamp.place`; P3 adds `placeLore`, `xpGained`, `totalXp`, `level`, `levelUp`, `role`, `roleCount`, `title`, `titleChanged` | #9, #12, #18, #26 |
@@ -178,7 +188,7 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 
 **Fixtures to record first** (`fixtures/`, human-run, keys from `.env`):
 - `ai/{gemini,groq}/*.json` (P1): real classify responses from **both** providers for the three demo objects (species), a door (family), a photo of a screen and a blank wall (`none`), plus a hand-written error fixture labelled synthetic.
-- `detect/*.json` (P1): real "!" detection output for the demo table scene, if detection runs on a service.
+- `detect/*.json` (P1): real `ViroObjectDetector` events recorded on the demo phone for the table scene with the three objects.
 - `tracks/demo-walk.json` (P1): the simulated-walk track ending in the demo hex.
 - `rarity/sample.v1.json` (P2): the demo area, about 300 hexes.
 - `auth0/` (P4): one real login from the app (token response, scrubbed) and the API's verification of it.
@@ -201,22 +211,22 @@ Each issue is a vertical slice of ≤ 45 agent-minutes, except the interactive s
 | 1 | 0 | interactive | **Server scaffold** (PR #4) | A Next.js 16 app with a server/client import-boundary lint rule (C1); lint, typecheck and one passing Vitest test; `DEMO_MODE=fixtures` wiring; a Playwright smoke test; a `contracts/` fixture-test harness; dev bound to 127.0.0.1; `factory.config` filled in; `gate.sh --no-red` passing; CI green; `.env.example` placeholders renamed | everything at the root | — |
 | 2 | 0 | interactive | **App scaffold + AR spike** (Caden) | **Hour-1 spike first:** on the demo phone, a static GLB on a detected surface with a code pop animation; if it fails, switch to the Kotlin fallback. Then the Expo app in `mobile/` builds a dev-client APK. Lint, typecheck and one unit test run in the factory gate headlessly: `FACTORY_DEP_DIRS` includes `mobile/node_modules`, the root Vitest config picks up `mobile/src/**/*.test.ts` (logic modules don't import `react-native`), and the build step is `cd mobile && npx expo export -p android`. `android/` is generated and gitignored. Camera, location and ARCore permissions; `adb reverse` to the 127.0.0.1 server. | `mobile/**`, `factory.config` | 1 |
 | 3 | 0 | factory | **Phase-1 contracts** | The phase-1 rows of the contracts table exist, with fixtures and a passing validation test. `ItemCategory` has exactly 22 categories, and the catalogue has exactly one family entry per category and no locations. `Marker` follows the detection research. | `contracts/**`, `fixtures/**` | 1 |
-| 4 | 0 | human | **Catalogue v1 + models** (`no-tests`) | The phase-1 rows of the catalogue table: 3 species and 3 families as static voxel GLBs with Nearest-filtered textures, names, lore, match hints, and each family's loot list with icons. Valid against `LocalCatalogue`. | `mobile/assets/**` | 3 |
+| 4 | 0 | human | **Catalogue v1 + models** (`no-tests`) | The phase-1 rows of the catalogue table: 3 species and 3 families as static voxel GLBs with Nearest-filtered textures, names, lore, match hints, and each family's loot list with icons. Valid against `LocalCatalogue`. **First (20–30 min, Python + torch):** the YOLOE `.onnx` exported with exactly the species names as classes and bundled in the Android assets. | `mobile/assets/**`, `mobile/android-assets/**` | 3 |
 | 5 | 0 | human | **Record fixtures** (needs keys) | The phase-1 fixtures above, committed and validated by #3's tests | `fixtures/**` | 3, 4 |
 | 6 | 1 | factory | **Database schema v1** | Migrations for players (device id), finds (with h3), loot. Tests run without a network (PGlite or Docker, the agent's choice). | `src/server/db/**`, `migrations/**` | 1, 3 |
 | 7 | 1 | factory | **AI identify** | `classifyPhoto` returns a `ClassifyResult` whose ids come only from the given catalogue, plus `none`. Gemini is tried first, then Groq on a 429. Under `DEMO_MODE` it serves fixtures. A timeout or error returns a developing signal, never a guess. Screens, blank photos, people as the subject and unsafe content give no Local. | `src/server/ai/**` | 3, 5 |
 | 8 | 1 | factory | **Loot table** | A pure, seeded function: a new Local drops a family badge (first of each family) and 1–2 items from its family's loot list. A fixed seed gives fixed loot. | `src/server/loot*` | 3 |
 | 9 | 1 | factory | **`POST /api/finds` v1** | Requires the device id and shared secret (401 without), and is idempotent on `clientId`. It resolves species > family and returns `local` with loot, `miss`, `developing` or `duplicate`. The photo is stored privately. Request schemas contain no lat/lng. | `src/app/api/finds/**`, `src/server/finds*` | 6, 7, 8 |
 | 10 | 1 | interactive | **Map + walk** | The demo-area PNG drawn with nearest resampling, the player sprite and the revealed-hex overlay. Real GPS, or "Simulate walk" along `tracks/demo-walk.json` (logs "simulated position", no UI marker). Revealed hexes persist on the phone across restarts. | `mobile/**/map*`, `mobile/**/walk*` | 2 |
-| 11 | 1 | interactive | **New place → AR + "!"** | Entering a never-entered hex shows "Something stirs here", and a tap opens AR mode. A "!" floats over each catalogue object in view (the traffic cone, duck and plant on the demo table), using the researched detection method, or tap-to-place if that fails. | `mobile/**/ar*`, `mobile/**/markers*` | 2, 4, 10 |
-| 12 | 1 | interactive | **Photo → develop → pop-out + loot** | Photographing a "!" object posts it. The develop animation plays while it waits. On `local`, the creature pops out at the "!" anchor (overshoot, squash and stretch, bob, turn to camera), then the loot drops in. On `developing`, "Still developing…" and a retry. On `miss`, the gentle message. On `duplicate`, "You've already met this one here". Without ARCore, the flat pop-out. | `mobile/**/develop*`, `mobile/**/popout*` | 9, 11 |
+| 11 | 1 | interactive | **New place → AR + "!"** | Entering a never-entered hex shows "Something stirs here", and a tap opens AR mode. A "!" floats over each detected species in view (the traffic cone, duck and plant on the demo table): `ViroObjectDetector`, then 3-of-5 debounce, then a bottom-centre hit test, then an anchored billboard (see AR). Tapping an object drops a `tapped` "!". The markers work in airplane mode. | `mobile/**/ar*`, `mobile/**/markers*` | 2, 4, 10 |
+| 12 | 1 | interactive | **Photo → develop → pop-out + loot** | The shutter hides the markers, takes a `takeScreenshot` photo and posts it with the marker's label. The develop animation plays while it waits. On `local`, the creature pops out at the "!" anchor (overshoot, squash and stretch, bob, turn to camera), then the loot drops in. On `developing`, "Still developing…" and a retry. On `miss`, the gentle message. On `duplicate`, "You've already met this one here". Without ARCore, the flat pop-out. | `mobile/**/develop*`, `mobile/**/popout*` | 9, 11 |
 | 13 | 1 | interactive | **Collection + `GET /api/me`** | `/api/me` returns `PlayerProfile` for the device and 401 without one. The collection lists each met Local (name, family, date, grid reference) and all badges and items. | `src/app/api/me/**`, `mobile/**/collection*` | 9 |
 | 14 | 2 | factory | **Phase-2 contracts** | The phase-2 rows and additions in the contracts table, with fixtures and tests | `contracts/**`, `fixtures/**` | 3 |
 | 15 | 2 | human | **Rarity data, demo area** (with Claude: downloads, visual check) | `data/hexes.json` (gitignored) and `fixtures/rarity/sample.v1.json` for ~300 demo-area hexes, valid against `HexInfo`, built with the pipeline above. The demo track passes a hidden gem. `ATTRIBUTION.md` lists every source. | `pipeline/**`, `fixtures/rarity/**`, `ATTRIBUTION.md` | 14 |
 | 16 | 2 | factory | **Tier rolls** | A seeded roll from the rarity-band odds, the category nudge and offline +1, capped at legendary. Locals and loot items get tiers, and finds get a place badge. A fixed seed gives a fixed tier. | `src/server/progression*`, `src/server/finds*` | 14 |
 | 17 | 2 | factory | **`GET /api/map`** | Returns `MapLayers` for a bbox. No response ever contains rarity, items, Uniques or gem flags. | `src/app/api/map/**`, `src/server/hexes*` | 14, 15 |
 | 18 | 2 | interactive | **Tiers + hints on the phone** | Hidden-gem and dead-zone hints on the map. The tier colour and glow show on the Local in AR, in the pop-out and in the collection. | `mobile/**` | 16, 17 |
-| 19 | 2 | interactive | **Offline capture + develop on return** | `/api/ping` returns the exact JSON and is never cached. Photos save to the on-device queue before any network call. With no signal the card stays undeveloped, and it develops on start, connectivity change, resume, every 3 s and "Develop now". "!" markers still show offline if detection runs on the phone. | `src/app/api/ping/**`, `mobile/**/queue*`, `mobile/**/develop*` | 12, 14 |
+| 19 | 2 | interactive | **Offline capture + develop on return** | `/api/ping` returns the exact JSON and is never cached. Photos save to the on-device queue before any network call. With no signal the card stays undeveloped, and it develops on start, connectivity change, resume, every 3 s and "Develop now". "!" markers still show offline. | `src/app/api/ping/**`, `mobile/**/queue*`, `mobile/**/develop*` | 12, 14 |
 | 20 | 2 | interactive | **Release APK + offline-ready** | A release APK (R8 on) with the JS, map and models bundled. It cold-starts in airplane mode to a working map, AR and camera. The offline-ready badge shows only when all of these are present. | `mobile/**` | 19 |
 | 21 | 2 | interactive | **Credits + safety notices** | Credits list every source from `ATTRIBUTION.md` and the tier odds. A one-time safety notice before the first walk, a stronger warning near hidden-gem or dead-zone hints, and a notice before the first photo that the Gemini free tier may use photos to improve Google's products. | `mobile/**/credits*` | 15 |
 | 22 | 2 | human | **Deploy** (`/secure` first) | Vultr VM, Caddy HTTPS on the .tech domain, `.env` on the box, `DEMO_MODE` refused. The release APK points at it, and the demo runs on mobile data with Wi-Fi off. | — | 9, 20 |
@@ -240,7 +250,7 @@ Phase 5 issues are filed only once phase 4 is green.
 
 ## Hand-test early (hours 1–3, on the demo Android phone)
 1. ARCore surface detection on the actual demo table (bring a patterned cloth or placemat), and the time to the first surface.
-2. "!" detection on the traffic cone, duck and plant under hall lighting.
+2. **Within the first 30 minutes of having the model:** detector recall on the mini cone, duck and plant under hall lighting, and the `infer run=<ms>ms` time in logcat. If it's slow, quantise to INT8 or use a 320 input; if recall is poor, fall back to tap-to-place. Also time `takeScreenshot`, and check that the markers are hidden in the photo.
 3. Time from the shutter to the creature popping out.
 4. AI recognition of the three demo objects.
 5. GPS fix indoors and outdoors.
@@ -249,7 +259,7 @@ Phase 5 issues are filed only once phase 4 is green.
 8. (P3) Whether Viro's `"pixelated"` effect also pixelates the camera feed, and whether its pixel size can be set.
 
 ## Open decisions
-- **"!" detection** (scout report pending): on the phone (works offline) or through the server (P1 needs signal).
+- **Detector classes in P3:** which species, plus common family objects (bench, tree, door), go in the re-exported model.
 - **AR on entering a new place:** a prompt and one tap (assumption), or automatic.
 - **Phase order:** the RPG (3) before Together (4)? The live map is the "for everyone" moment.
 - **The demo Unique** (P3): make one table object (say, the duck) the demo hex's Unique, or show no Unique in the demo.
