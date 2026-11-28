@@ -1,0 +1,62 @@
+# shellcheck shell=bash
+# Shared config for every factory script. Source it; don't execute it.
+# Contract: docs/factory.md → Config. Bash 3.2 compatible (macOS default).
+#
+# After sourcing:
+#   FACTORY_ROOT     top level of the current worktree
+#   FACTORY_MAIN     top level of the main checkout (where factory.local lives)
+#   FACTORY_STATE    <git-common-dir>/factory: locks, logs, per-call results (outside every worktree)
+#   FACTORY_DIR      scripts/factory inside FACTORY_ROOT
+#   every FACTORY_* key from docs/factory.md, with defaults applied
+
+FACTORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "factory: not inside a git repository" >&2
+  return 2 2>/dev/null || exit 2
+}
+_factory_common=$(git -C "$FACTORY_ROOT" rev-parse --path-format=absolute --git-common-dir)
+FACTORY_MAIN=$(dirname "$_factory_common")
+FACTORY_STATE="$_factory_common/factory"
+FACTORY_DIR="$FACTORY_ROOT/scripts/factory"
+unset _factory_common
+
+# Committed config from this worktree, then per-machine overrides from the main checkout.
+# Values already in the environment win over both (lets tests and one-off runs override).
+_factory_env_snapshot=$(env | grep '^FACTORY_' || true)
+[ -f "$FACTORY_ROOT/factory.config" ] && . "$FACTORY_ROOT/factory.config"
+[ -f "$FACTORY_MAIN/factory.local" ] && . "$FACTORY_MAIN/factory.local"
+if [ -n "$_factory_env_snapshot" ]; then
+  while IFS= read -r _factory_line; do
+    eval "export ${_factory_line%%=*}=\"\${_factory_line#*=}\""
+  done <<EOF
+$_factory_env_snapshot
+EOF
+fi
+unset _factory_env_snapshot _factory_line
+
+: "${FACTORY_BASE:=main}"
+: "${FACTORY_INSTALL_CMD:=}"
+: "${FACTORY_BUILD_CMD:=}"
+: "${FACTORY_TYPECHECK_CMD:=}"
+: "${FACTORY_LINT_CMD:=}"
+: "${FACTORY_TEST_CMD:=}"
+: "${FACTORY_TEST_FILES_CMD:=$FACTORY_TEST_CMD}"
+: "${FACTORY_DEMO_CMD:=}"     # one smoke test of the SPEC.md demo path; run on base after every merge
+: "${FACTORY_TEST_PATTERN:=(\.test\.|\.spec\.|_test\.|(^|/)tests?/)}"
+: "${FACTORY_DEP_DIRS:=node_modules .venv}"
+: "${FACTORY_AGENT_ALLOW:=}"
+: "${FACTORY_BUILD_MODEL:=opus}"
+: "${FACTORY_REVIEW_MODEL:=opus}"
+: "${FACTORY_MAX_FIX_ROUNDS:=2}"
+: "${FACTORY_AUTO_MERGE:=1}"
+: "${FACTORY_WORKER:=}"
+: "${FACTORY_GATE:=$FACTORY_DIR/gate.sh}"   # tests may point this at a fake gate
+
+: "${FACTORY_TESTS_TURNS:=30}"   "${FACTORY_TESTS_MINUTES:=12}"  "${FACTORY_TESTS_USD:=3}"
+: "${FACTORY_BUILD_TURNS:=120}"  "${FACTORY_BUILD_MINUTES:=45}"  "${FACTORY_BUILD_USD:=12}"
+: "${FACTORY_FIX_TURNS:=60}"     "${FACTORY_FIX_MINUTES:=20}"    "${FACTORY_FIX_USD:=6}"
+: "${FACTORY_REVIEW_TURNS:=40}"  "${FACTORY_REVIEW_MINUTES:=15}" "${FACTORY_REVIEW_USD:=6}"
+
+# Paths agents may never change (docs/factory.md → Agent sessions). ERE, matched against repo-relative paths.
+FACTORY_PROTECTED='^(\.claude/|\.github/|scripts/factory/|factory\.config$|AGENTS\.md$|docs/factory\.md$)'
+
+mkdir -p "$FACTORY_STATE/logs" "$FACTORY_STATE/locks" "$FACTORY_STATE/calls"

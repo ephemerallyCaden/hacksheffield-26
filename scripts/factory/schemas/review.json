@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["head", "complete", "criteria", "findings"],
+  "properties": {
+    "head": {"type": "string", "description": "Full SHA of the commit you reviewed (from the prompt)"},
+    "complete": {"type": "boolean", "description": "false if you could not finish reviewing the diff"},
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "status", "evidence"],
+        "properties": {
+          "criterion": {"type": "string"},
+          "status": {"enum": ["met", "unmet", "untested", "manual"]},
+          "evidence": {"type": "string", "description": "Test name, or file:line, or why unmet"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "category", "rule", "pattern", "file", "line", "claim", "failure_scenario", "suggested_test"],
+        "properties": {
+          "id": {"type": "string", "description": "r<round>.<k>, e.g. r1.3"},
+          "severity": {"enum": ["action_required", "recommendation"]},
+          "category": {"enum": ["criteria", "rule", "bug", "security", "test"]},
+          "rule": {"type": "string", "description": "AGENTS.md rule id (e.g. T3) or empty"},
+          "pattern": {"type": "string", "description": "kebab-case slug for the kind of mistake, e.g. unhandled-api-error"},
+          "file": {"type": "string"},
+          "line": {"type": "integer"},
+          "claim": {"type": "string"},
+          "failure_scenario": {"type": "string", "description": "Concrete input/state -> wrong result. Required for action_required bugs."},
+          "suggested_test": {"type": "string"}
+        }
+      }
+    },
+    "contested": {
+      "type": "array",
+      "description": "Earlier false_positive/intentional dispositions you reject, with new evidence",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "evidence"],
+        "properties": {"id": {"type": "string"}, "evidence": {"type": "string"}}
+      }
+    }
+  }
+}

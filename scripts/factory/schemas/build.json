@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "summary",
+    "criteria",
+    "assumptions",
+    "manual_checks",
+    "follow_ups",
+    "tests_changed"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "done",
+        "blocked"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "description": "2-4 sentences for the PR description: what changed, for the user"
+    },
+    "blocked_reason": {
+      "type": "string",
+      "description": "Required when blocked: what a human must decide or provide"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "verified_by"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string"
+          },
+          "verified_by": {
+            "type": "string",
+            "description": "test file::test name, or 'manual: <one-line check>'"
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Interpretations you chose where the issue was ambiguous"
+    },
+    "manual_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Steps a human should click through on the demo path"
+    },
+    "follow_ups": {
+      "type": "array",
+      "description": "Out-of-scope problems or ideas; the runner files each as an agent-proposal issue",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "body"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Outcome + acceptance criteria in the issue format"
+          }
+        }
+      }
+    },
+    "tests_changed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tests-first files you edited after the tests commit, each with the reason (empty if none)"
+    }
+  }
+}

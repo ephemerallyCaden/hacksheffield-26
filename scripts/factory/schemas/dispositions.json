@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "dispositions"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "done",
+        "blocked"
+      ]
+    },
+    "blocked_reason": {
+      "type": "string"
+    },
+    "dispositions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "disposition",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "disposition": {
+            "enum": [
+              "fixed",
+              "false_positive",
+              "intentional",
+              "deferred"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "description": "fixed: what changed + the test that fails without it. false_positive: the trace or passing test. intentional: the rule/criterion. deferred: why out of scope."
+          },
+          "commit": {
+            "type": "string"
+          },
+          "test": {
+            "type": "string"
+          },
+          "follow_up": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "body"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "description": "For deferred: the issue the runner should file"
+          }
+        }
+      }
+    }
+  }
+}
