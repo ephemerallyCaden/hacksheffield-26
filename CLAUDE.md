@@ -1,6 +1,6 @@
 # Off the Grid (name TBD)
 
-> A pixel-art RPG map of the paths less trodden: walk new hexes, photograph what you find, level up. A phone PWA for HackSheffield11.
+> A pixel-art RPG of the paths less trodden: walk somewhere new, photograph the "!" objects in AR, and they develop into creatures called Locals. An Android app for HackSheffield11.
 
 @AGENTS.md
 
@@ -8,11 +8,12 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## Stack
 - Framework: Next.js 16.4 (App Router), React 19.3, TypeScript ~6.0 strict (not 7.x: typescript-eslint 8 needs < 6.1)
-- UI: phone-first PWA; MapLibre + PMTiles pixel map (added by #5)
-- Data: Zod 4 contracts in `contracts/`; Postgres via `postgres` (added by #9)
-- External APIs: Gemini free tier, then Groq on a 429 (#13); Auth0 Google login (#8). Keys in `.env`, server-only (C1)
+- App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), MapLibre React Native (#2, #10). Versions and the fallback stack are in `SPEC.md` → Architecture.
+- Web: the Next.js app is the API backend, plus the read-only `/live` map (#30)
+- Data: Zod 4 contracts in `contracts/`, shared with the app; Postgres via `postgres` (#6)
+- External APIs: Gemini free tier, then Groq on a 429 (#7); Auth0 Google login (#29, phase 4). Keys in `.env`, server-only (C1)
 - Tests: Vitest 5 (unit, contract), Playwright 1.65 (the one demo smoke test, `e2e/demo.spec.ts`)
-- Deploy target: Vultr VM behind Caddy (human-run, #22)
+- Deploy target: Vultr VM behind Caddy (human-run, #22); the app is a sideloaded APK
 
 ## Commands
 - Dev server: `npm run dev` (binds 127.0.0.1; port from `PORT`, default 3000)
@@ -21,18 +22,19 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - Queue: `scripts/factory/status.sh` · start a worker: `scripts/factory/run.sh` · details: `docs/factory.md`
 
 ## Layout
-- `src/app/`: routes and pages; route handlers in `src/app/api/<name>/route.ts`. `/play` is the map screen.
+- `mobile/`: the Android app (#2). App work is interactive (human + Claude + the phone); the gate can't see native breakage.
+- `src/app/`: route handlers in `src/app/api/<name>/route.ts`, plus `/live` (#30). The `/play` page from the scaffold predates the switch to native.
 - `src/client/`: browser-only code. May not import `src/server/` (lint rule `server-boundary/no-server-import-in-client`, also for any `"use client"` file).
 - `src/server/`: server-only code; every module starts with `import "server-only";` (lint rule `server-boundary/server-only-import`). `env.ts` reads env through Zod; `fixtures.ts` serves `fixtures/**` under `DEMO_MODE=fixtures`.
 - `src/instrumentation.ts`: validates env at startup; the server refuses to start with `DEMO_MODE` unless bound to 127.0.0.1.
 - `contracts/`: Zod schemas shared by issues (C3). Add a contract by adding its file, a fixture under `fixtures/<dir>/`, and the pair in `contracts/registry.ts`; `contracts/contracts.test.ts` validates every fixture.
 - `fixtures/`: recorded responses and sample data. `e2e/`: the Playwright demo test (not in the Vitest suite).
-- `migrations/` (#9), `pipeline/` (#4, human-run, outside lint/tsc/tests), `public/`.
+- `migrations/` (#6), `pipeline/` (#15, human-run, outside lint/tsc/tests), `public/`.
 - Tests sit next to the code as `*.test.ts`. Import app code as `@/…` (= `src/…`).
 
 ## AI providers
 - Keys in `.env` as `GEMINI_API_KEY` and `GROQ_API_KEY`, read on the server only (C1), through `src/server/env.ts`
-- Recorded responses for tests and `DEMO_MODE=fixtures`: `fixtures/ai/{gemini,groq}/` (C2, C3, #3)
+- Recorded responses for tests and `DEMO_MODE=fixtures`: `fixtures/ai/{gemini,groq}/` (C2, C3, #5)
 
 ## Skills
 | Skill | When |

@@ -5,12 +5,12 @@ For every coding agent, the reviewer, and the humans. The reviewer checks every 
 Keep this file short. Prose is the weakest kind of rule. Agents follow a failing check's error message far more reliably than a paragraph, so the rules that matter most are enforced by types, lint, the gate or tests, and this file says where. A rule earns its place by preventing a mistake we have actually seen. New ones arrive as `rule-proposal` issues for a check (see V5). The format for new rules is at the bottom.
 
 ## What we're building
-A pixel-art RPG map of the real world for anyone who only knows the popular paths. Only the H3 hexes you've walked are drawn in, the rarest finds hide where the internet barely documents a place, and a photo of what you find (classified by AI against the hex's candidate items) pops out a collectable item with a face that levels up your character. Photos taken with no signal earn an "Off the Grid" bonus and develop once you're back online. One Next.js app, played on the phone as a PWA; details and the issue list are in `SPEC.md`.
+A pixel-art RPG of the real world for anyone who only knows the popular paths. Walk somewhere you've never been and the place wakes up: in AR, "!" markers float over real objects that have a **Local** living in them. Photograph one and it develops into a creature that pops out of the object, dropping badges and items. The rarest Locals hide where the internet barely documents a place, and photos taken with no signal earn an "Off the Grid" bonus and develop once you're back online. It's an Android-only native app (Expo + ViroReact, in `mobile/`) with the Next.js app as its API backend. The build runs in feature-complete phases; details, phases and the issue list are in `SPEC.md`.
 
-Demo path (all on the judge's own phone, on the live site):
-1. Scan the QR code and log in with Google: a pixel-art map of Sheffield with fog, glowing popular paths, a faint hidden-gem area and an offline-ready badge.
-2. Tap "Simulate walk": the character walks into the hidden-gem hex, revealing hexes. In airplane mode, photograph the object on the table; it saves as undeveloped.
-3. Turn signal back on: the photo develops, the item bursts out with its rarity glow, XP fills, a level-up fires, "+1 Naturalist" shows, and the find appears on the live HackSheffield map.
+Demo path: the latest complete phase in `SPEC.md` → Build phases, played on the demo Android phone. Phase 1:
+1. A pixel map of the demo area. Tap "Simulate walk" and the character walks into a new hex.
+2. "Something stirs here" → AR mode: "!" markers float over the traffic cone, the duck and the plant on the table.
+3. Photograph the cone: the photo develops, the creature pops out of the cone, and loot drops. The collection shows it.
 
 ## Commands
 Stack commands live in `factory.config` (filled at kickoff). The one you need:
@@ -119,7 +119,7 @@ It is the only way tests run. How the queue works: `docs/factory.md`.
 ### C2: The demo path never dead-ends
 *Every step the judges see has a loading state, an error state, and an offline fallback.*
 - **Applies to:** code on the demo path (see "What we're building").
-- **Rule:** Every external call there has a timeout, a visible loading state and a visible error state. `DEMO_MODE=fixtures` serves recorded responses so the demo survives bad Wi-Fi and rate limits. A fallback is always visible (a banner or a log line like "using fixture data"), never silent.
+- **Rule:** Every external call there has a timeout, a visible loading state and a visible error state. `DEMO_MODE=fixtures` serves recorded responses so the demo survives bad Wi-Fi and rate limits. Every fallback (fixture data, a simulated position, a degraded result) writes a server or console log line such as "using fixture data", never silent. It must **not** add a banner, badge or other marker to the UI: the product UI stays minimal.
 - **Why:** at oxhack, silent mock fallbacks hid a broken integration on main until the demo.
 - **Checked by:** the post-merge demo check (`FACTORY_DEMO_CMD`, which runs with `DEMO_MODE=fixtures`), reviewer, the human demo check every 2 hours (HACKATHON.md).
 
@@ -184,9 +184,9 @@ It is the only way tests run. How the queue works: `docs/factory.md`.
 ### P1: Location privacy
 *No request, table or response carries a player's latitude, longitude or trail; the server only ever sees H3 cells.*
 - **Applies to:** request schemas in `contracts/`, route handlers, migrations, client code that talks to the server.
-- **Rule:** The phone sends H3 cells only. A player's revealed hexes stay on their phone. Footfall is stored as (day, h3, daily-salted player hash), and the popular layer shows only hexes with ≥ 3 distinct players.
+- **Rule:** The phone sends H3 cells only. A player's revealed hexes stay on their phone. A find stores its hex, but other players only ever see its res-7 parent area. Footfall is stored as (day, h3, daily-salted player hash), and the popular layer shows only hexes with ≥ 3 distinct players.
 - **Why:** a map of where each player walks is the most sensitive data this app could hold, and the repo and the live map are public.
-- **Checked by:** contract tests (no lat/lng fields in any request schema, #2), the `GET /api/map` route test that a hex with 2 players isn't returned (#7, #17), reviewer.
+- **Checked by:** contract tests (no lat/lng fields in any request schema, no res-9 hex in `LiveFind`; #3, #14, #23), the footfall route test that a hex with 2 players isn't popular (#31), reviewer.
 
 ## Adding a rule
 Try to make it a check first (V5). Only if nothing mechanical can catch it, copy this shape: one sentence in italics that a reviewer could check from a diff, then:
