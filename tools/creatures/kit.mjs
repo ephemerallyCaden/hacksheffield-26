@@ -441,10 +441,16 @@ export function createKit(style, seed) {
     return mesh(sweep(path, pathTangents(path), radial(options), () => [radius, radius]), colour, options);
   }
 
+  /** Attaches a seeded procedural texture `pattern` to every mesh in `object` (#85). */
+  function texture(_object, pattern) {
+    throw new Error(`kit.texture(${pattern}): not implemented`);
+  }
+
   return {
     mat,
     mesh,
     glow,
+    texture,
     random,
     jitter,
     deform,

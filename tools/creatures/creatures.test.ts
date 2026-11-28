@@ -5,7 +5,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
-import { NodeIO } from "@gltf-transform/core";
+import { Accessor, Document, NodeIO } from "@gltf-transform/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 // Every test runs the real npm script (`node tools/creatures/cli.mjs …`) the way `npm run` does, with a temporary
@@ -717,6 +717,278 @@ describe("creature kit v2 (#85)", () => {
         Object.keys(PINNED_GLBS).map((id) => [id, createHash("sha256").update(readFileSync(out(root, `${id}.glb`))).digest("hex")]),
       );
       expect(built).toEqual(PINNED_GLBS);
+    },
+    SLOW,
+  );
+});
+
+// ---- Creature kit v2: texture pass (#85) -----------------------------------------------------------------------
+
+const TEXTURE_STYLE = { ...RAMP_STYLE, budgets: { ...STYLE.budgets, kb: 400, materials: 15 } };
+
+// A toned box with two stacked patterns, and its untextured twin.
+const textureBox = (id: string, textures: string) => `
+export const meta = { id: "${id}", name: "Textured Box", object: "a test box", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.box(0.1, 0.16, 0.08, "orange");
+  body.position.y = 0.08;
+  ${textures}
+  root.add(kit.tone(body));
+  root.add(kit.face({ y: 0.11, z: 0.04 }));
+  return root;
+}
+`;
+const TEXTURED_BOX = textureBox("textured-box", `kit.texture(body, "specks", { colour: "white", strength: 1 });\n  kit.texture(body, "grime");`);
+const PLAIN_BOX = textureBox("plain-box", "");
+
+// The same specked box under two ids: the pattern is seeded per creature.
+const specked = (id: string) => `
+export const meta = { id: "${id}", name: "Specked", object: "a test box", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.texture(kit.box(0.1, 0.16, 0.08, "cream"), "specks");
+  body.position.y = 0.08;
+  root.add(body, kit.face({ y: 0.11, z: 0.04 }));
+  return root;
+}
+`;
+
+// One box per pattern, each in its own colour and size; grime's is tall so its bottom and top can be compared.
+const PATTERNS = `
+export const meta = { id: "patterns", name: "Patterns", object: "a test shelf", family: "oddity", notes: "" };
+const BOXES = [
+  ["specks", "cream", 0.1, 0.1, 0.08],
+  ["grime", "red", 0.06, 0.16, 0.04],
+  ["scuffs", "yellow", 0.08, 0.06, 0.06],
+  ["grain", "leaf", 0.04, 0.04, 0.04],
+  ["dots", "sky", 0.1, 0.12, 0.06],
+  ["stripes", "navy", 0.07, 0.14, 0.05],
+];
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  BOXES.forEach(([pattern, colour, w, h, d], i) => {
+    const box = kit.texture(kit.box(w, h, d, colour), pattern);
+    box.position.set((i - 2.5) * 0.12, h / 2, 0);
+    root.add(box);
+  });
+  root.add(kit.face({ y: 0.05, z: 0.05 }));
+  return root;
+}
+`;
+
+const BAD_PATTERN = `
+export const meta = { id: "bad-pattern", name: "Bad Pattern", object: "a test box", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  root.add(kit.texture(kit.box(0.1, 0.16, 0.08, "orange"), "plaid"));
+  return root;
+}
+`;
+
+type Image = { width: number; height: number; rgb: Uint8Array };
+type UvTriangle = { points: Vec[]; uvs: [number, number][]; normal: Vec };
+type Primitive = { node: string; factor: number[]; mime: string | null; png: Uint8Array | null; texture: Image | null; triangles: UvTriangle[] };
+
+/** Decodes an 8-bit, non-interlaced RGB, palette or RGBA PNG into RGB bytes, undoing every row filter. */
+function decodePng(bytes: Uint8Array): Image {
+  const file = Buffer.from(bytes);
+  expect(file.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  let width = 0;
+  let height = 0;
+  let type = 0;
+  let palette = Buffer.alloc(0);
+  const idat: Buffer[] = [];
+  for (let at = 8; at < file.length; ) {
+    const length = file.readUInt32BE(at);
+    const kind = file.toString("ascii", at + 4, at + 8);
+    const data = file.subarray(at + 8, at + 8 + length);
+    if (kind === "IHDR") {
+      [width, height, type] = [data.readUInt32BE(0), data.readUInt32BE(4), data[9]];
+      expect([data[8], data[12]]).toEqual([8, 0]);
+    } else if (kind === "PLTE") palette = data;
+    else if (kind === "IDAT") idat.push(data);
+    at += 12 + length;
+  }
+  const channels = ({ 2: 3, 3: 1, 6: 4 } as Record<number, number>)[type];
+  if (!channels) throw new Error(`unsupported PNG colour type ${type}`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * channels;
+  const data = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const left = x >= channels ? data[y * stride + x - channels] : 0;
+      const up = y ? data[(y - 1) * stride + x] : 0;
+      const corner = y && x >= channels ? data[(y - 1) * stride + x - channels] : 0;
+      const p = left + up - corner;
+      const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+      const paeth = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+      data[y * stride + x] = (raw[y * (stride + 1) + 1 + x] + [0, left, up, (left + up) >> 1, paeth][filter]) & 255;
+    }
+  }
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0; i < width * height; i++) {
+    for (let c = 0; c < 3; c++) rgb[i * 3 + c] = type === 3 ? palette[data[i] * 3 + c] : data[i * channels + c];
+  }
+  return { width, height, rgb };
+}
+
+const texel = (image: Image, i: number) => Array.from(image.rgb.subarray(i * 3, i * 3 + 3), (c) => c.toString(16).padStart(2, "0")).join("");
+
+/** The most common colour in an image, as "#rrggbb". */
+function dominant(image: Image): string {
+  const counts = new Map<string, number>();
+  for (let i = 0; i < image.width * image.height; i++) counts.set(texel(image, i), (counts.get(texel(image, i)) ?? 0) + 1);
+  return `#${[...counts].sort((a, b) => b[1] - a[1])[0][0]}`;
+}
+
+/** Which texels differ from the image's most common colour: the pattern's overlay. */
+const overlay = (image: Image) => {
+  const base = dominant(image).slice(1);
+  return Array.from({ length: image.width * image.height }, (_, i) => texel(image, i) !== base);
+};
+
+/** Every primitive in a GLB with its baseColorFactor, its decoded baseColorTexture and its triangles with UVs. */
+async function primitives(file: string): Promise<Primitive[]> {
+  const doc = await new NodeIO().readBinary(new Uint8Array(readFileSync(file)));
+  const found: Primitive[] = [];
+  for (const node of doc.getRoot().listNodes()) {
+    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+      const material = primitive.getMaterial();
+      const image = material?.getBaseColorTexture() ?? null;
+      const position = primitive.getAttribute("POSITION")!;
+      const uv = primitive.getAttribute("TEXCOORD_0");
+      const indices = primitive.getIndices()!;
+      const triangles: UvTriangle[] = [];
+      for (let i = 0; i + 2 < indices.getCount(); i += 3) {
+        const corners = [0, 1, 2].map((k) => indices.getScalar(i + k));
+        const points = corners.map((at) => position.getElement(at, [0, 0, 0]) as Vec);
+        const uvs = corners.map((at) => (uv ? uv.getElement(at, [0, 0]) : [0, 0]) as [number, number]);
+        const [a, b, c] = points;
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const length = Math.hypot(n[0], n[1], n[2]) || 1;
+        triangles.push({ points, uvs, normal: n.map((x) => x / length) as Vec });
+      }
+      const png = image?.getImage() ?? null;
+      found.push({
+        node: node.getName(),
+        factor: material?.getBaseColorFactor() ?? [1, 1, 1, 1],
+        mime: image?.getMimeType() ?? null,
+        png,
+        texture: png ? decodePng(png) : null,
+        triangles,
+      });
+    }
+  }
+  return found;
+}
+
+/** Texture texels per metre along X on a primitive's front and back faces, from its UVs. */
+function texelsPerMetre({ triangles, texture }: Primitive): number {
+  for (const { points, uvs, normal } of triangles) {
+    if (Math.abs(normal[2]) < 0.9) continue;
+    for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) {
+      const dx = points[j][0] - points[i][0];
+      if (Math.abs(dx) > 1e-3) return Math.abs(((uvs[j][0] - uvs[i][0]) * texture!.width) / dx);
+    }
+  }
+  throw new Error("no front face with an X extent");
+}
+
+const hexOf = (name: string) => (TEXTURE_STYLE.palette as Record<string, string>)[name];
+
+describe("creature kit v2: texture pass (#85)", () => {
+  it(
+    "kit.texture is a seeded procedural texture pass: stacked patterns bake into one embedded power-of-two PNG baseColorTexture per tone material, with box-projected UVs at a constant scale in metres, shown in the renders and passing the viro check",
+    async () => {
+      const root = workspace(
+        { "textured-box": TEXTURED_BOX, "plain-box": PLAIN_BOX, "specks-a": specked("specks-a"), "specks-b": specked("specks-b"), patterns: PATTERNS, "bad-pattern": BAD_PATTERN },
+        TEXTURE_STYLE,
+      );
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout)["textured-box"]?.result, built.stdout).toBe("PASS");
+      expect(built.stdout).toMatch(/^bad-pattern\s+ERROR\s+.*plaid/m);
+
+      // One texture per tone material, made from that tone's colour plus the same overlay of both patterns.
+      const body = (await primitives(out(root, "textured-box.glb"))).filter((p) => p.node === "body");
+      expect(body).toHaveLength(3);
+      const tones = body.map((p) => {
+        expect(p.factor).toEqual([1, 1, 1, 1]);
+        expect(p.mime).toBe("image/png");
+        const { width, height } = p.texture!;
+        expect(width).toBe(height);
+        expect(width & (width - 1)).toBe(0);
+        expect(width).toBeLessThanOrEqual(256);
+        return dominant(p.texture!);
+      });
+      expect(tones.sort()).toEqual(["orange", "orange-light", "orange-shade"].map(hexOf).sort());
+      const masks = body.map((p) => overlay(p.texture!).join(""));
+      expect(masks[0]).toContain("true");
+      expect(masks[1]).toBe(masks[0]);
+      expect(masks[2]).toBe(masks[0]);
+      const colours = new Set(Array.from({ length: body[0].texture!.width ** 2 }, (_, i) => texel(body[0].texture!, i)));
+      expect(colours.has(hexOf("white").slice(1))).toBe(true);
+      expect(colours.size).toBeGreaterThanOrEqual(3);
+
+      // Every pattern draws something; grime is heavier at the bottom than the top; the scale in metres is constant.
+      const patterns = (await primitives(out(root, "patterns.glb"))).filter((p) => p.texture);
+      const byColour = new Map(patterns.map((p) => [dominant(p.texture!), p]));
+      for (const colour of ["cream", "red", "yellow", "leaf", "sky", "navy"]) {
+        const found = byColour.get(hexOf(colour));
+        expect(found, colour).toBeDefined();
+        expect(overlay(found!.texture!).some(Boolean), colour).toBe(true);
+      }
+      const grime = byColour.get(hexOf("red"))!;
+      const size = grime.texture!.width;
+      const vs = grime.triangles.flatMap((t) => t.uvs.map(([, v]) => v * size));
+      const [low, high] = [Math.min(...vs), Math.max(...vs)];
+      const mask = overlay(grime.texture!);
+      const share = (from: number, to: number) => {
+        let marked = 0;
+        let all = 0;
+        for (let row = Math.floor(from); row < Math.ceil(to); row++) {
+          for (let x = 0; x < size; x++) {
+            all++;
+            if (mask[(((row % size) + size) % size) * size + x]) marked++;
+          }
+        }
+        return marked / all;
+      };
+      const quarter = (high - low) / 4;
+      expect(share(low, low + quarter)).toBeGreaterThan(share(high - quarter, high));
+      const densities = patterns.map(texelsPerMetre);
+      for (const density of densities) expect(Math.abs(density / densities[0] - 1)).toBeLessThan(0.01);
+
+      // Seeded per creature, deterministic, and the hero render shows the texture.
+      const [a, b] = await Promise.all(["specks-a", "specks-b"].map(async (id) => (await primitives(out(root, `${id}.glb`)))[0].png));
+      expect(Buffer.from(a!).equals(Buffer.from(b!))).toBe(false);
+      const first = readFileSync(out(root, "textured-box.glb"));
+      npmRun(root, "creatures:build", "textured-box");
+      expect(readFileSync(out(root, "textured-box.glb")).equals(first)).toBe(true);
+      const hero = (id: string) => decodePng(new Uint8Array(readFileSync(out(root, `${id}.png`))));
+      const distinct = (image: Image) => new Set(Array.from({ length: image.width * image.height }, (_, i) => texel(image, i))).size;
+      expect(distinct(hero("textured-box"))).toBeGreaterThan(distinct(hero("plain-box")));
+
+      // The viro check allows one embedded PNG baseColorTexture per material, and nothing else.
+      const doc = new Document();
+      const buffer = doc.createBuffer();
+      const accessor = (type: "VEC2" | "VEC3", array: number[]) =>
+        doc.createAccessor().setBuffer(buffer).setType(Accessor.Type[type]).setArray(new Float32Array(array));
+      const image = () => doc.createTexture().setImage(body[0].png!).setMimeType("image/png");
+      const material = doc.createMaterial("bumpy").setBaseColorTexture(image()).setNormalTexture(image());
+      const primitive = doc
+        .createPrimitive()
+        .setAttribute("POSITION", accessor("VEC3", [-0.05, 0, 0.02, 0.05, 0, 0.02, 0, 0.15, 0.04]))
+        .setAttribute("TEXCOORD_0", accessor("VEC2", [0, 0, 1, 0, 0.5, 1]))
+        .setMaterial(material);
+      doc.getRoot().setDefaultScene(doc.createScene().addChild(doc.createNode("bumpy").setMesh(doc.createMesh().addPrimitive(primitive))));
+      writeFileSync(out(root, "bumpy.glb"), await new NodeIO().writeBinary(doc));
+      npmRun(root, "creatures:check");
+      expect(entry(root, "textured-box").checks.find((c) => c.name === "viro")?.pass).toBe(true);
+      expect(entry(root, "bumpy").checks.find((c) => c.name === "viro")).toMatchObject({ pass: false });
     },
     SLOW,
   );
