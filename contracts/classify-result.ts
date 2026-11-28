@@ -16,5 +16,11 @@ export const ClassifyResult = z.strictObject({
   provider: z.enum(["gemini", "groq"]),
   isScreen: z.boolean(),
   contentFlag: z.enum(["ok", "people", "unsafe"]),
+  /** Phase 3: the Local's line about the real place. */
+  placeLore: z
+    .string()
+    .min(1)
+    .refine((text) => text.trim().split(/\s+/).length <= 20, "at most 20 words")
+    .optional(),
 });
 export type ClassifyResult = z.infer<typeof ClassifyResult>;
