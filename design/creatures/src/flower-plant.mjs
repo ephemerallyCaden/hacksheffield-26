@@ -13,8 +13,6 @@ const INNER = { r: 0.048, scale: [0.85, 1, 0.5], distance: 0.074, z: -0.004 };
 const CENTRE = { back: 0.085, front: 0.078, depth: 0.03, z: 0.006 };
 const BOSS = { back: 0.07, front: 0.06, depth: 0.012 };
 const FACE = { y: 0.012, spacing: 0.072, size: 0.03, roll: -0.04 };
-/** Soft painterly grain, in a lighter tone of each part's own hue. */
-const grain = (colour) => ({ colour, size: 0.004, density: 0.3, strength: 0.3 });
 const FEET = [-0.95, 0.95, Math.PI].map((yaw) => ({ yaw, length: 0.13, width: 0.095, curl: -0.9 }));
 const ARMS = [
   { side: -1, y: 0.105, out: 1.3, curl: 0.6 },
@@ -91,9 +89,6 @@ export default function build({ THREE, kit }) {
   boss.position.y = CENTRE.z + CENTRE.depth / 2 + BOSS.depth / 2;
   centre.add(disc, boss);
   centre.rotation.x = Math.PI / 2;
-  kit.texture(plant, "grain", grain("green-light"));
-  kit.texture(head, "grain", grain("red-light"));
-  kit.texture(centre, "grain", grain("yellow-light"));
   head.add(centre);
   plant.add(head);
 

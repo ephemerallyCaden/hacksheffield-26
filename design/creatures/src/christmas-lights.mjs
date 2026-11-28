@@ -137,6 +137,6 @@ export default function build({ THREE, kit }) {
     root.add(kit.tone(kit.jitter(leg)));
   }
 
-  kit.texture(root, "grain", { colour: "wire-light", density: 0.3, strength: 0.3 });
+  kit.texture(core, "specks", { colour: "wire-light", size: 0.03, density: 0.03, strength: 0.7 });
   return root;
 }

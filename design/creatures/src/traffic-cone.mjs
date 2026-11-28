@@ -107,9 +107,6 @@ export default function build({ THREE, kit, style }) {
 
   kit.jitter(root);
   kit.tone(root, { light: 0.6 });
-  for (const part of orange) {
-    kit.texture(part, "grain", { colour: "orange-light", density: 0.4, size: 0.005, strength: 0.3 });
-    kit.texture(part, "specks", { colour: "orange-light", density: 0.012, size: 0.009, strength: 0.9 });
-  }
+  for (const part of orange) kit.texture(part, "specks", { colour: "orange-light", density: 0.08, size: 0.028, strength: 0.8 });
   return root;
 }

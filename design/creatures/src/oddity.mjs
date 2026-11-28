@@ -64,7 +64,6 @@ export default function build({ THREE, kit }) {
     leg.position.set(side * (BOOT.x - 0.006), 0.04 + (LEG_TOP - 0.04) / 2, forward * 0.5);
     boots.add(boot, leg);
   }
-  kit.texture(boots, "grain", { colour: "sky-light", size: 0.004, density: 0.3, strength: 0.3 });
   wonk.add(boots);
 
   const shell = new THREE.Group();
@@ -140,8 +139,7 @@ export default function build({ THREE, kit }) {
 
   kit.tone(flesh, { key: [0.15, 1, 0.3], light: 0.55, shade: -0.3 });
   for (const part of [boots, stalk, leafPivot]) kit.tone(part, { light: 0.6 });
-  kit.texture(flesh, "grain", { colour: "red-light", size: 0.005, density: 0.35, strength: 0.35 });
-  for (const part of [leafPivot, stalk]) kit.texture(part, "grain", { colour: "green-light", size: 0.004, density: 0.3, strength: 0.3 });
+  kit.texture(flesh, "specks", { colour: "red-light", size: 0.035, density: 0.02, strength: 0.35 });
 
   ground(THREE, wonk);
   return root;

@@ -187,7 +187,6 @@ export default function build({ THREE, kit }) {
   root.add(face);
 
   kit.tone(root);
-  kit.texture(stone, "grain", { colour: "cream-shade", size: 0.012, density: 0.25, strength: 0.28 });
-  kit.texture(stone, "grain", { colour: "stone-light", density: 0.3, strength: 0.3 });
+  kit.texture(stone, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
   return root;
 }

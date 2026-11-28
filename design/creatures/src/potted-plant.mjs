@@ -87,8 +87,6 @@ export default function build({ THREE, kit, style }) {
   lean.add(face);
 
   kit.tone(root, { light: 0.6 });
-  const grain = { colour: "terracotta-light", density: 0.4, size: 0.005, strength: 0.3 };
-  for (const part of [pot, ...root.children.slice(0, 2)]) kit.texture(part, "grain", grain);
-  kit.texture(band, "dots", { colour: "cream", size: 0.011, density: 0.13, strength: 0.9 });
+  kit.texture(band, "dots", { colour: "cream", size: 0.015, density: 0.17, strength: 0.9 });
   return root;
 }

@@ -24,8 +24,6 @@ const FLUTES = { level: 3, count: 8, radius: 0.011 };
 const DOME = { radius: 0.122, squash: 0.7 };
 const KNOB = { neck: 0.013, height: 0.018, radius: 0.025 };
 const BOOT = { radius: 0.058, x: 0.086, forward: 0.018 };
-/** Soft painterly grain, in a lighter tone of each part's own hue. */
-const grain = (colour) => ({ colour, size: 0.004, density: 0.3, strength: 0.22 });
 const FACE = { lift: 0.058, spacing: 0.074, size: 0.03, roll: 0.09 };
 
 /** Moves `object` so its lowest point sits on y = 0 and whatever touches the ground is centred on X/Z. */
@@ -58,7 +56,6 @@ export default function build({ THREE, kit, style }) {
     leg.position.set(side * (BOOT.x - 0.006), 0.04 + (LEG_TOP - 0.04) / 2, BOOT.forward / 2);
     boots.add(boot, leg);
   }
-  kit.texture(boots, "grain", grain("stone-light"));
   bolly.add(boots);
 
   const shell = new THREE.Group();
@@ -92,9 +89,8 @@ export default function build({ THREE, kit, style }) {
   knob.position.y = capTop + KNOB.height + KNOB.radius * 0.6;
   shell.add(dome);
   gold.add(neck, knob);
-  kit.texture(shell, "grain", grain("navy-light"));
-  kit.texture(cream, "grain", grain("cream-light"));
-  kit.texture(gold, "specks", { colour: "yellow-light", size: 0.005, density: 0.06, strength: 0.9 });
+  kit.texture(shell, "specks", { colour: "navy-light", size: 0.025, density: 0.03, strength: 0.6 });
+  kit.texture(gold, "specks", { colour: "yellow-light", size: 0.018, density: 0.12, strength: 0.9 });
   bolly.add(shell, cream, gold);
 
   kit.jitter(bolly);

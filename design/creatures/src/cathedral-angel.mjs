@@ -149,9 +149,6 @@ export default function build({ THREE, kit }) {
   head.add(kit.face({ y: FACE.y, z: HEAD.flat + 0.0015, spacing: FACE.spacing, size: FACE.size }));
 
   kit.tone(root);
-  kit.texture(stone, "grain", { colour: "cream-shade", size: 0.012, density: 0.25, strength: 0.25 });
-  kit.texture(stone, "grain", { colour: "stone-light", density: 0.3, strength: 0.25 });
-  kit.texture(wings, "grain", { colour: "white-light", density: 0.3, strength: 0.35 });
-  kit.texture(halo, "specks", { colour: "yellow-light", density: 0.06, size: 0.008, strength: 1 });
+  for (const part of stone.children) if (part !== head) kit.texture(part, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
   return root;
 }
