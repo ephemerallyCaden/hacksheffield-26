@@ -85,6 +85,9 @@ export function galleryHtml(style, results) {
   #viewer::backdrop { background: transparent; }
   #viewer .stage { width: min(92vw, 82vh); border-radius: 8px; }
   #viewer .caption { margin: 0; color: #f6f4ee; }
+  #viewer .clips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+  #viewer .clips button { font: inherit; font-size: 0.9rem; color: #f6f4ee; background: rgb(246 244 238 / 0.1); border: 1px solid rgb(246 244 238 / 0.35); border-radius: 6px; padding: 0.3rem 0.85rem; cursor: pointer; }
+  #viewer .clips button[aria-pressed="true"] { background: rgb(246 244 238 / 0.3); }
   #viewer .close { position: absolute; top: 1rem; right: 1rem; font: inherit; font-size: 1.5rem; line-height: 1; color: #f6f4ee; background: none; border: 0; cursor: pointer; }
 </style>
 <script type="importmap">${importMap}</script>
@@ -100,6 +103,7 @@ ${results.length ? results.map(card).join("\n") : "<p>No GLBs in design/creature
 <dialog id="viewer" aria-label="Creature viewer">
   <div class="view stage"></div>
   <p class="caption"></p>
+  <div class="clips" role="group" aria-label="Clips"></div>
   <button class="close" type="button" aria-label="Close">×</button>
 </dialog>
 <script type="module" src="/gallery/viewer.mjs"></script>

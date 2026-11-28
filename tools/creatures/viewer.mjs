@@ -1,6 +1,6 @@
 // Browser side of the creature gallery: an orbitable three.js view per card, started while the card is on screen
-// (browsers cap live WebGL contexts at about 16), and a full-screen viewer that a click on a card opens. Until a
-// model loads, or without WebGL, the hero PNG shows instead.
+// (browsers cap live WebGL contexts at about 16), and a full-screen viewer that a click on a card opens, with a button
+// per clip the GLB carries (#118). Until a model loads, or without WebGL, the hero PNG shows instead.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -24,7 +24,7 @@ const lighting = JSON.parse(document.body.dataset.lighting);
 
 /**
  * A three.js view of the GLB at `url` on a new canvas, `size` pixels square and framed like the hero render. Calls
- * `ready()` once the model is in. Returns the view, or null without WebGL.
+ * `ready(creature, animations)` once the model is in. Returns the view, or null without WebGL.
  */
 function createView(url, size, ready) {
   const canvas = document.createElement("canvas");
@@ -77,7 +77,7 @@ function createView(url, size, ready) {
       camera.updateProjectionMatrix();
       controls.target.copy(sphere.center);
       controls.update();
-      ready();
+      ready(creature, gltf.animations);
     },
     (error) => console.info(`gallery: couldn't load ${url}, showing the hero PNG instead`, error),
   );
@@ -131,11 +131,33 @@ const observer = new IntersectionObserver(
 );
 document.querySelectorAll("[data-glb]").forEach((element) => observer.observe(element));
 
-// The full-screen viewer: the card's hero PNG at once, then the model, turning slowly until it is dragged.
+// The full-screen viewer: the card's hero PNG at once, then the model, turning slowly until it is dragged, playing its
+// idle until another clip's button is pressed.
 const dialog = document.getElementById("viewer");
 const stage = dialog.querySelector(".stage");
 const caption = dialog.querySelector(".caption");
+const clips = dialog.querySelector(".clips");
 let closeView = null;
+
+/** Buttons for the creature's `animations`, played on `mixer`: the looping ones repeat, the others play once. */
+function clipButtons(mixer, animations) {
+  const buttons = animations.map((clip) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = clip.name;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => play(clip));
+    return button;
+  });
+  function play(clip) {
+    mixer.stopAllAction();
+    mixer.clipAction(clip).reset().setLoop(clip.userData.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity).play();
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(animations[i] === clip)));
+  }
+  clips.replaceChildren(...buttons);
+  const idle = animations.find((clip) => clip.name === "idle");
+  if (idle) play(idle);
+}
 
 function open(card) {
   const element = card.querySelector("[data-glb]");
@@ -144,12 +166,16 @@ function open(card) {
   caption.textContent = `${card.querySelector(".open").textContent} · ${card.querySelector(".object").textContent}`;
   dialog.showModal();
   let size = stage.clientWidth;
-  const view = createView(element.dataset.glb, size, () => {
+  const view = createView(element.dataset.glb, size, (creature, animations) => {
     stage.append(view.canvas);
+    const mixer = new THREE.AnimationMixer(creature);
+    clipButtons(mixer, animations);
     let last = performance.now();
     view.renderer.setAnimationLoop((now) => {
       if (stage.clientWidth !== size) view.renderer.setSize((size = stage.clientWidth), size, false);
-      view.controls.update((now - last) / 1000);
+      const seconds = (now - last) / 1000;
+      view.controls.update(seconds);
+      mixer.update(seconds);
       last = now;
       view.render();
     });
@@ -165,12 +191,14 @@ dialog.addEventListener("close", () => {
   closeView?.();
   closeView = null;
   stage.replaceChildren();
+  clips.replaceChildren();
 });
-// Esc closes a modal dialog natively. A click outside the model closes it too, unless it began on the model (a drag).
+// Esc closes a modal dialog natively. A click outside the model and its clip buttons closes it too, unless it began on
+// the model (a drag).
 let pressedOnStage = false;
 dialog.addEventListener("pointerdown", (event) => (pressedOnStage = stage.contains(event.target)));
 dialog.addEventListener("click", (event) => {
-  if (!pressedOnStage && !stage.contains(event.target)) dialog.close();
+  if (!pressedOnStage && !stage.contains(event.target) && !clips.contains(event.target)) dialog.close();
 });
 dialog.querySelector(".close").addEventListener("click", () => dialog.close());
 
