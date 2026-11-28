@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-84e3c84f-f508-48e0-9d53-08d6862e18da",
+  "object": "chat.completion",
+  "created": 1795901448,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"confidence\": 0.9, \"contentFlag\": \"ok\", \"evidence\": \"The images show an interior space and a wooden table surface, not an outdoor town scene.\", \"family\": \"none\", \"isScreen\": false, \"object\": \"none\", \"speciesId\": \"none\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 1.039539569,
+    "prompt_tokens": 2110,
+    "prompt_time": 0.22388586,
+    "completion_tokens": 65,
+    "completion_time": 0.480292623,
+    "total_tokens": 2175,
+    "total_time": 0.704178483
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_22a6afe9b2",
+  "x_groq": {
+    "id": "req_01m8j12p53e7prnr9z0nh8heq3",
+    "seed": 412401689
+  },
+  "service_tier": "on_demand"
+}

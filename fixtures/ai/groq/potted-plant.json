@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-1355e916-e388-434a-960c-1a313f72b841",
+  "object": "chat.completion",
+  "created": 1795901376,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"confidence\": 0.95, \"contentFlag\": \"ok\", \"evidence\": \"A variegated Monstera plant is prominently displayed in a ribbed ceramic pot, clearly visible as the main subject.\", \"family\": \"flower-plant\", \"isScreen\": false, \"object\": \"potted-plant\", \"speciesId\": \"potted-plant\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.083534935,
+    "prompt_tokens": 1086,
+    "prompt_time": 0.077098315,
+    "completion_tokens": 81,
+    "completion_time": 0.1698108,
+    "total_tokens": 1167,
+    "total_time": 0.246909115
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_8999620a6e",
+  "x_groq": {
+    "id": "req_01m8j10hc0e6h886jbpttj8ptx",
+    "seed": 1231055367
+  },
+  "service_tier": "on_demand"
+}
