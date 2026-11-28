@@ -10,6 +10,7 @@ import type { ItemCategory } from "../../contracts/item-category";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { loadEnv, type EnvSource } from "@/server/env";
+import { osGridRefOfCell } from "@/server/gridref";
 import { rollLoot } from "@/server/loot";
 import { requirePlayer } from "@/server/player";
 
@@ -43,11 +44,6 @@ function parseResult(value: FindResult | string): FindResult {
 /** A stable loot seed per find, so a retried find could never roll different loot. */
 function seedOf(clientId: string): number {
   return createHash("sha256").update(clientId).digest().readUInt32BE(0);
-}
-
-/** The res-9 cell without its 6 unused trailing digits: the phase 1 stand-in for a grid reference. */
-function gridRefOf(h3: string): string {
-  return h3.replace(/f{6}$/, "");
 }
 
 /** Species first, then the family's fallback Local; null when nothing in the catalogue matches. */
@@ -176,7 +172,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         localId: local.id,
         kind: local.kind,
         name: local.name,
-        stamp: { date: new Date(request.takenAt).toISOString().slice(0, 10), gridRef: gridRefOf(request.h3) },
+        stamp: { date: new Date(request.takenAt).toISOString().slice(0, 10), gridRef: osGridRefOfCell(request.h3) },
         loot,
       },
     };
