@@ -1,9 +1,14 @@
 import path from "node:path";
 import { ESLint } from "eslint";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const eslint = new ESLint({ cwd: ROOT });
+let eslint: ESLint;
+
+beforeAll(async () => {
+  eslint = new ESLint({ cwd: ROOT });
+  await eslint.lintText("export {};\n", { filePath: path.join(ROOT, "src/client/warmup.ts") });
+}, 60_000); // A cold ESLint start (config, plugins, TS parser) took 9-30 s on a Windows laptop; pay it once here, not in the first test (#31).
 
 async function boundaryErrors(file: string, code: string) {
   const [result] = await eslint.lintText(code, { filePath: path.join(ROOT, file) });
