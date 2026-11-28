@@ -60,6 +60,13 @@ unset _factory_env_snapshot _factory_line
 : "${FACTORY_FIX_TURNS:=60}"     "${FACTORY_FIX_MINUTES:=20}"    "${FACTORY_FIX_USD:=6}"
 : "${FACTORY_REVIEW_TURNS:=40}"  "${FACTORY_REVIEW_MINUTES:=15}" "${FACTORY_REVIEW_USD:=6}"
 
+# Windows' native jq.exe writes CRLF, so multi-line `$(… | jq -r …)` values carried "\r" (#79). -b (--binary)
+# makes it write LF; it's only switched on where jq actually emits a CR, so macOS and Linux are unchanged.
+# The probe prints two lines because Git Bash drops a CR at the very end of a $(…), so only a mid-output CR shows.
+if command -v jq >/dev/null 2>&1; then
+  case $(printf '[1,2]' | jq -r '.[]' 2>/dev/null) in *$'\r'*) jq() { command jq -b "$@"; } ;; esac
+fi
+
 # Paths agents may never change (docs/factory.md → Agent sessions). ERE, matched against repo-relative paths.
 FACTORY_PROTECTED='^(\.claude/|\.github/|\.entire/|scripts/factory/|factory\.config$|AGENTS\.md$|docs/factory\.md$|docs/entire\.md$)'
 
