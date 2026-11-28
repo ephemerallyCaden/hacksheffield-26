@@ -110,7 +110,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: wildlife
 - Name: Mochi
 - Personality: shy, curious, cuddly
-- Look: A **minimalist pixel cat**: built from chunky voxels (kit.voxels) as a small, blocky version of the blob-cat reference. A bean-shaped body that is head and body in one, two single-voxel pointed ears, two ink pixel eyes set wide and low, a one-voxel paw nub at the front with a single warm red pixel accent, two stubby voxel feet, and a slight forward lean. Very few voxels: the minimalism is the point.
-- Must have: a readable cat silhouette from very few voxels; pixel eyes; clean 3-tone voxel shading (kit.tone per face)
-- Avoid: lots of tiny voxels, realistic cat detail, a noisy texture
-- Notes: Remade as a minimalist pixel cat on the art owner's request. Exception: no kit.texture pass, because the voxels are the pattern.
+- Look: A ginger cat (orange ramp) sitting tight: a big chubby-cheeked head that is most of the creature, tilted ~5° in curiosity, triangular ears with pink insides, three raised tabby stripes over the crown, low ink dot eyes, cream whisker pads, a pink nose, a cream bib, four cream sock paws, and a short tail curling up its right side with a cream tip. A few large soft light-orange spots as texture.
+- Must have: reads instantly as a cute cat from every side; tabby stripes and curled tail
+- Avoid: noise, a flat cutout, realistic fur
+- Notes: Redesigned from scratch (blind to the earlier attempts). Open question: it has pink blush cheeks, against STYLE rule 13.

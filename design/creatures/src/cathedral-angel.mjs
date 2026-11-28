@@ -6,6 +6,8 @@ export const meta = {
   notes: "Serene, kind and dozy: a stone angel in a round bell robe with deep folds, wide sleeves meeting over praying hands, a rolled collar, carved curls, two wings of stacked scalloped feather rows, a pale-gold halo slipping to one side, a carved trim band round the hem and two stone toes peeking out.",
 };
 
+/** The body (hem, robe, sleeves, hands, boots and collar) is narrowed in x and z by `width`; the head is not. */
+const BODY = { width: 0.88 };
 const HEM = { radius: 0.156, height: 0.032, dentils: 12 };
 /** The bell robe's profile from hem to shoulders, as [radius, y]: round-bellied, not a cone. */
 const ROBE = [
@@ -57,17 +59,20 @@ export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const stone = new THREE.Group();
   root.add(stone);
+  const body = new THREE.Group();
+  body.scale.set(BODY.width, 1, BODY.width);
+  stone.add(body);
 
   const hem = kit.cylinder(HEM.radius, HEM.radius + 0.004, HEM.height, "stone");
   hem.position.y = HEM.height / 2;
-  stone.add(hem);
+  body.add(hem);
   for (let k = 0; k < HEM.dentils; k++) {
     const turn = new THREE.Group();
     turn.rotation.y = ((k + 0.5) * 2 * Math.PI) / HEM.dentils;
     const dentil = kit.box(0.026, 0.016, 0.012, "stone");
     dentil.position.set(0, HEM.height * 0.5, HEM.radius + 0.005);
     turn.add(dentil);
-    stone.add(turn);
+    body.add(turn);
   }
 
   const robe = kit.mesh(new THREE.LatheGeometry(ROBE.map(([r, y]) => new THREE.Vector2(r, y)), 2 * FOLDS.count), "stone");
@@ -76,7 +81,7 @@ export default function build({ THREE, kit }) {
     v.x *= k;
     v.z *= k;
   });
-  stone.add(robe);
+  body.add(robe);
 
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Vector3(side * SLEEVE.shoulder[0], SLEEVE.shoulder[1], SLEEVE.shoulder[2]);
@@ -88,22 +93,22 @@ export default function build({ THREE, kit }) {
     const band = kit.cylinder(SLEEVE.bottom + 0.005, SLEEVE.bottom + 0.005, 0.014, "stone");
     band.position.copy(cuff).addScaledVector(along.normalize(), 0.012);
     band.quaternion.copy(sleeve.quaternion);
-    stone.add(sleeve, band);
+    body.add(sleeve, band);
 
     const boot = kit.sphere(0.036, "stone");
     boot.scale.set(1, 0.6, 1.3);
     boot.position.set(side * 0.058, 0.036 * 0.6, HEM.radius - 0.008);
-    stone.add(boot);
+    body.add(boot);
   }
   const hands = kit.leaf(0.068, 0.046, "stone");
   hands.position.set(0, SLEEVE.cuff[1] - 0.01, SLEEVE.cuff[2] + 0.03);
   hands.rotation.x = -0.2;
-  stone.add(hands);
+  body.add(hands);
 
   const collar = kit.torus(0.062, 0.02, "stone", { segments: 12, sides: 6 });
   collar.position.y = ROBE[ROBE.length - 1][1];
   collar.rotation.x = Math.PI / 2;
-  stone.add(collar);
+  body.add(collar);
 
   const head = new THREE.Group();
   head.position.y = HEAD.y;
@@ -123,7 +128,7 @@ export default function build({ THREE, kit }) {
   const wings = new THREE.Group();
   for (const side of [-1, 1]) {
     const wing = new THREE.Group();
-    wing.position.set(side * WING.root[0], WING.root[1], WING.root[2]);
+    wing.position.set(side * WING.root[0] * BODY.width, WING.root[1], WING.root[2] * BODY.width);
     wing.scale.x = side;
     wing.rotation.set(0, side * WING.sweep, side * WING.lift);
     ROWS.forEach((row, i) => {
@@ -149,6 +154,6 @@ export default function build({ THREE, kit }) {
   head.add(kit.face({ y: FACE.y, z: HEAD.flat + 0.0015, spacing: FACE.spacing, size: FACE.size }));
 
   kit.tone(root);
-  for (const part of stone.children) if (part !== head) kit.texture(part, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
+  kit.texture(body, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
   return root;
 }
