@@ -1,3 +1,4 @@
+import "server-only";
 import type { ItemCategory } from "../../contracts/item-category";
 import type { LocalCatalogue } from "../../contracts/local-catalogue";
 import type { Loot } from "../../contracts/loot";
