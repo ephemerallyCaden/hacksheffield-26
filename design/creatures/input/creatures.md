@@ -12,7 +12,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Look: A slightly stubbier traffic cone, very rounded visual language, with a very simple drawn on only slightly lopsided face, and white legs at the base NO ARMS.
 - Must have:
 - Avoid: stick legs, make them a bit stubbier like boots
-- Notes:
+- Notes: Texture pass: wear-and-tear grime heavier near the base, plus a few scuffs on the orange.
 
 ## rubber-duck
 - Kind: species
@@ -20,10 +20,10 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: oddity
 - Name: Puddles
 - Personality: proud, splashy, chatty
-- Look: A squat, rounded rubber duck: a chunky body and a big round head, a short wide orange bill, chest puffed out with a slight proud lean back. Dot eyes above the bill, stubby orange boots for webbed feet.
+- Look: A classic rubber duck in one rounded mass: the head flows into the body (no separate ball head), chest puffed, a little upturned tail. A small, rounded, slightly flattened bill like a real rubber duck's, not a wide scoop. Painted yellow tones with a glossy highlight spot, orange bill and webbed boots.
 - Must have: the bill reads instantly at thumbnail size; boots instead of thin legs
 - Avoid: feathers or texture, a long neck, wings used as arms
-- Notes:
+- Notes: v2 review: change the head shape/proportions (one flowing duck shape, not a duckling ball head) and the bill (smaller, rounder, classic rubber-duck bill).
 
 ## potted-plant
 - Kind: species
@@ -34,7 +34,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Look: A stubby terracotta pot is the body, with the face on the front of the pot. Three or four fat rounded leaves on top like a messy hairdo, stubby boots under the pot.
 - Must have: the face on the pot; reads as a potted plant from the silhouette
 - Avoid: thin stems, lots of small leaves, flowers (that's the flower-plant family)
-- Notes:
+- Notes: Texture pass: a few specks on the terracotta pot.
 
 ## street-furniture
 - Kind: family
@@ -53,10 +53,10 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: oddity
 - Name: Wonk
 - Personality: curious, giggly, wobbly
-- Look: The fallback for anything odd: a squashy, slightly lopsided rounded lump, like a jelly sweet, with one little curly sprout on top, a big friendly face and stubby boots.
-- Must have: two eyes, cheerful; obviously a cute mystery thing
+- Look: The oddity is a funny fruit: a chunky, slightly lopsided round fruit (e.g. a peach with a cleft, or a plum) with a stalk and one leaf on top, a small face and stubby root or boot feet. Vibrant colour with a gradient across the fruit: light on top, shading down to a deeper tone (painted 3-tone facets, e.g. pink-light to pink to red-shade).
+- Must have: reads clearly as a fruit; visible colour gradient across the body; cheerful
 - Avoid: anything creepy: one eye, tentacles, teeth, a dark colour scheme
-- Notes:
+- Notes: v2 review: convert into a fruit, with gradient shading.
 
 ## flower-plant
 - Kind: family
@@ -77,10 +77,10 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: statue/monument
 - Name: Seraphine
 - Personality: serene, kind, dozy
-- Look: A chunky carved-stone angel statue: a rounded bell-shaped robe body in stone grey, a round head with the face, small blocky wings at the back, a thick pale-yellow halo ring, stubby stone boots peeking out under the robe.
-- Must have: reads as a stone angel statue: wings and halo; the robe covers the arms
+- Look: A carved stone angel statue with real cathedral detail: a rounded bell-shaped robe with deep vertical folds (layered panels), a carved collar and sleeves meeting in front (hands hidden in prayer), layered feathered stone wings at the back (stacked feather rows), a chunky halo ring, a small plinth-like hem band with carved trim, and the face on a round head. Painted stone tones with warm highlights, pale-yellow halo.
+- Must have: more complex, statue-like carving: robe folds, feathered wing rows, trim; a rounder bell robe, not a cone
 - Avoid: creepy or weeping-angel vibes, sharp or detailed carving
-- Notes: candidate Unique for Sheffield Cathedral instead of a species; decide in the /creatures rounds
+- Notes: v2 review: robe too plain and cone-like; wants more statue-like detail and a more complex design.
 
 ## cathedral-golem
 - Kind: family
@@ -88,10 +88,10 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: church/chapel
 - Name: Gargle
 - Personality: gentle, slow, protective
-- Look: A rounded rock golem built from cathedral stonework: a chunky boulder body with a blunt pointed-arch window shape on its chest, a few small moss patches, the face on the front stone, short stubby block arms, and stubby stone boots.
-- Must have: short stubby block arms (this golem is the exception to the no-arms rule); reads as stonework, not a plain rock
-- Avoid: menacing or angry, spiky rocks, a realistic stone texture
-- Notes:
+- Look: A walking piece of cathedral wall, after the art owner's 'Cathedral Window Wall' reference: a stone wall section built from stacked blocks and courses, with crumbling stepped edges, two small pinnacle spires at its upper corners, a little rubble and moss at the base. Its face is ONE big pointed-arch stained-glass window in the middle with stone tracery: that window is its single eye, friendly and soft-coloured (sky glass with a light glint), with a small carved smile below. Short stone block arms and stubby block feet.
+- Must have: reads as a cathedral wall; one big arched window as its eye (approved exception to the two-eye rule); pinnacles and tracery; block arms and feet
+- Avoid: menacing glare from the window-eye, a plain round boulder, spiky rocks
+- Notes: v2 review: more complex, should look like a cathedral wall, with the window as its eye. Reference: ruined gothic wall with three tall pointed arches and tracery, pinnacle spires at the ends, crumbling edges, rubble at the base.
 
 ## christmas-lights
 - Kind: species
@@ -99,7 +99,18 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: street furniture
 - Name: Twinkle
 - Personality: excitable, festive, flickery
-- Look: A big rounded Christmas bulb is the body: yellow glass with the face on the front, a dark green screw cap on top with a little cable loop, a short garland of small coloured bulbs around its middle, stubby boots.
-- Must have: it lights up (glowing bulbs)
-- Avoid: a thin string of lights with no body, realistic glass reflections
-- Notes: the GLB is static, so the bulbs are an emissive material; the blinking or lighting-up is done in the app (a follow-up for the AR owner)
+- Look: A tangled mess of Christmas lights: the main body is a chunky ball of tangled black wire (wire loops and coils), with lots of small coloured bulbs (red, yellow, green, sky, pink) poking out all over it and glowing. Two of the bulbs, bigger and side by side at the front, are its eyes, with a small cream smile below them. A couple of wire loops drop down as stubby wire legs.
+- Must have: it lights up (the bulbs glow via kit.glow); the body is tangled black wire; many bulbs; two bulbs are the eyes
+- Avoid: a single big bulb as the body, a neat straight string, realistic glass reflections
+- Notes: v2 review: not a single light, a tangled mess of lots of lights on a tangled black-wire body. Eyes = two bulbs (approved exception).
+
+## cat
+- Kind: species
+- Object: a cat (a street or garden cat)
+- Family: wildlife
+- Name: Mochi
+- Personality: shy, curious, cuddly
+- Look: After the art owner's blob-cat reference: a soft pale-grey bean-shaped body that is head and body in one, two small rounded-pointed ears on top, no neck, tiny dot eyes set wide and low, a small curved paw tucked against the front, stubby rounded feet at the base, and a slight forward lean. Painted grey tones with a warm orange-red accent line inside the paw curve, and a crayon-grain texture.
+- Must have: the blob-bean silhouette with ears; tiny low wide-set eyes; grain texture
+- Avoid: a realistic cat, whiskers or fur detail, a long tail, big anime eyes
+- Notes: reference image from the art owner (a skateboarding blob cat; ignore the skateboard)

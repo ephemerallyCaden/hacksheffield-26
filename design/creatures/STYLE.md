@@ -1,32 +1,50 @@
-# Locals house style: soft toy low-poly
+# Locals house style v2: vibrant toy low-poly
 
-Decided with the art owner in the `/creatures` rounds (2026-11-28). Every creature is checked against these rules from its hero render and sheet, and `creatures:check` enforces the budgets in `style.json`.
+Decided with the art owner in the `/creatures` rounds (2026-11-28; v2 after the first gallery review). Every creature is checked against these rules from its hero render and sheet, and `creatures:check` enforces the budgets in `style.json`.
 
-**In one line:** chunky, cheerful toy versions of everyday objects, built from matte flat-coloured facets, with a simple drawn-on face and stubby boots.
+**In one line:** cute, characterful versions of everyday objects, built from many simple faceted pieces and painted in vibrant 3-tone colour, with small dot faces.
+
+**Low poly doesn't mean simple.** Detail comes from *shape* (clusters, scallops, layered petals, stacked stone courses, tangles), plus a subtle texture pass for wear and surface interest.
 
 ## Rules
-1. **Facets:** every round part uses 8 radial segments, and spheres are icospheres at detail 1. No smooth shading; the facets are part of the look.
+1. **Facets:** round parts use 8 radial segments (6 for small parts like bulbs or bubbles), and spheres are icospheres at detail 1. No smooth shading.
 2. **Size:** every creature is 45–55 cm tall (about 50 cm). The app never rescales it.
-3. **Proportions:** chunky. An upright object's height is 1.4–1.8× its base width (Coney: about 1.6×).
-4. **No sharp points:** tips and corners are blunt or capped. A cone's tip is at least 15% of its base radius.
-5. **Object-first:** the creature *is* the object, with a face and legs. No arms unless the brief asks for them.
-6. **Legs:** stubby boot legs. A leg is at most 15% of the total height, and a boot is at least 1.5× as wide as its leg. Never stick legs.
+3. **Proportions:** chunky and readable. The object's signature shape is exaggerated, and its silhouette reads in under a second at thumbnail size.
+4. **Complexity:** build from many simple pieces (bubble clusters, scalloped edges, layered petals, stone blocks, wire loops) up to the 1,600-triangle budget. Spend triangles on the silhouette and the signature features first.
+5. **No sharp points:** tips and corners are blunt or capped.
+6. **Limbs come from the object:** plants get leaf arms and leaf or root feet, stone things get block limbs, wires get wire legs. Objects with no natural limb parts (cone, bollard, duck) get stubby boots. Never stick legs. Coney has no arms.
 7. **Pose:** upright, or a slight lean of 5–12° for clumsy characters. The face never turns more than 15° away from the camera (+Z).
-8. **Eyes:** two solid ink dots, each 6–8% of the creature's height across. They're spaced 2.2–3.2× their diameter apart, and both sit on the front flat facet; narrow fronts like Coney's use the low end of that range.
-9. **Mouth:** a small U smile, no wider than the eye spacing, set at most one eye-diameter off-centre.
-10. **Lopsided, slightly:** lopsidedness comes from rolling the face at most 6°, or nudging the smile off-centre. Both eyes stay the same size.
-11. **Face placement:** on the highest-contrast flat area facing +Z, fully visible in the 3/4 hero render. Coney's goes on a widened lower cream band.
-12. **Palette:** only `style.json` colours. At most 4 colours per creature, plus ink for the face. A new palette colour must sit in the same soft-toy register: warm and slightly desaturated.
-13. **Surface:** matte and chalky (roughness 1, metalness 0). No textures, vertex colours, outline or blush.
-14. **Toy-simple detail:** no text, scuffs, reflective strips, bevels or decals. A feature too small to see at arm's length doesn't get built.
-15. **Grounding:** nothing under the creature. Its feet sit on y = 0, with no pedestal or shadow disc.
-16. **Mood:** friendly and cheerful.
+8. **Eyes:** two small solid ink dots, 5–8% of the height across and often set low on the face, like the egg-bunny references. They're 2.2–3.2× their diameter apart and sit on a flat front area.
+   - **Exceptions, approved by name:** Gargle's single big arched window is its one eye. Twinkle's two eyes are two glowing bulbs.
+9. **Mouth:** a small U smile or none, no wider than the eye spacing, and at most one eye-diameter off-centre.
+10. **Lopsided, slightly:** a face roll of at most 6°, or an off-centre smile. Both eyes stay the same size.
+11. **Painted shading:** every main part is toned with `kit.tone`, so top and front facets take `<hue>-light`, sides take `<hue>` and undersides and backs take `<hue>-shade`. Flat single-tone parts are only for tiny details.
+12. **Vibrant palette:** only `style.json` colours, which are saturated 3-tone ramps (`orange`, `orange-light`, `orange-shade`, …). At most 4 hues per creature, plus ink and glow. A new hue is added as a full ramp, saturated and warm.
+13. **Surface:** matte, with optional small glossy highlight spots (a few facets in `<hue>-light` or `white-light`, like a yolk's shine). No vertex colours or outline.
+14. **Texture pass:** every creature gets at least one stylised `kit.texture` pattern for character: grime and scuffs on well-used objects (Coney's cone), specks on ceramics (Sprout's pot), grain on soft or crayon-like shapes (the cat), dots or stripes as decoration. Keep it subtle and hand-painted in feel, never photo-real, and use palette colours only. Shape still comes from modelling, and texture adds wear and surface interest.
+15. **Glow:** something that lights up uses `kit.glow`; nothing else glows.
+16. **Grounding:** nothing under the creature. Its feet sit on y = 0, with no pedestal or shadow disc.
+17. **Mood:** friendly and cheerful.
+
+## References (described, because the images aren't public)
+- **Egg and food bunnies:** smooth round forms, each painted in 2–3 tones (a warm shadow, a light highlight), glossy shine spots on yolks, vibrant orange against cream, and tiny dark dot eyes set low.
+- **Flower creatures:**
+  - a scalloped dandelion puff;
+  - a lupin built from a tower of purple bubbles;
+  - a daffodil with a heart-shaped face plate;
+  - a red five-petal flower with the face in its centre.
+
+  Green stems split into leaf feet and sprout leaf arms. Colour is saturated, with soft tonal steps inside each petal.
+- **Cathedral window wall (Gargle):** a ruined gothic wall with three tall pointed-arch windows with stone tracery, pinnacle spires at the ends, crumbling stepped edges and rubble at the base.
+- **Runner GIF (`design/moodboard/`):** rounded chunky proportions and a small dot-eyed face.
+- **Blob cat (the art owner's reference for `cat`):** a soft pale-grey bean-shaped body, two small pointed ears with no neck, tiny dot eyes set wide and low, a curved line for a paw, stubby rounded feet, and a crayon-grain edge.
 
 ## Do
-- Read as the object in under a second, even at thumbnail size.
-- Exaggerate the object's signature shapes (a cone's bands, a duck's bill), and simplify everything else.
-- Keep the face big and high-contrast enough to read at arm's length in AR.
+- Read as the object in under a second.
+- Layer the shape: a main mass, signature parts, small accents.
+- Keep the face readable at arm's length in AR.
 
 ## Don't (anti-references)
-- **Creepy or eerie:** a single staring eye, dark inky tendrils, sharp teeth, a menacing slump. The mood of `traffic-cone1.png` is the example; only its clumsy lean is kept.
-- **Glossy CGI:** shiny highlights, smooth subdivision, or "animated movie" detail instead of matte toy facets.
+- **Creepy or eerie:** a menacing single staring eye, dark tendrils, sharp teeth. Gargle's window-eye must stay friendly: soft glass colour, no glare.
+- **Glossy CGI:** smooth subdivision, realistic reflections, movie-style detail.
+- **Text or logos:** no lettering or branded marks in textures. Patterns are abstract (specks, grime, grain, dots, stripes).
