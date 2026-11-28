@@ -55,7 +55,12 @@ export function createKit(style, seed) {
     return materials.get(name);
   }
 
-  const mesh = (geometry, colour) => new THREE.Mesh(geometry, mat(colour));
+  /** An emissive material in palette colour `colour` (#85). */
+  function glow(colour) {
+    throw new Error(`kit.glow(${colour}): not implemented`);
+  }
+
+  const mesh = (geometry, colour, _options) => new THREE.Mesh(geometry, mat(colour));
   const radial = (options) => options?.segments ?? style.segments.radial;
 
   /**
@@ -243,9 +248,31 @@ export function createKit(style, seed) {
     return group;
   }
 
+  /** Repaints every mesh under `object` per face, in its colour's ramp (#85). */
+  function tone(_object, _options) {
+    throw new Error("kit.tone: not implemented");
+  }
+
+  /** Moves every vertex under `object` to `fn(vertex)` (#85). */
+  function deform(_object, _fn) {
+    throw new Error("kit.deform: not implemented");
+  }
+
   return {
     mat,
     mesh,
+    glow,
+    tone,
+    deform,
+    leaf: () => {
+      throw new Error("kit.leaf: not implemented");
+    },
+    torus: () => {
+      throw new Error("kit.torus: not implemented");
+    },
+    tube: () => {
+      throw new Error("kit.tube: not implemented");
+    },
     random,
     jitter,
     face,
