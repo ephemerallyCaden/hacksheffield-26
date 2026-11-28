@@ -30,7 +30,8 @@ afterEach(() => {
 
 describe("requirePlayer", () => {
   test("a request with no X-Device-Id header, or one that isn't a UUID, gets a 401 whose JSON body names the header", async () => {
-    for (const headers of [{}, { "X-Device-Id": "not-a-uuid" }, { "X-Device-Id": "" }]) {
+    const cases: Record<string, string>[] = [{}, { "X-Device-Id": "not-a-uuid" }, { "X-Device-Id": "" }];
+    for (const headers of cases) {
       const result = requirePlayer(request(headers), { env: ENV });
       expect(result).toBeInstanceOf(Response);
       const response = result as Response;
