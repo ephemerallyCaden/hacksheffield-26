@@ -1,0 +1,6 @@
+[
+  { "tier": "common", "border": "#c8c8c8" },
+  { "tier": "uncommon", "border": "#3b82f6" },
+  { "tier": "rare", "border": "#a855f7" },
+  { "tier": "legendary", "border": "#f59e0b" }
+]
