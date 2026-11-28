@@ -246,15 +246,17 @@ export function renderSheet(model, style) {
 /**
  * One sprite frame as RGBA, `width` × `height`: `model` through the orthographic `camera`, rendered `supersample`
  * times larger, scaled down nearest and ringed with `outline` pixels of `ink` (#rrggbb). Empty pixels are clear.
- * `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way.
+ * `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way. With `rim(x, y)`, the
+ * silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true.
  */
-export function renderSprite(model, camera, { width, height, supersample, outline }, ink, radius) {
+export function renderSprite(model, camera, { width, height, supersample, outline, rim }, ink, radius) {
   const frame = downsample(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample, "nearest");
   const mask = inkMask(frame, outline, DEPTH_STEP * radius);
   const inkBytes = hexBytes(ink);
   const rgba = new Uint8Array(width * height * 4);
   for (let at = 0; at < width * height; at++) {
     if (!mask[at] && frame.triangle[at] < 0) continue;
+    if (rim && frame.triangle[at] < 0 && !rim(at % width, Math.floor(at / width))) continue;
     rgba.set(mask[at] ? inkBytes : frame.colour.subarray(at * 3, at * 3 + 3), at * 4);
     rgba[at * 4 + 3] = 255;
   }

@@ -1,11 +1,57 @@
 // The map tile pipeline (#99): `node tools/map/cli.mjs <tiles|preview>`, run from the project root
 // (npm run map:<command>). Paths are relative to the working directory; see design/map/README.md.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { renderAtlas } from "./atlas.mjs";
+import { board, drawBoard } from "./preview.mjs";
+import { loadMapStyle } from "./style.mjs";
+import { loadTiles } from "./tile.mjs";
+
+const root = process.cwd();
+const design = path.join(root, "design/map");
+const paths = { style: path.join(design, "map-style.json"), src: path.join(design, "src"), out: path.join(design, "out") };
+const relative = (file) => path.relative(root, file).split(path.sep).join("/");
+
+/** The style, the tiles and their atlas; prints each tile's palette problems, which fail the command. */
+async function atlas() {
+  if (!existsSync(paths.style)) throw new Error(`no ${relative(paths.style)}: the map palette (see design/map/README.md)`);
+  const style = loadMapStyle(relative(paths.style));
+  const tiles = await loadTiles(paths.src, style.map.seed);
+  const rendered = await renderAtlas(tiles, style);
+  for (const [id, problems] of rendered.problems) console.log(`palette  ${id}: ${problems.join("; ")}`);
+  return { style, tiles, rendered, ok: rendered.problems.size === 0 };
+}
+
+function write(file, bytes) {
+  mkdirSync(paths.out, { recursive: true });
+  writeFileSync(path.join(paths.out, file), bytes);
+  console.log(`wrote ${relative(path.join(paths.out, file))}`);
+}
+
+/** Writes the atlas, tiles.png and tiles.json, and says what is in it. */
+function writeAtlas({ tiles, rendered }) {
+  write("tiles.png", rendered.png);
+  write("tiles.json", `${JSON.stringify(rendered.json, null, 2)}\n`);
+  const variants = tiles.reduce((sum, tile) => sum + tile.meta.variants, 0);
+  console.log(`${tiles.length} tile type(s), ${variants} variant(s), ${Object.keys(rendered.json.edges).length} edge styles × 6 sides`);
+}
+
 const COMMANDS = {
-  tiles: () => {
-    throw new Error("not implemented");
+  /** design/map/out/tiles.png and tiles.json: every tile type and variant, and every edge piece. */
+  async tiles() {
+    const built = await atlas();
+    writeAtlas(built);
+    return built.ok;
   },
-  preview: () => {
-    throw new Error("not implemented");
+  /** The atlas, plus design/map/out/preview.png and preview.json: a 7×7 sample board of mixed terrain, for art review. */
+  async preview() {
+    const built = await atlas();
+    writeAtlas(built);
+    const { style, tiles, rendered, ok } = built;
+    const layout = board(tiles, style.map.seed);
+    write("preview.png", drawBoard(layout, rendered, style.map.render.background));
+    write("preview.json", `${JSON.stringify(layout, null, 2)}\n`);
+    return ok;
   },
 };
 
@@ -15,7 +61,7 @@ if (!Object.hasOwn(COMMANDS, command ?? "")) {
   process.exit(2);
 }
 try {
-  await COMMANDS[command]();
+  process.exitCode = (await COMMANDS[command]()) ? 0 : 1;
 } catch (error) {
   console.error(`map:${command}: ${error.message}`);
   process.exitCode = 1;
