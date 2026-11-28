@@ -377,6 +377,46 @@ Entire-Checkpoint: \`rm -rf\` evil"
   if [ "${#REAL_HOST}" -ge 3 ]; then check "subjects are redacted: hostname" ! contains "$OUT" "on $REAL_HOST"; fi
 }
 
+# ---------------------------------------------------------------- hostname redaction
+
+# redact_as_host <hostname> <line>...: each line as a commit subject through pr-links (so through redact()),
+# with `hostname` faked; prints the redacted subjects joined by |. Kept out of the leak check: the real host isn't in play.
+redact_as_host() {
+  local host=$1 base line i=0
+  shift
+  mkdir -p "$T/hostbin"
+  printf '#!/bin/sh\necho %s\n' "$host" >"$T/hostbin/hostname" && chmod +x "$T/hostbin/hostname"
+  base=$(git rev-parse HEAD)
+  for line in "$@"; do
+    i=$((i + 1))
+    git commit -q --allow-empty -m "$line" -m "Entire-Checkpoint: host$i"
+  done
+  PATH="$T/hostbin:$PATH" "$ENTIRE_SH" pr-links "$base" HEAD 2>/dev/null |
+    sed -e 's/^- `[^`]*` ([0-9a-f]* //' -e 's/): `entire checkpoint explain [^`]*`$//' | tr '\n' '|'
+}
+
+t_host_redaction() {
+  echo "hostname redaction"
+  new_repo
+  local h u='<user>'
+  for h in Rand.local rand.local; do
+    check_eq "$h: a worker id that starts with the hostname is left intact" \
+      "$(redact_as_host "$h" 'worker randodeh-ab12 claimed this')" 'worker randodeh-ab12 claimed this|'
+    check_eq "$h: words that contain the hostname are left intact" \
+      "$(redact_as_host "$h" random brand operand)" 'random|brand|operand|'
+  done
+  check_eq "the hostname as a whole word is still redacted" \
+    "$(redact_as_host rand.local rand rand.local 'on rand: done' 'rand rand')" '<host>|<host>|<host>|on <host>: done|<host> <host>|'
+  check_eq "the hostname is still redacted in its own case" "$(redact_as_host Rand.local Rand Rand.local)" '<host>|<host>|'
+  check_eq "a hostname with - and . is still redacted" \
+    "$(redact_as_host build-box.corp.example.com 'ssh build-box.corp.example.com' 'on build-box: done' 'build-box.lan')" \
+    'ssh <host>|on <host>: done|<host>.lan|'
+  [ "${#REAL_USER}" -ge 3 ] || u=$REAL_USER
+  check_eq "username and home paths are redacted as before" \
+    "$(redact_as_host build-box.corp.example.com "path $REPO/x and $OTHER_HOME/y and $MAC_HOME/z by $REAL_USER on build-box")" \
+    "path ~/work/$NAME/x and ~/y and ~/z by $u on <host>|"
+}
+
 # ---------------------------------------------------------------- enable
 
 t_enable() {
@@ -678,6 +718,7 @@ t_claude_hooks
 t_allow_rules
 t_tripwire
 t_pr_links
+t_host_redaction
 t_enable
 t_preflight
 t_prepare_worktree
