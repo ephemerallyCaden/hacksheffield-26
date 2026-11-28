@@ -1,6 +1,8 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { ItemCategory } from "../../contracts/item-category";
-import type { Progression } from "../../contracts/progression";
+import { Progression } from "../../contracts/progression";
 import { Tier } from "../../contracts/tier";
 
 export type RollTierInput = {
@@ -49,4 +51,17 @@ export function rollTier({ progression, seed, rarity, category, offline }: RollT
   rank = clamp(rank + (progression.categoryNudge[category] ?? 0));
   if (offline) rank = clamp(rank + progression.offlineBonus);
   return Tier.options[rank]!;
+}
+
+let loaded: Promise<Progression> | undefined;
+
+/** Loads and validates the tier-roll rules from `fixtures/progression/default.v1.json`. */
+export function loadProgression(): Promise<Progression> {
+  loaded ??= readFile(path.join(process.cwd(), "fixtures", "progression", "default.v1.json"), "utf8").then((text) =>
+    Progression.parse(JSON.parse(text)),
+  );
+  loaded.catch(() => {
+    loaded = undefined;
+  });
+  return loaded;
 }

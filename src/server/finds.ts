@@ -7,12 +7,16 @@ import { FindRequest } from "../../contracts/find-request";
 import { FindResult } from "../../contracts/find-result";
 import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catalogue";
 import type { ItemCategory } from "../../contracts/item-category";
+import type { Loot } from "../../contracts/loot";
+import type { Tier } from "../../contracts/tier";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { loadEnv, type EnvSource } from "@/server/env";
 import { osGridRefOfCell } from "@/server/gridref";
+import { getHexInfo } from "@/server/hexes";
 import { rollLoot } from "@/server/loot";
 import { requirePlayer } from "@/server/player";
+import { loadProgression, rollTier } from "@/server/progression";
 
 /** The largest snapshot accepted (SPEC: multipart JPEG ≤ 1 MB). */
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
@@ -25,6 +29,8 @@ export type FindDeps = {
   catalogue: LocalCatalogue;
   /** Where `APP_SHARED_SECRET`, `SNAPSHOT_DIR` and `DEMO_MODE` are read from; defaults to `process.env`. */
   env?: EnvSource;
+  /** Injected seed for the tier and loot rolls; a seed derived from the find's `clientId` by default. */
+  seed?: number;
 };
 
 type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
@@ -68,12 +74,14 @@ async function parseFind(req: Request): Promise<ParsedFind | Response> {
   if (snapshot.size > MAX_SNAPSHOT_BYTES) return problem(413, "Snapshot is over 1 MB");
 
   const simulated = form.get("simulated");
+  const offline = form.get("offline");
   const parsed = FindRequest.safeParse({
     clientId: form.get("clientId"),
     h3: form.get("h3"),
     takenAt: form.get("takenAt"),
     simulated: simulated === "true" ? true : simulated === "false" ? false : simulated,
     marker: form.get("marker"),
+    offline: offline === "true" ? true : offline === "false" ? false : (offline ?? undefined),
   });
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
@@ -92,6 +100,24 @@ async function metFamilies(db: Db, catalogue: LocalCatalogue, playerId: string):
     [playerId],
   );
   return rows.flatMap((row) => catalogue.find((entry) => entry.id === row.local_id)?.family ?? []);
+}
+
+/** The badge a player earns for their first Local in a named place. */
+function placeBadge(placeName: string): Loot {
+  const slug = placeName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return { kind: "badge", id: `place-${slug}`, name: `${placeName} Badge` };
+}
+
+/** Whether none of the player's earlier Locals were met in a hex of this named place. */
+async function isFirstInPlace(db: Db, playerId: string, placeName: string, env: EnvSource): Promise<boolean> {
+  const rows = await db.query<{ h3: string }>(
+    "select distinct h3 from finds where player_id = $1 and local_id is not null",
+    [playerId],
+  );
+  for (const row of rows) {
+    if ((await getHexInfo(row.h3, { env })).placeName === placeName) return false;
+  }
+  return true;
 }
 
 async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry): Promise<boolean> {
@@ -155,40 +181,58 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
 
   const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
+  let tier: Tier | null = null;
   if (!local) {
     result = { status: "miss" };
   } else if (await isDuplicate(db, player.id, request.h3, local)) {
     result = { status: "duplicate" };
   } else {
-    const loot = rollLoot({
+    const seed = deps.seed ?? seedOf(request.clientId);
+    const hex = await getHexInfo(request.h3, { env });
+    const drops = rollLoot({
       catalogue,
       family: local.family,
       metFamilies: await metFamilies(db, catalogue, player.id),
-      seed: seedOf(request.clientId),
+      seed,
     });
+    if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
+      drops.push(placeBadge(hex.placeName));
+    }
+    const progression = await loadProgression();
+    const tierOf = (rollSeed: number): Tier =>
+      rollTier({ progression, seed: rollSeed, rarity: hex.rarity, category: local.family, offline: request.offline });
+    tier = tierOf(seed);
+    const loot = drops.map((item, i) => ({ ...item, tier: tierOf(seed + 1 + i) }));
     result = {
       status: "local",
       local: {
         localId: local.id,
         kind: local.kind,
         name: local.name,
-        stamp: { date: new Date(request.takenAt).toISOString().slice(0, 10), gridRef: osGridRefOfCell(request.h3) },
+        tier,
+        stamp: {
+          date: new Date(request.takenAt).toISOString().slice(0, 10),
+          gridRef: osGridRefOfCell(request.h3),
+          ...(hex.placeName ? { place: hex.placeName } : {}),
+        },
         loot,
       },
     };
     for (const item of loot) {
-      await db.query("insert into loot (player_id, find_id, kind, loot_id, name) values ($1, $2, $3, $4, $5)", [
+      await db.query("insert into loot (player_id, find_id, kind, loot_id, name, tier) values ($1, $2, $3, $4, $5, $6)", [
         player.id,
         findId,
         item.kind,
         item.id,
         item.name,
+        item.tier,
       ]);
     }
   }
 
-  await db.query("update finds set local_id = $1, result = $2::jsonb where id = $3", [
+  await db.query("update finds set local_id = $1, tier = $2, result = $3::jsonb where id = $4", [
     result.status === "local" ? result.local?.localId : null,
+    tier,
     JSON.stringify(result),
     findId,
   ]);
