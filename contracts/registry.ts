@@ -3,7 +3,7 @@ import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-respo
 import { ClassifyResult } from "./classify-result";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
-import { HexInfo } from "./hex-info";
+import { HexInfo, HexInfoSample } from "./hex-info";
 import { ItemCategory } from "./item-category";
 import { LocalCatalogue } from "./local-catalogue";
 import { Loot } from "./loot";
@@ -30,6 +30,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "classify-result", schema: ClassifyResult },
   { dir: "player-profile", schema: PlayerProfile },
   { dir: "hexinfo", schema: HexInfo },
+  { dir: "rarity", schema: HexInfoSample },
   { dir: "map-layers", schema: MapLayers },
   { dir: "progression", schema: Progression },
   { dir: "terrain", schema: TerrainPack },
