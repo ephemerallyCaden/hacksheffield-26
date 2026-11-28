@@ -1,0 +1,34 @@
+{
+  "name": "Off the Grid low-poly",
+  "mode": "lowpoly",
+  "seed": 26,
+  "palette": {
+    "ink": "#222034",
+    "white": "#f4f1e8",
+    "cream": "#e8d9b5",
+    "orange": "#f26b1d",
+    "red": "#c8323a",
+    "yellow": "#f2c14e",
+    "leaf": "#6aa84f",
+    "moss": "#3f6b3a",
+    "sky": "#5fa8d3",
+    "navy": "#2c4a7a",
+    "stone": "#8f8f88",
+    "wood": "#8b5a33"
+  },
+  "material": { "roughness": 0.9, "metalness": 0 },
+  "segments": { "radial": 8, "height": 1, "sphereDetail": 1 },
+  "jitter": 0.0015,
+  "voxel": { "size": 0.02 },
+  "face": { "type": "dots", "color": "ink", "eyeSize": 0.012, "eyeSpacing": 0.034 },
+  "outline": { "color": "ink", "thickness": 0.0025 },
+  "budgets": {
+    "triangles": 800,
+    "materials": 6,
+    "kb": 150,
+    "height": { "min": 0.12, "max": 0.35 },
+    "baseTolerance": 0.005,
+    "centreTolerance": 0.1
+  },
+  "render": { "background": "#dfe8d8", "hero": 512, "tile": 320 }
+}
