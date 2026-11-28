@@ -10,6 +10,9 @@ const LIGHTS = [
   { direction: new THREE.Vector3(0.7, 0.15, 0.35).normalize(), strength: 0.25 },
 ];
 
+// Emissive faces render as bright as a face lit head-on by every light, whichever way they face.
+const GLOW = AMBIENT + LIGHTS.reduce((sum, { strength }) => sum + strength, 0);
+
 const toSrgb = (linear) => {
   const c = Math.min(1, Math.max(0, linear));
   return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
@@ -53,9 +56,10 @@ function rasterize(model, camera, size, background) {
     }
     let light = AMBIENT;
     for (const { direction, strength } of LIGHTS) light += strength * Math.max(0, normal.dot(direction));
-    const red = toSrgb(model.colours[t * 3] * light);
-    const green = toSrgb(model.colours[t * 3 + 1] * light);
-    const blue = toSrgb(model.colours[t * 3 + 2] * light);
+    const shade = (c) => toSrgb(Math.max(model.colours[t * 3 + c] * light, model.emissive[t * 3 + c] * GLOW));
+    const red = shade(0);
+    const green = shade(1);
+    const blue = shade(2);
 
     let behind = false;
     for (let k = 0; k < 3; k++) {

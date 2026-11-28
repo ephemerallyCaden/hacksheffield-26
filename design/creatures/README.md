@@ -25,7 +25,7 @@ Run these from the repo root.
 |---|---|
 | `npm run creatures:build -- <id> …` | `src/<id>.mjs` → `out/<id>.glb`, the 3/4 hero render `out/<id>.png` and the turnaround sheet `out/<id>-sheet.png` (front, side, back, top). With no ids it builds every module. Prints one row per creature: id, triangles, materials, KB, height in metres, PASS/FAIL, and why each failure failed. |
 | `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
-| `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Works offline. |
+| `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
 
 The PNGs come from a small built-in software renderer, so no GPU or browser is needed. Their size and background
@@ -69,23 +69,32 @@ export default function build({ THREE, kit, style }) {
 
 ## The kit
 
+Every shape helper takes `{ glow: true }` among its options for the colour's glow material instead of its plain one.
+
 | Call | Returns |
 |---|---|
-| `kit.box(w, h, d, colour)` | a box mesh, centred on its origin like every primitive here |
-| `kit.cylinder(rTop, rBottom, h, colour, { segments })` | a cylinder or frustum (`segments` defaults to `style.segments.radial`). A flat facet faces +Z, at depth `r × cos(π / segments)`, ready for a face. |
-| `kit.cone(r, h, colour, { segments })` | a cone, with the same flat front facet |
-| `kit.sphere(r, colour, { detail })` | an icosphere (`detail` defaults to `style.segments.sphereDetail`) |
-| `kit.mesh(geometry, colour)` | any three.js geometry with a palette material |
+| `kit.box(w, h, d, colour, { glow })` | a box mesh, centred on its origin like every primitive here |
+| `kit.cylinder(rTop, rBottom, h, colour, { segments, glow })` | a cylinder or frustum (`segments` defaults to `style.segments.radial`). A flat facet faces +Z, at depth `r × cos(π / segments)`, ready for a face. |
+| `kit.cone(r, h, colour, { segments, glow })` | a cone, with the same flat front facet |
+| `kit.sphere(r, colour, { detail, glow })` | an icosphere (`detail` defaults to `style.segments.sphereDetail`) |
+| `kit.leaf(length, width, colour, { curl, glow })` | a rounded leaf blade, 46 triangles: its base at the origin, `length` up +Y to a blunt tip, `width` across X at its widest (35% of the way up) and `0.2 × width` thick, with a flat front facet facing +Z. `curl` (radians, default 0) bends it forwards, towards +Z, evenly along its length; a negative curl bends it back. Rotate it about its base for arms, petals and feet. |
+| `kit.torus(radius, tube, colour, { arc, segments, sides, glow })` | a ring in the XY plane around +Z, `radius` to the middle of the tube and `tube` thick (the tube's radius), with a flat facet facing +Z. `arc` (radians, default `2π`) runs anticlockwise from +X, so `Math.PI` makes an arch standing on the X axis; a partial ring has flat ends. `segments` along the ring defaults to `2 × style.segments.radial` for a full turn and proportionally fewer for an arc; `sides` round the tube defaults to `style.segments.radial`. Use `rotation.x = Math.PI / 2` for a halo. |
+| `kit.tube(points, radius, colour, { segments, glow })` | a tube of `radius` through `points` (at least 2, as `[x, y, z]` arrays or `THREE.Vector3`s), `segments` facets round (default `style.segments.radial`), with flat ends. It doesn't twist along the path and starts with a flat facet towards +Z (+Y if the path starts along Z). It doesn't smooth the path either: for a curve, pass more points, e.g. `new THREE.CatmullRomCurve3(points).getPoints(12)`. |
+| `kit.mesh(geometry, colour, { glow })` | any three.js geometry with a palette material |
 | `kit.mat(colour)` | the shared flat-shaded `MeshStandardMaterial` for a palette colour |
+| `kit.glow(colour)` | the shared glow material for a palette colour, named `<colour>-glow`: lit like `kit.mat(colour)` and emitting the same colour, stored as core glTF `emissiveFactor` with no extension. It counts as a material like any other. The PNGs draw glowing faces at full brightness whichever way they face. |
+| `kit.tone(object, { key, light, shade })` | `object`, with every mesh in it painted face by face in three tones of its colour `<hue>`: a face turned towards the key light (the cosine between its normal and `key` is at least `light`, default `0.45`) gets `<hue>-light`, one turned away (at most `shade`, default `-0.45`) gets `<hue>-shade`, and the rest keep `<hue>`. `key` defaults to `[0.35, 0.8, 0.5]`, from the upper front-right near the hero camera, so on a box the top and front are light, the bottom and back shaded and the sides plain. Faces are sorted when the creature is baked, by where they face in the finished creature, so a part can be toned before or after it is posed, jittered or deformed. It leaves a face, an outline, glowing parts and parts already in a `-light` or `-shade` colour alone, and throws an error naming the missing entry when the palette lacks `<hue>-light` or `<hue>-shade`. A toned colour uses up to 3 materials. |
 | `kit.jitter(object, amount)` | `object`, with every vertex moved by up to `amount` m in `object`'s space (default `style.jitter`; 0 in voxel mode). It is seeded and crack-free across the meshes in `object`, and leaves any face alone. |
+| `kit.deform(object, fn)` | `object`, reshaped: `fn(vertex)` gets each vertex as a `THREE.Vector3` in `object`'s space and changes it in place, or returns a new one. Like `kit.jitter` it is deterministic and crack-free: `fn` runs once per distinct position, in a fixed order, and vertices that meet share the result, even across meshes, so `fn` may use `kit.random()`. It leaves any face alone. |
 | `kit.random()` | a seeded float in [0, 1) |
 | `kit.face({ x, y, z, tilt, spacing, size, mouth, colour })` | a `face` group: eyes and a mouth (`"smile"`, `"line"`, `"o"`, `"none"`) in the style's face type (`dots` or `pixel`), facing +Z. `tilt` leans it back, in radians, to sit on a sloped surface. Every creature needs one, because the `facing` check looks for it. |
 | `kit.voxels(layers, legend, { size })` | a voxel model. `layers` runs bottom to top; each layer is an array of strings with rows from back to front and characters from left to right. `legend` maps a character to a colour, and `.` or a space is empty. It is centred, with its base at y = 0. |
-| `kit.mergeByMaterial(object)` | one mesh per material, keeping the face apart |
+| `kit.mergeByMaterial(object)` | one mesh per material, keeping the face apart; toned parts stay toned |
 | `kit.outline(object, { thickness, colour })` | an inverted-hull outline for `object`; add it under the same parent |
 
 ## Viro compatibility
 
 The GLBs are glTF 2.0 with PBR metallic-roughness materials. Colour comes only from each material's
-`baseColorFactor`, with no vertex colours or textures. Normals are per face, which gives the flat-shaded low-poly
-look. Each GLB has one root node named after the id, with a `body` child and a `face` child.
+`baseColorFactor`, plus the core `emissiveFactor` for glow materials, with no vertex colours, textures or extensions.
+Normals are per face, which gives the flat-shaded low-poly look. Whether Viro shows `emissiveFactor` on Android still
+needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child and a `face` child.

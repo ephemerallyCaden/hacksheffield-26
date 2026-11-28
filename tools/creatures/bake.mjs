@@ -1,21 +1,26 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-/** True when `node` sits inside a subtree named "face" (made by `kit.face`), below `root`. */
-export function inFace(node, root) {
-  for (let at = node; at && at !== root; at = at.parent) if (at.name === "face") return true;
+/** True when `node` sits inside a subtree called `name` (such as kit.face's "face"), below `root`. */
+export function inPart(node, root, name) {
+  for (let at = node; at && at !== root; at = at.parent) if (at.name === name) return true;
   return false;
 }
 
+/** True when `node` sits inside a subtree named "face" (made by `kit.face`), below `root`. */
+export const inFace = (node, root) => inPart(node, root, "face");
+
 /**
- * A mesh's triangles as a non-indexed, position-only geometry transformed by `matrix`. Mirrored transforms get
- * their winding flipped back, so front faces stay front faces; zero-area triangles are dropped.
+ * A mesh's triangles as non-indexed, position-only geometry transformed by `matrix`. Mirrored transforms get their
+ * winding flipped back, so front faces stay front faces; zero-area triangles are dropped. Without `tone` that is one
+ * geometry; with kit.tone's settings it is three, [<hue>, <hue>-light, <hue>-shade], by how each face meets the key.
  */
-function triangles(geometry, matrix) {
+function triangles(geometry, matrix, tone) {
   const source = geometry.index ? geometry.toNonIndexed() : geometry;
   const input = source.getAttribute("position");
   const flip = matrix.determinant() < 0;
-  const out = [];
+  const key = tone ? new THREE.Vector3().fromArray(tone.key).multiplyScalar(flip ? -1 : 1) : null;
+  const out = tone ? [[], [], []] : [[]];
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
@@ -26,42 +31,72 @@ function triangles(geometry, matrix) {
     b.fromBufferAttribute(input, i + 1).applyMatrix4(matrix);
     c.fromBufferAttribute(input, i + 2).applyMatrix4(matrix);
     if (ab.subVectors(b, a).cross(ac.subVectors(c, a)).lengthSq() < 1e-18) continue;
+    let step = 0;
+    if (key) {
+      const facing = ab.normalize().dot(key);
+      step = facing >= tone.light ? 1 : facing <= tone.shade ? 2 : 0;
+    }
     const [second, third] = flip ? [c, b] : [b, c];
-    out.push(a.x, a.y, a.z, second.x, second.y, second.z, third.x, third.y, third.z);
+    out[step].push(a.x, a.y, a.z, second.x, second.y, second.z, third.x, third.y, third.z);
   }
-  const result = new THREE.BufferGeometry();
-  result.setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
-  return result;
+  return out.map((positions) => {
+    const result = new THREE.BufferGeometry();
+    result.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    return result;
+  });
+}
+
+/**
+ * A mesh as [material, root-space triangles, userData to keep] triples. A mesh painted by `kit.tone` gives one triple
+ * per tone, or, unless `paint`, one triple that keeps its tone materials and settings for a later bake.
+ */
+function parts(node, matrix, paint) {
+  const { material, userData } = node;
+  if (!Array.isArray(material)) return [[material, triangles(node.geometry, matrix)[0], null]];
+  if (!userData.tone || material.length !== 3) {
+    throw new Error(`mesh "${node.name || node.geometry.type}" has several materials; give each part one kit colour`);
+  }
+  if (!paint) return [[material, triangles(node.geometry, matrix)[0], { tone: userData.tone }]];
+  return triangles(node.geometry, matrix, userData.tone).map((geometry, i) => [material[i], geometry, null]);
 }
 
 function merged(groups) {
-  return [...groups].map(([material, parts]) => {
+  return [...groups].map(([key, parts]) => {
+    const { material, userData } = key.isMaterial ? { material: key, userData: null } : key;
     const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts);
     geometry.computeVertexNormals();
-    return { material, geometry };
+    return { material, geometry, userData };
   });
 }
 
 /**
  * Bakes every visible mesh under `root` into root space, merged into one flat-shaded geometry per material.
- * Meshes inside a "face" subtree are kept apart, so the face survives as its own node.
- * @returns {{ body: { material: THREE.Material, geometry: THREE.BufferGeometry }[], face: typeof body }}
+ * Meshes inside a "face" subtree are kept apart, so the face survives as its own node. A mesh painted by `kit.tone`
+ * has its faces sorted into its three tone materials, by where they face in root space; with `paint: false` it stays
+ * unpainted instead, merged with others toned the same way, and its entry carries the `userData` to put back.
+ * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body }}
  */
-export function bake(root) {
+export function bake(root, { paint = true } = {}) {
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert();
   const body = new Map();
   const face = new Map();
+  const keys = new Map();
+  const keyFor = (material, userData) => {
+    if (!userData) return material;
+    const id = `${(Array.isArray(material) ? material[0] : material).uuid}:${JSON.stringify(userData)}`;
+    if (!keys.has(id)) keys.set(id, { material, userData });
+    return keys.get(id);
+  };
   root.traverseVisible((node) => {
     if (!node.isMesh) return;
-    if (Array.isArray(node.material)) {
-      throw new Error(`mesh "${node.name || node.geometry.type}" has several materials; give each part one kit colour`);
-    }
-    const geometry = triangles(node.geometry, inverse.clone().multiply(node.matrixWorld));
-    if (geometry.getAttribute("position").count === 0) return;
     const target = inFace(node, root) ? face : body;
-    if (!target.has(node.material)) target.set(node.material, []);
-    target.get(node.material).push(geometry);
+    for (const [material, geometry, userData] of parts(node, inverse.clone().multiply(node.matrixWorld), paint)) {
+      if (geometry.getAttribute("position").count === 0) continue;
+      const key = keyFor(material, userData);
+      if (!target.has(key)) target.set(key, []);
+      target.get(key).push(geometry);
+    }
   });
   return { body: merged(body), face: merged(face) };
 }

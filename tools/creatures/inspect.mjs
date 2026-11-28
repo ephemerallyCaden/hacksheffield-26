@@ -9,8 +9,9 @@ const CHECKS = ["validator", "viro", "triangles", "materials", "kb", "height", "
 const m = (value) => `${(Math.abs(value) < 0.0005 ? 0 : value).toFixed(3)} m`;
 
 /**
- * What a GLB contains, in world space: its triangles (with linear colour and double-sidedness, for the renderer),
- * bounding boxes of the whole model and of its "face" node, the root node's meta, and the facts the Viro check needs.
+ * What a GLB contains, in world space: its triangles (with linear colour, emissive colour and double-sidedness,
+ * for the renderer), bounding boxes of the whole model and of its "face" node, the root node's meta, and the facts
+ * the Viro check needs.
  */
 async function readModel(bytes) {
   const io = new NodeIO();
@@ -25,6 +26,7 @@ async function readModel(bytes) {
   const used = new Set();
   const positions = [];
   const colours = [];
+  const emissive = [];
   const doubleSided = [];
   let vertexColours = false;
   let otherModes = false;
@@ -42,6 +44,7 @@ async function readModel(bytes) {
       const material = primitive.getMaterial();
       used.add(material);
       const [r, g, b] = material ? material.getBaseColorFactor() : [1, 1, 1];
+      const glow = material ? material.getEmissiveFactor() : [0, 0, 0];
       const sided = material ? material.getDoubleSided() : false;
       const position = primitive.getAttribute("POSITION");
       if (!position) continue;
@@ -57,6 +60,7 @@ async function readModel(bytes) {
           if (face) faceBox.expandByPoint(point);
         }
         colours.push(r, g, b);
+        emissive.push(...glow);
         doubleSided.push(sided);
       }
     }
@@ -70,6 +74,7 @@ async function readModel(bytes) {
     triangles: positions.length / 9,
     positions: new Float32Array(positions),
     colours: new Float32Array(colours),
+    emissive: new Float32Array(emissive),
     doubleSided,
     materials: used.size,
     box,

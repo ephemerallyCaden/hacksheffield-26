@@ -5,9 +5,10 @@ import { bake } from "./bake.mjs";
 
 /**
  * The creature as GLB bytes, for ViroReact: glTF 2.0, PBR metallic-roughness, colour only through each material's
- * baseColorFactor (no textures, no vertex colours). One root node named `id` with a "body" child and, when the
- * creature has one, a "face" child; each holds one mesh with a primitive per material. The root node's extras
- * carry `meta` (name, object, family, notes), so everything downstream reads the GLB alone.
+ * baseColorFactor, plus the core emissiveFactor for glowing parts (no textures, no vertex colours, no extensions).
+ * One root node named `id` with a "body" child and, when the creature has one, a "face" child; each holds one mesh
+ * with a primitive per material. The root node's extras carry `meta` (name, object, family, notes), so everything
+ * downstream reads the GLB alone.
  */
 export async function toGlb(root, meta) {
   const { body, face } = bake(root);
@@ -23,6 +24,7 @@ export async function toGlb(root, meta) {
         doc
           .createMaterial(source.name || `material-${materials.size}`)
           .setBaseColorFactor([color.r, color.g, color.b, 1])
+          .setEmissiveFactor(source.emissive?.toArray() ?? [0, 0, 0])
           .setMetallicFactor(source.metalness ?? 0)
           .setRoughnessFactor(source.roughness ?? 1)
           .setDoubleSided(source.side === THREE.DoubleSide),
