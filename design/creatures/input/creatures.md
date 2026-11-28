@@ -99,7 +99,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: street furniture
 - Name: Twinkle
 - Personality: excitable, festive, flickery
-- Look: A tangled mess of Christmas lights: the main body is a chunky ball of tangled black wire (wire loops and coils), with lots of small coloured bulbs (red, yellow, green, sky, pink) poking out all over it and glowing. Two of the bulbs, bigger and side by side at the front, are its eyes, with a small cream smile below them. A couple of wire loops drop down as stubby wire legs.
+- Look: No central ball at all: Twinkle is purely a tangle of wires: loose looping and knotted dark-indigo wire strands (tubes) forming a rounded, airy tangle with gaps you can see through, covered in glowing coloured bulbs. Two bigger bulbs at the front are the eyes, with a small cream smile on a wire loop below. Two wire loops drop down as stubby legs.
 - Must have: it lights up (the bulbs glow via kit.glow); the body is tangled black wire; many bulbs; two bulbs are the eyes
 - Avoid: a single big bulb as the body, a neat straight string, realistic glass reflections
 - Notes: v2 review: not a single light, a tangled mess of lots of lights on a tangled black-wire body. Eyes = two bulbs (approved exception).

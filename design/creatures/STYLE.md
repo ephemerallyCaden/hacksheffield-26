@@ -7,7 +7,7 @@ Decided with the art owner in the `/creatures` rounds (2026-11-28; v2 after the 
 **Low poly doesn't mean simple.** Detail comes from *shape* (clusters, scallops, layered petals, stacked stone courses, tangles), plus a subtle texture pass for wear and surface interest.
 
 ## Rules
-1. **Facets:** round parts use 8 radial segments (6 for small parts like bulbs or bubbles), and spheres are icospheres at detail 1. No smooth shading.
+1. **Facets and smooth forms:** round parts use 8–16 radial segments (more where a form must read as smooth), and spheres are icospheres at detail 1–2. No smooth shading. **No visible clipping:** shapes never visibly cut through each other with hard seams, poke through surfaces or float. Build continuous forms (lathe profiles, tubes, merged or deformed meshes) and flush, collared joins, rather than piles of overlapping primitives.
 2. **Size:** every creature is 45–55 cm tall (about 50 cm). The app never rescales it.
 3. **Proportions:** chunky and readable. The object's signature shape is exaggerated, and its silhouette reads in under a second at thumbnail size.
 4. **Complexity:** build from many simple pieces (bubble clusters, scalloped edges, layered petals, stone blocks, wire loops) up to the 1,600-triangle budget. Spend triangles on the silhouette and the signature features first.
