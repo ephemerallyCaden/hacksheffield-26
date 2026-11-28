@@ -62,12 +62,12 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: family
 - Object: any flower or plant without its own species
 - Family: flower/plant
-- Name: Bloom
+- Name: Dottie
 - Personality: sunny, shy, bouncy
-- Look: The fallback for any flower or plant: one big chunky flower with five fat rounded petals around a cream centre, where the face sits, on a short thick stem with two leaves, standing on stubby boots.
+- Look: The generic flower Local is a common daisy: 16 fat white petals with pink tips around a domed yellow centre carrying the face, a short thick stem, small leaf arms and leaf feet.
 - Must have: the face in the flower's centre; reads as a flower from the silhouette
 - Avoid: thin stems, the leaves reading as arms, realistic petals
-- Notes:
+- Notes: The art owner chose Dottie (the daisy design) as the flower family fallback, replacing the old Bloom. Specific species: daffodil, bluebell, poppy, dandelion, foxglove.
 
 # Later creatures (after phase 1: the demo builds only the 6 above)
 

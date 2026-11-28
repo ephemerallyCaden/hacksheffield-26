@@ -15,7 +15,7 @@ Decided with the art owner in the `/creatures` rounds (2026-11-28; v2 after the 
 6. **Limbs come from the object:** plants get leaf arms and leaf or root feet, stone things get block limbs, wires get wire legs. Objects with no natural limb parts (cone, bollard, duck) get stubby boots. Never stick legs. Coney has no arms.
 7. **Pose:** upright, or a slight lean of 5–12° for clumsy characters. The face never turns more than 15° away from the camera (+Z).
 8. **Eyes:** two small solid ink dots, 5–8% of the height across and often set low on the face, like the egg-bunny references. They're 2.2–3.2× their diameter apart and sit on a flat front area.
-   - **Exceptions, approved by name:** Gargle's single big arched window is its one eye. Twinkle's two eyes are two glowing bulbs.
+   - **Exceptions, approved by name:** Gargle's single big arched window is its one eye. Twinkle's two eyes are two glowing bulbs. Mochi (the cat) may have pink blush cheeks; no other creature has blush.
 9. **Mouth:** a small U smile or none, no wider than the eye spacing, and at most one eye-diameter off-centre.
 10. **Lopsided, slightly:** a face roll of at most 6°, or an off-centre smile. Both eyes stay the same size.
 11. **Painted, hue-shifted shading:** shadows shift hue (towards cool or red-purple) instead of going darker or grey, and highlights shift warm. The `style.json` ramps already do this, so never introduce grey or black shading.
