@@ -3,6 +3,7 @@ import type { LocalCatalogue } from "../../contracts/local-catalogue";
 import type { Loot } from "../../contracts/loot";
 import type { MetLocal, PlayerProfile } from "../../contracts/player-profile";
 import { getOrCreatePlayer, type Db } from "@/server/db";
+import { osGridRefOfCell } from "@/server/gridref";
 import { requirePlayer } from "@/server/player";
 
 export type ProfileDeps = {
@@ -46,8 +47,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
       kind: entry.kind,
       name: entry.name,
       family: entry.family,
-      // The player's own hex: their profile is only ever returned to them (AGENTS.md P1).
-      stamp: { date: isoDate(find.met_at), gridRef: find.h3 },
+      stamp: { date: isoDate(find.met_at), gridRef: osGridRefOfCell(find.h3) },
     });
   }
 
