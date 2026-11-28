@@ -27,7 +27,9 @@ review   r1: fresh read-only reviewer on the whole diff → findings JSON → PR
          action_required? → call C (`--resume` B) validates each, fixes with tests, dispositions → gate → push
          r2: reviewer on the delta + dispositions … at most 2 fix rounds, then a final verification review
 merge    FACTORY_MODE=run, main CI not red, review clean on head, gate green on head updated with latest base
-         → `gh pr merge --squash --match-head-commit <sha> --delete-branch`; issue closes via `Closes #<N>`
+         → `gh pr merge --merge --match-head-commit <sha>` (a merge commit, never a squash: the agent's commits keep
+         their `Entire-Checkpoint` trailers on main, which is how Entire's judge finds sessions; no `--delete-branch`: gh runs git for it), then
+         `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>` (a failure only logs); issue closes via `Closes #<N>`
 demo     `gate.sh --demo --ref origin/<base>` (FACTORY_DEMO_CMD); fails → `demo-broken` P0 issue, stop the line
 else     `needs-human` + a comment saying exactly why and what a human should do; PR stays open; next issue
 ```
@@ -95,7 +97,7 @@ The only place tests run and the only definition of done. One gate at a time per
 6. full suite (`FACTORY_TEST_CMD`) — must pass
 7. hygiene on `<merge-base>..HEAD`: no `.env*` (except `.env.example`), private keys or key-shaped strings, conflict markers, protected-path edits (agents only). On **added lines only**: no test focus/skip markers (`.only`, `.skip`, `xit`, `@pytest.mark.skip`, …), no lint/type suppressions without a reason on the same line (`eslint-disable … -- why`, `@ts-ignore reason: why`, `# noqa reason: why`). Changed check config (lint, tsconfig, test runner config) prints `WARN check-config <file>` for the reviewer.
 
-`gate.sh --demo [--ref <ref>]` runs `FACTORY_DEMO_CMD` (one smoke test of the 3-step demo path, `DEMO_MODE=fixtures`) in a temporary worktree at `<ref>`, under the same lock. Empty command = skip. Every step runs in its own process group, killed on exit, so dev servers never outlive the gate.
+`gate.sh --demo [--ref <ref>]` runs `FACTORY_DEMO_CMD` (one smoke test of the 3-step demo path, `DEMO_MODE=fixtures`) in a temporary worktree at `<ref>`, under the same lock. Empty command = skip. Its deps come from `FACTORY_INSTALL_CMD`, run in that worktree on every demo, not symlinked from the main checkout: Next's Turbopack rejects a `node_modules` that resolves outside the worktree (#101). With an empty `FACTORY_INSTALL_CMD`, `FACTORY_DEP_DIRS` are symlinked in, as for the red proof. Every step runs in its own process group, killed on exit, so dev servers never outlive the gate.
 
 Exit codes: `0` green · `1` a check failed (named in the output), including a red proof that ran no tests or tests that fail at HEAD · `2` config/usage error (summary `GATE FAIL unconfigured` when `FACTORY_TEST_CMD` is empty, i.e. before kickoff; CI passes that one case with a warning) · `3` the acceptance tests pass without the feature, or the tests-first commit has no test files · `4` no tests-first commit and the issue isn't `no-tests`. Hygiene also fails on added absolute home paths (`/Users/<x>/`, `/home/<x>/`, `C:\Users\<x>\`, C7), and focus/skip markers in any non-doc file. `SKIP` lines carry a `(reason)`. Output ends with one summary line: `GATE <PASS|FAIL> <check> <seconds>s`. Each run appends to `<common-dir>/factory/logs/issue-<N>/gate.log`.
 
@@ -130,7 +132,8 @@ The proposal is a normal issue for a **deterministic check**, at the highest lev
 Everything Entire-specific goes through `scripts/factory/entire.sh <subcommand>`, so the runner never hard-codes CLI flags. Full guide: `docs/entire.md`. With `FACTORY_ENTIRE=auto` (the default), the runner uses Entire only if `entire.sh available` passes:
 - Build, test and fix calls get Entire's Claude hooks merged into their `--settings` (`entire.sh claude-hooks`), so every agent commit carries an `Entire-Checkpoint` trailer. Review calls don't: the reviewer stays fresh, and its session is attached as a review afterwards (`entire.sh attach-review`).
 - All roles may run `entire graph`, `entire checkpoint list` and `entire why` (`entire.sh allow-rules`).
-- PR bodies, `factory:summary` comments and squash commits list the checkpoints (`entire.sh pr-links`).
+- **Graph without capture** (`FACTORY_ENTIRE_GRAPH`): where capture is off but `entire graph --help` works (`entire.sh graph-available`), every role still gets `Bash(entire graph *)` and nothing else from Entire (no hooks, no `checkpoint list`/`why`), plus Entire's telemetry/auto-update opt-outs in its env. Whenever a role may run the graph, its appended system prompt tells it to start code discovery with `entire graph query`, then `def`/`neighbors`/`impact`, falling back to Read/Grep for a query the graph fails on (headless calls run with `--setting-sources ""`, so they never load `.entire/agent-guide.md`). `FACTORY_ENTIRE_GRAPH=0` takes the graph from every role, even with capture on.
+- PR bodies, `factory:summary` comments and merge commits list the checkpoints (`entire.sh pr-links`). The runner merges with `--merge`, never `--squash`, so each agent commit's trailer stays reachable from main.
 - `needs-human` comments explain how a teammate resumes the agent's session (`entire.sh salvage-note`).
 - **Tripwire:** after every push, `entire.sh tripwire` checks the public origin has no `refs/entire/*` or `entire/*` branches. A hit sets `FACTORY_MODE=stop` and opens a P0 issue. Checkpoints go only to the private `<repo>-sessions` remote.
 
@@ -157,6 +160,7 @@ Checked before every claim and every merge (an unreadable value counts as `freez
 | `FACTORY_DEP_DIRS` | `node_modules .venv` | Symlinked into the red-proof worktree if present |
 | `FACTORY_DEMO_CMD` | — | One smoke test of the demo path; run on base after every merge |
 | `FACTORY_AGENT_ALLOW` | — | Extra allow rules for build/fix, e.g. `Bash(npm run build *),Bash(npm install *)` |
+| `FACTORY_ENTIRE_GRAPH` | `auto` | Every role may run `entire graph` and is told to use it, even with session capture off. `auto`: when capture is on or `entire graph --help` works; `1`: always; `0`: never (see Entire) |
 | `FACTORY_BUILD_MODEL` / `FACTORY_REVIEW_MODEL` | `opus` / `opus` | |
 | `FACTORY_MAX_FIX_ROUNDS` | `2` | |
 | `FACTORY_AUTO_MERGE` | `1` | `0` = humans merge |

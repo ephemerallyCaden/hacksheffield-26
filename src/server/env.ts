@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   AUTH0_SECRET: optional,
   APP_BASE_URL: optional,
   DATABASE_URL: optional,
+  APP_SHARED_SECRET: optional,
 });
 
 export type Env = z.infer<typeof EnvSchema>;

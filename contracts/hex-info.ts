@@ -1,0 +1,21 @@
+import { z } from "zod";
+import { ItemCategory } from "./item-category";
+import { Tier } from "./tier";
+
+/** An H3 cell index. */
+export const H3Cell = z.string().regex(/^[0-9a-f]{15}$/, "an H3 cell index");
+
+/**
+ * What the pipeline knows about one hex (phase 2). Server-only: rarity, items and gem flags never reach a client.
+ * `placeName` is null for a hex with no named place.
+ */
+export const HexInfo = z.strictObject({
+  h3: H3Cell,
+  rarity: z.number().min(0).max(100),
+  tier: Tier,
+  items: z.array(ItemCategory).min(2).max(6),
+  placeName: z.string().min(1).nullable(),
+  gem: z.boolean(),
+  deadZoneHint: z.boolean(),
+});
+export type HexInfo = z.infer<typeof HexInfo>;

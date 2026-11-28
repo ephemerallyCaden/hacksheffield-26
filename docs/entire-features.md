@@ -3,7 +3,8 @@
 The team's quick guide to [Entire](https://github.com/entireio/cli), the session-capture sponsor. The full integration and the privacy model are in `docs/entire.md`, so read its privacy section once. Status as of 2026-11-28, 18:00 GMT.
 
 ## Where Entire runs
-- **Personal machines only.** A work laptop whose corporate git security tool owns the git hooks folder can't run Entire, and it shouldn't anyway: a transcript records everything the agent saw, including company tooling and your username and paths. On such a machine, keep `FACTORY_ENTIRE=0` in `factory.local`, never override `core.hooksPath`, and don't run factory workers there (their sessions wouldn't be captured).
+- **Personal machines only.** A work laptop whose corporate git security tool owns the git hooks folder can't run Entire, and it shouldn't anyway: a transcript records everything the agent saw, including company tooling and your username and paths. On such a machine, keep `FACTORY_ENTIRE=0` in `factory.local` and never override `core.hooksPath`. Its workers' sessions aren't captured, so prefer a personal machine for workers.
+- **Graph only, on a machine without capture.** Entire's code map (`entire graph`) reads the repo locally and installs no hooks. Install Entire and the graph plugin but never run `entire enable`, and put `{"enabled": false}` in the clone's gitignored `.entire/settings.local.json` so the repo's Claude hooks capture nothing (`entire status` shows Local: disabled). With `FACTORY_ENTIRE_GRAPH=auto` (the default) every factory agent there can then use the graph. Machines that mustn't touch Entire at all also set `FACTORY_ENTIRE_GRAPH=0`. Every use is logged in `docs/entire-log.md`.
 - **Every machine proves itself** before it runs a worker (see "Set up a machine").
 - **The factory is stopped** (`FACTORY_MODE=stop`) until the first proof run passes.
 - **App work with the demo phone:** plug the phone (`adb` over USB) into a personal machine, so the interactive `mobile/` sessions are captured too.
@@ -88,7 +89,9 @@ entire judge version      # post the version in the team chat; the judge has no 
 Only one machine needs the judge: the one that runs `/submit`.
 
 ## Judging
-- Entire's judge reads only checkpoints stored as branches (`refs/heads/entire/*`). We store them as git refs, so ask the Entire sponsor **today** how they'll read our sessions. If they need branches, publish a copy to the private sessions repo only, never the public repo.
+- The judge's bot can read our git-refs checkpoints from the private sessions repo, but only those whose `Entire-Checkpoint` trailer is on a commit in main. So PRs merge with a **merge commit, never a squash** (the runner does this; merge human PRs the same way). The details are in `docs/entire.md` → Judging.
+- **Ask the Entire sponsor which GitHub account their bot uses,** and give it **Read** access to `hacksheffield-26-sessions`. Never make it public.
+- Never resume or import a session started before 14:00Z (authenticity uses session timestamps).
 - At `/submit`: look through a sample (`entire checkpoint list`, `entire checkpoint explain <id>`), run the token report and the judge dry run, then give the judges read access to the private sessions repo. Never make it public.
 
 ## Rules

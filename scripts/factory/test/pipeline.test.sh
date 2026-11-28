@@ -17,7 +17,8 @@ test_happy_path_merges_the_exact_verified_sha() {
   t_eq "$gated" "$sha" "pushed SHA is the gated SHA"
   t_eq "$merged" "$sha" "merged with --match-head-commit of the pushed SHA"
   t_contains "$(t_gh_writes)" "pr merge $pr $sha" "merge write"
-  t_contains "$(cat "$T/gh/log")" "--squash" "squash"; t_contains "$(cat "$T/gh/log")" "--delete-branch" "delete branch"
+  t_contains "$(cat "$T/gh/log")" "--merge" "merge commit, so the agent commits' checkpoint trailers stay on main"
+  t_not_contains "$(cat "$T/gh/log")" "--squash" "never squash (it drops the checkpoint trailers)"
   t_eq "$(jq -r .state "$T/gh/issues/1.json")" CLOSED "issue closed via Closes #1"
   t_not_contains "$(t_labels 1)" "in-review" "in-review removed after merge"
   local body; body=$(jq -r .body "$T/gh/prs/$pr.json")
@@ -37,6 +38,44 @@ test_happy_path_merges_the_exact_verified_sha() {
   [ -d "$T/work/.sandboxes/issue-1" ] && t_fail "worktree removed after merge"
   t_contains "$(cat "$T/gate/log")" "--issue 1 head=" "runner ran the gate"
   t_contains "$(tail -n 1 "$T/gate/log")" "--demo" "post-merge demo check"
+}
+
+test_merge_call_needs_no_git_repo_and_merges_the_exact_head() {
+  t_perm alice write; t_issue 1 "Greet users" ready alice
+  t_happy_queue
+  t_run run.sh --once; t_eq $? 0 "exit"
+  local pr sha call
+  pr=$(t_pr_number); sha=$(grep -- "--issue 1 head=" "$T/gate/log" | sed -n 's/.*head=\([0-9a-f]*\).*/\1/p' | tail -n 1)
+  call=$(grep '^gh pr merge' "$T/gh/log")
+  t_eq "$(jq -r .state "$T/gh/prs/$pr.json")" MERGED "PR merged"
+  t_contains "$call" "--merge" "merge commit (keeps the checkpoint trailers on main)"
+  t_not_contains "$call" "--squash" "never squash"
+  t_contains "$call" "--match-head-commit $sha" "match head commit"
+  t_not_contains "$call" "--delete-branch" "no --delete-branch (gh runs git for it)"
+  t_not_contains "$(t_labels 1)" needs-human "no needs-human"
+}
+
+test_remote_branch_is_deleted_through_the_api_after_the_merge() {
+  t_perm alice write; t_issue 1 "Greet users" ready alice
+  t_happy_queue
+  t_run run.sh --once; t_eq $? 0 "exit"
+  local merged deleted
+  merged=$(t_gh_writes | grep -n '^pr merge ' | cut -d: -f1)
+  deleted=$(t_gh_writes | grep -n '^api DELETE ref heads/agent/1-greet-users$' | cut -d: -f1)
+  [ -n "$merged" ] || t_fail "no merge"
+  [ -n "$deleted" ] || { t_fail "remote branch not deleted through the API"; return; }
+  [ "$deleted" -gt "${merged:-0}" ] || t_fail "branch deleted before the merge (line $deleted vs $merged)"
+}
+
+test_failed_branch_deletion_only_logs_and_never_needs_human() {
+  t_perm alice write; t_issue 1 "Greet users" ready alice
+  t_happy_queue
+  : >"$T/gh/fail-delete-ref"
+  t_run run.sh --once; t_eq $? 0 "exit"
+  t_eq "$(jq -r .state "$T/gh/prs/$(t_pr_number).json")" MERGED "PR merged"
+  t_eq "$(jq -r .state "$T/gh/issues/1.json")" CLOSED "issue closed"
+  t_not_contains "$(t_labels 1)" needs-human "no needs-human"
+  t_out_contains "deleting branch agent/1-greet-users failed" "logs the failed deletion"
 }
 
 test_every_call_has_the_isolated_headless_shape() {

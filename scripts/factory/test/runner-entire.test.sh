@@ -7,7 +7,8 @@ t_fake_entire() { # writes a fake entire.sh into the work tree's factory dir (ca
 #!/bin/bash
 echo "$*" >>"$FAKE_ENTIRE_LOG"
 case $1 in
-  available) exit 0 ;;
+  available) exit "${FAKE_ENTIRE_AVAILABLE_RC:-0}" ;;
+  graph-available) exit "${FAKE_ENTIRE_GRAPH_RC:-0}" ;;
   claude-hooks) echo '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"entire hooks claude-code stop"}]}]}}' ;;
   allow-rules) printf '%s\n' 'Bash(entire graph *)' 'Bash(entire why *)' 'Bash(npm *)' ;;
   pr-links) echo "- checkpoint \`ck-123\` ($2..$3)" ;;
@@ -22,6 +23,7 @@ EOF
   export FAKE_ENTIRE_LOG="$T/entire.log" FAKE_ENTIRE_TRIP="$T/entire.trip"
 }
 t_start() { t_perm alice write; t_issue 1 "Greet users" ready alice; }
+t_entire_rules() { jq -c '[.permissions.allow[] | select(test("entire"))] | sort' "$1"; }   # settings file → its Entire allow rules
 
 test_entire_hooks_rules_links_and_review_attachment() {
   t_start; t_fake_entire; t_q_tests 1; t_q_build 1; t_q_review '[]'
@@ -51,10 +53,78 @@ test_entire_hooks_rules_links_and_review_attachment() {
 
 test_entire_off_means_no_calls() {
   t_start; t_fake_entire; t_q_tests 1; t_q_build 1; t_q_review '[]'
-  FACTORY_ENTIRE=0; export FACTORY_ENTIRE
+  FACTORY_ENTIRE=0 FACTORY_ENTIRE_GRAPH=0; export FACTORY_ENTIRE FACTORY_ENTIRE_GRAPH   # since #92, FACTORY_ENTIRE=0 alone still probes the graph
   t_run run.sh --once; t_eq $? 0 "exit"
-  [ -s "$T/entire.log" ] && t_fail "entire.sh called with FACTORY_ENTIRE=0: $(cat "$T/entire.log")"
+  [ -s "$T/entire.log" ] && t_fail "entire.sh called with FACTORY_ENTIRE=0 FACTORY_ENTIRE_GRAPH=0: $(cat "$T/entire.log")"
   t_eq "$(jq -r '.hooks // "none"' "$(t_call_arg 2 --settings)")" none "no hooks"
+  local i
+  for i in 1 2 3; do t_eq "$(t_entire_rules "$(t_call_arg $i --settings)")" '[]' "call $i: no Entire rule"; done
+}
+
+test_capture_off_every_role_may_run_entire_graph_and_nothing_else_from_entire() {
+  t_start; t_fake_entire; t_q_tests 1; t_q_build 1; t_q_review '[]'
+  FAKE_ENTIRE_AVAILABLE_RC=1; export FAKE_ENTIRE_AVAILABLE_RC   # capture off: entire.sh available fails; FACTORY_ENTIRE_GRAPH=auto
+  t_run run.sh --once; t_eq $? 0 "exit"
+  local i s
+  for i in 1 2 3; do
+    s=$(t_call_arg $i --settings)
+    t_eq "$(t_entire_rules "$s")" '["Bash(entire graph *)"]' "call $i: entire graph and no other Entire rule"
+    t_eq "$(jq -r '.hooks // "none"' "$s")" none "call $i: no Entire hooks"
+    t_contains "$(t_call_arg $i --append-system-prompt)" 'entire graph query' "call $i is told to use the graph"
+  done
+  t_contains "$(cat "$T/claude/calls/001.env")" "ENTIRE_TELEMETRY_OPTOUT=1" "the graph runs with Entire's opt-outs"
+  t_not_contains "$(cat "$T/entire.log")" "allow-rules" "capture's allow rules not read"
+  t_not_contains "$(cat "$T/entire.log")" "claude-hooks" "capture's hooks not read"
+}
+
+test_graph_forced_on_with_capture_off_gives_every_role_only_the_graph_rule() {
+  FACTORY_ENTIRE=0 FACTORY_ENTIRE_GRAPH=1; export FACTORY_ENTIRE FACTORY_ENTIRE_GRAPH   # no entire.sh in this sandbox
+  . scripts/factory/config.sh && . scripts/factory/lib.sh
+  local r s="$T/s.json"
+  for r in tests build review; do
+    factory_role_settings "$r" "$s" || t_fail "$r settings"
+    t_eq "$(t_entire_rules "$s")" '["Bash(entire graph *)"]' "$r: only entire graph"
+    t_eq "$(jq -r '.hooks // "none"' "$s")" none "$r: no hooks"
+  done
+  FACTORY_ENTIRE_GRAPH=auto
+  factory_role_settings build "$s"
+  t_eq "$(t_entire_rules "$s")" '[]' "auto without a working graph: no rule"
+  t_not_contains "$(factory_system_prompt build)" "entire graph" "auto without a working graph: not in the prompt"
+}
+
+test_graph_off_takes_the_graph_rule_from_every_role_and_capture_on_is_unchanged() {
+  t_fake_entire
+  . scripts/factory/config.sh && . scripts/factory/lib.sh
+  local r s="$T/s.json"
+  for r in tests build review; do
+    factory_role_settings "$r" "$s"
+    t_eq "$(t_entire_rules "$s")" '["Bash(entire graph *)","Bash(entire why *)"]' "capture on, graph auto: $r keeps Entire's vetted rules"
+  done
+  FACTORY_ENTIRE_GRAPH=0
+  for r in tests build review; do
+    factory_role_settings "$r" "$s"
+    t_eq "$(t_entire_rules "$s")" '["Bash(entire why *)"]' "FACTORY_ENTIRE_GRAPH=0: $r has no graph rule, the rest of capture stays"
+    t_not_contains "$(factory_system_prompt "$r")" "entire graph" "FACTORY_ENTIRE_GRAPH=0: $r prompt doesn't mention the graph"
+  done
+  factory_role_settings build "$s"
+  t_eq "$(jq -r '.hooks.Stop[0].hooks[0].command' "$s")" "entire hooks claude-code stop" "FACTORY_ENTIRE_GRAPH=0: build keeps Entire's hooks"
+  factory_role_settings review "$s"
+  t_eq "$(jq -r '.hooks // "none"' "$s")" none "FACTORY_ENTIRE_GRAPH=0: review still gets no hooks"
+}
+
+test_roles_allowed_the_graph_are_told_to_start_code_discovery_with_it() {
+  FACTORY_ENTIRE_GRAPH=1; export FACTORY_ENTIRE_GRAPH
+  . scripts/factory/config.sh && . scripts/factory/lib.sh
+  FACTORY_ISSUE=1 FACTORY_BRANCH=agent/1-greet-users
+  local r p want
+  for r in tests build review; do
+    p=$(factory_system_prompt "$r")
+    for want in 'Start with `entire graph query' '`entire graph def' '`entire graph neighbors' '`entire graph impact' 'fall back to Read/Grep for that one query'; do
+      t_contains "$p" "$want" "$r prompt"
+    done
+  done
+  t_contains "$(factory_system_prompt build)" "You are a headless factory agent" "build prompt keeps the factory text"
+  t_contains "$(factory_system_prompt review)" "You review one pull request" "review prompt keeps reviewer.md"
 }
 
 test_tripwire_hit_stops_every_worker_and_files_p0() {

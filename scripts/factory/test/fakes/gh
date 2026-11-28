@@ -85,6 +85,10 @@ if [ "$1" = api ]; then
       for f in "$D"/comments/*.json; do
         jq --argjson id "$id" --arg b "$body" 'map(if .id == $id then .body = $b else . end)' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
       done; exit 0 ;;
+    "DELETE git/refs/heads/"*)
+      write "api DELETE ref ${ep#git/refs/}"
+      [ -f "$D/fail-delete-ref" ] && { echo "Reference does not exist (HTTP 422)" >&2; exit 1; }
+      exit 0 ;;
     "DELETE issues/comments/"*)
       id=${ep#issues/comments/}; write "api DELETE comment $id"
       for f in "$D"/comments/*.json; do
@@ -171,10 +175,12 @@ case "$1 $2" in
     --argjson labels "$labels" '{number: $n, title: $t, body: $b, headRefName: $h, baseRefName: $base, state: "OPEN", labels: $labels, createdAt: $at, url: "https://github.com/acme/app/pull/\($n)"}' >"$D/prs/$n.json"
   echo "https://github.com/acme/app/pull/$n"; exit 0 ;;
 "pr merge")
-  n=$3; f="$D/prs/$n.json"; shift 3; sha=""
-  while [ $# -gt 0 ]; do [ "$1" = --match-head-commit ] && sha=$2; shift; done
+  n=$3; f="$D/prs/$n.json"; shift 3; sha=""; del=0
+  while [ $# -gt 0 ]; do case $1 in --match-head-commit) sha=$2 ;; --delete-branch) del=1 ;; esac; shift; done
   write "pr merge $n $sha"
   [ -f "$D/fail-merge" ] && { echo "merge failed: not mergeable" >&2; exit 1; }
+  # gh 2.92 runs git for --delete-branch before it merges (#90)
+  [ $del = 1 ] && ! git rev-parse --git-dir >/dev/null 2>&1 && { echo "failed to run git: fatal: not a git repository (or any of the parent directories): .git" >&2; exit 1; }
   head=$(jq -r .headRefName "$f")
   if [ -n "${FAKE_ORIGIN:-}" ]; then
     remote=$(git --git-dir="$FAKE_ORIGIN" rev-parse "refs/heads/$head" 2>/dev/null)

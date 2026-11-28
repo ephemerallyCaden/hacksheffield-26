@@ -1,0 +1,47 @@
+{
+  "id": "v1_Chdqa2NMYTRHUUZZeXB2ZElQbGNlNzBBTRIXamtjTGE0R1FGWXlwdmRJUGxjZTcwQU0",
+  "status": "completed",
+  "usage": {
+    "total_tokens": 1482,
+    "total_input_tokens": 1403,
+    "input_tokens_by_modality": [
+      {
+        "modality": "text",
+        "tokens": 314
+      },
+      {
+        "modality": "image",
+        "tokens": 1089
+      }
+    ],
+    "total_cached_tokens": 0,
+    "total_output_tokens": 79,
+    "total_tool_use_tokens": 0,
+    "total_thought_tokens": 0,
+    "initial_input_tokens": 1403
+  },
+  "created": "2026-11-28T21:28:47Z",
+  "updated": "2026-11-28T21:28:47Z",
+  "service_tier": "standard",
+  "steps": [
+    {
+      "signature": "EpYBCpMBAVjVB3vJUDahErTt+h7fFxmSYtFRD5G2nNNrECRlo6gxVqeiiNQHxCaLOtvWaZyzhB39LO64C7XV+rUxD9Myp/Akci/WAc6SjBvx0lXWhV8XiAECOlJU1bFHI3McE1flRa1pCXo+uwydPlcBnSB8gUe8TyYZhlGoNc5utVd/lg2Q6cALDtBiUoux6IrblRZjMu5S",
+      "type": "thought"
+    },
+    {
+      "content": [
+        {
+          "text": "{\n  \"object\": \"orange traffic cone\",\n  \"speciesId\": \"traffic-cone\",\n  \"family\": \"street-furniture\",\n  \"confidence\": 1.0,\n  \"evidence\": \"An orange and white traffic cone stands on the asphalt road.\",\n  \"isScreen\": false,\n  \"contentFlag\": \"ok\"\n}",
+          "type": "text"
+        }
+      ],
+      "type": "model_output"
+    }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.5-flash-lite",
+  "continuation_ids": [
+    "v1_Chdqa2NMYTRHUUZZeXB2ZElQbGNlNzBBTRIXamtjTGE0R1FGWXlwdmRJUGxjZTcwQU0"
+  ],
+  "output_text": "{\n  \"object\": \"orange traffic cone\",\n  \"speciesId\": \"traffic-cone\",\n  \"family\": \"street-furniture\",\n  \"confidence\": 1.0,\n  \"evidence\": \"An orange and white traffic cone stands on the asphalt road.\",\n  \"isScreen\": false,\n  \"contentFlag\": \"ok\"\n}"
+}
