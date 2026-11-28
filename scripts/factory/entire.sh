@@ -416,8 +416,11 @@ EOF
     elif why=$(sessions_repo_problem "$sessions"); then
       problem "$why"
     fi
-    entire_here status 2>&1 | grep -qiF "$sessions" ||
-      problem "entire status doesn't name $sessions as the checkpoint destination. Fix: scripts/factory/entire.sh enable, then entire status"
+    # Git for Windows' grep aborts on `grep -iF` over this output, so match in bash instead.
+    case "$(lower "$(entire_here status 2>&1)")" in
+      *"$(lower "$sessions")"*) ;;
+      *) problem "entire status doesn't name $sessions as the checkpoint destination. Fix: scripts/factory/entire.sh enable, then entire status" ;;
+    esac
   fi
   [ "$(git -C "$FACTORY_ROOT" config --get gc.auto)" = 0 ] || problem "gc.auto isn't 0 (auto-gc corrupts Entire's worktree index). Fix: git config gc.auto 0"
   [ "$problems" = 0 ] || return 1
