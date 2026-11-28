@@ -57,3 +57,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## This file
 Keep it under 100 lines. Anything that prevents a mistake becomes a rule in `AGENTS.md`; reference material goes in `docs/`. (One past hack's CLAUDE.md reached 929 lines, and nobody, human or agent, read it all.)
+
+<!-- entire-agent:begin -->
+<!-- Entire agent instructions are inherited through AGENTS.md. -->
+<!-- entire-agent:end -->

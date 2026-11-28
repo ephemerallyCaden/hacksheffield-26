@@ -193,3 +193,8 @@ Try to make it a check first (V5). Only if nothing mechanical can catch it, copy
 - **Checked by:** a type, lint rule, gate step or test, by name. "Reviewer" alone needs a reason no check is possible.
 
 Once a check enforces a rule, cut the rule here down to one line that points at the check.
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->
