@@ -1,0 +1,9 @@
+# pipeline/terrain.py (#100). Human-run: python -m venv <short path>; pip install -r pipeline/requirements-terrain.txt
+duckdb==2.0.1
+h3==4.5.1
+numpy==2.5.5
+pillow==13.0.0
+pyproj==3.8.0
+rasterio==1.5.2
+requests==2.34.2
+shapely==2.2.0
