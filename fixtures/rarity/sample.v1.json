@@ -1,0 +1,29 @@
+[
+  {
+    "h3": "89195da49b7ffff",
+    "rarity": 72,
+    "tier": "rare",
+    "items": ["industrial-relic", "street-art-mural", "water", "street-furniture"],
+    "placeName": "Kelham Island",
+    "gem": true,
+    "deadZoneHint": false
+  },
+  {
+    "h3": "89195da49a3ffff",
+    "rarity": 18,
+    "tier": "common",
+    "items": ["street-furniture", "water"],
+    "placeName": null,
+    "gem": false,
+    "deadZoneHint": false
+  },
+  {
+    "h3": "89195da49afffff",
+    "rarity": 45,
+    "tier": "uncommon",
+    "items": ["street-art-mural", "industrial-relic", "street-furniture"],
+    "placeName": "Neepsend",
+    "gem": false,
+    "deadZoneHint": true
+  }
+]
