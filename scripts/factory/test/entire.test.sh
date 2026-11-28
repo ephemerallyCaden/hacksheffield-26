@@ -735,7 +735,7 @@ ENTIRE_NO_AUTO_UPDATE=1"
   check "judge without FACTORY_EVENT_START → 1" [ "$RC" = 1 ]
   FACTORY_EVENT_START=2026-11-28T14:00:00Z run_e judge
   check "judge runs entire judge run with the start" grep -qx 'judge run . --agent claude-code --started-at 2026-11-28T14:00:00Z --plain' "$FAKE_STATE/entire.log"
-  check "judge prints the git-refs caveat" contains "$ERR" "Confirm with the Entire sponsor"
+  check "judge prints the git-refs caveat" contains "$ERR" "only with Read access"
 }
 
 # leaks <name> <file>: the file contains the name as a whole word, in any case (`random` isn't the hostname Rand).

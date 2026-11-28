@@ -491,7 +491,8 @@ merge_stage() { # → 0 merged or held; 1 needs-human; 5/6/7
   summary_comment
   links=$(factory_entire pr-links "$BASE_SHA" "$sha" | factory_redact)
   repo=$(factory_repo)
-  (cd / && gh pr merge "$FACTORY_PR" -R "$repo" --squash --match-head-commit "$sha" ${links:+--body "$links"}) >"$FACTORY_TMP/merge.out" 2>&1 || {
+  # --merge, not --squash: Entire's judge finds checkpoints through the agent commits' Entire-Checkpoint trailers on main (docs/entire.md → Judging).
+  (cd / && gh pr merge "$FACTORY_PR" -R "$repo" --merge --match-head-commit "$sha" ${links:+--body "$links"}) >"$FACTORY_TMP/merge.out" 2>&1 || {
     factory_needs_human "merge failed: $(tail -c 300 "$FACTORY_TMP/merge.out")" "check PR #$FACTORY_PR for branch protection or a moved head, then merge it by hand."; return 1; }
   gh api -X DELETE "repos/$repo/git/refs/heads/$FACTORY_BRANCH" >/dev/null 2>"$FACTORY_TMP/delete-branch.err" ||
     log "PR #$FACTORY_PR merged, but deleting branch $FACTORY_BRANCH failed: $(tail -c 200 "$FACTORY_TMP/delete-branch.err")"

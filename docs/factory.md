@@ -27,7 +27,8 @@ review   r1: fresh read-only reviewer on the whole diff → findings JSON → PR
          action_required? → call C (`--resume` B) validates each, fixes with tests, dispositions → gate → push
          r2: reviewer on the delta + dispositions … at most 2 fix rounds, then a final verification review
 merge    FACTORY_MODE=run, main CI not red, review clean on head, gate green on head updated with latest base
-         → `gh pr merge --squash --match-head-commit <sha>` (no `--delete-branch`: gh runs git for it), then
+         → `gh pr merge --merge --match-head-commit <sha>` (a merge commit, never a squash: the agent's commits keep
+         their `Entire-Checkpoint` trailers on main, which is how Entire's judge finds sessions; no `--delete-branch`: gh runs git for it), then
          `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>` (a failure only logs); issue closes via `Closes #<N>`
 demo     `gate.sh --demo --ref origin/<base>` (FACTORY_DEMO_CMD); fails → `demo-broken` P0 issue, stop the line
 else     `needs-human` + a comment saying exactly why and what a human should do; PR stays open; next issue
@@ -132,7 +133,7 @@ Everything Entire-specific goes through `scripts/factory/entire.sh <subcommand>`
 - Build, test and fix calls get Entire's Claude hooks merged into their `--settings` (`entire.sh claude-hooks`), so every agent commit carries an `Entire-Checkpoint` trailer. Review calls don't: the reviewer stays fresh, and its session is attached as a review afterwards (`entire.sh attach-review`).
 - All roles may run `entire graph`, `entire checkpoint list` and `entire why` (`entire.sh allow-rules`).
 - **Graph without capture** (`FACTORY_ENTIRE_GRAPH`): where capture is off but `entire graph --help` works (`entire.sh graph-available`), every role still gets `Bash(entire graph *)` and nothing else from Entire (no hooks, no `checkpoint list`/`why`), plus Entire's telemetry/auto-update opt-outs in its env. Whenever a role may run the graph, its appended system prompt tells it to start code discovery with `entire graph query`, then `def`/`neighbors`/`impact`, falling back to Read/Grep for a query the graph fails on (headless calls run with `--setting-sources ""`, so they never load `.entire/agent-guide.md`). `FACTORY_ENTIRE_GRAPH=0` takes the graph from every role, even with capture on.
-- PR bodies, `factory:summary` comments and squash commits list the checkpoints (`entire.sh pr-links`).
+- PR bodies, `factory:summary` comments and merge commits list the checkpoints (`entire.sh pr-links`). The runner merges with `--merge`, never `--squash`, so each agent commit's trailer stays reachable from main.
 - `needs-human` comments explain how a teammate resumes the agent's session (`entire.sh salvage-note`).
 - **Tripwire:** after every push, `entire.sh tripwire` checks the public origin has no `refs/entire/*` or `entire/*` branches. A hit sets `FACTORY_MODE=stop` and opens a P0 issue. Checkpoints go only to the private `<repo>-sessions` remote.
 
