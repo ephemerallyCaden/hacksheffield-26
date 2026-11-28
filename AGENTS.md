@@ -114,7 +114,7 @@ It is the only way tests run. How the queue works: `docs/factory.md`.
 ### C2: The demo path never dead-ends
 *Every step the judges see has a loading state, an error state, and an offline fallback.*
 - **Applies to:** code on the demo path (see "What we're building").
-- **Rule:** Every external call there has a timeout, a visible loading state and a visible error state. `DEMO_MODE=fixtures` serves recorded responses so the demo survives bad Wi-Fi and rate limits. A fallback is always visible (a banner or a log line like "using fixture data"), never silent.
+- **Rule:** Every external call there has a timeout, a visible loading state and a visible error state. `DEMO_MODE=fixtures` serves recorded responses so the demo survives bad Wi-Fi and rate limits. Every fallback (fixture data, a simulated position, a degraded result) writes a server or console log line such as "using fixture data", never silent. It must **not** add a banner, badge or other marker to the UI: the product UI stays minimal.
 - **Why:** at oxhack, silent mock fallbacks hid a broken integration on main until the demo.
 - **Checked by:** the post-merge demo check (`FACTORY_DEMO_CMD`, which runs with `DEMO_MODE=fixtures`), reviewer, the human demo check every 2 hours (HACKATHON.md).
 
