@@ -374,28 +374,24 @@ EOF
 }
 factory_role_tools() { jq -r --arg r "$1" '.roles[$r].tools' "$FACTORY_SELF_DIR/agent-settings.json"; }
 factory_role_settings() { # tests|build|review out-file → the exact --settings for that role (no secrets: env never goes here)
-  local role=$1 out=$2 extra hooks='{}' st
+  local role=$1 out=$2 extra hooks='{}' st graph=false
   extra=$(factory_split_rules "$([ "$role" = build ] && printf '%s' "$FACTORY_AGENT_ALLOW")")
   if factory_entire_on; then   # Entire's read-only commands for every role (each vetted like FACTORY_AGENT_ALLOW); hooks for writers only
     extra="$extra
 $(factory_entire allow-rules | while IFS= read -r r; do [ -n "$r" ] && FACTORY_AGENT_ALLOW=$r factory_check_allow 2>/dev/null && printf '%s\n' "$r"; done)"
     [ "$role" = review ] || hooks=$(factory_entire claude-hooks | jq -c 'select(type == "object")' 2>/dev/null)
   fi
-  if factory_entire_graph_on; then   # the graph alone when capture is off: no hooks, no checkpoint list or why
-    FACTORY_AGENT_ALLOW=$FACTORY_GRAPH_RULE factory_check_allow 2>/dev/null && extra="$extra
-$FACTORY_GRAPH_RULE"
-  else
-    extra=$(printf '%s\n' "$extra" | grep -vxF "$FACTORY_GRAPH_RULE")
-  fi
+  # the graph rule exactly when the graph is on, even with capture off (then it's the only Entire rule)
+  factory_entire_graph_on && FACTORY_AGENT_ALLOW=$FACTORY_GRAPH_RULE factory_check_allow 2>/dev/null && graph=true
   [ -n "$hooks" ] || hooks='{}'
   st=$(cd "$FACTORY_STATE" && pwd -P)
   jq --arg role "$role" --arg extra "$extra" --arg tests "$(printf '%s\n%s' "$FACTORY_TEST_CMD" "$FACTORY_TEST_FILES_CMD")" \
-     --arg state "$st" --argjson hooks "$hooks" '
+     --arg state "$st" --argjson hooks "$hooks" --arg g "$FACTORY_GRAPH_RULE" --argjson graph "$graph" '
     (.roles[$role] // error("unknown role \($role)")) as $r
     | ($tests | split("\n") | map(select(. != "")) | unique | map("Bash(\(.))", "Bash(\(.) *)")) as $denytests
    
     | $hooks + {permissions: {defaultMode: "dontAsk", disableBypassPermissionsMode: "disable",
-        allow: ($r.allow + ($extra | split("\n") | map(select(. != ""))) | unique),
+        allow: ($r.allow + ($extra | split("\n") | map(select(. != "" and . != $g))) + (if $graph then [$g] else [] end) | unique),
         deny: (.deny + $denytests + [("Read", "Edit", "Write") | "\(.)(/\($state)/**)"] | unique)}}' \
     "$FACTORY_SELF_DIR/agent-settings.json" >"$out"
 }
