@@ -25,5 +25,15 @@ export const Progression = z.strictObject({
     .refine((bands) => bands.every((band, i) => i === 0 || band.minRarity > bands[i - 1]!.minRarity), "bands ascend by minRarity"),
   categoryNudge: z.record(ItemCategory, z.union([z.literal(-1), z.literal(0), z.literal(1)])),
   offlineBonus: z.literal(1),
+  /** Phase 3: XP a find earns, by tier. */
+  xpPerTier: z.record(Tier, z.number().int().positive()),
+  /** Phase 3: the multiplier applied to XP for each repeat of the same species, in (0, 1]. */
+  repeatDecay: z.number().gt(0).max(1),
+  /** Phase 3: the total XP needed for each level, from level 1 (0 XP) up. */
+  levelThresholds: z
+    .array(z.number().int().min(0))
+    .min(2)
+    .refine((xp) => xp[0] === 0, "level 1 starts at 0 XP")
+    .refine((xp) => xp.every((value, i) => i === 0 || value > xp[i - 1]!), "thresholds ascend"),
 });
 export type Progression = z.infer<typeof Progression>;
