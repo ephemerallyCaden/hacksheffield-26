@@ -1,0 +1,20 @@
+#!/bin/bash
+# Fake gate.sh. Logs "<args> head=<HEAD> cwd=<dir>" to $FAKE_GATE_DIR/log and exits with the next
+# code from $FAKE_GATE_DIR/codes (one per line, consumed in order), else $FAKE_GATE_EXIT (default 0).
+# --demo uses $FAKE_GATE_DIR/demo-code instead. An executable $FAKE_GATE_DIR/during runs mid-gate.
+D=${FAKE_GATE_DIR:?FAKE_GATE_DIR not set}
+mkdir -p "$D"
+head=$(git rev-parse HEAD 2>/dev/null)
+echo "$* head=$head cwd=$(pwd -P)" >>"$D/log"
+case " $* " in
+  *" --demo "*) code=$(cat "$D/demo-code" 2>/dev/null || echo 0)
+    echo "demo smoke test"; echo "GATE $([ "$code" = 0 ] && echo PASS || echo FAIL) demo 1s"; exit "$code" ;;
+esac
+code=${FAKE_GATE_EXIT:-0}
+if [ -s "$D/codes" ]; then
+  code=$(head -n 1 "$D/codes"); tail -n +2 "$D/codes" >"$D/codes.tmp"; mv "$D/codes.tmp" "$D/codes"
+fi
+[ -f "$D/during" ] && bash "$D/during"
+if [ "$code" = 0 ]; then echo "tests: 3 passed"; echo "GATE PASS all 2s"
+else echo "FAIL: tests — expected 200, got 500"; echo "GATE FAIL tests 2s"; fi
+exit "$code"

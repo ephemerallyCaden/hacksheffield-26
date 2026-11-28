@@ -12,7 +12,11 @@ You write GitHub issues with testable acceptance criteria. Workers on your lapto
 Anything stuck gets labelled `needs-human` with a reason.
 
 ## Prerequisites
-`git` ≥ 2.30, [`gh`](https://cli.github.com) (logged in, with write access to the repo), `jq`, and [Claude Code](https://claude.com/claude-code) (`claude`). macOS or Linux.
+`git` ≥ 2.31, [`gh`](https://cli.github.com) (logged in, with write access to the repo), `jq`, [Claude Code](https://claude.com/claude-code) (`claude`), and [Entire](https://github.com/entireio/cli) (`entire`, the version in `.entire/version-pin`). macOS or Linux.
+
+Collaborators need **Write** access to this repo and to the private `<repo>-sessions` repo, where agent sessions are stored.
+
+In your clone, set the identity you want on commits and session checkpoints. A global work identity would otherwise be stamped on every checkpoint: `git config user.name "<you>" && git config user.email "<you>@users.noreply.github.com"`.
 
 ## Kickoff (first 75 minutes)
 ```sh
@@ -22,7 +26,8 @@ claude                             # then: /spec
 1. `/spec`: the idea becomes `SPEC.md` (demo path, contracts, stack, issue list).
 2. Scaffold the app by hand with Claude. Fill in `factory.config` (presets for Node, Next.js and Python), the stack in `CLAUDE.md`, and "What we're building" in `AGENTS.md`. Make the gate pass: `scripts/factory/gate.sh --no-red`.
 3. `/ticket from SPEC.md` creates the issues.
-4. `scripts/factory/setup.sh`, then everyone runs `scripts/factory/run.sh`.
+4. **Entire, after the event starts:** one person runs `scripts/factory/entire.sh enable` and commits `.entire/settings.json` and `.claude/settings.json`. Everyone else installs the pinned `entire` version and runs `scripts/factory/entire.sh selftest`. Sessions captured before the start count against you with the judge, so don't enable it early. Details: [`docs/entire.md`](docs/entire.md).
+5. `scripts/factory/setup.sh`, then everyone runs `scripts/factory/run.sh`.
 
 The rest of the day is in [`HACKATHON.md`](HACKATHON.md).
 

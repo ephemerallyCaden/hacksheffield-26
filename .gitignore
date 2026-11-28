@@ -29,3 +29,8 @@ Thumbs.db
 secrets/
 *.pem
 *.key
+
+# Factory: agents' worktrees, per-machine config, local state
+.sandboxes/
+factory.local
+.factory/

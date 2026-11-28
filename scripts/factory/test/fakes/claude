@@ -1,0 +1,40 @@
+#!/bin/bash
+# Fake claude for the factory's tests. Each call:
+#   - records argv (one arg per line, NUL-free), cwd, stdin source and the scrubbed env under $FAKE_CLAUDE_DIR/calls/NNN.*
+#   - runs the next scripted response from $FAKE_CLAUDE_DIR/queue/ (lowest name first) in the call's cwd;
+#     the script's stdout is claude's stdout, its exit code is claude's exit code.
+# Response scripts can read the prompt from "$FAKE_PROMPT_FILE" and the argv from "$FAKE_ARGS_FILE".
+D=${FAKE_CLAUDE_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)/claude}   # the agent env drops FAKE_*: find the state next to bin/
+mkdir -p "$D/calls" "$D/queue" "$D/used"
+[ "${1:-}" = --version ] && { echo "9.9.9 (fake)"; exit 0; }
+n=$(( $(ls "$D/calls" | grep -c '\.args$') + 1 ))
+id=$(printf '%03d' "$n")
+: >"$D/calls/$id.args"
+prompt=""; prev=""
+for a in "$@"; do
+  printf '%s\n' "$a" | tr '\n' '\036' >>"$D/calls/$id.args"; printf '\n' >>"$D/calls/$id.args"
+  [ "$prev" = -p ] && prompt=$a
+  prev=$a
+done
+printf '%s' "$prompt" >"$D/calls/$id.prompt"
+pwd -P >"$D/calls/$id.cwd"
+{
+  echo "GH_TOKEN=${GH_TOKEN-<unset>}"
+  echo "GITHUB_TOKEN=${GITHUB_TOKEN-<unset>}"
+  echo "GH_CONFIG_DIR=${GH_CONFIG_DIR-<unset>}"
+  echo "GIT_TERMINAL_PROMPT=${GIT_TERMINAL_PROMPT-<unset>}"
+  env | grep '^GIT_CONFIG_' | sort
+  echo "CLAUDECODE=${CLAUDECODE-<unset>}"
+  env | grep -E '^(ANTHROPIC_|CLAUDE_CODE_|ENTIRE_|AWS_|SSH_AUTH_SOCK)' | sort
+  echo "PGID_SELF=$(ps -o pgid= -p $$ | tr -d ' ')"
+} >"$D/calls/$id.env"
+if [ -t 0 ]; then echo tty >"$D/calls/$id.stdin"; else
+  if read -r -t 1 _line; then echo data >"$D/calls/$id.stdin"; else echo empty >"$D/calls/$id.stdin"; fi
+fi
+next=$(ls "$D/queue" 2>/dev/null | sort | head -n 1)
+if [ -z "$next" ]; then
+  echo '{"type":"result","subtype":"error_during_execution","is_error":true,"result":"fake claude: queue empty","session_id":"none","total_cost_usd":0}'
+  exit 1
+fi
+mv "$D/queue/$next" "$D/used/$id-$next"
+FAKE_PROMPT_FILE="$D/calls/$id.prompt" FAKE_ARGS_FILE="$D/calls/$id.args" FAKE_CALL_ID=$id exec bash "$D/used/$id-$next"

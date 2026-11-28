@@ -10,14 +10,18 @@ Humans decide what to build and judge whether it works. Agents build it. Each Gi
 | **Builders** (everyone, including the two above) | Each runs one worker (`scripts/factory/run.sh`) and takes the work agents are bad at by hand (`/tdd`): UI feel, sponsor integration that needs taste, anything `needs-human` | — |
 
 ## Timeline
+Hours count from the official hacking start. For a longer or shorter window, stretch the middle, not the first 4 hours or the last 6.
+
 | Hour | What | Who |
 |---|---|---|
 | 0:00–0:30 | Idea locked. `/spec` → `SPEC.md`: demo path, contracts, stack, project rules, issue list. **Hard stop at 0:30**: one spec, no design-doc revisions. | All |
+| 0:00–0:15 | **Entire on** (after the official start, never before): `scripts/factory/entire.sh enable` once, commit; everyone `entire.sh selftest` | One + all |
 | 0:30–1:15 | **Scaffold by hand** (one person with Claude): app skeleton, server/client import boundary, lint and typecheck, one passing test, a demo smoke test of the 3 steps against fixtures (`FACTORY_DEMO_CMD`), `factory.config` filled, CLAUDE.md and `AGENTS.md` sections filled, CI green. Push to `main`. | One |
 | 0:30–1:15 | Record sponsor API fixtures (real responses → `fixtures/`) with a one-off real-key smoke call, write `contracts/`, `/ticket from SPEC.md` | Others |
 | **2:00 gate** | Spec, issues and contracts exist; `scripts/factory/setup.sh` done; one worker per person running in `FACTORY_MODE=freeze`. Read the first 2 PRs together, fix the issue-writing or config, then `FACTORY_MODE=run`. | All |
 | **4:00 gate** | **Walking skeleton:** the demo path runs end to end on `main`, ugly but real. If not, nothing else gets `ready` until it does. | Demo owner |
 | every 2 h | **Demo check** on `main` (Demo owner). **Queue check** (Ticket lead): `needs-human` cleared, at least 2 `ready` issues per worker, rule proposals decided. | 10 min |
+| 8:00 | **Entire Brain on** if the team agrees (`FACTORY_ENTIRE_BRAIN=1`, see `docs/entire.md`): agents get a memory brief of earlier work. |  |
 | 8:00 | **Re-plan.** Close or demote P2s that won't make it. Is the wow moment working yet? If not, it's the only P0. | All, 15 min |
 | 16:00 | **Feature freeze.** Only `P0` bugs and demo polish get `ready`. | Ticket lead |
 | 18:00 | `gh variable set FACTORY_MODE --body freeze`. The Demo owner merges by hand. `/secure`, then deploy, then test on the production URL. | Demo owner |

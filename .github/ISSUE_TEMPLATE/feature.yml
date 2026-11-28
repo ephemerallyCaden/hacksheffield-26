@@ -1,0 +1,54 @@
+name: Feature
+description: Something a user can do once it's done. Sized so one agent finishes it in about 45 minutes.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Agents only work issues a teammate labels `ready`, and each acceptance criterion becomes one automated test, written before the code. The gate proves every test fails without the feature and passes with it.
+
+        - **Testable:** `- [ ] Given <starting state>, when <action>, then <what the user sees>`. Name the seam a test can reach (a route, function, component or CLI command) and an observable result (status and body, returned value, visible text). "Works well" and "is fast" aren't criteria; "responds within 2 s with a summary under 300 words" is.
+        - **Only a human can judge it** (looks right, reads well)? End the line with `(manual)`. It's checked on the PR instead.
+        - **Nothing automatable at all** (copy, styling, assets)? Ask a teammate to label the issue `no-tests` as well as `ready`.
+        - More than about 5 criteria, or touches more than a handful of files? Split it.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What's true for the user when this is done. One or two sentences.
+      placeholder: A visitor can paste a URL and see a 3-sentence summary of that page.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: One `- [ ]` line per criterion, each becomes one test. Add `(manual)` for a human-only check.
+      value: |
+        - [ ] Given … when … then …
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this issue must not do. Agents treat it as binding.
+      placeholder: No caching. No auth. Error states beyond the one in the criteria.
+  - type: textarea
+    id: likely-files
+    attributes:
+      label: Likely files
+      description: Where the change probably lands, so parallel issues stay apart.
+      placeholder: src/app/api/summary/route.ts, src/lib/summarize.ts
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issues that must be closed first, like `#12, #15`, or `None`.
+      value: None
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Docs links, recorded fixtures, designs, API quirks.

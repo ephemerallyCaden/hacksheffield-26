@@ -42,13 +42,17 @@ unset _factory_env_snapshot _factory_line
 : "${FACTORY_TEST_FILES_CMD:=$FACTORY_TEST_CMD}"
 : "${FACTORY_DEMO_CMD:=}"     # one smoke test of the SPEC.md demo path; run on base after every merge
 : "${FACTORY_TEST_PATTERN:=(\.test\.|\.spec\.|_test\.|(^|/)tests?/)}"
-: "${FACTORY_DEP_DIRS:=node_modules .venv}"
+: "${FACTORY_DEP_DIRS=node_modules .venv}"   # "=" not ":=": an explicit empty value means none
 : "${FACTORY_AGENT_ALLOW:=}"
 : "${FACTORY_BUILD_MODEL:=opus}"
 : "${FACTORY_REVIEW_MODEL:=opus}"
 : "${FACTORY_MAX_FIX_ROUNDS:=2}"
 : "${FACTORY_AUTO_MERGE:=1}"
 : "${FACTORY_WORKER:=}"
+: "${FACTORY_ENTIRE:=auto}"    # auto: use Entire if `entire` is on PATH and the repo is enabled; 0: never
+: "${FACTORY_ENTIRE_BRAIN:=0}"   # 1: build agents may ask Entire Brain for a memory brief (opt-in, hour ~8)
+: "${FACTORY_EVENT_START:=}"     # ISO-8601 UTC, e.g. 2026-11-28T14:00:00Z: entire.sh enable refuses before it; the judge dry run needs it
+: "${FACTORY_ENTIRE_SELFTEST_SECONDS:=300}"
 : "${FACTORY_GATE:=$FACTORY_DIR/gate.sh}"   # tests may point this at a fake gate
 
 : "${FACTORY_TESTS_TURNS:=30}"   "${FACTORY_TESTS_MINUTES:=12}"  "${FACTORY_TESTS_USD:=3}"
@@ -57,6 +61,6 @@ unset _factory_env_snapshot _factory_line
 : "${FACTORY_REVIEW_TURNS:=40}"  "${FACTORY_REVIEW_MINUTES:=15}" "${FACTORY_REVIEW_USD:=6}"
 
 # Paths agents may never change (docs/factory.md → Agent sessions). ERE, matched against repo-relative paths.
-FACTORY_PROTECTED='^(\.claude/|\.github/|scripts/factory/|factory\.config$|AGENTS\.md$|docs/factory\.md$)'
+FACTORY_PROTECTED='^(\.claude/|\.github/|\.entire/|scripts/factory/|factory\.config$|AGENTS\.md$|docs/factory\.md$|docs/entire\.md$)'
 
 mkdir -p "$FACTORY_STATE/logs" "$FACTORY_STATE/locks" "$FACTORY_STATE/calls"

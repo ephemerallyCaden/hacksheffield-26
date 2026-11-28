@@ -55,4 +55,5 @@ Present the spec and apply changes. This whole skill has a hard stop at 30 minut
    - one real passing test, so the test runner, `FACTORY_TEST_CMD` and `FACTORY_TEST_FILES_CMD` are proven
    - `DEMO_MODE=fixtures` wiring and one demo smoke test that walks the 3 demo-path steps (`FACTORY_DEMO_CMD`), even if the steps are still stubs
    - `contracts/` with a test that validates each recorded fixture against its contract (C3)
+   - `.sandboxes/` excluded from every tool that globs the repo (test runner, tsconfig, linter), so agents' half-built worktrees never leak into a run on main
    - `factory.config` filled in, `scripts/factory/gate.sh --no-red` passing, and CI green on `main`

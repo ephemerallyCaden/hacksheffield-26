@@ -1,0 +1,70 @@
+{
+  "description": "The factory agents' exact permissions (docs/factory.md -> Agent sessions). run.sh turns one role into a --settings file and runs claude with --setting-sources \"\" so user, project and local settings cannot widen it. build/fix/gate-fix/conflict calls use 'build' plus FACTORY_AGENT_ALLOW; the configured test commands are always added to deny. Allow rules are exact shapes; deny rules are a second line, not the boundary.",
+  "roles": {
+    "tests": {
+      "tools": "Read,Grep,Glob,Edit,Write,Bash",
+      "allow": [
+        "Read(./**)",
+        "Edit(./**)", "Write(./**)",
+        "Bash(git status)", "Bash(git status *)",
+        "Bash(git diff)", "Bash(git diff *)",
+        "Bash(git log)", "Bash(git log *)",
+        "Bash(git show)", "Bash(git show *)",
+        "Bash(git add *)",
+        "Bash(git commit -m *)",
+        "Bash(ls)", "Bash(ls *)", "Bash(pwd)"
+      ]
+    },
+    "build": {
+      "tools": "Read,Grep,Glob,Edit,Write,Bash",
+      "allow": [
+        "Read(./**)",
+        "Edit(./**)", "Write(./**)",
+        "Bash(git status)", "Bash(git status *)",
+        "Bash(git diff)", "Bash(git diff *)",
+        "Bash(git log)", "Bash(git log *)",
+        "Bash(git show)", "Bash(git show *)",
+        "Bash(git add *)", "Bash(git rm *)", "Bash(git mv *)",
+        "Bash(git commit -m *)", "Bash(git commit --no-edit)",
+        "Bash(ls)", "Bash(ls *)", "Bash(pwd)",
+        "Bash(scripts/factory/gate.sh)", "Bash(scripts/factory/gate.sh *)",
+        "Bash(./scripts/factory/gate.sh)", "Bash(./scripts/factory/gate.sh *)"
+      ]
+    },
+    "review": {
+      "tools": "Read,Grep,Glob,Bash",
+      "allow": [
+        "Read(./**)",
+        "Bash(git diff)", "Bash(git diff *)",
+        "Bash(git log)", "Bash(git log *)",
+        "Bash(git show)", "Bash(git show *)",
+        "Bash(git status)"
+      ]
+    }
+  },
+  "deny": [
+    "Bash(git push*)", "Bash(git merge*)", "Bash(git rebase*)", "Bash(git reset*)",
+    "Bash(git checkout*)", "Bash(git switch*)", "Bash(git branch*)", "Bash(git config*)",
+    "Bash(git fetch*)", "Bash(git stash*)", "Bash(git -C*)", "Bash(git -c*)",
+    "Bash(git commit *--amend*)", "Bash(git add -A*)", "Bash(git add --all*)", "Bash(git add .)",
+    "Bash(git * --output*)", "Bash(git * --ext-diff*)",
+    "Bash(gh*)", "Bash(curl*)", "Bash(wget*)", "Bash(rm -rf*)", "Bash(rm -fr*)",
+    "Bash(pkill*)", "Bash(kill*)", "Bash(killall*)",
+    "Bash(npm test*)", "Bash(npm run test*)", "Bash(npm t)", "Bash(npm t *)",
+    "Bash(yarn test*)", "Bash(pnpm test*)", "Bash(pnpm run test*)", "Bash(bun test*)",
+    "Bash(npx jest*)", "Bash(npx vitest*)", "Bash(npx playwright*)", "Bash(npx mocha*)",
+    "Bash(jest*)", "Bash(vitest*)", "Bash(mocha*)",
+    "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(python3 -m pytest*)", "Bash(uv run pytest*)",
+    "Bash(go test*)", "Bash(cargo test*)", "Bash(make test*)", "Bash(deno test*)",
+    "Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.config/gh/**)", "Read(~/.netrc)",
+    "Read(**/.env)", "Read(**/.env.local)", "Read(**/.env.*.local)", "Read(**/.env.development)", "Read(**/.env.production)", "Read(**/.env.staging)", "Read(**/.env.test)",
+    "Edit(**/.env)", "Write(**/.env)", "Read(./factory.local)",
+    "Edit(./.claude/**)", "Write(./.claude/**)",
+    "Edit(./.github/**)", "Write(./.github/**)",
+    "Edit(./scripts/factory/**)", "Write(./scripts/factory/**)",
+    "Edit(./factory.config)", "Write(./factory.config)",
+    "Edit(./factory.local)", "Write(./factory.local)",
+    "Edit(./AGENTS.md)", "Write(./AGENTS.md)",
+    "Edit(./docs/factory.md)", "Write(./docs/factory.md)"
+  ]
+}

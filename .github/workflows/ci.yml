@@ -1,0 +1,55 @@
+# The gate on every PR and every push to main: the same scripts/factory/gate.sh agents and humans run locally.
+# Public repo: plain `pull_request` only (never `pull_request_target`), a read-only token, no credentials kept
+# in the checkout. Branch names and labels reach the gate as environment values, never inside `run:` scripts.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0             # the gate needs the merge-base and the test(#N) commit
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: lts/*
+          cache: ${{ hashFiles('package-lock.json') != '' && 'npm' || '' }}
+
+      - uses: actions/setup-python@v5
+        if: hashFiles('pyproject.toml', 'requirements*.txt') != ''
+        with:
+          python-version: '3.12'
+
+      - name: Gate
+        # A freshly cloned template has no stack commands yet: the gate exits 2 with `GATE FAIL unconfigured`.
+        # That passes with a warning. Every other failure, including other exit 2s, fails the job.
+        run: |
+          set +e
+          scripts/factory/gate.sh --ci 2>&1 | tee "$RUNNER_TEMP/gate.out"
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -eq 2 ] && tail -n 1 "$RUNNER_TEMP/gate.out" | grep -q '^GATE FAIL unconfigured '; then
+            echo "::warning::factory.config not filled in yet (kickoff step); gate skipped"
+            exit 0
+          fi
+          exit "$rc"
+        env:
+          # The issue number comes from GITHUB_HEAD_REF (agent/<N>-… or human/<N>-…); pushes to main skip the red proof.
+          # A PR for a no-tests issue needs the `no-tests` label when it is opened (the runner adds it).
+          FACTORY_NO_TESTS: ${{ contains(github.event.pull_request.labels.*.name, 'no-tests') && '1' || '' }}
+          FACTORY_AGENT: ${{ startsWith(github.head_ref, 'agent/') && '1' || '' }}

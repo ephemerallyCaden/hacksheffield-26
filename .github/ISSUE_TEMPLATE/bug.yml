@@ -1,0 +1,75 @@
+name: Bug
+description: Something that's broken. The fix starts with a test that reproduces it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Agents only work issues a teammate labels `ready`. A bug fix starts with a regression test that reproduces the report and fails today; the gate checks that it does.
+
+        - Write the steps so someone else can repeat them exactly: the page or command, the input, what you clicked.
+        - Keep the regression criterion below, filled in with this bug's steps and expected result. Add more criteria only if the fix must change other behaviour.
+        - Can't be reproduced by a test (a visual glitch)? End the criterion with `(manual)`, or ask a teammate for the `no-tests` label.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What's true for the user once this is fixed.
+      placeholder: Pasting a URL with a query string shows its summary instead of an error.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happens instead. Paste the error, status code or log line.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: The first line is the regression test. One `- [ ]` line per criterion, each becomes one test.
+      value: |
+        - [ ] Given <the steps to reproduce>, when <the action>, then <the expected result> (regression test: fails before the fix)
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What the fix must not change.
+  - type: textarea
+    id: likely-files
+    attributes:
+      label: Likely files
+      description: Where the bug probably lives, so parallel issues stay apart.
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issues that must be closed first, like `#12, #15`, or `None`.
+      value: None
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Logs, screenshots, the commit where it started, links.

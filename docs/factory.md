@@ -79,15 +79,15 @@ Issue, review and CI text reaches agents only inside `<untrusted-data>` blocks (
 - All calls: `claude -p … --output-format json --json-schema <schemas/*.json> --permission-mode dontAsk --max-turns N --max-budget-usd N --strict-mcp-config`, stdin from `/dev/null`, a wall-clock kill timer, and effective permissions **exactly** the runner's allowlist (`scripts/factory/agent-settings.json`), not widened by user or project settings.
 - Environment: `GH_TOKEN=` and an empty `GH_CONFIG_DIR`, git credential helper disabled, push URL broken. Agents cannot push or call GitHub even if they try.
 - Never allowed: test runners directly, `git push|merge|rebase|reset|checkout|switch|branch|config|fetch|stash|-C|-c`, `git commit --amend`, `gh`, `curl`, `wget`, `rm -rf`, `pkill`, `kill`, editing protected paths.
-- **Protected paths** (agents may not change; the runner rejects diffs that do): `.claude/**`, `.github/**`, `scripts/factory/**`, `factory.config`, `AGENTS.md`, `docs/factory.md`.
+- **Protected paths** (agents may not change; the runner rejects diffs that do): `.claude/**`, `.github/**`, `.entire/**`, `scripts/factory/**`, `factory.config`, `AGENTS.md`, `docs/factory.md`, `docs/entire.md`.
 - Structured output: `--json-schema` fills `structured_output` (verified; it does **not** work together with `--agent`, so prompts are passed with `--append-system-prompt`). `total_cost_usd` is cumulative across `--resume`; the runner records per-call deltas.
 - Usage/rate limits (`is_error` with rate/usage-limit/overloaded text) → back off and retry the same call (up to 3×), not `needs-human`.
 - macOS: the runner keeps the machine awake (`caffeinate`) while working; timers use wall-clock time.
 
 Build/fix sessions return `schemas/build.json` / `schemas/dispositions.json`; follow-up ideas come back in the result and the runner files them as `agent-proposal` issues.
 
-## The gate (`scripts/factory/gate.sh [--issue N] [--ci] [--no-red]`)
-The only place tests run and the only definition of done. One gate at a time per machine (lock under the git common dir) so parallel workers don't melt the CPU. Order, stop at the first failure:
+## The gate (`scripts/factory/gate.sh [--issue N] [--ci] [--no-red]` · `gate.sh --demo [--ref <ref>]`)
+The only place tests run and the only definition of done. One gate at a time per machine (lock under the git common dir) so parallel workers don't melt the CPU. Inputs: `FACTORY_NO_TESTS=1` (the issue is `no-tests`), `FACTORY_AGENT=1` (protected-path edits are errors). `--ci` always installs. Before taking the lock, the gate finds the tests-first commit and its test files, so exit 3 (no test files) and exit 4 (no tests-first commit) come in seconds, not after a build. Then, stopping at the first failure:
 
 1. install, if `FACTORY_INSTALL_CMD` is set and deps are missing or the manifest/lockfile changed
 2. build · 3. typecheck · 4. lint (each skipped if its command is empty)
@@ -97,7 +97,7 @@ The only place tests run and the only definition of done. One gate at a time per
 
 `gate.sh --demo [--ref <ref>]` runs `FACTORY_DEMO_CMD` (one smoke test of the 3-step demo path, `DEMO_MODE=fixtures`) in a temporary worktree at `<ref>`, under the same lock. Empty command = skip. Every step runs in its own process group, killed on exit, so dev servers never outlive the gate.
 
-Exit codes: `0` green · `1` a check failed (named in the output) · `2` config/usage error · `3` red proof failed · `4` no tests-first commit and the issue isn't `no-tests`. Output ends with one summary line: `GATE <PASS|FAIL> <check> <seconds>s`. Each run appends to `<common-dir>/factory/logs/issue-<N>/gate.log`.
+Exit codes: `0` green · `1` a check failed (named in the output), including a red proof that ran no tests or tests that fail at HEAD · `2` config/usage error (summary `GATE FAIL unconfigured` when `FACTORY_TEST_CMD` is empty, i.e. before kickoff; CI passes that one case with a warning) · `3` the acceptance tests pass without the feature, or the tests-first commit has no test files · `4` no tests-first commit and the issue isn't `no-tests`. Hygiene also fails on added absolute home paths (`/Users/<x>/`, `/home/<x>/`, `C:\Users\<x>\`, C7), and focus/skip markers in any non-doc file. `SKIP` lines carry a `(reason)`. Output ends with one summary line: `GATE <PASS|FAIL> <check> <seconds>s`. Each run appends to `<common-dir>/factory/logs/issue-<N>/gate.log`.
 
 ## Review findings (`schemas/review.json`)
 Fields: `head`, `complete`, `criteria[] {criterion, status: met|unmet|untested|manual, evidence}`, `findings[] {id r<round>.<k>, severity: action_required|recommendation, category: criteria|rule|bug|security|test, rule, pattern, file, line, claim, failure_scenario, suggested_test}`, `contested[] {id, evidence}`.
@@ -119,10 +119,20 @@ Each `action_required` finding gets: `fixed` (commit + the test that fails witho
 ```
 Post the comment first, then change labels, so a crash never leaves an issue looking done.
 
+**Everything posted to GitHub passes one redaction filter**: home paths become `~`, and the hostname, local username, cloud ARNs, account ids and key-shaped strings become placeholders. No env dumps, model IDs or tool version strings. The repo is public, and the machine that runs a worker should leave no trace in it.
+
 ## Seen twice → a check (not more prose)
 Each complete review adds one comment to the open `Factory ledger` issue (made by `setup.sh`): `<!-- factory:ledger pr=<n> patterns=slug-a,slug-b -->`. The reviewer is given the known pattern slugs so it reuses names. A slug present on **2 different PRs** (repeats inside one PR don't count) opens one `rule-proposal` + `agent-proposal` issue; never a second for the same slug.
 
 The proposal is a normal issue for a **deterministic check**, at the highest level that works: type or structure → lint rule → gate check → test → AGENTS.md prose (last resort, saying why nothing higher works). It quotes both findings (PR, file:line, claim), and its acceptance criteria say the check fails on the code from both PRs with a message that names the fix, and that existing occurrences on base become a cleanup issue rather than a red build. A human labels it `ready`; the factory builds the check like any feature (the red proof shows it catches the real mistake). Then the matching AGENTS.md rule's "Checked by" names the check. (After pstack's `/correct`: corrections become checks, because agents follow error messages more reliably than rules files.)
+
+## Entire (sponsor: session capture, graph, brain, trails)
+Everything Entire-specific goes through `scripts/factory/entire.sh <subcommand>`, so the runner never hard-codes CLI flags. Full guide: `docs/entire.md`. With `FACTORY_ENTIRE=auto` (the default), the runner uses Entire only if `entire.sh available` passes:
+- Build, test and fix calls get Entire's Claude hooks merged into their `--settings` (`entire.sh claude-hooks`), so every agent commit carries an `Entire-Checkpoint` trailer. Review calls don't: the reviewer stays fresh, and its session is attached as a review afterwards (`entire.sh attach-review`).
+- All roles may run `entire graph`, `entire checkpoint list` and `entire why` (`entire.sh allow-rules`).
+- PR bodies, `factory:summary` comments and squash commits list the checkpoints (`entire.sh pr-links`).
+- `needs-human` comments explain how a teammate resumes the agent's session (`entire.sh salvage-note`).
+- **Tripwire:** after every push, `entire.sh tripwire` checks the public origin has no `refs/entire/*` or `entire/*` branches. A hit sets `FACTORY_MODE=stop` and opens a P0 issue. Checkpoints go only to the private `<repo>-sessions` remote.
 
 ## Control
 ```
@@ -130,7 +140,9 @@ gh variable set FACTORY_MODE --body run      # default when unset
 gh variable set FACTORY_MODE --body freeze   # build and review, but don't merge; PRs wait for a human
 gh variable set FACTORY_MODE --body stop     # finish the current call, release the claim, exit
 ```
-Checked before every claim and every merge. Auto-merge also requires `FACTORY_TEST_CMD` and at least one of `FACTORY_LINT_CMD`/`FACTORY_TYPECHECK_CMD`; without them a worker behaves as `freeze`. Run the first two issues of the day in `freeze` and read the PRs before switching to `run`. Ctrl-C releases the claim too (`in-progress`→`ready`, comment). On start, a worker marks its own machine's orphaned claims (dead PID) `needs-human`, noting the branch with partial work.
+Checked before every claim and every merge (an unreadable value counts as `freeze`). Auto-merge also requires `FACTORY_TEST_CMD` and at least one of `FACTORY_LINT_CMD`/`FACTORY_TYPECHECK_CMD`; without them a worker behaves as `freeze`. Run the first two issues of the day in `freeze` and read the PRs before switching to `run`. Ctrl-C releases the claim too (`in-progress`→`ready`, comment; an issue already `in-review` becomes `needs-human`).
+
+**Worker exit codes:** `0` done or stopped · `2` gate config error (`factory.config` not filled in, or broken), which stops the worker · `5` Claude login expired (claim released; log in again and restart) · `6` usage limit persists after retries (claim released). "CI red" means the latest completed run on the base failed; cancelled and skipped runs don't count. On start, a worker marks its own machine's orphaned claims (dead PID) `needs-human`, noting the branch with partial work.
 
 ## Config (`factory.config` committed; `factory.local` per-machine, gitignored)
 
@@ -148,7 +160,7 @@ Checked before every claim and every merge. Auto-merge also requires `FACTORY_TE
 | `FACTORY_BUILD_MODEL` / `FACTORY_REVIEW_MODEL` | `opus` / `opus` | |
 | `FACTORY_MAX_FIX_ROUNDS` | `2` | |
 | `FACTORY_AUTO_MERGE` | `1` | `0` = humans merge |
-| `FACTORY_WORKER` | `<gh user>-<host>-<pid>` | |
+| `FACTORY_WORKER` | `<gh login>-<4 random hex>` | Never contains the hostname or local username |
 | limits | see Agent sessions | `FACTORY_{TESTS,BUILD,FIX,REVIEW}_{TURNS,MINUTES,USD}` |
 
 ## Files

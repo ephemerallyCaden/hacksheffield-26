@@ -47,7 +47,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - Read before you edit. Don't guess what exists.
 - Starting work: find the issue (`gh issue view <N>`) and follow `/tdd`. No issue? Write one with `/ticket` first, so the work is visible to the team and the factory.
 - Don't run tests while building (W3). Run the gate once the feature is complete.
-- Exploring unfamiliar code: use the `explorer` agent rather than reading files one by one.
+- Exploring unfamiliar code: `entire graph` (when Entire is on) or the `explorer` agent, rather than reading files one by one.
 - Before committing: stage explicit paths, check `git diff --cached` for debug code, secrets and stray files.
 
 ## Context

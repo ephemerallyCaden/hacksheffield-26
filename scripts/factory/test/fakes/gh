@@ -1,0 +1,197 @@
+#!/bin/bash
+# Fake gh for the factory's tests: a stateful PATH shim. Logs every call, keeps issues, PRs,
+# comments, events, labels and variables as JSON under $FAKE_GH_DIR, and answers only the
+# command shapes the factory scripts use. Unknown shapes exit 99 so tests notice drift.
+set -o pipefail
+D=${FAKE_GH_DIR:?FAKE_GH_DIR not set}
+mkdir -p "$D/issues" "$D/events" "$D/comments" "$D/prs" "$D/perms" "$D/vars" "$D/labels" "$D/hooks"
+{ printf 'gh'; for a in "$@"; do printf ' %s' "$a"; done; printf '\n'; } | tr '\n' ' ' >>"$D/log"
+echo >>"$D/log"
+
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+next_id() { local n; n=$(cat "$D/seq" 2>/dev/null || echo 100); n=$((n + 1)); echo "$n" >"$D/seq"; echo "$n"; }
+me() { cat "$D/user" 2>/dev/null || echo factory-bot; }
+write() { printf '%s\n' "$*" >>"$D/writes"; }
+hook() { [ -f "$D/hooks/$1" ] && FAKE_ARG="$2" bash "$D/hooks/$1" "$2"; return 0; }
+json_or_empty() { [ -f "$1" ] && cat "$1" || echo "${2:-[]}"; }
+add_comment() { # number body
+  local f="$D/comments/$1.json" id; id=$(next_id)
+  [ -f "$f" ] || echo '[]' >"$f"
+  jq --argjson id "$id" --arg at "$(now)" --arg u "$(me)" --arg b "$2" \
+    '. + [{id: $id, created_at: $at, user: {login: $u}, body: $b}]' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+}
+add_event() { # number event label actor
+  local f="$D/events/$1.json"; [ -f "$f" ] || echo '[]' >"$f"
+  jq --arg e "$2" --arg l "$3" --arg a "$4" --arg at "$(now)" \
+    '. + [{event: $e, label: {name: $l}, actor: {login: $a}, created_at: $at}]' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+}
+body_from_args() { # sets BODY from --body / --body-file
+  BODY=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --body) BODY=$2; shift ;;
+      --body-file) BODY=$(cat "$2"); shift ;;
+    esac
+    shift
+  done
+}
+[ -f "$D/fail-all" ] && { echo "fake gh: network down" >&2; exit 1; }
+
+case "$1 $2" in
+"auth status")
+  [ -f "$D/auth-fail" ] && { echo "You are not logged into any GitHub hosts." >&2; exit 1; }
+  echo "Logged in as $(me)"; exit 0 ;;
+"repo view")
+  echo '{"nameWithOwner":"acme/app","viewerPermission":"ADMIN","url":"https://github.com/acme/app"}'; exit 0 ;;
+"api user") jq -n --arg l "$(me)" '{login: $l}'; exit 0 ;;
+"variable get")
+  [ -f "$D/vars/$3" ] || { echo "variable $3 was not found" >&2; exit 1; }
+  cat "$D/vars/$3"; exit 0 ;;
+"variable list") ls "$D/vars"; exit 0 ;;
+"variable set")
+  name=$3; shift 3; body_from_args "$@"; write "variable set $name $BODY"; printf '%s' "$BODY" >"$D/vars/$name"; exit 0 ;;
+"label create")
+  write "label create $3"; : >"$D/labels/$3"; exit 0 ;;
+"label list") ls "$D/labels" | jq -R '{name: .}' | jq -s .; exit 0 ;;
+"run list")
+  wf=""; for a in "$@"; do [ "$prev" = "--workflow" ] && wf=$a; prev=$a; done
+  json_or_empty "$D/runs.json" | jq --arg wf "$wf" '[.[] | select($wf == "" or .workflowName == $wf)]'; exit 0 ;;
+esac
+
+if [ "$1" = api ]; then
+  shift; method=GET; ep=""; body=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -X|--method) method=$2; shift ;;
+      -f|-F|--raw-field|--field) case $2 in body=*) body=${2#body=} ;; esac; shift ;;
+      --paginate|--slurp) ;;
+      -*) ;;
+      *) ep=$1 ;;
+    esac
+    shift
+  done
+  ep=${ep#/}; ep=${ep#repos/\{owner\}/\{repo\}/}; ep=${ep#repos/acme/app/}
+  case "$method $ep" in
+    "GET collaborators/"*/permission)
+      login=${ep#collaborators/}; login=${login%/permission}
+      role=$(cat "$D/perms/$login" 2>/dev/null || echo read)
+      [ "$role" = error ] && { echo "HTTP 500" >&2; exit 1; }
+      case $role in admin) p=admin ;; maintain|write) p=write ;; triage|read) p=read ;; *) p=none ;; esac
+      jq -n --arg p "$p" --arg r "$role" '{permission: $p, role_name: $r}'; exit 0 ;;
+    "GET issues/"*/events) n=${ep#issues/}; n=${n%/events}; json_or_empty "$D/events/$n.json"; exit 0 ;;
+    "GET issues/"*/comments) n=${ep#issues/}; n=${n%/comments}; json_or_empty "$D/comments/$n.json"; exit 0 ;;
+    "PATCH issues/comments/"*)
+      id=${ep#issues/comments/}; write "api PATCH comment $id"
+      for f in "$D"/comments/*.json; do
+        jq --argjson id "$id" --arg b "$body" 'map(if .id == $id then .body = $b else . end)' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+      done; exit 0 ;;
+    "DELETE issues/comments/"*)
+      id=${ep#issues/comments/}; write "api DELETE comment $id"
+      for f in "$D"/comments/*.json; do
+        jq --argjson id "$id" 'map(select(.id != $id))' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+      done; exit 0 ;;
+  esac
+  echo "fake gh: unsupported api $method $ep" >&2; exit 99
+fi
+
+case "$1 $2" in
+"issue list")
+  shift 2; state=open; labels=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --state|-s) state=$2; shift ;;
+      --label|-l) labels="$labels,$2"; shift ;;
+      --json|--limit|-L|--search|-S|--jq|-q) shift ;;
+    esac
+    shift
+  done
+  ls "$D"/issues/*.json >/dev/null 2>&1 || { echo '[]'; exit 0; }
+  jq -s --arg state "$state" --arg labels "$labels" '
+    ($labels | split(",") | map(select(. != ""))) as $want
+    | [.[] | select($state == "all" or (.state | ascii_downcase) == $state)
+           | select([.labels[].name] as $have | all($want[]; . as $w | $have | index($w)))]' "$D"/issues/*.json
+  exit 0 ;;
+"issue view")
+  f="$D/issues/$3.json"; [ -f "$f" ] || { echo "issue $3 not found" >&2; exit 1; }
+  hook issue-view "$3"; cat "$f"; exit 0 ;;
+"issue edit")
+  n=$3; f="$D/issues/$n.json"; [ -f "$f" ] || exit 1; shift 3; write "issue edit $n $*"
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --add-label)
+        for l in $(echo "$2" | tr ',' ' '); do
+          jq --arg l "$l" 'if ([.labels[].name] | index($l)) then . else .labels += [{name: $l}] end' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+          add_event "$n" labeled "$l" "$(me)"
+        done; shift ;;
+      --remove-label)
+        for l in $(echo "$2" | tr ',' ' '); do
+          jq --arg l "$l" '.labels |= map(select(.name != $l))' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+        done; shift ;;
+      --add-assignee)
+        a=$2; [ "$a" = @me ] && a=$(me)
+        jq --arg a "$a" 'if ([.assignees[].login] | index($a)) then . else .assignees += [{login: $a}] end' "$f" >"$f.tmp" && mv "$f.tmp" "$f"; shift ;;
+      --remove-assignee)
+        a=$2; [ "$a" = @me ] && a=$(me)
+        jq --arg a "$a" '.assignees |= map(select(.login != $a))' "$f" >"$f.tmp" && mv "$f.tmp" "$f"; shift ;;
+    esac
+    shift
+  done
+  hook issue-edit "$n"; exit 0 ;;
+"issue comment"|"pr comment")
+  n=$3; body_from_args "$@"; write "$1 comment $n $(printf '%s' "$BODY" | head -n 1)"
+  add_comment "$n" "$BODY"; echo "https://github.com/acme/app/issues/$n#issuecomment-$(cat "$D/seq")"
+  hook "$1-comment" "$n"; exit 0 ;;
+"issue create")
+  shift 2; title=""; labels="[]"; body_from_args "$@"
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --title|-t) title=$2; shift ;;
+      --label|-l) for l in $(echo "$2" | tr ',' ' '); do labels=$(echo "$labels" | jq --arg l "$l" '. + [{name: $l}]'); done; shift ;;
+      --body|--body-file|-F) shift ;;
+    esac
+    shift
+  done
+  n=$(next_id); write "issue create $n $title"
+  jq -n --argjson n "$n" --arg t "$title" --arg b "$BODY" --argjson l "$labels" --arg u "$(me)" --arg at "$(now)" \
+    '{number: $n, title: $t, body: $b, state: "OPEN", labels: $l, assignees: [], author: {login: $u}, createdAt: $at, url: "https://github.com/acme/app/issues/\($n)"}' >"$D/issues/$n.json"
+  echo "https://github.com/acme/app/issues/$n"; exit 0 ;;
+"pr create")
+  shift 2; title=""; base=""; head=""; labels="[]"; body_from_args "$@"
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --title|-t) title=$2; shift ;; --base|-B) base=$2; shift ;; --head|-H) head=$2; shift ;;
+      --label|-l) labels=$(echo "$labels" | jq --arg l "$2" '. + [{name: $l}]'); shift ;;
+      --body|--body-file|-F) shift ;;
+    esac
+    shift
+  done
+  [ -f "$D/fail-pr-create" ] && { echo "pr create failed" >&2; exit 1; }
+  n=$(next_id); write "pr create $n $head"
+  jq -n --argjson n "$n" --arg t "$title" --arg b "$BODY" --arg h "$head" --arg base "$base" --arg at "$(now)" \
+    --argjson labels "$labels" '{number: $n, title: $t, body: $b, headRefName: $h, baseRefName: $base, state: "OPEN", labels: $labels, createdAt: $at, url: "https://github.com/acme/app/pull/\($n)"}' >"$D/prs/$n.json"
+  echo "https://github.com/acme/app/pull/$n"; exit 0 ;;
+"pr merge")
+  n=$3; f="$D/prs/$n.json"; shift 3; sha=""
+  while [ $# -gt 0 ]; do [ "$1" = --match-head-commit ] && sha=$2; shift; done
+  write "pr merge $n $sha"
+  [ -f "$D/fail-merge" ] && { echo "merge failed: not mergeable" >&2; exit 1; }
+  head=$(jq -r .headRefName "$f")
+  if [ -n "${FAKE_ORIGIN:-}" ]; then
+    remote=$(git --git-dir="$FAKE_ORIGIN" rev-parse "refs/heads/$head" 2>/dev/null)
+    [ "$remote" = "$sha" ] || { echo "Head branch was modified (remote $remote, expected $sha)" >&2; exit 1; }
+  fi
+  jq --arg at "$(now)" --arg sha "$sha" '.state = "MERGED" | .mergedAt = $at | .mergedSha = $sha' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+  closes=$(jq -r .body "$f" | sed -n 's/.*Closes #\([0-9][0-9]*\).*/\1/p' | head -n 1)
+  [ -n "$closes" ] && [ -f "$D/issues/$closes.json" ] && jq '.state = "CLOSED"' "$D/issues/$closes.json" >"$D/x.tmp" && mv "$D/x.tmp" "$D/issues/$closes.json"
+  exit 0 ;;
+"pr list")
+  shift 2; state=open
+  while [ $# -gt 0 ]; do case $1 in --state|-s) state=$2; shift ;; esac; shift; done
+  ls "$D"/prs/*.json >/dev/null 2>&1 || { echo '[]'; exit 0; }
+  jq -s --arg s "$state" '[.[] | select($s == "all" or (.state | ascii_downcase) == $s)]' "$D"/prs/*.json; exit 0 ;;
+"pr view")
+  f="$D/prs/$3.json"; [ -f "$f" ] || exit 1; cat "$f"; exit 0 ;;
+esac
+
+echo "fake gh: unsupported command: $*" >&2
+exit 99

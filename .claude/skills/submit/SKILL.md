@@ -72,5 +72,6 @@ Step 3: [Exact click/action] — [What judges see] — [What to say]
 - [ ] Backup demo video recorded with `DEMO_MODE=fixtures`, under the time limit, uploaded, and the link checked in a private window.
 - [ ] Deploy quota: enough deploys left today for 2 more (check the dashboard). Production URL tested on a phone.
 - [ ] `/secure` passed on the final commit.
+- [ ] **Entire evidence** (`docs/entire.md` → Judging): token table (`scripts/factory/entire.sh tokens`) and the per-issue cost from `scripts/factory/status.sh` for the "measurable token efficiency" pitch slide; a work summary (`entire.sh dispatch`); a judge dry run (`entire.sh judge`); then grant the judges read access to the private `<repo>-sessions` repo. Read a sample of checkpoints before granting access: transcripts contain file contents and local paths.
 - [ ] `gh variable set FACTORY_MODE --body stop` once the final build is chosen.
 

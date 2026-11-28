@@ -1,0 +1,2 @@
+# Every issue goes through a form, so the factory can parse its ### sections (docs/factory.md → Issue format).
+blank_issues_enabled: false
