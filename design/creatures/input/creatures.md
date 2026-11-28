@@ -12,7 +12,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Look: A slightly stubbier traffic cone, very rounded visual language, with a very simple drawn on only slightly lopsided face, and white legs at the base NO ARMS.
 - Must have:
 - Avoid: stick legs, make them a bit stubbier like boots
-- Notes: Texture pass: wear-and-tear grime heavier near the base, plus a few scuffs on the orange.
+- Notes: Texture pass: cartoon decoration only (e.g. soft warm grain or sparkle highlights on the orange); no dirt or wear.
 
 ## rubber-duck
 - Kind: species
@@ -34,7 +34,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Look: A stubby terracotta pot is the body, with the face on the front of the pot. Three or four fat rounded leaves on top like a messy hairdo, stubby boots under the pot.
 - Must have: the face on the pot; reads as a potted plant from the silhouette
 - Avoid: thin stems, lots of small leaves, flowers (that's the flower-plant family)
-- Notes: Texture pass: a few specks on the terracotta pot.
+- Notes: Texture pass: cartoon decoration on the pot (e.g. a soft warm grain or a simple painted dot band); no dirt.
 
 ## street-furniture
 - Kind: family
