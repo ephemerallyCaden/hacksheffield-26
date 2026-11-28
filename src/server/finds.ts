@@ -1,0 +1,200 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { getResolution, isValidCell } from "h3-js";
+import { FindRequest } from "../../contracts/find-request";
+import { FindResult } from "../../contracts/find-result";
+import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catalogue";
+import type { ItemCategory } from "../../contracts/item-category";
+import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
+import { getOrCreatePlayer, type Db } from "@/server/db";
+import { loadEnv, type EnvSource } from "@/server/env";
+import { rollLoot } from "@/server/loot";
+import { requirePlayer } from "@/server/player";
+
+/** The largest snapshot accepted (SPEC: multipart JPEG ≤ 1 MB). */
+const MAX_SNAPSHOT_BYTES = 1024 * 1024;
+
+const FIND_RESOLUTION = 9;
+const DEFAULT_SNAPSHOT_DIR = path.join(process.cwd(), "data", "snapshots");
+
+export type FindDeps = {
+  db: Db;
+  catalogue: LocalCatalogue;
+  /** Where `APP_SHARED_SECRET`, `SNAPSHOT_DIR` and `DEMO_MODE` are read from; defaults to `process.env`. */
+  env?: EnvSource;
+};
+
+type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
+
+function problem(status: number, error: string): Response {
+  return Response.json({ error }, { status });
+}
+
+function snapshotDir(env: EnvSource): string {
+  return path.resolve(loadEnv(env).SNAPSHOT_DIR ?? DEFAULT_SNAPSHOT_DIR);
+}
+
+function parseResult(value: FindResult | string): FindResult {
+  return FindResult.parse(typeof value === "string" ? JSON.parse(value) : value);
+}
+
+/** A stable loot seed per find, so a retried find could never roll different loot. */
+function seedOf(clientId: string): number {
+  return createHash("sha256").update(clientId).digest().readUInt32BE(0);
+}
+
+/** The res-9 cell without its 6 unused trailing digits: the phase 1 stand-in for a grid reference. */
+function gridRefOf(h3: string): string {
+  return h3.replace(/f{6}$/, "");
+}
+
+/** Species first, then the family's fallback Local; null when nothing in the catalogue matches. */
+function resolveLocal(outcome: Extract<ClassifyOutcome, { status: "classified" }>, catalogue: LocalCatalogue) {
+  const { speciesId, family } = outcome.result;
+  const species = catalogue.find((entry) => entry.kind === "species" && entry.id === speciesId);
+  if (species) return species;
+  return catalogue.find((entry) => entry.kind === "family" && entry.family === family) ?? null;
+}
+
+type ParsedFind = { request: FindRequest; snapshot: Blob };
+
+async function parseFind(req: Request): Promise<ParsedFind | Response> {
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return problem(400, "Expected a multipart form with the find fields and a snapshot");
+  }
+  const snapshot = form.get("snapshot");
+  if (!(snapshot instanceof Blob) || snapshot.size === 0) return problem(400, "Missing snapshot");
+  if (snapshot.size > MAX_SNAPSHOT_BYTES) return problem(413, "Snapshot is over 1 MB");
+
+  const simulated = form.get("simulated");
+  const parsed = FindRequest.safeParse({
+    clientId: form.get("clientId"),
+    h3: form.get("h3"),
+    takenAt: form.get("takenAt"),
+    simulated: simulated === "true" ? true : simulated === "false" ? false : simulated,
+    marker: form.get("marker"),
+  });
+  if (!parsed.success) {
+    const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    return problem(400, `Invalid find fields: ${fields}`);
+  }
+  const { h3 } = parsed.data;
+  if (!isValidCell(h3) || getResolution(h3) !== FIND_RESOLUTION) {
+    return problem(400, `h3 must be a resolution-${FIND_RESOLUTION} cell`);
+  }
+  return { request: parsed.data, snapshot };
+}
+
+async function metFamilies(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<ItemCategory[]> {
+  const rows = await db.query<{ local_id: string }>(
+    "select distinct local_id from finds where player_id = $1 and local_id is not null",
+    [playerId],
+  );
+  return rows.flatMap((row) => catalogue.find((entry) => entry.id === row.local_id)?.family ?? []);
+}
+
+async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry): Promise<boolean> {
+  const rows = await db.query("select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 limit 1", [
+    playerId,
+    h3,
+    local.id,
+  ]);
+  return rows.length > 0;
+}
+
+/**
+ * Handles POST /api/finds: authenticates the device (with the shared secret, C6), stores the snapshot
+ * privately under `SNAPSHOT_DIR`, identifies the Local in it and returns a `FindResult`. Idempotent on `clientId`.
+ */
+export async function handlePostFind(req: Request, deps: FindDeps): Promise<Response> {
+  const env = deps.env ?? process.env;
+  const caller = requirePlayer(req, { write: true, env });
+  if (caller instanceof Response) return caller;
+
+  const parsed = await parseFind(req);
+  if (parsed instanceof Response) return parsed;
+  const { request, snapshot } = parsed;
+  const { db, catalogue } = deps;
+  const player = await getOrCreatePlayer(db, caller.deviceId);
+
+  const [existing] = await db.query<StoredFind>("select id, player_id, result from finds where client_id = $1", [
+    request.clientId,
+  ]);
+  if (existing && existing.player_id !== player.id) return problem(409, "clientId belongs to another find");
+  if (existing?.result) return Response.json(parseResult(existing.result));
+
+  const bytes = Buffer.from(await snapshot.arrayBuffer());
+  const mimeType: Snapshot["mimeType"] = snapshot.type === "image/png" ? "image/png" : "image/jpeg";
+  const dir = snapshotDir(env);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, `${request.clientId}.${mimeType === "image/png" ? "png" : "jpg"}`), bytes);
+
+  let findId = existing?.id;
+  if (!findId) {
+    const [row] = await db.query<{ id: string }>(
+      `insert into finds (player_id, client_id, h3, marker, simulated, taken_at) values ($1, $2, $3, $4, $5, $6)
+       on conflict (client_id) do nothing returning id`,
+      [player.id, request.clientId, request.h3, request.marker, request.simulated, request.takenAt],
+    );
+    if (!row) {
+      const [raced] = await db.query<StoredFind>("select id, player_id, result from finds where client_id = $1", [
+        request.clientId,
+      ]);
+      if (raced?.result && raced.player_id === player.id) return Response.json(parseResult(raced.result));
+      return problem(409, "This find is already being processed");
+    }
+    findId = row.id;
+  }
+
+  const outcome = await classifySnapshot(
+    { base64: bytes.toString("base64"), mimeType },
+    { catalogue, marker: { label: request.marker }, env },
+  );
+  if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+
+  const local = resolveLocal(outcome, catalogue);
+  let result: FindResult;
+  if (!local) {
+    result = { status: "miss" };
+  } else if (await isDuplicate(db, player.id, request.h3, local)) {
+    result = { status: "duplicate" };
+  } else {
+    const loot = rollLoot({
+      catalogue,
+      family: local.family,
+      metFamilies: await metFamilies(db, catalogue, player.id),
+      seed: seedOf(request.clientId),
+    });
+    result = {
+      status: "local",
+      local: {
+        localId: local.id,
+        kind: local.kind,
+        name: local.name,
+        stamp: { date: new Date(request.takenAt).toISOString().slice(0, 10), gridRef: gridRefOf(request.h3) },
+        loot,
+      },
+    };
+    for (const item of loot) {
+      await db.query("insert into loot (player_id, find_id, kind, loot_id, name) values ($1, $2, $3, $4, $5)", [
+        player.id,
+        findId,
+        item.kind,
+        item.id,
+        item.name,
+      ]);
+    }
+  }
+
+  await db.query("update finds set local_id = $1, result = $2::jsonb where id = $3", [
+    result.status === "local" ? result.local?.localId : null,
+    JSON.stringify(result),
+    findId,
+  ]);
+  return Response.json(result);
+}
