@@ -1,6 +1,6 @@
 # Off the Grid (name TBD)
 
-> A pixel-art RPG of the paths less trodden: walk somewhere new, photograph the "!" objects in AR, and they develop into creatures called Locals. An Android app for HackSheffield11.
+> A pixel-art RPG of the paths less trodden: walk somewhere new, press Interact on the "!" objects in AR (never the camera app, P2), and they develop into creatures called Locals. An Android app for HackSheffield11.
 
 @AGENTS.md
 
