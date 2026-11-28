@@ -1,16 +1,50 @@
-import { NodeIO, Primitive } from "@gltf-transform/core";
+import { ImageUtils, NodeIO, Primitive } from "@gltf-transform/core";
 import validator from "gltf-validator";
 import * as THREE from "three";
+import { decodePng } from "./png.mjs";
 
 /** Size in KB with one decimal: the same string in every table and card. */
 export const formatKb = (kb) => kb.toFixed(1);
 
 const CHECKS = ["validator", "viro", "triangles", "materials", "kb", "height", "origin", "facing"];
 const m = (value) => `${(Math.abs(value) < 0.0005 ? 0 : value).toFixed(3)} m`;
+const LINEAR = Float32Array.from({ length: 256 }, (_, byte) => new THREE.Color().setRGB(byte / 255, 0, 0, THREE.SRGBColorSpace).r);
+
+/** A texture holds a real, embedded PNG. */
+const isPng = (texture) => !texture.getURI() && ImageUtils.getMimeType(texture.getImage() ?? new Uint8Array()) === "image/png";
+
+/** What the Viro check has against a document's textures: each allowed only as one embedded PNG baseColorTexture. */
+function textureProblems(root) {
+  const problems = [];
+  const seen = new Set();
+  for (const material of root.listMaterials()) {
+    const name = `material "${material.getName()}"`;
+    const others = [
+      ["normal", material.getNormalTexture()],
+      ["occlusion", material.getOcclusionTexture()],
+      ["emissive", material.getEmissiveTexture()],
+      ["metallic-roughness", material.getMetallicRoughnessTexture()],
+    ];
+    for (const [slot, texture] of others) {
+      if (!texture) continue;
+      seen.add(texture);
+      problems.push(`${slot} texture on ${name}`);
+    }
+    const base = material.getBaseColorTexture();
+    if (!base) continue;
+    seen.add(base);
+    if (!isPng(base)) problems.push(`baseColorTexture on ${name} is not an embedded PNG`);
+    if (material.getBaseColorTextureInfo().getTexCoord() !== 0) problems.push(`baseColorTexture not on TEXCOORD_0 on ${name}`);
+  }
+  const stray = root.listTextures().filter((texture) => !seen.has(texture)).length;
+  if (stray) problems.push(`${stray} texture(s) no material uses`);
+  return problems;
+}
 
 /**
- * What a GLB contains, in world space: its triangles (with linear colour and double-sidedness, for the renderer),
- * bounding boxes of the whole model and of its "face" node, the root node's meta, and the facts the Viro check needs.
+ * What a GLB contains, in world space: its triangles (with linear colour, emissive colour, double-sidedness and, when
+ * textured, UVs and the decoded texture, for the renderer), bounding boxes of the whole model and of its
+ * "face" node, the root node's meta, and the facts the Viro check needs.
  */
 async function readModel(bytes) {
   const io = new NodeIO();
@@ -25,12 +59,28 @@ async function readModel(bytes) {
   const used = new Set();
   const positions = [];
   const colours = [];
+  const emissive = [];
   const doubleSided = [];
+  const uvs = [];
+  const textureOf = [];
+  const images = new Map();
   let vertexColours = false;
   let otherModes = false;
   const point = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const element = [0, 0, 0];
+  const uv = [0, 0];
+
+  /** A texture decoded to linear RGB, once. */
+  const image = (texture) => {
+    if (!images.has(texture)) {
+      const { width, height, rgb } = decodePng(texture.getImage());
+      const linear = new Float32Array(rgb.length);
+      for (let i = 0; i < rgb.length; i++) linear[i] = LINEAR[rgb[i]];
+      images.set(texture, { width, height, linear });
+    }
+    return images.get(texture);
+  };
 
   const visit = (node, face) => {
     for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
@@ -42,21 +92,30 @@ async function readModel(bytes) {
       const material = primitive.getMaterial();
       used.add(material);
       const [r, g, b] = material ? material.getBaseColorFactor() : [1, 1, 1];
+      const glow = material ? material.getEmissiveFactor() : [0, 0, 0];
       const sided = material ? material.getDoubleSided() : false;
       const position = primitive.getAttribute("POSITION");
       if (!position) continue;
+      const texcoord = primitive.getAttribute("TEXCOORD_0");
+      const base = material?.getBaseColorTexture();
+      const texture = base && texcoord && isPng(base) ? image(base) : null;
       matrix.fromArray(node.getWorldMatrix());
       const indices = primitive.getIndices();
       const count = indices ? indices.getCount() : position.getCount();
       for (let i = 0; i + 2 < count; i += 3) {
         for (let k = 0; k < 3; k++) {
-          position.getElement(indices ? indices.getScalar(i + k) : i + k, element);
+          const at = indices ? indices.getScalar(i + k) : i + k;
+          position.getElement(at, element);
           point.fromArray(element).applyMatrix4(matrix);
           positions.push(point.x, point.y, point.z);
           box.expandByPoint(point);
           if (face) faceBox.expandByPoint(point);
+          if (texture) uvs.push(...texcoord.getElement(at, uv));
+          else uvs.push(0, 0);
         }
         colours.push(r, g, b);
+        textureOf.push(texture);
+        emissive.push(...glow);
         doubleSided.push(sided);
       }
     }
@@ -70,11 +129,14 @@ async function readModel(bytes) {
     triangles: positions.length / 9,
     positions: new Float32Array(positions),
     colours: new Float32Array(colours),
+    emissive: new Float32Array(emissive),
     doubleSided,
     materials: used.size,
     box,
     faceBox,
-    textures: root.listTextures().length,
+    uvs: new Float32Array(uvs),
+    textureOf,
+    textureProblems: textureProblems(root),
     vertexColours,
     otherModes,
     extensions,
@@ -132,11 +194,11 @@ export async function inspectGlb(glb, id, style) {
 
   const viro = [];
   if (model.roots.length !== 1 || model.roots[0] !== id) viro.push(`root nodes ${JSON.stringify(model.roots)}, want ["${id}"]`);
-  if (model.textures) viro.push(`${model.textures} texture(s)`);
+  viro.push(...model.textureProblems);
   if (model.vertexColours) viro.push("vertex colours");
   if (model.otherModes) viro.push("non-triangle primitives");
   if (model.extensions.length) viro.push(`extensions ${model.extensions.join(", ")}`);
-  add("viro", viro.length === 0, viro.join("; ") || `one root node "${id}", flat colours only`);
+  add("viro", viro.length === 0, viro.join("; ") || `one root node "${id}", flat colours or one embedded PNG baseColorTexture per material`);
 
   add("triangles", model.triangles <= budgets.triangles, `${model.triangles} triangles (budget ${budgets.triangles})`);
   add("materials", model.materials <= budgets.materials, `${model.materials} materials (max ${budgets.materials})`);
