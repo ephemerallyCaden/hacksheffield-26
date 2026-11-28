@@ -35,7 +35,7 @@ function fields(overrides: Partial<Fields> = {}): Fields {
 function postFind(
   deviceId: string | null,
   body: Fields,
-  { secret = SECRET, snapshot = SNAPSHOT }: { secret?: string | null; snapshot?: Uint8Array } = {},
+  { secret = SECRET, snapshot = SNAPSHOT }: { secret?: string | null; snapshot?: Uint8Array<ArrayBuffer> } = {},
 ): Promise<Response> {
   const form = new FormData();
   form.set("clientId", body.clientId);
