@@ -512,9 +512,8 @@ cmd_judge() {
   [ -n "$FACTORY_EVENT_START" ] || die "set FACTORY_EVENT_START (ISO-8601 UTC) so the judge scores authenticity against the real start"
   entire judge version </dev/null >/dev/null 2>&1 ||
     die "entire judge isn't installed. Fix: go install github.com/entireio/entire-judge/cmd/entire-judge@latest && entire plugin install \"\$(go env GOPATH)/bin/entire-judge\" --force (needs entire-brain)"
-  err "note: \`entire judge add <url>\` fetches only refs/heads/entire/* (the branch backend), so on our git-refs checkpoints it finds nothing."
-  err "      This runs \`entire judge run\` in this clone, which has the refs. Confirm with the Entire sponsor how sessions are judged;"
-  err "      if they need the branch format, publish a copy to the private sessions repo only, never origin."
+  err "note: \`entire judge add <url>\` finds our git-refs checkpoints only through main's Entire-Checkpoint trailers, and only with Read access"
+  err "      to the private sessions repo (docs/entire.md → Judging). This runs \`entire judge run\` in this clone, which has the refs."
   cd "$FACTORY_ROOT" && exec entire judge run . --agent claude-code --started-at "$FACTORY_EVENT_START" --plain "$@"
 }
 

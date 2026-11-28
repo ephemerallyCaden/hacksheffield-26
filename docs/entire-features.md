@@ -89,7 +89,9 @@ entire judge version      # post the version in the team chat; the judge has no 
 Only one machine needs the judge: the one that runs `/submit`.
 
 ## Judging
-- Entire's judge reads only checkpoints stored as branches (`refs/heads/entire/*`). We store them as git refs, so ask the Entire sponsor **today** how they'll read our sessions. If they need branches, publish a copy to the private sessions repo only, never the public repo.
+- The judge's bot can read our git-refs checkpoints from the private sessions repo, but only those whose `Entire-Checkpoint` trailer is on a commit in main. So PRs merge with a **merge commit, never a squash** (the runner does this; merge human PRs the same way). The details are in `docs/entire.md` → Judging.
+- **Ask the Entire sponsor which GitHub account their bot uses,** and give it **Read** access to `hacksheffield-26-sessions`. Never make it public.
+- Never resume or import a session started before 14:00Z (authenticity uses session timestamps).
 - At `/submit`: look through a sample (`entire checkpoint list`, `entire checkpoint explain <id>`), run the token report and the judge dry run, then give the judges read access to the private sessions repo. Never make it public.
 
 ## Rules

@@ -39,7 +39,7 @@ scripts/factory/setup.sh             # includes entire.sh preflight
 ## What each part of Entire does here
 | Entire | Where it shows up | Who |
 |---|---|---|
-| **Sessions / checkpoints** | Every factory and interactive commit carries an `Entire-Checkpoint` trailer. PR bodies, `factory:summary` comments and squash commits list them (`entire.sh pr-links`). | automatic |
+| **Sessions / checkpoints** | Every factory and interactive commit carries an `Entire-Checkpoint` trailer. PR bodies, `factory:summary` comments and merge commits list them (`entire.sh pr-links`). PRs merge with a merge commit, never a squash, so the trailers stay on main. | automatic |
 | **Review sessions** | Each review round is attached to the head commit as a review (`entire.sh attach-review`), so the history shows who checked what. | automatic |
 | **Resume** | A `needs-human` comment says how to continue the agent's own session on another machine (`entire.sh salvage-note`). | humans |
 | **Explain / why** | `/factory why <N>` reads the agent's last checkpoint (`entire.sh explain <N>`, humans only, since `explain` can reach entire.com or spend tokens). Agents may run `entire why <file>:<line>` and `entire checkpoint list` to find out why code is the way it is. | humans, agents |
@@ -52,8 +52,20 @@ scripts/factory/setup.sh             # includes entire.sh preflight
 | **Judge** | A dry run of Entire's hackathon judge on our own repo (`entire.sh judge`). | `/submit` |
 
 ## Judging
-- Ask the Entire sponsor at the opening how they'll read sessions. Their `entire-judge` tool fetches only branch-format checkpoints (`refs/heads/entire/*`), and we store git-refs. `entire.sh judge` runs the judge in a clone that already has the refs.
-- At `/submit`: read a sample of checkpoints (`entire checkpoint list`, `entire checkpoint explain <id>`), then grant the judges read access to the private sessions repo. Don't make it public.
+- How the judge finds our sessions (entire-judge `main`, Brain v0.5.1, CLI v0.13.5):
+  - `entire judge add <url>` clones the public repo and fetches only `refs/heads/entire/*`, where it finds none.
+  - It then builds a brain. Because our committed `.entire/settings.json` names the checkpoint remote, the judge's own CLI fetches `refs/entire/checkpoints/*` from the private sessions repo with **the judge's git credentials**. That works only because both repos have the same owner.
+  - It only lists checkpoints whose `Entire-Checkpoint` trailer is on a commit reachable from main, at most 500 commits and one checkpoint per commit. That's why PRs merge with `--merge`, never `--squash`.
+- Converting to the branch format is impossible: our ULID checkpoint ids are only ever read from git-refs.
+- Judges need **Read** access to `<repo>-sessions`, or an `ENTIRE_CHECKPOINT_TOKEN`. Ask the sponsor which GitHub account their bot uses. Never make the sessions repo public.
+- Authenticity uses session timestamps only, so never resume or import a session started before `FACTORY_EVENT_START`.
+- Fallback for judges, which finds every checkpoint, trailer or not. Put it in the README:
+  ```sh
+  entire judge add https://github.com/<owner>/<repo> --dir subs --build=false
+  git -C subs/<owner>_<repo> fetch https://github.com/<owner>/<repo>-sessions.git 'refs/entire/checkpoints/*:refs/entire/checkpoints/*'
+  ENTIRE_REPO_ROOT=$PWD/subs/<owner>_<repo> entire brain refresh sessions
+  ```
+- At `/submit`: read a sample of checkpoints (`entire checkpoint list`, `entire checkpoint explain <id>`), and run the judge's real path from a fresh directory with a throwaway `HOME`. Expect the session count to match the refs in `<repo>-sessions`, and authenticity `clean_start`.
 
 ## Version pin
 Entire releases often, and an older CLI that meets newer settings keys **silently captures nothing**. Everyone installs the version in `.entire/version-pin` (written by the first `enable`), and nobody upgrades mid-hack. `entire.sh preflight` fails on a mismatch. To upgrade: change the pin in a PR, then everyone reinstalls and re-runs `enable`.
