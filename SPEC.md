@@ -62,7 +62,7 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 | Engineer | bridge, industrial relic, old transport, street furniture (post box, lamp, bench) |
 | Wanderer | viewpoint, hidden path/steps/alley, oddity |
 
-### Local catalogue (content; the art curator owns it)
+### Local catalogue (creature design: Caden; catalogue data: Rand)
 | Kind | Phase 1 (the demo) | Phase 3 target | Lore |
 |---|---|---|---|
 | Family | street furniture, oddity, flower/plant | all 22 | one line per family, plus its loot list |
@@ -210,7 +210,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes, except the interactive s
 | # | Phase | Mode | Issue | Outcome / acceptance criteria | Likely files | Blocked by |
 |---|---|---|---|---|---|---|
 | 1 | 0 | interactive | **Server scaffold** (PR #4) | A Next.js 16 app with a server/client import-boundary lint rule (C1); lint, typecheck and one passing Vitest test; `DEMO_MODE=fixtures` wiring; a Playwright smoke test; a `contracts/` fixture-test harness; dev bound to 127.0.0.1; `factory.config` filled in; `gate.sh --no-red` passing; CI green; `.env.example` placeholders renamed | everything at the root | — |
-| 2 | 0 | interactive | **App scaffold + AR spike** (Caden) | **Hour-1 spike first:** on the demo phone, a static GLB on a detected surface with a code pop animation; if it fails, switch to the Kotlin fallback. Then the Expo app in `mobile/` builds a dev-client APK. Lint, typecheck and one unit test run in the factory gate headlessly: `FACTORY_DEP_DIRS` includes `mobile/node_modules`, the root Vitest config picks up `mobile/src/**/*.test.ts` (logic modules don't import `react-native`), and the build step is `cd mobile && npx expo export -p android`. `android/` is generated and gitignored. Camera, location and ARCore permissions; `adb reverse` to the 127.0.0.1 server. | `mobile/**`, `factory.config` | 1 |
+| 2 | 0 | interactive | **App scaffold + AR spike** (Aweseome245) | **Hour-1 spike first:** on the demo phone, a static GLB on a detected surface with a code pop animation; if it fails, switch to the Kotlin fallback. Then the Expo app in `mobile/` builds a dev-client APK. Lint, typecheck and one unit test run in the factory gate headlessly: `FACTORY_DEP_DIRS` includes `mobile/node_modules`, the root Vitest config picks up `mobile/src/**/*.test.ts` (logic modules don't import `react-native`), and the build step is `cd mobile && npx expo export -p android`. `android/` is generated and gitignored. Camera, location and ARCore permissions; `adb reverse` to the 127.0.0.1 server. | `mobile/**`, `factory.config` | 1 |
 | 3 | 0 | factory | **Phase-1 contracts** | The phase-1 rows of the contracts table exist, with fixtures and a passing validation test. `ItemCategory` has exactly 22 categories, and the catalogue has exactly one family entry per category and no locations. `Marker` follows the detection research. | `contracts/**`, `fixtures/**` | 1 |
 | 4 | 0 | human | **Catalogue v1 + models** (`no-tests`) | The phase-1 rows of the catalogue table: 3 species and 3 families as static voxel GLBs with Nearest-filtered textures, names, lore, match hints, and each family's loot list with icons. Valid against `LocalCatalogue`. **First (20–30 min, Python + torch):** the YOLOE `.onnx` exported with exactly the species names as classes and bundled in the Android assets. | `mobile/assets/**`, `mobile/android-assets/**` | 3 |
 | 5 | 0 | human | **Record fixtures** (Rand, her own Gemini + Groq keys) | The phase-1 fixtures above, committed and validated by #3's tests | `fixtures/**` | 3, 4 |
@@ -246,7 +246,12 @@ Phase 5 issues are filed only once phase 4 is green.
 
 ## Team
 - **Accounts:** Caden owns Vultr, the domain, the Auth0 tenant, the Google login client and the demo phone (Android). **Rand owns AI and data**: her own Gemini and Groq accounts and keys (`GEMINI_API_KEY`, `GROQ_API_KEY`), the AI fixtures, the AI identify work and the rarity pipeline. Keys are never shared in chat or committed; each owner puts theirs in `.env` themselves, including on the VM.
-- **Roles (to assign):** Ticket lead, Demo owner (runs each phase's demo), AI + data owner (**Rand**), server scaffold owner, app scaffold + Android build owner (the gate can't prove native integration, so they build and run the APK after every merge that touches `mobile/`), AR owner, art and catalogue curator (models, lore, loot, Uniques), phone hand-tester. Everyone runs a factory worker.
+- **Roles:**
+  - **Caden: frontend + design.** The look of every screen (UI style, HUD, the develop and pop-out animation design), the design of every creature (models and look), the pixel map + walk (#16 in GitHub) and the collection (#21). No AR or Android plumbing, so he isn't pulled off design.
+  - **Aweseome245: AR + Android technical owner.** The AR spike, the app scaffold, detector events, the "!" markers and Interact, including the pop-out mechanics built to Caden's designs (#6, #9, #14, #19, #20). Also the Android build owner: builds and runs the APK after every merge that touches `mobile/`. Uses Caden's phone (the demo phone) while building.
+  - **Rand: AI + data.** Contracts, the YOLOE export, the AI fixtures, AI identify, catalogue data and the rarity pipeline.
+  - **Haris-Sul: server.** The database and `POST /api/finds` (#11, #18).
+  - **To assign:** Ticket lead, Demo owner, and **content + pitch** (no longer Aweseome245's). Everyone runs a factory worker.
 - **Entire:** enabled by a teammate on a personal machine (`scripts/factory/entire.sh enable`). Everyone with a personal machine runs `enable` + `selftest` after pulling. Factory workers run where Entire is enabled.
 
 ## Hand-test early (hours 1–3, on the demo Android phone)
