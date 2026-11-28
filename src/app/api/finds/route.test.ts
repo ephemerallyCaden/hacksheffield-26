@@ -1,0 +1,175 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { FindResult } from "../../../../contracts/find-result";
+import { PlayerProfile } from "../../../../contracts/player-profile";
+import * as finds from "@/app/api/finds/route";
+import * as me from "@/app/api/me/route";
+
+const URL_FINDS = "http://127.0.0.1:3000/api/finds";
+const URL_ME = "http://127.0.0.1:3000/api/me";
+const SECRET = "test-shared-secret";
+const CONE_H3 = "89195da49b7ffff";
+const RES7_H3 = "87195da49ffffff";
+const TAKEN_AT = "2026-11-28T14:05:00Z";
+
+/** Stand-in AR-view grab: a tiny JPEG-shaped payload. In DEMO_MODE=fixtures identify keys off the marker. */
+const SNAPSHOT = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x18, 0xff, 0xd9]);
+
+let snapshotDir: string;
+let sequence = 0;
+
+/** Deterministic, unique UUIDs per test so the shared server database never mixes players or finds. */
+function uuid(): string {
+  sequence += 1;
+  return `00000000-0000-4000-8000-${sequence.toString(16).padStart(12, "0")}`;
+}
+
+type Fields = { clientId: string; h3: string; takenAt: string; simulated: boolean; marker: string };
+
+function fields(overrides: Partial<Fields> = {}): Fields {
+  return { clientId: uuid(), h3: CONE_H3, takenAt: TAKEN_AT, simulated: true, marker: "traffic-cone", ...overrides };
+}
+
+function postFind(
+  deviceId: string | null,
+  body: Fields,
+  { secret = SECRET, snapshot = SNAPSHOT }: { secret?: string | null; snapshot?: Uint8Array } = {},
+): Promise<Response> {
+  const form = new FormData();
+  form.set("clientId", body.clientId);
+  form.set("h3", body.h3);
+  form.set("takenAt", body.takenAt);
+  form.set("simulated", String(body.simulated));
+  form.set("marker", body.marker);
+  form.set("snapshot", new Blob([snapshot], { type: "image/jpeg" }), "snapshot.jpg");
+  const headers = new Headers();
+  if (deviceId) headers.set("X-Device-Id", deviceId);
+  if (secret) headers.set("X-App-Secret", secret);
+  return finds.POST(new Request(URL_FINDS, { method: "POST", headers, body: form }));
+}
+
+async function profileOf(deviceId: string): Promise<PlayerProfile> {
+  const res = await me.GET(new Request(URL_ME, { headers: { "X-Device-Id": deviceId } }));
+  expect(res.status).toBe(200);
+  return PlayerProfile.parse(await res.json());
+}
+
+function filesUnder(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((entry) => path.join(dir, entry))
+    .filter((file) => statSync(file).isFile());
+}
+
+function holdsSnapshot(file: string): boolean {
+  return Buffer.from(SNAPSHOT).equals(readFileSync(file));
+}
+
+beforeAll(() => {
+  snapshotDir = mkdtempSync(path.join(tmpdir(), "finds-snapshots-"));
+});
+
+afterAll(() => {
+  rmSync(snapshotDir, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  vi.stubEnv("DEMO_MODE", "fixtures");
+  vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://127.0.0.1:3000");
+  vi.stubEnv("DATABASE_URL", "");
+  vi.stubEnv("APP_SHARED_SECRET", SECRET);
+  vi.stubEnv("SNAPSHOT_DIR", snapshotDir);
+});
+
+describe("POST /api/finds", () => {
+  test("Given no device id or a wrong shared secret, when POST /api/finds is called, then it returns 401. A snapshot over 1 MB returns 413, and an h3 that isn't a resolution-9 cell returns 400", async () => {
+    const deviceId = uuid();
+    expect((await postFind(null, fields())).status).toBe(401);
+    expect((await postFind(deviceId, fields(), { secret: "wrong-secret" })).status).toBe(401);
+    expect((await postFind(deviceId, fields(), { secret: null })).status).toBe(401);
+
+    const tooBig = new Uint8Array(1024 * 1024 + 1);
+    tooBig.set(SNAPSHOT.subarray(0, 4));
+    expect((await postFind(deviceId, fields(), { snapshot: tooBig })).status).toBe(413);
+
+    expect((await postFind(deviceId, fields({ h3: RES7_H3 }))).status).toBe(400);
+  });
+
+  test("Given DEMO_MODE=fixtures and a cone snapshot, then it returns status local with the Local's name, stamp {date, gridRef} and its loot, and the snapshot is stored privately under SNAPSHOT_DIR (not under public/)", async () => {
+    const publicBefore = filesUnder(path.join(process.cwd(), "public")).filter(holdsSnapshot);
+
+    const res = await postFind(uuid(), fields());
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: "traffic-cone", name: "Conekin" });
+    expect(result.local?.stamp.date).toBe("2026-11-28");
+    expect(result.local?.stamp.gridRef.length).toBeGreaterThan(0);
+    expect(result.local?.loot.length).toBeGreaterThan(0);
+
+    expect(filesUnder(snapshotDir).some(holdsSnapshot)).toBe(true);
+    expect(filesUnder(path.join(process.cwd(), "public")).filter(holdsSnapshot)).toEqual(publicBefore);
+  });
+
+  test("Posting the same clientId twice returns the same result and stores one find", async () => {
+    const deviceId = uuid();
+    const body = fields();
+
+    const first = await postFind(deviceId, body);
+    const second = await postFind(deviceId, body);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const firstResult = FindResult.parse(await first.json());
+    const secondResult = FindResult.parse(await second.json());
+
+    expect(firstResult.status).toBe("local");
+    expect(secondResult).toEqual(firstResult);
+
+    const profile = await profileOf(deviceId);
+    expect(profile.locals.map((local) => local.localId)).toEqual(["traffic-cone"]);
+    expect(profile.loot).toHaveLength(firstResult.local?.loot.length ?? -1);
+  });
+
+  test("The same species in the same hex for the same player returns duplicate with no loot", async () => {
+    const deviceId = uuid();
+
+    const first = FindResult.parse(await (await postFind(deviceId, fields())).json());
+    expect(first.status).toBe("local");
+
+    const res = await postFind(deviceId, fields());
+    expect(res.status).toBe(200);
+    const again = FindResult.parse(await res.json());
+    expect(again).toEqual({ status: "duplicate" });
+
+    const profile = await profileOf(deviceId);
+    expect(profile.loot).toHaveLength(first.local?.loot.length ?? -1);
+  });
+
+  test("When identify returns a developing signal it returns developing; when nothing matches it returns miss", async () => {
+    const deviceId = uuid();
+
+    const developing = await postFind(deviceId, fields({ marker: "no-fixture-for-this-marker" }));
+    expect(developing.status).toBe(200);
+    expect(FindResult.parse(await developing.json())).toEqual({ status: "developing" });
+
+    const miss = await postFind(deviceId, fields({ marker: "blank-wall" }));
+    expect(miss.status).toBe(200);
+    expect(FindResult.parse(await miss.json())).toEqual({ status: "miss" });
+  });
+
+  test("Under DEMO_MODE=fixtures with no DATABASE_URL, a find posted through POST /api/finds shows up in GET /api/me for the same device", async () => {
+    const deviceId = uuid();
+
+    const res = await postFind(deviceId, fields());
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+
+    const profile = await profileOf(deviceId);
+    expect(profile.locals.map((local) => local.localId)).toContain("traffic-cone");
+    expect(profile.loot.map((item) => item.id).sort()).toEqual((result.local?.loot ?? []).map((item) => item.id).sort());
+  });
+});
