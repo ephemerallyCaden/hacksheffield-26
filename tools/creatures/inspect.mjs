@@ -1,146 +1,87 @@
-import { ImageUtils, NodeIO, Primitive } from "@gltf-transform/core";
 import validator from "gltf-validator";
 import * as THREE from "three";
-import { decodePng } from "./png.mjs";
+import { LINEAR, readModel } from "./model.mjs";
+import { hexBytes } from "./png.mjs";
+import { RAMP_STEP } from "./style.mjs";
+import { PATTERNS, SMALLEST_FEATURE } from "./texture.mjs";
 
 /** Size in KB with one decimal: the same string in every table and card. */
 export const formatKb = (kb) => kb.toFixed(1);
 
-const CHECKS = ["validator", "viro", "triangles", "materials", "kb", "height", "origin", "facing"];
+const CHECKS = ["validator", "viro", "palette", "triangles", "materials", "kb", "height", "origin", "facing"];
 const m = (value) => `${(Math.abs(value) < 0.0005 ? 0 : value).toFixed(3)} m`;
-const LINEAR = Float32Array.from({ length: 256 }, (_, byte) => new THREE.Color().setRGB(byte / 255, 0, 0, THREE.SRGBColorSpace).r);
+// The palette check (AGENTS.md P3), in OKLCH: below this chroma a colour reads as grey, below this lightness as
+// near-black, and a shade must turn at least this far in hue from its base. Neutral textures at least this light
+// (white sparkles, cream) are decoration, not grey.
+const GREY_CHROMA = 0.03;
+const BLACK_LIGHTNESS = 0.25;
+const HUE_SHIFT = 8;
+const LIGHT_NEUTRAL = 0.9;
 
-/** A texture holds a real, embedded PNG. */
-const isPng = (texture) => !texture.getURI() && ImageUtils.getMimeType(texture.getImage() ?? new Uint8Array()) === "image/png";
-
-/** What the Viro check has against a document's textures: each allowed only as one embedded PNG baseColorTexture. */
-function textureProblems(root) {
-  const problems = [];
-  const seen = new Set();
-  for (const material of root.listMaterials()) {
-    const name = `material "${material.getName()}"`;
-    const others = [
-      ["normal", material.getNormalTexture()],
-      ["occlusion", material.getOcclusionTexture()],
-      ["emissive", material.getEmissiveTexture()],
-      ["metallic-roughness", material.getMetallicRoughnessTexture()],
-    ];
-    for (const [slot, texture] of others) {
-      if (!texture) continue;
-      seen.add(texture);
-      problems.push(`${slot} texture on ${name}`);
-    }
-    const base = material.getBaseColorTexture();
-    if (!base) continue;
-    seen.add(base);
-    if (!isPng(base)) problems.push(`baseColorTexture on ${name} is not an embedded PNG`);
-    if (material.getBaseColorTextureInfo().getTexCoord() !== 0) problems.push(`baseColorTexture not on TEXCOORD_0 on ${name}`);
-  }
-  const stray = root.listTextures().filter((texture) => !seen.has(texture)).length;
-  if (stray) problems.push(`${stray} texture(s) no material uses`);
-  return problems;
+/** A #rrggbb colour in OKLCH: lightness 0–1, chroma, and hue in degrees. */
+function oklch(hex) {
+  const [r, g, b] = hexBytes(hex).map((byte) => LINEAR[byte]);
+  const [cl, cm, cs] = [
+    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+  ].map(Math.cbrt);
+  const green = 1.9779984951 * cl - 2.428592205 * cm + 0.4505937099 * cs;
+  const yellow = 0.0259040371 * cl + 0.7827717662 * cm - 0.808675766 * cs;
+  const hue = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(yellow, green)), 360);
+  return { lightness: 0.2104542553 * cl + 0.793617785 * cm - 0.0040720468 * cs, chroma: Math.hypot(green, yellow), hue };
 }
 
 /**
- * What a GLB contains, in world space: its triangles (with linear colour, emissive colour, double-sidedness and, when
- * textured, UVs and the decoded texture, for the renderer), bounding boxes of the whole model and of its
- * "face" node, the root node's meta, and the facts the Viro check needs.
+ * What the palette check (AGENTS.md P3) has against a model, entry by entry: each ramp the body uses must have a
+ * saturated, not too dark, hue-shifted `-shade`; texture layers must be decoration (no grime or scuffs) with no
+ * single-pixel noise (no grain, nothing under 0.012 m) in a palette colour that is neither ink nor grey; and ink, the
+ * face and outline colour, appears only in the face and outline.
  */
-async function readModel(bytes) {
-  const io = new NodeIO();
-  const json = await io.binaryToJSON(bytes);
-  // NodeIO drops extensions it has no handler for, so read them from the raw JSON first.
-  const extensions = json.json.extensionsUsed ?? [];
-  const root = (await io.readJSON(json)).getRoot();
-  const scene = root.getDefaultScene() ?? root.listScenes()[0] ?? null;
-  const roots = scene ? scene.listChildren() : [];
-  const box = new THREE.Box3();
-  const faceBox = new THREE.Box3();
-  const used = new Set();
-  const positions = [];
-  const colours = [];
-  const emissive = [];
-  const doubleSided = [];
-  const uvs = [];
-  const textureOf = [];
-  const images = new Map();
-  let vertexColours = false;
-  let otherModes = false;
-  const point = new THREE.Vector3();
-  const matrix = new THREE.Matrix4();
-  const element = [0, 0, 0];
-  const uv = [0, 0];
-
-  /** A texture decoded to linear RGB, once. */
-  const image = (texture) => {
-    if (!images.has(texture)) {
-      const { width, height, rgb } = decodePng(texture.getImage());
-      const linear = new Float32Array(rgb.length);
-      for (let i = 0; i < rgb.length; i++) linear[i] = LINEAR[rgb[i]];
-      images.set(texture, { width, height, linear });
+function paletteProblems(model, style) {
+  const { palette } = style;
+  const inks = new Set([style.face.color, style.outline.color]);
+  const nameOf = (hex) => Object.keys(palette).find((name) => palette[name].toLowerCase() === hex.toLowerCase()) ?? hex;
+  const problems = new Set();
+  const layers = new Map();
+  const ramps = new Set();
+  for (const { part, name, textures } of model.paints) {
+    if (part !== "body") continue;
+    const colour = name.split("+")[0].replace(/-glow$/, "");
+    if (inks.has(colour)) problems.add(`ink "${colour}" on the body: ink is only for faces`);
+    const hue = colour.replace(RAMP_STEP, "");
+    if (palette[`${hue}-shade`] && palette[hue]) ramps.add(hue);
+    for (const { pattern, colour: hex, size } of textures) {
+      const key = `${pattern} ${hex} ${size}`;
+      if (!layers.has(key)) layers.set(key, { pattern, colour: hex, size, on: [] });
+      layers.get(key).on.push(name);
     }
-    return images.get(texture);
-  };
-
-  const visit = (node, face) => {
-    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
-      if (primitive.getMode() !== Primitive.Mode.TRIANGLES) {
-        otherModes = true;
-        continue;
-      }
-      if (primitive.listSemantics().some((semantic) => semantic.startsWith("COLOR_"))) vertexColours = true;
-      const material = primitive.getMaterial();
-      used.add(material);
-      const [r, g, b] = material ? material.getBaseColorFactor() : [1, 1, 1];
-      const glow = material ? material.getEmissiveFactor() : [0, 0, 0];
-      const sided = material ? material.getDoubleSided() : false;
-      const position = primitive.getAttribute("POSITION");
-      if (!position) continue;
-      const texcoord = primitive.getAttribute("TEXCOORD_0");
-      const base = material?.getBaseColorTexture();
-      const texture = base && texcoord && isPng(base) ? image(base) : null;
-      matrix.fromArray(node.getWorldMatrix());
-      const indices = primitive.getIndices();
-      const count = indices ? indices.getCount() : position.getCount();
-      for (let i = 0; i + 2 < count; i += 3) {
-        for (let k = 0; k < 3; k++) {
-          const at = indices ? indices.getScalar(i + k) : i + k;
-          position.getElement(at, element);
-          point.fromArray(element).applyMatrix4(matrix);
-          positions.push(point.x, point.y, point.z);
-          box.expandByPoint(point);
-          if (face) faceBox.expandByPoint(point);
-          if (texture) uvs.push(...texcoord.getElement(at, uv));
-          else uvs.push(0, 0);
-        }
-        colours.push(r, g, b);
-        textureOf.push(texture);
-        emissive.push(...glow);
-        doubleSided.push(sided);
-      }
+  }
+  for (const { pattern, colour: hex, size, on } of layers.values()) {
+    const name = nameOf(hex);
+    const layer = `texture "${pattern}" in ${name} (on ${on.join(", ")})`;
+    const { rejected } = PATTERNS[pattern] ?? {};
+    if (rejected) problems.add(`${layer}: ${rejected}`);
+    else if (size < SMALLEST_FEATURE) problems.add(`${layer}: size ${size} m is under ${SMALLEST_FEATURE} m, which reads as noise`);
+    const tone = oklch(hex);
+    if (inks.has(name)) problems.add(`${layer} uses ink: ink is only for faces`);
+    else if (tone.lightness < BLACK_LIGHTNESS) problems.add(`${layer} is near-black ${hex}`);
+    else if (tone.chroma < GREY_CHROMA && tone.lightness < LIGHT_NEUTRAL) problems.add(`${layer} is grey ${hex}`);
+  }
+  for (const hue of ramps) {
+    const entry = `${hue}-shade`;
+    const shade = oklch(palette[entry]);
+    const base = oklch(palette[hue]);
+    const turn = Math.abs(((shade.hue - base.hue + 540) % 360) - 180);
+    if (shade.lightness < BLACK_LIGHTNESS) {
+      problems.add(`${entry} ${palette[entry]} is near-black (lightness ${shade.lightness.toFixed(2)} < ${BLACK_LIGHTNESS})`);
+    } else if (shade.chroma < GREY_CHROMA) {
+      problems.add(`${entry} ${palette[entry]} is grey (chroma ${shade.chroma.toFixed(3)} < ${GREY_CHROMA}): shift shades towards a hue`);
+    } else if (base.chroma >= GREY_CHROMA && turn < HUE_SHIFT) {
+      problems.add(`${entry} ${palette[entry]} turns only ${turn.toFixed(1)}° from ${hue} ${palette[hue]} (at least ${HUE_SHIFT}°): shift it towards cool or red-purple`);
     }
-    for (const child of node.listChildren()) visit(child, face || child.getName() === "face");
-  };
-  roots.forEach((node) => visit(node, node.getName() === "face"));
-
-  return {
-    roots: roots.map((node) => node.getName()),
-    meta: roots.length === 1 ? roots[0].getExtras() : {},
-    triangles: positions.length / 9,
-    positions: new Float32Array(positions),
-    colours: new Float32Array(colours),
-    emissive: new Float32Array(emissive),
-    doubleSided,
-    materials: used.size,
-    box,
-    faceBox,
-    uvs: new Float32Array(uvs),
-    textureOf,
-    textureProblems: textureProblems(root),
-    vertexColours,
-    otherModes,
-    extensions,
-  };
+  }
+  return [...problems];
 }
 
 /** The centre, on X/Z, of the vertices that touch the ground (within `tolerance` of the lowest one). */
@@ -154,8 +95,9 @@ function footprintCentre(model, tolerance) {
 }
 
 /**
- * Everything known about one GLB, checked against the style: { id, pass, meta, triangles, materials, kb, height,
- * checks: [{ name, pass, message }], model } (model is null when the GLB can't be read).
+ * Everything known about one GLB, checked against the style: { id, pass, meta, triangles (outline aside),
+ * outlineTriangles, materials, kb, height, checks: [{ name, pass, message }], model } (model is null when the GLB
+ * can't be read).
  */
 export async function inspectGlb(glb, id, style) {
   const bytes = new Uint8Array(glb); // a copy: Node Buffers can be views into a shared pool
@@ -167,6 +109,7 @@ export async function inspectGlb(glb, id, style) {
     pass: checks.every((check) => check.pass),
     meta: model?.meta ?? {},
     triangles: model?.triangles ?? 0,
+    outlineTriangles: model?.outlineTriangles ?? 0,
     materials: model?.materials ?? 0,
     kb: bytes.length / 1024,
     height: model && !model.box.isEmpty() ? model.box.max.y - model.box.min.y : 0,
@@ -200,7 +143,11 @@ export async function inspectGlb(glb, id, style) {
   if (model.extensions.length) viro.push(`extensions ${model.extensions.join(", ")}`);
   add("viro", viro.length === 0, viro.join("; ") || `one root node "${id}", flat colours or one embedded PNG baseColorTexture per material`);
 
-  add("triangles", model.triangles <= budgets.triangles, `${model.triangles} triangles (budget ${budgets.triangles})`);
+  const palette = paletteProblems(model, style);
+  add("palette", palette.length === 0, palette.join("; ") || "hue-shifted shades, cartoon textures, ink only in the face (P3)");
+
+  const rim = model.outlineTriangles ? `, plus ${model.outlineTriangles} in the outline` : "";
+  add("triangles", model.triangles <= budgets.triangles, `${model.triangles} triangles (budget ${budgets.triangles})${rim}`);
   add("materials", model.materials <= budgets.materials, `${model.materials} materials (max ${budgets.materials})`);
   add("kb", bytes.length / 1024 <= budgets.kb, `${formatKb(bytes.length / 1024)} KB (max ${budgets.kb})`);
 
