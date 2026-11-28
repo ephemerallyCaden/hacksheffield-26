@@ -15,7 +15,7 @@ A top-down 3/4 view of a hex board:
 1. **Grid:** one tile per H3 res-9 hex, drawn as a flat-top-down 3/4 projection. Hex borders are dashed ink lines.
 2. **Ink outlines:** every 3D object on the map (trees, props, cliff edges, buildings, the player) has a black ink rim outline baked in at render time. Outlines are style only and never change colour.
 3. **Muted earthy palette:** map colours are desaturated cousins of the creature ramps, the same hues at lower saturation, so creatures, the player and hint areas read clearly on top. The full ramp is in `map-style.json` (to be written with the tile issue).
-4. **Painted fills:** each tile fill is toned (light, base, shade) with a subtle texture pass (grass tufts, specks, grain), like the creatures.
+4. **Painted fills:** each tile fill is toned (light, base, shade) with a cartoon texture pass of a few **large** shapes (bold grass-tuft marks, soft patches), like the creatures. No specks, grain or single-pixel noise (AGENTS.md P3).
 5. **Height:** if a neighbouring hex is higher by more than a set step (from the DEM), the shared edge gets a raised cliff or log edge. Water hexes sit lowest.
 6. **Decor:** each tile gets 0–4 seeded decor props from its terrain type (tufts, leaves, flowers, rocks). The seed comes from the hex id, so a hex always looks the same.
 7. **Fog:** unexplored hexes are covered by a soft parchment fog with an ink-hatched edge. Hidden-gem hints and dead-zone hints are faint overlays, never exact points (secrecy, P1).
