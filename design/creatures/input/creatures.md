@@ -110,7 +110,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Family: wildlife
 - Name: Mochi
 - Personality: shy, curious, cuddly
-- Look: After the art owner's blob-cat reference: a soft pale-grey bean-shaped body that is head and body in one, two small rounded-pointed ears on top, no neck, tiny dot eyes set wide and low, a small curved paw tucked against the front, stubby rounded feet at the base, and a slight forward lean. Painted grey tones with a warm orange-red accent line inside the paw curve, and a crayon-grain texture.
-- Must have: the blob-bean silhouette with ears; tiny low wide-set eyes; grain texture
-- Avoid: a realistic cat, whiskers or fur detail, a long tail, big anime eyes
-- Notes: reference image from the art owner (a skateboarding blob cat; ignore the skateboard)
+- Look: A **minimalist pixel cat**: built from chunky voxels (kit.voxels) as a small, blocky version of the blob-cat reference. A bean-shaped body that is head and body in one, two single-voxel pointed ears, two ink pixel eyes set wide and low, a one-voxel paw nub at the front with a single warm red pixel accent, two stubby voxel feet, and a slight forward lean. Very few voxels: the minimalism is the point.
+- Must have: a readable cat silhouette from very few voxels; pixel eyes; clean 3-tone voxel shading (kit.tone per face)
+- Avoid: lots of tiny voxels, realistic cat detail, a noisy texture
+- Notes: Remade as a minimalist pixel cat on the art owner's request. Exception: no kit.texture pass, because the voxels are the pattern.

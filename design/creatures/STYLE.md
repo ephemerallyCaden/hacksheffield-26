@@ -28,6 +28,7 @@ Decided with the art owner in the `/creatures` rounds (2026-11-28; v2 after the 
     - stripes or dots as a motif.
 
     It should feel clean, cheerful and cartoonised. **Never** dirt, grime, scuffs, stains or rust marks, and never grey, black or dark texture colours. No specks on flowers, petals or faces (they read as a rash).
+    **No noise:** no single-pixel spots, speckles, streaks or per-texel grain. Every texture feature is at least **1.2 cm across** (about 6 texels), so textures read as a few larger painted shapes: big soft patches, bold dots, broad stripes, a handful of large sparkles. Fewer, bigger shapes always beat many small ones.
 15. **Glow:** something that lights up uses `kit.glow`; nothing else glows.
 16. **Grounding:** nothing under the creature. Its feet sit on y = 0, with no pedestal or shadow disc.
 17. **Mood:** friendly and cheerful.
