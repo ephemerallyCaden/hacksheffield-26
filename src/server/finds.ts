@@ -25,6 +25,8 @@ export type FindDeps = {
   catalogue: LocalCatalogue;
   /** Where `APP_SHARED_SECRET`, `SNAPSHOT_DIR` and `DEMO_MODE` are read from; defaults to `process.env`. */
   env?: EnvSource;
+  /** Injected seed for the tier and loot rolls; a seed derived from the find's `clientId` by default. */
+  seed?: number;
 };
 
 type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
