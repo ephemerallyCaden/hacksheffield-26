@@ -5,12 +5,14 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as THREE from "three";
 import { z } from "zod";
+import { Clips } from "./animate.mjs";
 import { toGlb } from "./export.mjs";
 import { galleryHtml, serveGallery } from "./gallery.mjs";
 import { formatKb, inspectGlb } from "./inspect.mjs";
 import { createKit } from "./kit.mjs";
 import { renderHero, renderSheet } from "./render.mjs";
 import { hashString } from "./seed.mjs";
+import { spriteSheet } from "./sprites.mjs";
 import { loadStyle } from "./style.mjs";
 
 const DEFAULT_PORT = 4646;
@@ -46,7 +48,7 @@ const idsIn = (dir, extension) =>
     : [];
 
 /**
- * Imports `src/<id>.mjs` and runs its build. `Math.random` is the kit's seeded generator for the whole time, top-level
+ * Imports `src/<id>.mjs`, checks its `meta` and its `clips` (if it exports any), and runs its build. `Math.random` is the kit's seeded generator for the whole time, top-level
  * module code included, so even modules that use it build the same bytes every time.
  */
 async function runModule(id, style) {
@@ -64,9 +66,11 @@ async function runModule(id, style) {
     if (typeof source.default !== "function") {
       throw new Error(`${relative(file)}: needs export default function build({ THREE, kit, style })`);
     }
+    const clips = Clips.optional().safeParse(source.clips);
+    if (!clips.success) throw new Error(`${relative(file)}: export const clips is invalid: ${z.prettifyError(clips.error)}`);
     const object = await source.default({ THREE, kit, style });
     if (!object?.isObject3D) throw new Error(`build() must return a THREE.Group, got ${typeof object}`);
-    return { meta: meta.data, object };
+    return { meta: meta.data, object, clips: clips.data ?? null, kit };
   } finally {
     Math.random = unseeded;
   }
@@ -103,6 +107,12 @@ async function inspectAll(style) {
   return results;
 }
 
+/** The bake-time ink outline the style asks for, in the kit's own ink material (the face's), or undefined. */
+const outlineOf = ({ outline }, kit) => (outline.enabled ? { thickness: outline.thickness, material: kit.mat(outline.color) } : undefined);
+
+/** An error as one line, for the tables. */
+const oneLine = (error) => error.message.split("\n").join(" ");
+
 async function build(ids, style) {
   const wanted = ids.length ? ids : idsIn(paths.src, ".mjs");
   if (!wanted.length) throw new Error(`no creature modules in ${relative(paths.src)}`);
@@ -110,8 +120,8 @@ async function build(ids, style) {
   const results = [];
   for (const id of wanted) {
     try {
-      const { meta, object } = await runModule(id, style);
-      const glb = await toGlb(object, meta);
+      const { meta, object, kit } = await runModule(id, style);
+      const glb = await toGlb(object, meta, { outline: outlineOf(style, kit) });
       writeFileSync(builtGlb(id), glb);
       const result = await inspectGlb(glb, id, style);
       if (result.model) {
@@ -120,7 +130,7 @@ async function build(ids, style) {
       }
       results.push(result);
     } catch (error) {
-      results.push({ id, error: error.message.split("\n").join(" ") });
+      results.push({ id, error: oneLine(error) });
     }
   }
   printTable(results);
@@ -137,6 +147,7 @@ async function check(_ids, style) {
     pass: r.pass,
     meta: r.meta,
     triangles: r.triangles,
+    outlineTriangles: r.outlineTriangles,
     materials: r.materials,
     kb: Number(formatKb(r.kb)),
     height: Number(r.height.toFixed(4)),
@@ -197,11 +208,40 @@ async function publish(ids, style) {
   return ok;
 }
 
-const COMMANDS = { build, check, gallery, publish };
+/** `out/<id>-sprites.png` and `.json`: every clip of each creature (all with clips, with no ids) in `style.sprites`. */
+async function sprites(ids, style) {
+  const wanted = ids.length ? ids : idsIn(paths.src, ".mjs");
+  if (!wanted.length) throw new Error(`no creature modules in ${relative(paths.src)}`);
+  mkdirSync(paths.out, { recursive: true });
+  const { directions, width, height } = style.sprites;
+  let ok = true;
+  for (const id of wanted) {
+    try {
+      const creature = await runModule(id, style);
+      if (!creature.clips) {
+        console.log(`skipped  ${id}: no export const clips`);
+        if (ids.length) ok = false;
+        continue;
+      }
+      const { png, json } = await spriteSheet(creature, style);
+      const sheet = path.join(paths.out, `${id}-sprites.png`);
+      writeFileSync(sheet, png);
+      writeFileSync(path.join(paths.out, `${id}-sprites.json`), json);
+      const clips = Object.keys(creature.clips).length;
+      console.log(`sprites  ${id}: ${clips} clip(s) × ${directions} directions at ${width}×${height} → ${relative(sheet)}`);
+    } catch (error) {
+      console.log(`error    ${id}: ${oneLine(error)}`);
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+const COMMANDS = { build, check, gallery, publish, sprites };
 
 const [command, ...ids] = process.argv.slice(2);
 if (!Object.hasOwn(COMMANDS, command ?? "")) {
-  console.error("usage: node tools/creatures/cli.mjs <build|check|gallery|publish> [ids…]");
+  console.error("usage: node tools/creatures/cli.mjs <build|check|gallery|publish|sprites> [ids…]");
   process.exit(2);
 }
 try {

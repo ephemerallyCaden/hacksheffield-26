@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { bake, inFace, inPart } from "./bake.mjs";
+import { bake, hull, inFace, inPart } from "./bake.mjs";
+import { LIGHTING } from "./lighting.mjs";
 import { hashPoint, hashString, seededRandom } from "./seed.mjs";
+import { RAMP_STEP } from "./style.mjs";
 import { textureLayer } from "./texture.mjs";
 
 const QUANTUM = 1e5; // jitter and deform treat vertices within 0.01 mm as the same vertex
 
-/** kit.tone's defaults: a key light from the upper front-right, near the hero camera, and its two cosine cut-offs. */
-const TONE = { key: [0.35, 0.8, 0.5], light: 0.45, shade: -0.45 };
-const RAMP_STEP = /-(light|shade)$/;
+/** kit.tone's defaults: the renderers' key light (upper front-right) and its two cosine cut-offs. */
+const TONE = { key: LIGHTING.key.direction, light: 0.45, shade: -0.45 };
 
 /** Unit tangents along an open `path`: central differences, one-sided at the ends. */
 function pathTangents(path) {
@@ -342,27 +342,7 @@ export function createKit(style, seed) {
   function outline(object, { thickness = style.outline.thickness, colour = style.outline.color } = {}) {
     const group = new THREE.Group();
     group.name = "outline";
-    for (const { geometry } of bake(object, { paint: false }).body) {
-      const smooth = mergeVertices(new THREE.BufferGeometry().setAttribute("position", geometry.getAttribute("position")), 1e-5);
-      smooth.computeVertexNormals();
-      const position = smooth.getAttribute("position");
-      const normal = smooth.getAttribute("normal");
-      for (let i = 0; i < position.count; i++) {
-        position.setXYZ(
-          i,
-          position.getX(i) + normal.getX(i) * thickness,
-          position.getY(i) + normal.getY(i) * thickness,
-          position.getZ(i) + normal.getZ(i) * thickness,
-        );
-      }
-      const index = smooth.getIndex();
-      for (let i = 0; i < index.count; i += 3) {
-        const b = index.getX(i + 1);
-        index.setX(i + 1, index.getX(i + 2));
-        index.setX(i + 2, b);
-      }
-      group.add(mesh(smooth, colour));
-    }
+    for (const { geometry } of bake(object, { paint: false }).body) group.add(mesh(hull(geometry, thickness), colour));
     group.position.copy(object.position);
     group.quaternion.copy(object.quaternion);
     group.scale.copy(object.scale);

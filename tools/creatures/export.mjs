@@ -7,13 +7,16 @@ import { paintTextures } from "./texture.mjs";
 /**
  * The creature as GLB bytes, for ViroReact: glTF 2.0, PBR metallic-roughness, colour only through each material's
  * baseColorFactor, plus the core emissiveFactor for glowing parts, or, for parts kit.texture painted, a white
- * baseColorFactor and one embedded PNG baseColorTexture over TEXCOORD_0 (no vertex colours, no extensions).
+ * baseColorFactor and one embedded PNG baseColorTexture over TEXCOORD_0, its layers (pattern, colour, size) in the
+ * material's extras
+ * (no vertex colours, no extensions). An "outline" node holds `kit.outline`'s meshes and, with `outline`
+ * ({ thickness, material }), an inverted-hull ink rim round the body.
  * One root node named `id` with a "body" child and, when the creature has one, a "face" child; each holds one mesh
  * with a primitive per material. The root node's extras carry `meta` (name, object, family, notes), so everything
  * downstream reads the GLB alone.
  */
-export async function toGlb(root, meta) {
-  const { body, face } = bake(root);
+export async function toGlb(root, meta, { outline } = {}) {
+  const { body, face, outline: rim } = bake(root, { outline });
   const images = paintTextures([...body, ...face]);
   const doc = new Document();
   const buffer = doc.createBuffer();
@@ -42,6 +45,7 @@ export async function toGlb(root, meta) {
           .setMinFilter(TextureInfo.MinFilter.NEAREST)
           .setWrapS(TextureInfo.WrapMode.REPEAT)
           .setWrapT(TextureInfo.WrapMode.REPEAT);
+        created.setExtras({ textures: part.userData.textures.map(({ pattern, colour, size }) => ({ pattern, colour, size })) });
       }
       materials.set(key, created);
     }
@@ -69,6 +73,7 @@ export async function toGlb(root, meta) {
   const top = doc.createNode(id).setExtras(extras);
   if (body.length) top.addChild(node("body", body));
   if (face.length) top.addChild(node("face", face));
+  if (rim.length) top.addChild(node("outline", rim));
   doc.getRoot().setDefaultScene(doc.createScene(id).addChild(top));
   return new NodeIO().writeBinary(doc);
 }

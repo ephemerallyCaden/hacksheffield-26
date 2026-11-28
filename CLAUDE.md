@@ -47,6 +47,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 | `/review` | Fresh-context review of the current branch, then resolve findings |
 | `/ship` | Verify → PR → review loop → merge |
 | `/factory` | Board, start/freeze/stop the workers, why an issue is `needs-human` |
+| `/entire-why <file:line\|symbol>` | Why is this code like this: the decision, PR, issue and session behind it, from Entire checkpoints (git history fallback) |
 | `/fix` | The gate or a dev run failed: trace and fix the root cause |
 | `/unstick` | You're looping or burning tokens without progress |
 | `/correct` | A mistake happened twice: turn it into a lint rule, type or test |

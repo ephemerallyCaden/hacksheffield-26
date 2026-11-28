@@ -5,11 +5,13 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]   # a label change can flip FACTORY_NO_TESTS
   push:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read   # the PR's current labels
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -36,6 +38,23 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Labels
+        # `gh pr create --label` adds labels just after the `opened` event, so its payload has none (#132): read
+        # them now. Fails closed: if the lookup fails, the PR counts as not no-tests and the red proof runs.
+        id: labels
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if ! no_tests=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq 'any(.labels[]; .name == "no-tests")'); then
+            echo "::warning::could not read this PR's labels; gating it as a PR without no-tests"
+            exit 0
+          fi
+          if [ "$no_tests" = true ]; then
+            echo "no_tests=1" >>"$GITHUB_OUTPUT"
+          fi
+
       - name: Gate
         # A freshly cloned template has no stack commands yet: the gate exits 2 with `GATE FAIL unconfigured`.
         # That passes with a warning. Every other failure, including other exit 2s, fails the job.
@@ -50,6 +69,6 @@ jobs:
           exit "$rc"
         env:
           # The issue number comes from GITHUB_HEAD_REF (agent/<N>-… or human/<N>-…); pushes to main skip the red proof.
-          # A PR for a no-tests issue needs the `no-tests` label when it is opened (the runner adds it).
-          FACTORY_NO_TESTS: ${{ contains(github.event.pull_request.labels.*.name, 'no-tests') && '1' || '' }}
+          # FACTORY_NO_TESTS is 1 when the PR has the `no-tests` label at run time (the Labels step).
+          FACTORY_NO_TESTS: ${{ steps.labels.outputs.no_tests }}
           FACTORY_AGENT: ${{ startsWith(github.head_ref, 'agent/') && '1' || '' }}
