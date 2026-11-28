@@ -104,3 +104,63 @@ describe("GET /api/me", () => {
     ]);
   });
 });
+
+/** Sheffield Cathedral's res-9 cell (design/map/DEMO-AREA.md); its centre is at about E 435400, N 387480. */
+const CATHEDRAL_H3 = "8919420c973ffff";
+
+async function profileWithCathedralFind(): Promise<{ db: Db; body: unknown }> {
+  const db = await createMemoryDb();
+  opened.push(db);
+  await migrate(db);
+  const player = await getOrCreatePlayer(db, DEVICE_ID);
+  await seedFind(
+    db,
+    player.id,
+    {
+      clientId: "8b3e4c5a-3d4e-4f60-8b12-34567890abcd",
+      h3: CATHEDRAL_H3,
+      localId: "traffic-cone",
+      takenAt: "2026-11-28T10:00:00Z",
+    },
+    [],
+  );
+  const res = await handleGetMe(new Request(URL_ME, { headers: { "X-Device-Id": DEVICE_ID } }), {
+    db,
+    catalogue: CATALOGUE,
+  });
+  expect(res.status).toBe(200);
+  return { db, body: await res.json() };
+}
+
+function keysOf(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(keysOf);
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([key, child]) => [key, ...keysOf(child)]);
+  }
+  return [];
+}
+
+describe("GET /api/me stamp grid reference (#114)", () => {
+  test("Given a find in a known H3 cell, GET /api/me gives a stamp.gridRef in OS grid format for that cell's centre", async () => {
+    const { body } = await profileWithCathedralFind();
+    const profile = PlayerProfile.parse(body);
+    const cone = profile.locals.find((local) => local.localId === "traffic-cone");
+    expect(cone?.stamp.gridRef).toBe("SK 35 87");
+  });
+
+  test("No latitude or longitude goes into any response or table (P1)", async () => {
+    const { db, body } = await profileWithCathedralFind();
+    const coordinate = /^(lat|lng|lon|long|latitude|longitude)$/i;
+
+    expect(keysOf(body).filter((key) => coordinate.test(key))).toEqual([]);
+    const profile = PlayerProfile.parse(body);
+    for (const local of profile.locals) {
+      expect(local.stamp.gridRef).not.toMatch(/-?\d+\.\d+/);
+    }
+
+    const columns = await db.query<{ table_name: string; column_name: string }>(
+      "select table_name, column_name from information_schema.columns where table_schema = 'public'",
+    );
+    expect(columns.filter((column) => coordinate.test(column.column_name))).toEqual([]);
+  });
+});
