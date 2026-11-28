@@ -2,7 +2,7 @@
 
 [Entire](https://github.com/entireio/cli) records every agent session (the prompts, the tool calls and the reasoning) and links it to the commits it produced. This template wires it into the factory so each PR shows how it was built, a teammate can resume a stuck agent's session, agents navigate code with a code map instead of reading files one by one, and the pitch can show measured token use.
 
-Everything goes through `scripts/factory/entire.sh <subcommand>`. With `FACTORY_ENTIRE=auto` (the default), the factory uses Entire on any machine where it's installed and enabled, and works without it elsewhere.
+Everything goes through `scripts/factory/entire.sh <subcommand>`. With `FACTORY_ENTIRE=auto` (the default), the factory uses Entire on any machine where it's installed and enabled, and works without it elsewhere. The code map is separate: with `FACTORY_ENTIRE_GRAPH=auto` (the default), agents use `entire graph` wherever it works, even where session capture is off (see Graph below).
 
 ## Privacy model: read this first
 - **Transcripts contain everything an agent saw**: file contents, command output, and your machine's home path on every line. Entire redacts secret-shaped strings, but **never path fields**, and no setting changes that.
@@ -13,7 +13,7 @@ Everything goes through `scripts/factory/entire.sh <subcommand>`. With `FACTORY_
 - **Identity:** checkpoint commits use your git identity and your signing key. Set a repo-local name and email before enabling. `sign_checkpoint_commits` is off.
 - **Network:** telemetry and auto-update are off (`ENTIRE_TELEMETRY_OPTOUT=1`, `ENTIRE_NO_AUTO_UPDATE=1`). The commands that upload to entire.com (`login`, mirror, Trails, `search`, `dispatch` without `--local`) only run through explicit `entire.sh` subcommands that ask first.
 - **Neutral paths, if you care:** run in a dev container (`/workspaces/<repo>`) or as a neutral OS user, and your real username never appears in a transcript.
-- Machines that mustn't leave traces don't run Entire at all. Set `FACTORY_ENTIRE=0` in `factory.local`.
+- Machines that mustn't leave traces don't run Entire at all. Set `FACTORY_ENTIRE=0` and `FACTORY_ENTIRE_GRAPH=0` in `factory.local` (with only `FACTORY_ENTIRE=0`, agents still run the local `entire graph` if it's installed).
 
 ## Kickoff (after the official start; never before)
 Sessions captured before the event starts count against you with the judge. Set `FACTORY_EVENT_START` in `factory.config` (e.g. `2026-11-28T14:00:00Z`); `enable` refuses to run before it.
@@ -43,7 +43,7 @@ scripts/factory/setup.sh             # includes entire.sh preflight
 | **Review sessions** | Each review round is attached to the head commit as a review (`entire.sh attach-review`), so the history shows who checked what. | automatic |
 | **Resume** | A `needs-human` comment says how to continue the agent's own session on another machine (`entire.sh salvage-note`). | humans |
 | **Explain / why** | `/factory why <N>` reads the agent's last checkpoint (`entire.sh explain <N>`, humans only, since `explain` can reach entire.com or spend tokens). Agents may run `entire why <file>:<line>` and `entire checkpoint list` to find out why code is the way it is. | humans, agents |
-| **Graph** | A local code map. Build, fix and review agents may run `entire graph …` instead of reading files one by one: fewer tokens, better navigation. | agents |
+| **Graph** | A local code map. Tests, build, fix and review agents may run `entire graph …`, and their system prompt tells them to start code discovery with `entire graph query`, then `def`/`neighbors`/`impact`, instead of reading files one by one: fewer tokens, better navigation. `FACTORY_ENTIRE_GRAPH=auto` (the default) grants it wherever capture is on or `entire graph --help` works (`entire.sh graph-available`), so machines without capture still get it, and only it: no hooks, no `checkpoint list` or `why`. `1` grants it always, `0` never. | agents |
 | **Tokens** | `entire.sh tokens` plus the runner's per-call cost: the token-efficiency evidence for the pitch. | `/submit` |
 | **Dispatch** | `entire.sh dispatch`: a local summary of the work, for demo checks and the pitch. | humans |
 | **Brain** (opt-in, from hour ~8) | `FACTORY_ENTIRE_BRAIN=1` lets build agents ask for a memory brief of earlier work. It runs a local daemon, and distilling sends transcripts to Claude. | agents |

@@ -94,7 +94,7 @@ case "$sub" in
     exit 1
     ;;
   "session attach") exit "${FAKE_ENTIRE_ATTACH_RC:-0}" ;;
-  "graph setup") exit "${FAKE_ENTIRE_GRAPH_RC:-0}" ;;
+  "graph setup"|"graph --help") exit "${FAKE_ENTIRE_GRAPH_RC:-0}" ;;
   "judge version"|"judge run"|"login "|"repo mirror") exit 0 ;;
 esac
 exit 0
@@ -311,6 +311,23 @@ Bash(entire why *)'
   FACTORY_ENTIRE_BRAIN=1 run_e allow-rules
   check "brain rule only with FACTORY_ENTIRE_BRAIN=1" [ "$OUT" = "$want
 Bash(entire brain brief *)" ]
+}
+
+# ---------------------------------------------------------------- graph-available
+
+t_graph_available() {
+  echo "graph-available"
+  new_repo
+  FACTORY_ENTIRE=0 run_e graph-available
+  check "entire graph --help works → 0, even with capture off (FACTORY_ENTIRE=0, repo not enabled)" [ "$RC" = 0 ]
+  check "probed with entire graph --help" grep -qx 'graph --help' "$FAKE_STATE/entire.log"
+  check "graph-available is silent" [ -z "$OUT$ERR" ]
+  FAKE_ENTIRE_GRAPH_RC=1 run_e graph-available
+  check "entire graph --help fails (no graph plugin) → 1" [ "$RC" = 1 ]
+  mv "$T/bin/entire" "$T/bin/entire.off"
+  run_e graph-available
+  check "entire not on PATH → 1" [ "$RC" = 1 ]
+  mv "$T/bin/entire.off" "$T/bin/entire"
 }
 
 # ---------------------------------------------------------------- tripwire
@@ -743,6 +760,7 @@ t_no_leaks() {
 t_available
 t_claude_hooks
 t_allow_rules
+t_graph_available
 t_tripwire
 t_pr_links
 t_host_redaction

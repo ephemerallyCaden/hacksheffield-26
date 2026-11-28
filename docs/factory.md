@@ -130,6 +130,7 @@ The proposal is a normal issue for a **deterministic check**, at the highest lev
 Everything Entire-specific goes through `scripts/factory/entire.sh <subcommand>`, so the runner never hard-codes CLI flags. Full guide: `docs/entire.md`. With `FACTORY_ENTIRE=auto` (the default), the runner uses Entire only if `entire.sh available` passes:
 - Build, test and fix calls get Entire's Claude hooks merged into their `--settings` (`entire.sh claude-hooks`), so every agent commit carries an `Entire-Checkpoint` trailer. Review calls don't: the reviewer stays fresh, and its session is attached as a review afterwards (`entire.sh attach-review`).
 - All roles may run `entire graph`, `entire checkpoint list` and `entire why` (`entire.sh allow-rules`).
+- **Graph without capture** (`FACTORY_ENTIRE_GRAPH`): where capture is off but `entire graph --help` works (`entire.sh graph-available`), every role still gets `Bash(entire graph *)` and nothing else from Entire (no hooks, no `checkpoint list`/`why`), plus Entire's telemetry/auto-update opt-outs in its env. Whenever a role may run the graph, its appended system prompt tells it to start code discovery with `entire graph query`, then `def`/`neighbors`/`impact`, falling back to Read/Grep for a query the graph fails on (headless calls run with `--setting-sources ""`, so they never load `.entire/agent-guide.md`). `FACTORY_ENTIRE_GRAPH=0` takes the graph from every role, even with capture on.
 - PR bodies, `factory:summary` comments and squash commits list the checkpoints (`entire.sh pr-links`).
 - `needs-human` comments explain how a teammate resumes the agent's session (`entire.sh salvage-note`).
 - **Tripwire:** after every push, `entire.sh tripwire` checks the public origin has no `refs/entire/*` or `entire/*` branches. A hit sets `FACTORY_MODE=stop` and opens a P0 issue. Checkpoints go only to the private `<repo>-sessions` remote.
@@ -157,6 +158,7 @@ Checked before every claim and every merge (an unreadable value counts as `freez
 | `FACTORY_DEP_DIRS` | `node_modules .venv` | Symlinked into the red-proof worktree if present |
 | `FACTORY_DEMO_CMD` | — | One smoke test of the demo path; run on base after every merge |
 | `FACTORY_AGENT_ALLOW` | — | Extra allow rules for build/fix, e.g. `Bash(npm run build *),Bash(npm install *)` |
+| `FACTORY_ENTIRE_GRAPH` | `auto` | Every role may run `entire graph` and is told to use it, even with session capture off. `auto`: when capture is on or `entire graph --help` works; `1`: always; `0`: never (see Entire) |
 | `FACTORY_BUILD_MODEL` / `FACTORY_REVIEW_MODEL` | `opus` / `opus` | |
 | `FACTORY_MAX_FIX_ROUNDS` | `2` | |
 | `FACTORY_AUTO_MERGE` | `1` | `0` = humans merge |
