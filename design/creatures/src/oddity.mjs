@@ -3,7 +3,7 @@ export const meta = {
   name: "Wonk",
   object: "anything odd or quirky without its own species",
   family: "oddity",
-  notes: "Curious, giggly and wobbly: a chunky, lopsided peach with a dimple at the stalk and a suture line down one side, painted from a pale peach-pink crown down to a deep red bottom, with a warm painterly grain and a shine spot, a green stalk with one jaunty leaf, a small face and sky-blue boots, wobbling to one side.",
+  notes: "Curious, giggly and wobbly: a chunky, lopsided peach with a dimple at the stalk and a suture line down one side, painted from a pale peach-pink crown down to a deep red bottom, with a warm a few large painted spots and a shine spot, a green stalk with one jaunty leaf, a small face and sky-blue boots, wobbling to one side.",
 };
 
 const LEG_TOP = 0.058;

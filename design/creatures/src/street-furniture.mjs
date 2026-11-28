@@ -3,7 +3,7 @@ export const meta = {
   name: "Bolly",
   object: "any street furniture (post box, lamp, bench) without its own species",
   family: "street furniture",
-  notes: "Steady, helpful and nosy: a stubby navy-blue bollard with a stepped flared plinth, gold collars, a domed cap with a gold knob, one cream band for the face, stone boots, a curious tilt of the face, a soft painterly grain and sparkles on the gold.",
+  notes: "Steady, helpful and nosy: a stubby navy-blue bollard with a stepped flared plinth, gold collars, a domed cap with a gold knob, one cream band for the face, stone boots, a curious tilt of the face, a soft a few large painted spots and sparkles on the gold.",
 };
 
 const LEG_TOP = 0.072;

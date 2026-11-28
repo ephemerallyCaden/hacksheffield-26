@@ -3,7 +3,7 @@ export const meta = {
   name: "Coney",
   object: "traffic cone",
   family: "street furniture",
-  notes: "Clumsy and cheery: a stubby, softly bulging cone on a rounded square skirt, leaning as if about to trip, in chunky cream boots, with a slightly lopsided smile on its lower band and warm painterly grain and sparkles on the orange.",
+  notes: "Clumsy and cheery: a stubby, softly bulging cone on a rounded square skirt, leaning as if about to trip, in chunky cream boots, with a slightly lopsided smile on its lower band and warm a few large painted spots and sparkles on the orange.",
 };
 
 const LEG_TOP = 0.116;
