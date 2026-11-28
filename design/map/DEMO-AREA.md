@@ -30,7 +30,7 @@ A res-9 hex averages 0.105 km², with an edge of about 200 m and about 350 m bet
 - **What this means for the art:** the whole demo area is only about 5 hexes wide. Each tile has to read on its own, and the walk shows only a handful of hex changes.
 
 ## Simulated walk
-Route: Weston Park → the Diamond → Sheffield Cathedral, **≈ 1.8 km** (725 m + 1,080 m), downhill all the way (hex-centre DEM 129 m → 101 m → 79 m). It came from FOSSGIS OSRM foot routing (`routing.openstreetmap.de/routed-foot`), and each segment was snapped to the named OSM ways from the Overpass extract. The street names below are those OSM `name` tags.
+**The demo walk is waypoints 1–9 only: Weston Park → the Diamond, ≈ 725 m, 4 hexes** (see "Settled" below and Decisions). The full researched route continues to Sheffield Cathedral, **≈ 1.8 km** (725 m + 1,080 m), downhill all the way (hex-centre DEM 129 m → 101 m → 79 m). It came from FOSSGIS OSRM foot routing (`routing.openstreetmap.de/routed-foot`), and each segment was snapped to the named OSM ways from the Overpass extract. The street names below are those OSM `name` tags.
 
 | # | Lat, lng | Where |
 |---|---|---|
@@ -55,9 +55,9 @@ Route: Weston Park → the Diamond → Sheffield Cathedral, **≈ 1.8 km** (725 
 | 19 | 53.38286, -1.46995 | St James' Row |
 | 20 | 53.38322, -1.46892 | End: **Sheffield Cathedral** forecourt |
 
-The walk crosses 7 res-9 cells, in this order: `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond) → `8919420c96bffff` → `8919420c97bffff` → `8919420c973ffff` (the cathedral).
+The full researched route (not the demo walk) crosses 7 res-9 cells, in this order: `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond) → `8919420c96bffff` → `8919420c97bffff` → `8919420c973ffff` (the cathedral).
 
-**Open question:** the demo starts at the Diamond, but this route passes through the Diamond halfway. One option is to start the simulated walk at waypoint 9 and play only the Diamond → cathedral leg (4 hexes). The other is to start the demo at Weston Park.
+**Settled (2026-11-28, 23:35):** the simulated walk plays only the first leg, waypoints 1–9, Weston Park → the Diamond (≈ 725 m). It crosses 4 res-9 cells, `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond), and ends in the Diamond's hex, where the demo table physically is. Waypoints 10–20 stay here for the map art and a later phase.
 
 The waypoints are public places, used only on the phone to fake a position. The server still sees only H3 cells (P1).
 
@@ -68,7 +68,7 @@ These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for
 |---|---|---|---|---|
 | `8919420cbabffff` | Weston Park | grass | park and grass 45 %, buildings 23 % (university), pond 2 % | Pond prop plus trees. The pond is about 0.3 ha against a 10.5 ha hex, so it's a prop, not a water tile. |
 | `8919420cb07ffff` | Weston Park Museum | grass | green 23 %, wood 14 %, buildings 27 % | Museum icon (landmark prop) |
-| `8919420cbb7ffff` | The Diamond | town | buildings 38 %, paved 26 %, green 12 % | Diamond icon; highlighted as the current hex at the start |
+| `8919420cbb7ffff` | The Diamond | town | buildings 38 %, paved 26 %, green 12 % | Diamond icon; where the demo walk ends (the table's hex) |
 | `8919420c973ffff` | Sheffield Cathedral | town | buildings 48 %, paved 22 % | Cathedral icon (a listed church, so a landmark) |
 | `8919420cba3ffff` | University concourse (between Weston Park and the Diamond) | path / street | paved and footways 35 %, buildings 23 % | Paved crossings of Netherthorpe Road and Brook Hill |
 | `8919420cbb3ffff` | St Philip's Road (north of the Diamond, off the route) | path / street | paved 34 %, buildings 28 % | Rocks, one small block |
@@ -88,4 +88,4 @@ These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for
 
 ## Decisions (art owner, 2026-11-28)
 - **Hex size:** H3 res 9 everywhere (map, fog, server and rarity). No finer map grid.
-- **Demo start:** the simulated walk starts at **Weston Park** and follows the full route, Weston Park → the Diamond → Sheffield Cathedral (about 1.8 km, 7 hexes).
+- **Demo walk:** the simulated walk starts at **Weston Park** and ends at **the Diamond**, in the demo table's hex: waypoints 1–9 (about 725 m, 4 hexes). It replaces the earlier full route to the Cathedral (revised 23:35, so the walk ends where the judges are).

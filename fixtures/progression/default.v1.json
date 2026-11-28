@@ -29,5 +29,8 @@
     "hidden-path": 1,
     "oddity": 1
   },
-  "offlineBonus": 1
+  "offlineBonus": 1,
+  "xpPerTier": { "common": 10, "uncommon": 25, "rare": 60, "legendary": 150 },
+  "repeatDecay": 0.5,
+  "levelThresholds": [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000]
 }
