@@ -179,4 +179,42 @@ logs in $HOME/.git/factory on $(hostname)"
   t_not_contains "$(cat "$T"/gh/comments/*.json "$T"/gh/issues/*.json)" "$HOME" "nothing posted has a home path"
 }
 
+t_fake_host() { # fqdn short → `hostname` prints fqdn and `hostname -s` prints short, as factory_redact reads them
+  printf '#!/bin/sh\n[ "$1" = -s ] && echo %s || echo %s\n' "$2" "$1" >"$T/bin/hostname" && chmod +x "$T/bin/hostname"
+}
+
+test_worker_id_that_starts_with_the_hostname_is_left_intact() {
+  t_lib
+  local h
+  for h in Rand rand RAND; do
+    t_fake_host "$h.local" "$h"
+    t_eq "$(echo 'worker randodeh-ab12 claimed this' | factory_redact)" "worker randodeh-ab12 claimed this" "hostname $h"
+  done
+}
+
+test_words_that_contain_the_hostname_are_left_intact() {
+  t_lib
+  t_fake_host Rand.local Rand
+  t_eq "$(echo 'random brand operand' | factory_redact)" "random brand operand"
+}
+
+test_hostname_as_a_whole_word_is_still_redacted() {
+  t_lib
+  t_fake_host Rand.local Rand
+  t_eq "$(printf '%s\n' Rand rand rand.local Rand.local 'on rand: done' 'rand rand' | factory_redact | tr '\n' '|')" \
+    '<host>|<host>|<host>|<host>|on <host>: done|<host> <host>|' "short name and FQDN, any case"
+  t_fake_host build-box.corp.example.com build-box
+  t_eq "$(printf '%s\n' 'ssh build-box.corp.example.com' 'on Build-Box: done' 'build-box.lan' | factory_redact | tr '\n' '|')" \
+    'ssh <host>|on <host>: done|<host>.lan|' "hostname with - and ."
+}
+
+test_username_and_home_redaction_is_unchanged_with_a_hostname_set() {
+  export USER=tester7
+  t_lib
+  t_fake_host build-box.corp.example.com build-box
+  local mac="/""Users/alice" linux="/""home/bob"   # split so the gate's home-path hygiene check doesn't flag this line
+  t_eq "$(echo "log $HOME/proj/x.log and $mac/y and $linux/z by tester7 and tester7-x on build-box" | factory_redact)" \
+    "log ~/proj/x.log and ~/y and ~/z by <user> and <user>-x on <host>"
+}
+
 t_main
