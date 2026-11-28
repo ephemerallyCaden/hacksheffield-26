@@ -94,7 +94,7 @@ case "$sub" in
     exit 1
     ;;
   "session attach") exit "${FAKE_ENTIRE_ATTACH_RC:-0}" ;;
-  "graph setup") exit "${FAKE_ENTIRE_GRAPH_RC:-0}" ;;
+  "graph setup"|"graph --help") exit "${FAKE_ENTIRE_GRAPH_RC:-0}" ;;
   "judge version"|"judge run"|"login "|"repo mirror") exit 0 ;;
 esac
 exit 0
@@ -313,6 +313,23 @@ Bash(entire why *)'
 Bash(entire brain brief *)" ]
 }
 
+# ---------------------------------------------------------------- graph-available
+
+t_graph_available() {
+  echo "graph-available"
+  new_repo
+  FACTORY_ENTIRE=0 run_e graph-available
+  check "entire graph --help works → 0, even with capture off (FACTORY_ENTIRE=0, repo not enabled)" [ "$RC" = 0 ]
+  check "probed with entire graph --help" grep -qx 'graph --help' "$FAKE_STATE/entire.log"
+  check "graph-available is silent" [ -z "$OUT$ERR" ]
+  FAKE_ENTIRE_GRAPH_RC=1 run_e graph-available
+  check "entire graph --help fails (no graph plugin) → 1" [ "$RC" = 1 ]
+  mv "$T/bin/entire" "$T/bin/entire.off"
+  run_e graph-available
+  check "entire not on PATH → 1" [ "$RC" = 1 ]
+  mv "$T/bin/entire.off" "$T/bin/entire"
+}
+
 # ---------------------------------------------------------------- tripwire
 
 t_tripwire() {
@@ -375,6 +392,62 @@ Entire-Checkpoint: \`rm -rf\` evil"
   check "subjects are redacted: \$HOME → ~" contains "$OUT" "path ~/work/$NAME/x and ~/y"
   if [ "${#REAL_USER}" -ge 3 ]; then check "subjects are redacted: username" ! contains "$OUT" "by $REAL_USER "; fi
   if [ "${#REAL_HOST}" -ge 3 ]; then check "subjects are redacted: hostname" ! contains "$OUT" "on $REAL_HOST"; fi
+}
+
+# ---------------------------------------------------------------- hostname redaction
+
+# redact_as <hostname> <username> <line>...: each line as a commit subject through pr-links (so through redact()),
+# with `hostname` and `id -un` faked; prints the redacted subjects joined by |. Kept out of the leak check: the real
+# host isn't in play.
+redact_as() {
+  local host=$1 user=$2 base line i=0
+  shift 2
+  mkdir -p "$T/hostbin"
+  printf '#!/bin/sh\necho %s\n' "$host" >"$T/hostbin/hostname" && chmod +x "$T/hostbin/hostname"
+  printf '#!/bin/sh\n[ "$*" = -un ] && echo %s || exec /usr/bin/id "$@"\n' "$user" >"$T/hostbin/id" && chmod +x "$T/hostbin/id"
+  base=$(git rev-parse HEAD)
+  for line in "$@"; do
+    i=$((i + 1))
+    git commit -q --allow-empty -m "$line" -m "Entire-Checkpoint: host$i"
+  done
+  PATH="$T/hostbin:$PATH" "$ENTIRE_SH" pr-links "$base" HEAD 2>/dev/null |
+    sed -e 's/^- `[^`]*` ([0-9a-f]* //' -e 's/): `entire checkpoint explain [^`]*`$//' | tr '\n' '|'
+}
+redact_as_host() { local host=$1; shift; redact_as "$host" "$REAL_USER" "$@"; }
+
+t_host_redaction() {
+  echo "hostname redaction"
+  new_repo
+  local h u='<user>'
+  for h in Rand.local rand.local; do
+    check_eq "$h: a worker id that starts with the hostname is left intact" \
+      "$(redact_as_host "$h" 'worker randodeh-ab12 claimed this')" 'worker randodeh-ab12 claimed this|'
+    check_eq "$h: words that contain the hostname are left intact" \
+      "$(redact_as_host "$h" random brand operand)" 'random|brand|operand|'
+  done
+  check_eq "the hostname as a whole word is still redacted" \
+    "$(redact_as_host rand.local rand rand.local 'on rand: done' 'rand rand')" '<host>|<host>|on <host>: done|<host> <host>|'
+  check_eq "the hostname is still redacted in its own case" "$(redact_as_host Rand.local Rand Rand.local)" '<host>|<host>|'
+  check_eq "a hostname with - and . is still redacted" \
+    "$(redact_as_host build-box.corp.example.com 'ssh build-box.corp.example.com' 'on build-box: done' 'build-box.lan')" \
+    'ssh <host>|on <host>: done|<host>.lan|'
+  [ "${#REAL_USER}" -ge 3 ] || u=$REAL_USER
+  check_eq "username and home paths are redacted as before" \
+    "$(redact_as_host build-box.corp.example.com "path $REPO/x and $OTHER_HOME/y and $MAC_HOME/z by $REAL_USER on build-box")" \
+    "path ~/work/$NAME/x and ~/y and ~/z by $u on <host>|"
+}
+
+t_redaction_rules() {
+  echo "username boundaries, hostname case, short hostnames (#28)"
+  new_repo
+  check_eq "alice alice, by alice. and alice.local all redact the username" \
+    "$(redact_as build-box.example.com alice 'alice alice' 'by alice.' 'alice.local')" '<user> <user>|by <user>.|<user>.local|'
+  check_eq "words that contain the username are left intact" \
+    "$(redact_as build-box.example.com alice 'malice alicent alice-bot')" 'malice alicent alice-bot|'
+  check_eq "with hostname Rand, rand is redacted regardless of case" \
+    "$(redact_as_host Rand rand RAND 'on rand.local: done')" '<host>|<host>|on <host>.local: done|'
+  check_eq "a short hostname under 3 characters isn't redacted" \
+    "$(redact_as_host ab.example.com 'ab cd' 'on ab: done' 'ssh ab.example.com')" 'ab cd|on ab: done|ssh <host>|'
 }
 
 # ---------------------------------------------------------------- enable
@@ -665,19 +738,33 @@ ENTIRE_NO_AUTO_UPDATE=1"
   check "judge prints the git-refs caveat" contains "$ERR" "Confirm with the Entire sponsor"
 }
 
+# leaks <name> <file>: the file contains the name as a whole word, in any case (`random` isn't the hostname Rand).
+leaks() { grep -qiwF -- "$1" "$2"; }
+
+t_leak_check() {
+  echo "leak check (#28)"
+  printf 'random brand operand\nworker randodeh-ab12\n' >"$T/leak"
+  check "on a machine named Rand, output with random, brand and randodeh isn't a leak" ! leaks Rand "$T/leak"
+  printf 'built on rand: done\n' >"$T/leak"
+  check "on a machine named Rand, output with rand is a leak" leaks Rand "$T/leak"
+}
+
 t_no_leaks() {
   echo "no local traces on stdout"
   check "stdout never contains \$HOME" ! grep -qF "$HOME" "$ALL_STDOUT"
   check "stdout never contains the temp root" ! grep -qF "$T" "$ALL_STDOUT"
-  if [ "${#REAL_USER}" -ge 3 ]; then check "stdout never contains the local username" ! grep -qF "$REAL_USER" "$ALL_STDOUT"; fi
-  if [ "${#REAL_HOST}" -ge 3 ]; then check "stdout never contains the hostname" ! grep -qiF "$REAL_HOST" "$ALL_STDOUT"; fi
+  if [ "${#REAL_USER}" -ge 3 ]; then check "stdout never contains the local username" ! leaks "$REAL_USER" "$ALL_STDOUT"; fi
+  if [ "${#REAL_HOST}" -ge 3 ]; then check "stdout never contains the hostname" ! leaks "$REAL_HOST" "$ALL_STDOUT"; fi
 }
 
 t_available
 t_claude_hooks
 t_allow_rules
+t_graph_available
 t_tripwire
 t_pr_links
+t_host_redaction
+t_redaction_rules
 t_enable
 t_preflight
 t_prepare_worktree
@@ -686,6 +773,7 @@ t_tokens
 t_selftest
 t_usage
 t_human_only
+t_leak_check
 t_no_leaks
 
 echo

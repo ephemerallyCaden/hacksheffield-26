@@ -1,0 +1,47 @@
+{
+  "id": "v1_Chd3RWNMYTdmQkdkT1ozYm9QNXZuZXdBSRIXd0VjTGE3ZkJHZE9aM2JvUDV2bmV3QUk",
+  "status": "completed",
+  "usage": {
+    "total_tokens": 1472,
+    "total_input_tokens": 1392,
+    "input_tokens_by_modality": [
+      {
+        "modality": "text",
+        "tokens": 314
+      },
+      {
+        "modality": "image",
+        "tokens": 1078
+      }
+    ],
+    "total_cached_tokens": 0,
+    "total_output_tokens": 80,
+    "total_tool_use_tokens": 0,
+    "total_thought_tokens": 0,
+    "initial_input_tokens": 1392
+  },
+  "created": "2026-11-28T21:29:37Z",
+  "updated": "2026-11-28T21:29:37Z",
+  "service_tier": "standard",
+  "steps": [
+    {
+      "signature": "EpYBCpMBAVjVB3tGBPvCgwtSAe6LefEJ9cL57F6lETbmpqhXSa18+ynIwZ74VW2aTWHVO/CoqCpV00tMcJ1FcxgKJ72afc1k1kDFX5f9eQayoucLOZ3+Zb3BA+/XAL7qB++pMGPJo81fKTJUScrP0pcphHAFX5+0qo5TovqZR2XgaOld9PR1YAMPuWv91wLmE+hbeWYaXCmI",
+      "type": "thought"
+    },
+    {
+      "content": [
+        {
+          "text": "{\n  \"object\": \"red post box\",\n  \"speciesId\": \"none\",\n  \"family\": \"street-furniture\",\n  \"confidence\": 1.0,\n  \"evidence\": \"A classic red British post box stands prominently in the center of the image.\",\n  \"isScreen\": false,\n  \"contentFlag\": \"ok\"\n}",
+          "type": "text"
+        }
+      ],
+      "type": "model_output"
+    }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.5-flash-lite",
+  "continuation_ids": [
+    "v1_Chd3RWNMYTdmQkdkT1ozYm9QNXZuZXdBSRIXd0VjTGE3ZkJHZE9aM2JvUDV2bmV3QUk"
+  ],
+  "output_text": "{\n  \"object\": \"red post box\",\n  \"speciesId\": \"none\",\n  \"family\": \"street-furniture\",\n  \"confidence\": 1.0,\n  \"evidence\": \"A classic red British post box stands prominently in the center of the image.\",\n  \"isScreen\": false,\n  \"contentFlag\": \"ok\"\n}"
+}

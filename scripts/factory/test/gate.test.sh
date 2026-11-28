@@ -485,6 +485,8 @@ cat >demo.sh <<'EOS'
 echo "demo cwd: $(pwd -P)"
 [ -e deps/marker ] && echo "deps: $(cat deps/marker)"
 [ "$DEMO_MODE" = fixtures ] || { echo "DEMO_MODE=$DEMO_MODE"; exit 1; }
+here=$(pwd -P) && dep=$(cd deps && pwd -P) || { echo "no deps dir"; exit 1; }
+case $dep in "$here"/*) ;; *) echo "deps resolve outside the worktree: $dep"; exit 1 ;; esac
 sleep 39 &
 grep -q feature-7 src/app.txt || { echo "demo path broken"; exit 1; }
 EOS
@@ -492,12 +494,17 @@ git add demo.sh && git commit -qm "feat(#7): demo smoke test"
 cp demo.sh "$TMP/demo.sh" && git checkout -q -b demo-base main && cp "$TMP/demo.sh" demo.sh && git add demo.sh &&
   git commit -qm "chore: demo without the feature" && git checkout -q agent/7-thing
 export FACTORY_DEMO_CMD="sh demo.sh" FACTORY_DEP_DIRS=deps FACTORY_BASE=demo-base
+export FACTORY_INSTALL_CMD="mkdir -p deps && echo fresh >deps/marker"
 FACTORY_TEST_CMD= gate --demo --ref HEAD
 assert_eq 0 "$RC" "demo passes at HEAD (no FACTORY_TEST_CMD needed)"
 assert_contains "$OUT" "PASS demo" "step line"
 assert_last "GATE PASS demo"
-assert_contains "$(gate_log demo | tail -n 12)" "deps: real" "dep dirs symlinked from the main checkout"
+assert_contains "$(gate_log demo | tail -n 12)" "deps: fresh" \
+  "deps in the main checkout, manifests unchanged → installed in the demo worktree, not symlinked (Turbopack, #101)"
+assert_eq real "$(cat deps/marker)" "the main checkout's deps unchanged"
 assert_not_contains "$(gate_log demo | tail -n 12)" "demo cwd: $R" "ran outside the checkout"
+FACTORY_INSTALL_CMD= FACTORY_DEMO_CMD='[ -L deps ] && echo "deps: linked $(cat deps/marker)"' gate --demo --ref HEAD
+assert_contains "$(gate_log demo | tail -n 12)" "deps: linked real" "empty FACTORY_INSTALL_CMD → deps symlinked from the main checkout"
 gate --demo
 assert_eq 1 "$RC" "default ref is the base, where the feature is missing"
 assert_contains "$OUT" "demo path broken" "failing output shown"
@@ -506,7 +513,7 @@ assert_eq 1 "$(worktree_count)" "demo worktree removed"
 assert_eq 0 "$(leftovers)" "no temp dirs left"
 if pgrep -f 'sleep 39' >/dev/null; then t_fail "a process the demo left running outlived the gate"; pkill -f 'sleep 39'; fi
 rm -rf deps
-FACTORY_INSTALL_CMD="mkdir -p deps && echo fresh >deps/marker" gate --demo --ref HEAD
+gate --demo --ref HEAD
 assert_eq 0 "$RC" "deps missing in the main checkout → installed in the demo worktree"
 assert_contains "$(gate_log demo | tail -n 12)" "deps: fresh" "fresh install used"
 [ -e deps ] && t_fail "install ran in the main checkout"
@@ -517,7 +524,7 @@ gate --demo --ref no-such-ref
 assert_eq 2 "$RC" "unknown ref"
 gate --ref main
 assert_eq 2 "$RC" "--ref without --demo"
-unset FACTORY_DEMO_CMD FACTORY_DEP_DIRS FACTORY_BASE
+unset FACTORY_DEMO_CMD FACTORY_DEP_DIRS FACTORY_BASE FACTORY_INSTALL_CMD
 t_end
 
 

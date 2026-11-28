@@ -33,23 +33,24 @@ has_entire() { command -v entire >/dev/null 2>&1; }
 
 # ---------------------------------------------------------------- redaction (C7)
 
-_re_escape() { printf '%s' "$1" | sed -e 's/[]\/$*.^|[+?(){}#]/\\&/g'; }
-
 # This machine's identity, as used by redact() and local_identity_redactions(). Names shorter than 3
 # characters are left alone: replacing them would mangle ordinary words.
 LOCAL_USER=$(id -un 2>/dev/null || true)
 LOCAL_HOST=$(hostname 2>/dev/null || true)
+LOCAL_SHORT_HOST=${LOCAL_HOST%%.*}
 [ "${#LOCAL_USER}" -ge 3 ] || LOCAL_USER=""
 [ "${#LOCAL_HOST}" -ge 3 ] || LOCAL_HOST=""
+[ "${#LOCAL_SHORT_HOST}" -ge 3 ] || LOCAL_SHORT_HOST=""
 
-# redact: stdin → stdout with $HOME → ~, any /Users/<x> or /home/<x> → ~, hostname → <host>, username → <user>.
+# redact: stdin → stdout with $HOME → ~, any /Users/<x> or /home/<x> → ~, hostname (any case) → <host>,
+# username → <user>. Names are replaced only where they don't touch [[:alnum:]_-] (so `random` passes through).
 redact() {
-  local args=(-E)
-  [ -n "${HOME:-}" ] && [ "$HOME" != / ] && args+=(-e "s#$(_re_escape "$HOME")#~#g")
-  args+=(-e "s#$HOME_PATH_RE#~#g")
-  [ -n "$LOCAL_HOST" ] && args+=(-e "s#$(_re_escape "$LOCAL_HOST")#<host>#g" -e "s#$(_re_escape "${LOCAL_HOST%%.*}")#<host>#g")
-  [ -n "$LOCAL_USER" ] && args+=(-e "s#(^|[^[:alnum:]_.-])$(_re_escape "$LOCAL_USER")([^[:alnum:]_.-]|$)#\\1<user>\\2#g")
-  sed "${args[@]}"
+  R_HOME=${HOME:-} R_HOMES=$HOME_PATH_RE R_HOST=$LOCAL_HOST R_SHORT=$LOCAL_SHORT_HOST R_USER=$LOCAL_USER perl -pe '
+    BEGIN { ($home, $homes, $user) = @ENV{qw(R_HOME R_HOMES R_USER)}; @hosts = grep { $_ ne "" } @ENV{qw(R_HOST R_SHORT)}; }
+    s/\Q$home\E/~/g if length($home) > 1;
+    s#$homes#~#g;
+    for my $h (@hosts) { s/(?<![[:alnum:]_-])\Q$h\E(?![[:alnum:]_-])/<host>/gi }
+    s/(?<![[:alnum:]_-])\Q$user\E(?![[:alnum:]_-])/<user>/g if $user ne "";'
 }
 
 # ---------------------------------------------------------------- repo facts
@@ -177,6 +178,9 @@ cmd_allow_rules() {
   [ "$FACTORY_ENTIRE_BRAIN" = 1 ] && printf '%s\n' 'Bash(entire brain brief *)'
   return 0
 }
+
+# The code map works on this machine, whether or not sessions are captured (FACTORY_ENTIRE_GRAPH=auto, lib.sh).
+cmd_graph_available() { has_entire && entire graph --help </dev/null >/dev/null 2>&1; }
 
 # Entire's Claude hook entries (command runs `entire hooks …`), keeping their matcher groups.
 cmd_claude_hooks() {
@@ -374,7 +378,7 @@ cmd_enable() {
 local_identity_redactions() {
   local f=.entire/settings.local.json
   [ -f "$f" ] || echo '{}' >"$f"
-  jq_edit "$f" --arg home "${HOME:-}" --arg homes "$HOME_PATH_RE" --arg u "$LOCAL_USER" --arg h "${LOCAL_HOST%%.*}" '
+  jq_edit "$f" --arg home "${HOME:-}" --arg homes "$HOME_PATH_RE" --arg u "$LOCAL_USER" --arg h "$LOCAL_SHORT_HOST" '
       def re: gsub("(?<c>[\\\\.+*?()|\\[\\]{}^$])"; "\\\(.c)");
       def word($s): if ($s | test("^[A-Za-z0-9._-]{3,}$")) then "\\b" + ($s | re) + "\\b" else null end;
       .redaction.custom_redactions += ({home_paths: $homes}
@@ -478,7 +482,9 @@ selftest_in() {
   settings="$tmp/settings.json"
   printf '%s' "$hooks" | jq '{permissions: {allow: ["Read", "Write", "Edit", "Bash(git add *)", "Bash(git commit *)", "Bash(git status *)"]}} + .' >"$settings"
 
-  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "create hello.txt containing hi, then git add hello.txt and git commit -m test" \
+  # Spell out the commands: haiku sometimes chains `cd <repo> && git add … && git commit …`, which the
+  # allowlist's `Bash(git add *)` / `Bash(git commit *)` prefixes reject, so it "finished without committing" (#80).
+  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "You are already in the right git repository. Use the Write tool to create hello.txt containing hi. Then make two separate Bash tool calls with exactly these commands: first \`git add hello.txt\`, then \`git commit -m test\`. Do not cd, do not chain commands with && or ;, and run nothing else." \
     --model haiku --max-turns 6 --setting-sources "" --settings "$settings" \
     --permission-mode dontAsk --output-format json --strict-mcp-config </dev/null >"$tmp/claude.json" 2>"$tmp/claude.err"
   out=$?
@@ -536,7 +542,7 @@ EOF
 
 cmd_env() { printf '%s\n' $ENTIRE_ENV; }
 
-SUBCOMMANDS="available env enable preflight claude-hooks allow-rules prepare-worktree tripwire pr-links attach-review salvage-note explain tokens selftest dispatch judge trails-setup"
+SUBCOMMANDS="available graph-available env enable preflight claude-hooks allow-rules prepare-worktree tripwire pr-links attach-review salvage-note explain tokens selftest dispatch judge trails-setup"
 
 main() {
   [ $# -ge 1 ] || usage_die "usage: entire.sh <$(echo "$SUBCOMMANDS" | tr ' ' '|')> [args]"
@@ -546,7 +552,7 @@ main() {
   local fn="cmd_$(printf '%s' "$sub" | tr - _)"
   case "$sub" in
     # Machine output for the runner's hot path (fixed text or committed JSON), and terminal handoffs.
-    available | env | claude-hooks | allow-rules | dispatch | judge) "$fn" "$@" ;;
+    available | graph-available | env | claude-hooks | allow-rules | dispatch | judge) "$fn" "$@" ;;
     *) set -o pipefail; "$fn" "$@" | redact ;;
   esac
 }

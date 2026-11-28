@@ -1,0 +1,33 @@
+{
+  "bands": [
+    { "minRarity": 0, "odds": { "common": 0.7, "uncommon": 0.25, "rare": 0.05, "legendary": 0 } },
+    { "minRarity": 40, "odds": { "common": 0.4, "uncommon": 0.4, "rare": 0.17, "legendary": 0.03 } },
+    { "minRarity": 70, "odds": { "common": 0.15, "uncommon": 0.35, "rare": 0.4, "legendary": 0.1 } },
+    { "minRarity": 90, "odds": { "common": 0.05, "uncommon": 0.2, "rare": 0.5, "legendary": 0.25 } }
+  ],
+  "categoryNudge": {
+    "buildings": -1,
+    "heritage-building": 0,
+    "church-chapel": 0,
+    "statue-monument": 0,
+    "signposts": -1,
+    "plaque": 0,
+    "street-art-mural": 0,
+    "public-sculpture-mosaic": 0,
+    "ornate-door-window": 1,
+    "independent-shopfront": 0,
+    "street-piano": 1,
+    "tree": -1,
+    "flower-plant": -1,
+    "wildlife": 0,
+    "water": 0,
+    "bridge": 0,
+    "industrial-relic": 1,
+    "old-transport": 1,
+    "street-furniture": -1,
+    "viewpoint": 0,
+    "hidden-path": 1,
+    "oddity": 1
+  },
+  "offlineBonus": 1
+}
