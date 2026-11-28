@@ -14,6 +14,10 @@ GUARD_ENV_REASON='.env files hold secrets and stay out of the session. For varia
 export GUARD_ENV_REASON
 
 command -v jq >/dev/null 2>&1 || exit 0
+# Windows' native jq.exe writes CRLF, which turned every tool name into "Bash\r" and failed open (#79).
+# -b (--binary) makes it write LF; it's only switched on where jq actually emits a CR. The probe prints two
+# lines because Git Bash drops a CR at the very end of a $(…), so only a mid-output CR shows.
+case $(printf '[1,2]' | jq -r '.[]' 2>/dev/null) in *$'\r'*) jq() { command jq -b "$@"; } ;; esac
 # Lines: the tool, the cwd, a file path, then the command (which may span lines). jq reads stdin.
 parsed=$(jq -r '(.tool_name // "" | tostring), (.cwd // "" | tostring),
   (.tool_input.file_path // .tool_input.notebook_path // "" | tostring),
