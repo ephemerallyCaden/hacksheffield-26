@@ -1,5 +1,4 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { networkInterfaces, tmpdir } from "node:os";
 import path from "node:path";
@@ -508,12 +507,47 @@ export default function build({ THREE, kit }) {
 }
 `;
 
-// sha256 of these fixtures' GLBs as built before kit v2 (#26 code, three 0.187.0, @gltf-transform/core 4.5.1).
-const PINNED_GLBS: Record<string, string> = {
-  "good-blob": "894b19f4bb91e5939d41c5236e7e17e31d885e4227c96fa3ca97101a76e0845d",
-  "good-pot": "34fbe6aa68a94832d86eeda73cf26425fcdc7318828cc641d24f874ff35e8213",
-  "random-rock": "1b08cfc7df470c4b1e189ddce904deafa30e37a94f15878b93af01bc18a7ed35",
-};
+// GOOD_BLOB, GOOD_POT and RANDOM_ROCK as built before kit v2 (the #26 code at 281c418, with STYLE), decoded by
+// glbData() with floats rounded to 7 decimals. Not raw bytes: three turns palette sRGB into linear with Math.pow,
+// whose last bit differs between Node versions (Node 22 and 26 give 0.8879231178794775 and …776 for #f2), so the
+// same build is byte-identical on one runtime but not across them.
+const PRE_V2 = JSON.parse(readFileSync(new URL("./pre-v2-glbs.json", import.meta.url), "utf8"));
+
+/** A GLB as plain data: each node's name and extras, and each primitive's semantics, material, vertices and indices. */
+async function glbData(file: string) {
+  const doc = await new NodeIO().readBinary(new Uint8Array(readFileSync(file)));
+  return doc.getRoot().listNodes().map((node) => ({
+    node: node.getName(),
+    extras: node.getExtras(),
+    primitives: (node.getMesh()?.listPrimitives() ?? []).map((primitive) => {
+      const material = primitive.getMaterial()!;
+      return {
+        attributes: primitive.listSemantics(),
+        material: {
+          name: material.getName(),
+          baseColor: material.getBaseColorFactor(),
+          emissive: material.getEmissiveFactor(),
+          metallic: material.getMetallicFactor(),
+          roughness: material.getRoughnessFactor(),
+          doubleSided: material.getDoubleSided(),
+        },
+        position: Array.from(primitive.getAttribute("POSITION")!.getArray()!),
+        normal: Array.from(primitive.getAttribute("NORMAL")!.getArray()!),
+        indices: Array.from(primitive.getIndices()!.getArray()!),
+      };
+    }),
+  }));
+}
+
+/** `value` with every number replaced by a matcher that accepts it to 6 decimal places. */
+const approximately = (value: unknown): unknown =>
+  typeof value === "number"
+    ? expect.closeTo(value, 6)
+    : Array.isArray(value)
+      ? value.map(approximately)
+      : value && typeof value === "object"
+        ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, approximately(entry)]))
+        : value;
 
 type Vec = [number, number, number];
 type Triangle = { node: string; colour: string; emissive: Vec; normal: Vec; points: Vec[] };
@@ -709,14 +743,11 @@ describe("creature kit v2 (#85)", () => {
   );
 
   it(
-    "existing behaviour is unchanged: an unchanged module and style build the same bytes as before kit v2",
-    () => {
+    "existing behaviour is unchanged: an unchanged module and style build the same GLB as before kit v2, to float precision",
+    async () => {
       const root = workspace({ "good-blob": GOOD_BLOB, "good-pot": GOOD_POT, "random-rock": RANDOM_ROCK });
       npmRun(root, "creatures:build");
-      const built = Object.fromEntries(
-        Object.keys(PINNED_GLBS).map((id) => [id, createHash("sha256").update(readFileSync(out(root, `${id}.glb`))).digest("hex")]),
-      );
-      expect(built).toEqual(PINNED_GLBS);
+      for (const id of Object.keys(PRE_V2)) expect(await glbData(out(root, `${id}.glb`)), id).toEqual(approximately(PRE_V2[id]));
     },
     SLOW,
   );
