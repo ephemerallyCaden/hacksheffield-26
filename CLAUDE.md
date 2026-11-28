@@ -23,7 +23,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## Layout
 - `mobile/`: the Android app (#2). App work is interactive (human + Claude + the phone); the gate can't see native breakage.
-- `src/app/`: route handlers in `src/app/api/<name>/route.ts`, plus `/live` (#30). The `/play` page from the scaffold predates the switch to native.
+- `src/app/`: route handlers in `src/app/api/<name>/route.ts`, plus `/live` (#30). The demo smoke test (`e2e/demo.spec.ts`) drives `POST /api/finds` → `GET /api/me` (#47).
 - `src/client/`: browser-only code. May not import `src/server/` (lint rule `server-boundary/no-server-import-in-client`, also for any `"use client"` file).
 - `src/server/`: server-only code; every module starts with `import "server-only";` (lint rule `server-boundary/server-only-import`). `env.ts` reads env through Zod; `fixtures.ts` serves `fixtures/**` under `DEMO_MODE=fixtures`.
 - `src/instrumentation.ts`: validates env at startup; the server refuses to start with `DEMO_MODE` unless bound to 127.0.0.1.
