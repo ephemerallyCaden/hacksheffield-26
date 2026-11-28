@@ -22,7 +22,7 @@ Run these from the repo root.
 | Command | What it does |
 |---|---|
 | `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
-| `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with shorelines, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
+| `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
 Both are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
@@ -44,7 +44,8 @@ Both are deterministic: the same modules and palette give the same bytes. Nothin
 **`ramps`** holds every map colour, by name, as lower-case words joined by hyphens:
 - the terrains;
 - sub-parts such as `woodland-canopy`, `water-shallow` and `town-roof`;
-- the edge pieces' `cliff` and `water-foam` (both required), and optionally `log` (log edges fall back to `cliff`);
+- the edge pieces' `cliff` and `water-foam` (both required), and optionally `log` (log edges fall back to `cliff`) and
+  `water-shallow` (a shoreline's shallows fall back to `water-foam`);
 - overlays (`fog`, `highlight`, `hint`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it;
 - any prop colours.
 
@@ -85,7 +86,8 @@ export default function build({ THREE, kit, tile }) {
 
 **The module:**
 - **`meta`:** `id` (the file name, and not an edge style's name), `name`, `variants` (1–16, default 1), and `edge`:
-  the height edge this terrain uses where it drops to a lower hex, `cliff` (the default) or `log`.
+  the height edge this terrain uses where it drops to lower land, `cliff` (the default) or `log`. Where it meets
+  water it slopes down instead (see the edge pieces below). The tile with id `water` is the water.
 - **Seeding:** each variant builds with a kit seeded from `seed`, the id and the variant, so a hex always looks the
   same. `Math.random` is seeded too, while the module loads and while it builds.
 - **Coordinates:** the hex centre is at the origin, its top at y = 0, north towards −Z and south (towards the camera)
@@ -117,11 +119,12 @@ props reach, and every tile comes in two layers as well as whole:
 - **`layers.ground`**: the hex ground with its dashed border.
 - **`layers.props`**: everything on it, with solid rims, unclipped.
 
-Draw the board in two passes, back to front (north rows first, then by column):
-1. every hex's ground layer;
-2. for each hex in turn, its edge pieces, then its props layer.
+Draw the board in two passes, each back to front (north rows first, then by column):
+1. for each hex in turn, its ground layer, then its shore pieces (`bank-<tile>` and `shore`);
+2. for each hex in turn, its height edges (`cliff`, `log`), then its props layer.
 
-A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it.
+A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it. Land
+in front of a lake hides the shallows behind it, and a bank behind a lake slopes down to the water's edge.
 `tiles[type][variant]` is the whole tile, for anywhere one tile is shown on its own. That's what `map:preview` does,
 from `tiles.json` alone.
 
@@ -133,10 +136,16 @@ from `tiles.json` alone.
   `layers.props[type][variant]` and `edges[style][side]`.
 
 **Edge pieces** go over a tile, along one side:
-- `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower.
-- `shore`, painted in `water-foam`, lies along a water hex's side where its neighbour is land.
+- `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.
+- `bank-<tile>`, one set per land tile, lies along a land hex's side where its neighbour is water: the tile's own
+  ground (colour, tones and texture) sloping gently down one height step to the water's edge. Banks on neighbouring
+  hexes meet along the side between them.
+- `shore` lies along a water hex's side where its neighbour is land: a ring of `water-shallow` with a wobbly inner
+  edge, a patch or two of lapping `water-foam`, and an inked foam line along the waterline. Water sits a step below
+  the land round it.
 
 **Rendering:**
-- Every 3D object gets the ink rim, `render.outline` px.
+- Every 3D object gets the ink rim, `render.outline` px, except ground: a bank, and a shoreline's shallows and foam
+  patches, have none, so they flow into the tile.
 - The ground layer's rim, which is the hex border, is 1 px dashed (3 on, 2 off), as `MAP-STYLE.md` rule 1 and the
   palette notes ask.

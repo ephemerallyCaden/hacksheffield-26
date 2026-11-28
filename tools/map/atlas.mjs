@@ -6,10 +6,10 @@ import { readModel } from "../creatures/model.mjs";
 import { encodeRgbaPng } from "../creatures/png.mjs";
 import { renderSprite } from "../creatures/render.mjs";
 import { addToExtent, emptyExtent, screenAxes, spriteCamera } from "../creatures/sprites.mjs";
-import { buildEdge, EDGE_STYLES } from "./edges.mjs";
-import { SIDES, outside, side } from "./hex.mjs";
+import { bankStyle, buildBank, buildEdge, EDGE_STYLES } from "./edges.mjs";
+import { GROUND, SIDES, WATER, outside, side } from "./hex.mjs";
 import { inPart } from "../creatures/bake.mjs";
-import { GROUND, buildTile } from "./tile.mjs";
+import { buildTile } from "./tile.mjs";
 
 // The hex border, as map-style.json's notes ask: one pixel of ink, in dashes of 3 with gaps of 2, at tile scale.
 const [DASH, GAP] = [3, 2];
@@ -38,7 +38,8 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * mesh `tile.ground` made, with the dashed hex border) and its props (everything else, with solid rims, free to
  * overhang the hex), and as both together. Returns:
  * - `png`: the atlas: per tile type, a row of its variants whole, one of their grounds and one of their props; then
- *   one row per edge style (its six sides);
+ *   one row per edge style (its six sides), and one per land tile for its bank down to water (`bank-<tile>`). An edge
+ *   piece's ground (a bank, a shoreline's shallows) has no ink rim; the rest of it does;
  * - `json`: the frame size and the anchor (the hex centre's pixel in every frame), the density, the hex size, the
  *   board pitches in pixels (`board`: per column, per row, and the rise per height step), the side names, and rects
  *   per tile type and variant (`tiles`, and `layers.ground` and `layers.props`) and per edge piece (`edges`);
@@ -58,6 +59,12 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
   }
   for (const style of EDGE_STYLES) {
     rows.push({ group: "edges", id: style, ground: false, pieces: SIDES.map((_, k) => buildEdge(style, k, kitStyle, radius, step)) });
+  }
+  // Every land tile's bank down to water, in the ground of its first variant.
+  for (const { id, pieces } of rows.filter((row) => row.group === "tiles" && row.id !== WATER)) {
+    const ground = pieces[0].getObjectByName(GROUND);
+    if (!ground) continue;
+    rows.push({ group: "edges", id: bankStyle(id), ground: false, pieces: SIDES.map((_, k) => buildBank(id, ground, k, kitStyle, radius, step)) });
   }
 
   // The shared frame that fits every piece, at the map's fixed density, with the hex centre at `anchor`.
@@ -90,10 +97,15 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
 
   // Each tile row becomes three atlas rows (whole, ground, props); each edge row one.
   const sheetRows = [];
+  const bare = { ...settings, rim: () => false };
   for (const row of rows) {
     if (!row.ground) {
       const pieces = [];
-      for (const piece of row.pieces) pieces.push(await render(piece, row.id, settings));
+      for (const piece of row.pieces) {
+        const isGround = (node) => inPart(node, piece, GROUND);
+        const ground = await render(piece, row.id, bare, isGround);
+        pieces.push(over(await render(piece, row.id, settings, (node) => !isGround(node)), ground));
+      }
       sheetRows.push({ group: "edges", id: row.id, pieces });
       continue;
     }

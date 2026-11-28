@@ -293,7 +293,7 @@ describe("map tile pipeline (#99)", () => {
       expect(board.hexes).toHaveLength(49);
       expect(new Set(board.hexes.map((hex) => hex.tile))).toEqual(new Set(["grass", "water"]));
       expect(new Set(board.hexes.map((hex) => hex.height)).size).toBeGreaterThan(1);
-      expect(new Set(board.edges.map((edge) => edge.piece.split("-")[0]))).toEqual(new Set(["cliff", "shore"]));
+      expect(new Set(board.edges.map((edge) => edge.piece.split("-")[0]))).toEqual(new Set(["cliff", "shore", "bank"]));
 
       const image = decodePng(png);
       expect(image.width).toBeGreaterThanOrEqual(7 * 60);
