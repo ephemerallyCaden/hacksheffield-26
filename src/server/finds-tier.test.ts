@@ -108,5 +108,12 @@ describe("POST /api/finds tiers and place badges", () => {
   test("No response includes the hex's rarity score or gem flag", async () => {
     const { text } = await find({ seed: 3 });
     expect(text).not.toMatch(/rarity|"gem"|deadZone|items"/i);
+    // Rarity is a number and the response carries none, so it cannot leak under any key.
+    const numbers: number[] = [];
+    JSON.parse(text, (_key, value: unknown) => {
+      if (typeof value === "number") numbers.push(value);
+      return value;
+    });
+    expect(numbers).toEqual([]);
   });
 });
