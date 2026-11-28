@@ -1,0 +1,13 @@
+{
+  "status": "local",
+  "local": {
+    "localId": "traffic-cone",
+    "kind": "species",
+    "name": "Conekin",
+    "stamp": { "date": "2026-11-28", "gridRef": "SK 35 87" },
+    "loot": [
+      { "kind": "badge", "id": "street-furniture-badge", "name": "Kerbkin Badge" },
+      { "kind": "item", "id": "hi-vis-sash", "name": "Hi-Vis Sash" }
+    ]
+  }
+}
