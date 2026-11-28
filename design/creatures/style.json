@@ -88,5 +88,10 @@
     "background": "#dfe8d8",
     "hero": 512,
     "tile": 320
+  },
+  "sprites": {
+    "width": 80,
+    "height": 80,
+    "outline": 2
   }
 }
