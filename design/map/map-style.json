@@ -1,0 +1,102 @@
+{
+  "name": "Off the Grid map palette v1 (muted, hue-shifted)",
+  "notes": [
+    "Each terrain borrows a creature hue family at a third to half of its chroma: grass from moss, field from yellow (ochre), woodland from green, moor from pink, water from the teal between sky and green-shade, path from terracotta, town from stone with red-brick roofs, cliff from rust.",
+    "Every land base sits at OKLCH lightness 0.52-0.64, below the creatures (0.70-0.85; navy at 0.45 is carried by its chroma), so the stone golem stays readable on town and the green creatures on grass.",
+    "Shades shift hue towards cool (greens to teal, water to blue) or red-purple (earths to brick and plum); lights shift warm. No shade is under lightness 0.37 or chroma 0.045, so nothing reads grey or black.",
+    "Contrast (OKLab dE, creature base vs surface base): min 0.12 on terrain (navy on water.deep), min 0.10 on overlays (stone on highlight, composited on grass); deep water vs any land base >= 0.13. The ink rim does the rest.",
+    "Overlay alpha is the fill opacity. Hint and dead zone are faint washes, with the rim, sparkles and hatching drawn opaque on top: a violet or indigo wash over olive goes grey, so the colour lives in the marks.",
+    "Ink is the creature ink, a deep purple, never pure black. Dashed hex borders use it at 1 px (dash 3, gap 2) at tile scale."
+  ],
+  "ink": "#2a1f3d",
+  "ramps": {
+    "grass": {
+      "light": "#a1a368",
+      "base": "#7a8b58",
+      "shade": "#447258"
+    },
+    "field": {
+      "light": "#baa260",
+      "base": "#a47f43",
+      "shade": "#8e5b3d"
+    },
+    "woodland": {
+      "light": "#8a8e5c",
+      "base": "#6b784d",
+      "shade": "#38624c"
+    },
+    "woodland-canopy": {
+      "light": "#5f804c",
+      "base": "#356443",
+      "shade": "#1a4e4b"
+    },
+    "moor": {
+      "light": "#c19285",
+      "base": "#a4757a",
+      "shade": "#7f586e"
+    },
+    "water": {
+      "light": "#367874",
+      "base": "#1c6062",
+      "shade": "#19485e"
+    },
+    "water-shallow": {
+      "light": "#6eb7ae",
+      "base": "#50a2a1",
+      "shade": "#417e92"
+    },
+    "water-foam": {
+      "light": "#ddf5e9",
+      "base": "#bee4de",
+      "shade": "#9ec6d0"
+    },
+    "path": {
+      "light": "#c49771",
+      "base": "#ae775b",
+      "shade": "#8f5755"
+    },
+    "town": {
+      "light": "#a89a7c",
+      "base": "#8a725b",
+      "shade": "#6c5374"
+    },
+    "town-roof": {
+      "light": "#b87661",
+      "base": "#9e534f",
+      "shade": "#783d4f"
+    },
+    "cliff": {
+      "light": "#a3885a",
+      "base": "#85603d",
+      "shade": "#6c3f38"
+    },
+    "fog": {
+      "light": "#f6eed8",
+      "base": "#e5dac1",
+      "shade": "#d1b49f"
+    },
+    "highlight": {
+      "light": "#fff59c",
+      "base": "#ffd339",
+      "shade": "#f09b48",
+      "alpha": 0.55
+    },
+    "hint": {
+      "light": "#e4bef0",
+      "base": "#b08ada",
+      "shade": "#6e69b7",
+      "alpha": 0.18
+    },
+    "deadzone": {
+      "light": "#8e9fbe",
+      "base": "#627195",
+      "shade": "#4e4a6f",
+      "alpha": 0.15
+    }
+  },
+  "seed": 99,
+  "render": {
+    "pixelsPerMetre": 144,
+    "hexWidth": 80
+  }
+}

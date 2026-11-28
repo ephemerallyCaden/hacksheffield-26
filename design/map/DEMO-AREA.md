@@ -1,0 +1,87 @@
+# Demo area: Weston Park → the Diamond → Sheffield Cathedral
+
+Researched 2026-11-28 for the map art. The mood mock is `mock-board.png`, and the palette is `map-style.json` (`palette.png`).
+
+## Places
+| Place | Lat, lng | H3 res 9 | Res-7 parent (public area, P1) | OSM source |
+|---|---|---|---|---|
+| **The Diamond** (University of Sheffield, 32 Leavy Greave Road): the demo start and the hackathon venue | 53.38162, -1.48214 | `8919420cbb7ffff` | `8719420cbffffff` | way [379085999](https://www.openstreetmap.org/way/379085999), `building=university` |
+| **Sheffield Cathedral** (Church Street; OSM addresses it to Campo Lane, its north side) | 53.38323, -1.46927 | `8919420c973ffff` | `8719420c9ffffff` | way [60566221](https://www.openstreetmap.org/way/60566221), `amenity=place_of_worship`, `building=cathedral` |
+| **Weston Park** (park centroid) | 53.38250, -1.49000 | `8919420cbabffff` | `8719420cbffffff` | way [16641193](https://www.openstreetmap.org/way/16641193), `leisure=park` |
+| · Weston Park pond | 53.38262, -1.48911 | `8919420cbabffff` | | way [16641416](https://www.openstreetmap.org/way/16641416), `natural=water` |
+| · Weston Park Museum | 53.38176, -1.49229 | `8919420cb07ffff` | `8719420cbffffff` | way [1218119206](https://www.openstreetmap.org/way/1218119206), `tourism=museum` |
+
+The coordinates come from Nominatim (`nominatim.openstreetmap.org/search?q=…&format=json`), one request per second. A search for "Sheffield Cathedral, Church Street" returns the Cathedral Archer Project (way 203719457) first, so use the way id above. OSM spells the street "Leavy Greave Road".
+
+## Bounding box
+The bounds of the three places (the park polygon including the museum, the Diamond and the cathedral) plus 150 m on each side (0.00135° of latitude, 0.00226° of longitude at 53.38° N):
+
+| South | West | North | East |
+|---|---|---|---|
+| 53.37967 | -1.49498 | 53.38516 | -1.46667 |
+
+It's about 1.88 km × 0.61 km, or 1.15 km².
+
+## H3 res-9 cells
+A res-9 hex averages 0.105 km², with an edge of about 200 m and about 350 m between centres (`h3` 4.5.1).
+- **13 cells** have their centre inside the bbox, and **21 cells** overlap it. That 21 is the board size to plan for.
+- The mock board shows those 21 cells plus one ring (43 cells). 16 cells have enough OSM data to be guessed, and 27 sit under fog.
+- The Diamond and the cathedral are 2 cells apart, and so are Weston Park and the Diamond. The res-7 parents are `8719420cbffffff` (Weston Park, the Diamond) and `8719420c9ffffff` (the cathedral).
+- **What this means for the art:** the whole demo area is only about 5 hexes wide. Each tile has to read on its own, and the walk shows only a handful of hex changes.
+
+## Simulated walk
+Route: Weston Park → the Diamond → Sheffield Cathedral, **≈ 1.8 km** (725 m + 1,080 m), downhill all the way (hex-centre DEM 129 m → 101 m → 79 m). It came from FOSSGIS OSRM foot routing (`routing.openstreetmap.de/routed-foot`), and each segment was snapped to the named OSM ways from the Overpass extract. The street names below are those OSM `name` tags.
+
+| # | Lat, lng | Where |
+|---|---|---|
+| 1 | 53.38264, -1.49000 | Start: Weston Park, on the footpath west of the pond |
+| 2 | 53.38267, -1.48955 | Park footpath, heading east |
+| 3 | 53.38306, -1.48982 | Park footpath, north of the pond |
+| 4 | 53.38322, -1.48810 | Weston Park east gate, onto Bolsover Street (by Winter Street and Weston Street) |
+| 5 | 53.38321, -1.48767 | Bolsover Street footway, heading east |
+| 6 | 53.38258, -1.48432 | Cross Netherthorpe Road |
+| 7 | 53.38207, -1.48343 | Cross Brook Hill |
+| 8 | 53.38188, -1.48356 | Brook Hill footway |
+| 9 | 53.38195, -1.48218 | **The Diamond** (north side, on Brook Hill) |
+| 10 | 53.38194, -1.48168 | Footway down the Diamond's east side |
+| 11 | 53.38129, -1.48127 | Leavy Greave Road |
+| 12 | 53.38131, -1.48092 | Regent Street, then the Portobello cycle path and steps |
+| 13 | 53.38140, -1.47931 | Cross Mappin Street onto Portobello Street |
+| 14 | 53.38159, -1.47618 | Cross Rockingham Street onto Trippet Lane |
+| 15 | 53.38241, -1.47222 | Pinfold Street |
+| 16 | 53.38240, -1.47185 | Church Street |
+| 17 | 53.38251, -1.47094 | Vicar Lane |
+| 18 | 53.38281, -1.47093 | St James' Street |
+| 19 | 53.38286, -1.46995 | St James' Row |
+| 20 | 53.38322, -1.46892 | End: **Sheffield Cathedral** forecourt |
+
+The walk crosses 7 res-9 cells, in this order: `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond) → `8919420c96bffff` → `8919420c97bffff` → `8919420c973ffff` (the cathedral).
+
+**Open question:** the demo starts at the Diamond, but this route passes through the Diamond halfway. One option is to start the simulated walk at waypoint 9 and play only the Diamond → cathedral leg (4 hexes). The other is to start the demo at Weston Park.
+
+The waypoints are public places, used only on the phone to fake a position. The server still sees only H3 cells (P1).
+
+## Terrain per place
+These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for the mock. The real pipeline uses WorldCover and Overture.
+
+| Hex | Place | Terrain | Evidence (share of the hex) | Landmark or props |
+|---|---|---|---|---|
+| `8919420cbabffff` | Weston Park | grass | park and grass 45 %, buildings 23 % (university), pond 2 % | Pond prop plus trees. The pond is about 0.3 ha against a 10.5 ha hex, so it's a prop, not a water tile. |
+| `8919420cb07ffff` | Weston Park Museum | grass | green 23 %, wood 14 %, buildings 27 % | Museum icon (landmark prop) |
+| `8919420cbb7ffff` | The Diamond | town | buildings 38 %, paved 26 %, green 12 % | Diamond icon; highlighted as the current hex at the start |
+| `8919420c973ffff` | Sheffield Cathedral | town | buildings 48 %, paved 22 % | Cathedral icon (a listed church, so a landmark) |
+| `8919420cba3ffff` | University concourse (between Weston Park and the Diamond) | path / street | paved and footways 35 %, buildings 23 % | Paved crossings of Netherthorpe Road and Brook Hill |
+| `8919420cbb3ffff` | St Philip's Road (north of the Diamond, off the route) | path / street | paved 34 %, buildings 28 % | Rocks, one small block |
+| `8919420cbbbffff` | Netherthorpe Road trees | woodland | wood 30 %, green 18 % | Tree clumps |
+| `8919420cb17ffff` | Crookes Valley Park lake (west of Weston Park) | water | water 21 %, wood 29 % | The area's only water tile, by a flag rule (water ≥ 20 %) |
+| the other 8 explored hexes | city centre (St George's, Portobello, Cathedral Quarter) | town | buildings 39-65 % | 3-4 blocks each |
+
+- **Roads:** Netherthorpe Road (trunk), Brook Hill (secondary) and Church Street aren't tiles of their own. They push a hex to `path` when paved area is ≥ 30 % and buildings are < 30 %.
+- **Height:** DEM hex means run from 48 m to 193 m, falling west to east. In 25 m terraces, the park is terrace 3, the Diamond 2 and the cathedral 1, so the walk steps down two cliff or log edges. The steepest part is the west, where Crookes rises to terrace 6.
+
+## Sources and data
+- **Geocoding:** © OpenStreetMap contributors (ODbL), via Nominatim.
+- **Features:** one Overpass query for the bbox (`highway`, `building`, `landuse`, `leisure`, `natural`, `waterway`, parking), © OpenStreetMap contributors.
+- **Route:** FOSSGIS OSRM `routed-foot`, OSM data.
+- **Elevation:** Open-Meteo elevation API (Copernicus DEM GLO-90) at the 43 hex centres, in one request.
+- **H3 cells:** computed with `h3` 4.5.1 in a temporary venv outside the repo. Nothing was added to the repo's dependencies.
