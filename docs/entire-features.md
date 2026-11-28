@@ -58,10 +58,34 @@ All three pass → `gh variable set FACTORY_MODE --body run` and start more work
 | **Graph** (code map) | Agents query a map of the code instead of reading files one by one: fewer tokens, better navigation | `entire plugin install graph` on each worker machine | Automatic for agents (`.entire/agent-guide.md`) |
 | **Tokens** | Measured token use per checkpoint, for the pitch | — | `scripts/factory/entire.sh tokens [<base>..<head>]` at `/submit` |
 | **Dispatch** | A local summary of the work, for demo checks and the pitch | — | `scripts/factory/entire.sh dispatch` |
-| **Brain** (optional, from ~22:00) | Build agents get a memory brief of earlier work | Install the Brain plugin on worker machines, then uncomment `FACTORY_ENTIRE_BRAIN=1` in `factory.config` (a human PR). It runs a local daemon and sends transcripts to Claude for distilling. | Automatic for build agents once on |
-| **Judge dry run** | Runs Entire's own hackathon judge on our repo before we submit | Go, then `go install github.com/entireio/entire-judge/cmd/entire-judge@latest` and `entire plugin install "$(go env GOPATH)/bin/entire-judge" --force`; needs the Brain plugin. Spends tokens. | `scripts/factory/entire.sh judge` at `/submit` |
-| **Trails** (optional) | Entire's PR review on entire.com, as an advisory second opinion; never gates a merge | Install the Entire GitHub App on the repo, then `scripts/factory/entire.sh trails-setup` (signs in, mirrors the public code; no transcripts) | `entire trail create --title "<title>"` on a branch |
+| **Brain** (install now, switch on ~22:00) | Build agents get a memory brief of earlier work | Install v0.5.1 on each worker machine now (see "Optional features"). At ~22:00, uncomment `FACTORY_ENTIRE_BRAIN=1` in `factory.config` through a human PR. It runs a local daemon and sends transcripts to Claude for distilling. | Automatic for build agents once on |
+| **Judge dry run** (install now, run at `/submit`) | Runs Entire's own hackathon judge on our repo before we submit | Go plus the judge plugin, which needs Brain (see "Optional features"). Spends tokens. | `scripts/factory/entire.sh judge` |
+| **Trails** (now) | Entire's PR review on entire.com, as an advisory second opinion; never gates a merge | Caden installs the Entire GitHub App on this repo only, then one person runs `scripts/factory/entire.sh trails-setup` (see "Optional features") | `entire trail create --title "<title>"` on a branch |
 | **Search** | Hosted search across sessions | — | **Off.** It would put transcripts on entire.com. |
+
+## Optional features: install
+All on a personal machine with Entire already working (`entire.sh available` succeeds).
+
+**Trails (now)**
+1. **Caden (repo owner, any browser):** install the [Entire GitHub App](https://docs.entire.com/guides/repositories/github-app-access) and choose **"Only select repositories" → `hacksheffield-26`**. Not all repositories.
+2. **One person, on their machine:** run `scripts/factory/entire.sh trails-setup`. It asks before sending anything, then runs `entire login` (GitHub sign-in) and `entire repo mirror add`. It mirrors only the public code; transcripts stay in the private sessions repo.
+3. Try it on an open PR's branch: `entire trail create --title "<title>"`. A trail is advisory; the factory's own review still decides merges.
+
+**Brain (install now, switch on at ~22:00)**
+```sh
+curl -fsSL https://raw.githubusercontent.com/entireio/entire-brain/main/scripts/get-brain.sh | bash -s -- --version v0.5.1
+entire brain setup        # run inside the repo clone, not in a Brain checkout
+```
+Install the same version on every worker machine; machines that share a brain can't mix versions. Switching it on is the `factory.config` PR above.
+
+**Judge (install now, run at `/submit`)**
+```sh
+# Needs Go (e.g. brew install go) and Brain (above)
+go install github.com/entireio/entire-judge/cmd/entire-judge@latest
+entire plugin install "$(go env GOPATH)/bin/entire-judge" --force
+entire judge version      # post the version in the team chat; the judge has no tagged releases, so everyone should match
+```
+Only one machine needs the judge: the one that runs `/submit`.
 
 ## Judging
 - Entire's judge reads only checkpoints stored as branches (`refs/heads/entire/*`). We store them as git refs, so ask the Entire sponsor **today** how they'll read our sessions. If they need branches, publish a copy to the private sessions repo only, never the public repo.
@@ -75,6 +99,6 @@ All three pass → `gh variable set FACTORY_MODE --body run` and start more work
 ## Order
 1. Proof run on #7.
 2. Ask the sponsor about the judge format.
-3. Install the graph plugin on every worker machine.
-4. Brain on at ~22:00, if we want it.
+3. Now: the graph plugin and Brain v0.5.1 on every worker machine, the judge plugin on the `/submit` machine, and Trails set up.
+4. ~22:00: switch Brain on (the `factory.config` PR).
 5. At `/submit`: tokens, dispatch, the judge dry run, and judge access to the sessions repo.
