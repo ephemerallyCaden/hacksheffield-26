@@ -28,7 +28,7 @@ Run these from the repo root.
 | `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
 
-The PNGs come from a small built-in software renderer, so no GPU or browser is needed. Their size and background
+The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their size and background
 are set by `style.render`.
 
 The checks are:
@@ -36,7 +36,7 @@ The checks are:
 | Check | Passes when |
 |---|---|
 | `validator` | glTF-Validator reports no errors |
-| `viro` | there is one root node, named after the id, with no textures, vertex colours or extensions |
+| `viro` | there is one root node, named after the id, with no vertex colours or extensions, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0` |
 | `triangles` | the triangle count is within `budgets.triangles` |
 | `materials` | the material count is within `budgets.materials` |
 | `kb` | the file size is within `budgets.kb` |
@@ -84,6 +84,7 @@ Every shape helper takes `{ glow: true }` among its options for the colour's glo
 | `kit.mat(colour)` | the shared flat-shaded `MeshStandardMaterial` for a palette colour |
 | `kit.glow(colour)` | the shared glow material for a palette colour, named `<colour>-glow`: lit like `kit.mat(colour)` and emitting the same colour, stored as core glTF `emissiveFactor` with no extension. It counts as a material like any other. The PNGs draw glowing faces at full brightness whichever way they face. |
 | `kit.tone(object, { key, light, shade })` | `object`, with every mesh in it painted face by face in three tones of its colour `<hue>`: a face turned towards the key light (the cosine between its normal and `key` is at least `light`, default `0.45`) gets `<hue>-light`, one turned away (at most `shade`, default `-0.45`) gets `<hue>-shade`, and the rest keep `<hue>`. `key` defaults to `[0.35, 0.8, 0.5]`, from the upper front-right near the hero camera, so on a box the top and front are light, the bottom and back shaded and the sides plain. Faces are sorted when the creature is baked, by where they face in the finished creature, so a part can be toned before or after it is posed, jittered or deformed. It leaves a face, an outline, glowing parts and parts already in a `-light` or `-shade` colour alone, and throws an error naming the missing entry when the palette lacks `<hue>-light` or `<hue>-shade`. A toned colour uses up to 3 materials. |
+| `kit.texture(object, pattern, { density, size, colour, strength })` | `object`, with a seeded procedural texture layer added to every mesh in it (see the patterns below), painted when the creature is exported. `size` is the feature size in metres, `density` the share of the surface it covers (0–1), `strength` its opacity (0–1) and `colour` a palette colour (default `style.face.color`). Calling it again stacks another layer on top, in call order. Like `kit.tone`, it works on the finished creature, so it can come before or after posing, jitter, deform and tone. It leaves a face, an outline and glowing parts alone. |
 | `kit.jitter(object, amount)` | `object`, with every vertex moved by up to `amount` m in `object`'s space (default `style.jitter`; 0 in voxel mode). It is seeded and crack-free across the meshes in `object`, and leaves any face alone. |
 | `kit.deform(object, fn)` | `object`, reshaped: `fn(vertex)` gets each vertex as a `THREE.Vector3` in `object`'s space and changes it in place, or returns a new one. Like `kit.jitter` it is deterministic and crack-free: `fn` runs once per distinct position, in a fixed order, and vertices that meet share the result, even across meshes, so `fn` may use `kit.random()`. It leaves any face alone. |
 | `kit.random()` | a seeded float in [0, 1) |
@@ -92,9 +93,31 @@ Every shape helper takes `{ glow: true }` among its options for the colour's glo
 | `kit.mergeByMaterial(object)` | one mesh per material, keeping the face apart; toned parts stay toned |
 | `kit.outline(object, { thickness, colour })` | an inverted-hull outline for `object`; add it under the same parent |
 
+### Textures
+
+| Pattern | Draws | `size` (default) | `density` (default) | `strength` (default) |
+|---|---|---|---|---|
+| `specks` | scattered round specks, like a glazed pot | speck diameter (0.006 m) | 0.04 | 0.8 |
+| `grime` | blotchy dirt, heaviest at the bottom of the part and along its outer edges | blotch scale (0.025 m) | how far it spreads (0.5) | 0.45 |
+| `scuffs` | short thin streaks at random angles | streak length (0.02 m) | 0.03 | 0.5 |
+| `grain` | paper or crayon grain all over, in square grains | grain (0.004 m, rounded to whole texels) | 0.3 | 0.15 |
+| `dots` | a regular grid of dots, alternate rows offset | dot diameter (0.012 m) | 0.15 | 1 |
+| `stripes` | horizontal stripes round the sides | stripe width (0.012 m) | 0.3 | 1 |
+
+When the creature is exported, every material that has texture layers gets its own texture: its colour (each tone
+of a toned part, so `<hue>-light`, `<hue>` and `<hue>-shade` each get one) with the layers painted over it. Parts with
+the same layers share one overlay, so the pattern runs straight across tone edges. UVs come from a box projection in
+the creature's space: each face takes the two axes across its normal, from the part's lowest corner, at a fixed 460
+texels per metre, so a pattern is the same size in metres on every part. Textures are square, power-of-two and 16–256
+px, so the largest spans 0.56 m. Bigger parts repeat it. They are sampled nearest, for crisp pixel steps, and stored as
+palette PNGs, a few KB each. The material keeps its roughness and metalness, with a white `baseColorFactor`. Texture
+layers are seeded from `style.seed`, the id and the layer's options, so builds stay byte-identical. Untextured parts
+are exported exactly as before.
+
 ## Viro compatibility
 
-The GLBs are glTF 2.0 with PBR metallic-roughness materials. Colour comes only from each material's
-`baseColorFactor`, plus the core `emissiveFactor` for glow materials, with no vertex colours, textures or extensions.
+The GLBs are glTF 2.0 with PBR metallic-roughness materials. Colour comes from each material's `baseColorFactor`,
+plus the core `emissiveFactor` for glow materials and one embedded PNG `baseColorTexture` for textured ones, with no
+vertex colours, other textures or extensions.
 Normals are per face, which gives the flat-shaded low-poly look. Whether Viro shows `emissiveFactor` on Android still
 needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child and a `face` child.

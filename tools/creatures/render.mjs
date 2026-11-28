@@ -1,8 +1,8 @@
-import { crc32, deflateSync } from "node:zlib";
 import * as THREE from "three";
+import { encodePng, hexBytes } from "./png.mjs";
 
-// A small software rasterizer: flat-shaded triangles, a z-buffer and back-face culling, rendered at 2x and box-
-// filtered down. It needs no GPU or browser, so builds stay offline, deterministic and runnable in CI.
+// A small software rasterizer: flat-shaded triangles (textured ones sampled per pixel, nearest, with repeat), a
+// z-buffer and back-face culling, rendered at 2x and box-filtered down. It needs no GPU or browser, so builds stay offline, deterministic and runnable in CI.
 const SUPERSAMPLE = 2;
 const AMBIENT = 0.42;
 const LIGHTS = [
@@ -17,11 +17,6 @@ const toSrgb = (linear) => {
   const c = Math.min(1, Math.max(0, linear));
   return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
 };
-
-function hexBytes(hex) {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
 
 /** The hero camera, shared with the gallery's live view so the two frame a creature the same way. */
 export const HERO_VIEW = { fov: 30, azimuth: 35, elevation: 20, margin: 1.08 };
@@ -56,10 +51,14 @@ function rasterize(model, camera, size, background) {
     }
     let light = AMBIENT;
     for (const { direction, strength } of LIGHTS) light += strength * Math.max(0, normal.dot(direction));
-    const shade = (c) => toSrgb(Math.max(model.colours[t * 3 + c] * light, model.emissive[t * 3 + c] * GLOW));
-    const red = shade(0);
-    const green = shade(1);
-    const blue = shade(2);
+    const shade = (c, texel = 1) => toSrgb(Math.max(model.colours[t * 3 + c] * texel * light, model.emissive[t * 3 + c] * GLOW));
+    const flat = [shade(0), shade(1), shade(2)];
+    const image = model.textureOf[t];
+    // Perspective-correct UVs: interpolate u / depth, v / depth and 1 / depth across the triangle, then divide.
+    const iz = image ? v.map((corner) => (ortho ? 1 : 1 / -corner.z)) : null;
+    const uz = image ? iz.map((d, k) => model.uvs[t * 6 + k * 2] * d) : null;
+    const vz = image ? iz.map((d, k) => model.uvs[t * 6 + k * 2 + 1] * d) : null;
+    const texelAt = (value, length) => Math.min(length - 1, Math.floor((value - Math.floor(value)) * length));
 
     let behind = false;
     for (let k = 0; k < 3; k++) {
@@ -86,9 +85,14 @@ function rasterize(model, camera, size, background) {
         const at = y * w + x;
         if (z >= depth[at]) continue;
         depth[at] = z;
-        colour[at * 3] = red;
-        colour[at * 3 + 1] = green;
-        colour[at * 3 + 2] = blue;
+        let texel = -1;
+        if (image) {
+          const sum = w0 * iz[0] + w1 * iz[1] + w2 * iz[2];
+          const u = (w0 * uz[0] + w1 * uz[1] + w2 * uz[2]) / sum;
+          const tv = (w0 * vz[0] + w1 * vz[1] + w2 * vz[2]) / sum;
+          texel = (texelAt(tv, image.height) * image.width + texelAt(u, image.width)) * 3;
+        }
+        for (let c = 0; c < 3; c++) colour[at * 3 + c] = image ? shade(c, image.linear[texel + c]) : flat[c];
       }
     }
   }
@@ -107,30 +111,6 @@ function rasterize(model, camera, size, background) {
     }
   }
   return out;
-}
-
-function encodePng(width, height, rgb) {
-  const stride = width * 3;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y++) raw.set(rgb.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  const chunk = (type, data) => {
-    const head = Buffer.alloc(8);
-    head.writeUInt32BE(data.length, 0);
-    head.write(type, 4, "ascii");
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
-    return Buffer.concat([head, data, crc]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB, no interlace
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
 }
 
 function bounds(model) {

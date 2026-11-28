@@ -47,17 +47,19 @@ function triangles(geometry, matrix, tone) {
 }
 
 /**
- * A mesh as [material, root-space triangles, userData to keep] triples. A mesh painted by `kit.tone` gives one triple
- * per tone, or, unless `paint`, one triple that keeps its tone materials and settings for a later bake.
+ * A mesh as [material, root-space triangles, userData to keep] triples; the userData carries kit.texture's layers. A
+ * mesh painted by `kit.tone` gives one triple per tone, or, unless `paint`, one triple that keeps its tone materials
+ * and settings for a later bake.
  */
 function parts(node, matrix, paint) {
   const { material, userData } = node;
-  if (!Array.isArray(material)) return [[material, triangles(node.geometry, matrix)[0], null]];
+  const textures = userData.textures ? { textures: userData.textures } : null;
+  if (!Array.isArray(material)) return [[material, triangles(node.geometry, matrix)[0], textures]];
   if (!userData.tone || material.length !== 3) {
     throw new Error(`mesh "${node.name || node.geometry.type}" has several materials; give each part one kit colour`);
   }
-  if (!paint) return [[material, triangles(node.geometry, matrix)[0], { tone: userData.tone }]];
-  return triangles(node.geometry, matrix, userData.tone).map((geometry, i) => [material[i], geometry, null]);
+  if (!paint) return [[material, triangles(node.geometry, matrix)[0], { tone: userData.tone, ...textures }]];
+  return triangles(node.geometry, matrix, userData.tone).map((geometry, i) => [material[i], geometry, textures]);
 }
 
 function merged(groups) {
@@ -73,7 +75,8 @@ function merged(groups) {
  * Bakes every visible mesh under `root` into root space, merged into one flat-shaded geometry per material.
  * Meshes inside a "face" subtree are kept apart, so the face survives as its own node. A mesh painted by `kit.tone`
  * has its faces sorted into its three tone materials, by where they face in root space; with `paint: false` it stays
- * unpainted instead, merged with others toned the same way, and its entry carries the `userData` to put back.
+ * unpainted instead, merged with others toned the same way. Parts with texture layers are kept apart from the same
+ * material without them, and an entry's `userData` holds what to put back on a mesh (tone, textures) or null.
  * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body }}
  */
 export function bake(root, { paint = true } = {}) {

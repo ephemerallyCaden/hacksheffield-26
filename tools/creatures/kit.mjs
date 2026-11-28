@@ -1,35 +1,8 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { bake, inFace, inPart } from "./bake.mjs";
-
-/** mulberry32: a small seeded PRNG returning floats in [0, 1). */
-export function seededRandom(seed) {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** FNV-1a over a string: the per-creature seed is `hashString(`${style.seed}:${id}`)`. */
-export function hashString(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
-
-/** A float in [0, 1) from integer coordinates, so coincident vertices always get the same offset. */
-function hashPoint(x, y, z, salt) {
-  let h = salt | 0;
-  for (const v of [x, y, z]) {
-    h = Math.imul(h ^ v, 0x5bd1e995);
-    h ^= h >>> 13;
-  }
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
-}
+import { hashPoint, hashString, seededRandom } from "./seed.mjs";
+import { textureLayer } from "./texture.mjs";
 
 const QUANTUM = 1e5; // jitter and deform treat vertices within 0.01 mm as the same vertex
 
@@ -214,9 +187,9 @@ export function createKit(style, seed) {
     if (!(light > shade)) throw new Error(`kit.tone: light (${light}) must be above shade (${shade})`);
     const settings = { key: direction.normalize().toArray(), light, shade };
     object.traverse((node) => {
-      if (!node.isMesh || inFace(node, object) || inPart(node, object, "outline")) return;
+      if (!node.isMesh || leftAlone(node, object)) return;
       const hue = node.userData.tone?.hue ?? paletteName(node);
-      if (hue === null || RAMP_STEP.test(hue)) return;
+      if (RAMP_STEP.test(hue)) return;
       for (const step of ["light", "shade"]) {
         if (!style.palette[`${hue}-${step}`]) {
           throw new Error(
@@ -230,11 +203,10 @@ export function createKit(style, seed) {
     return object;
   }
 
-  /** The palette colour of a kit mesh, or null for a glowing one. */
+  /** The palette colour of a kit mesh. */
   function paletteName(node) {
     const { material } = node;
     if (materials.get(material.name) === material) return material.name;
-    if ([...glows.values()].includes(material)) return null;
     throw new Error(`kit.tone: mesh "${node.name || node.geometry.type}" has no kit colour; build it with kit.mesh or a kit shape`);
   }
 
@@ -441,9 +413,23 @@ export function createKit(style, seed) {
     return mesh(sweep(path, pathTangents(path), radial(options), () => [radius, radius]), colour, options);
   }
 
-  /** Attaches a seeded procedural texture `pattern` to every mesh in `object` (#85). */
-  function texture(_object, pattern) {
-    throw new Error(`kit.texture(${pattern}): not implemented`);
+  /** True for what tone and texture leave alone: a face, an outline and glowing parts. */
+  const leftAlone = (node, object) =>
+    inFace(node, object) || inPart(node, object, "outline") || [...glows.values()].includes(node.material);
+
+  /**
+   * Adds a seeded procedural texture layer, `pattern` (see texture.mjs), to every mesh under `object`, painted when the
+   * creature is exported: `size` is the feature size in metres, `density` the share of the surface covered (0–1),
+   * `strength` its opacity (0–1) and `colour` a palette colour (default the face colour). Repeated calls stack layers,
+   * painted in call order. A face, an outline and glowing parts are left alone.
+   */
+  function texture(object, pattern, options = {}) {
+    const layer = textureLayer(pattern, options, { palette: style.palette, colour: style.face.color, seed });
+    object.traverse((node) => {
+      if (!node.isMesh || leftAlone(node, object)) return;
+      node.userData.textures = [...(node.userData.textures ?? []), layer];
+    });
+    return object;
   }
 
   return {
