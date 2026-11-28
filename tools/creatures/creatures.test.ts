@@ -771,7 +771,7 @@ export default function build({ THREE, kit }) {
   return root;
 }
 `;
-const TEXTURED_BOX = textureBox("textured-box", `kit.texture(body, "specks", { colour: "white", strength: 1 });\n  kit.texture(body, "dots", { colour: "yellow" });`);
+const TEXTURED_BOX = textureBox("textured-box", `kit.texture(body, "specks", { colour: "white", strength: 1, size: 0.012 });\n  kit.texture(body, "dots", { colour: "yellow" });`);
 const PLAIN_BOX = textureBox("plain-box", "");
 
 // The same specked box under two ids: the pattern is seeded per creature.
@@ -1057,7 +1057,7 @@ export const clips = {
     loop: true,
     tracks: {
       body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.06, 0] }, { at: 1, position: [0, 0, 0] }],
-      arm: { offset: 0.25, keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0, 1] }, { at: 1, rotation: [0, 0, 0] }] },
+      "arm-r": { offset: 0.25, keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0, 1] }, { at: 1, rotation: [0, 0, 0] }] },
     },
   },
   squash: {
@@ -1074,7 +1074,7 @@ export default function build({ THREE, kit }) {
   const torso = kit.box(0.08, 0.16, 0.06, "orange");
   torso.position.y = 0.08;
   const arm = kit.box(0.08, 0.02, 0.02, "sky");
-  arm.name = "arm";
+  arm.name = "arm-r";
   arm.position.set(0.08, 0.1, 0);
   body.add(torso, arm, kit.face({ y: 0.11, z: 0.03 }));
   root.add(body);
@@ -1084,7 +1084,7 @@ export default function build({ THREE, kit }) {
 
 const LOST_PART = `
 export const meta = { id: "lost-part", name: "Lost Part", object: "a test box", family: "oddity", notes: "" };
-export const clips = { wag: { fps: 8, frames: 2, loop: true, tracks: { tail: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 1, 0] }] } } };
+export const clips = { wag: { fps: 8, frames: 2, loop: true, tracks: { "extra-tail": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 1, 0] }] } } };
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const body = kit.box(0.1, 0.16, 0.08, "orange");
@@ -1325,7 +1325,13 @@ describe("creature pipeline v3 (#98)", () => {
 
       const lost = npmRun(root, "creatures:sprites", "lost-part");
       expect(lost.code).not.toBe(0);
-      expect(lost.stdout + lost.stderr).toMatch(/tail/);
+      expect(lost.stdout + lost.stderr).toMatch(/extra-tail/);
+
+      // Parts follow the rig convention in design/ANIMATION.md, so #118 can export the same clips as glTF channels.
+      writeFileSync(path.join(root, "design/creatures/src/lost-part.mjs"), LOST_PART.replace('"extra-tail"', "tail"));
+      const unnamed = npmRun(root, "creatures:sprites", "lost-part");
+      expect(unnamed.code).not.toBe(0);
+      expect(unnamed.stdout + unnamed.stderr).toMatch(/extra-<name>/);
     },
     SLOW,
   );
@@ -1384,7 +1390,7 @@ describe("creature pipeline v3 (#98)", () => {
     () => {
       const root = workspace(
         {
-          "good-paint": paletteModule("good-paint", ["plum"], `kit.texture(root, "dots", { colour: "yellow" });\n  kit.texture(root, "specks", { colour: "white" });`),
+          "good-paint": paletteModule("good-paint", ["plum"], `kit.texture(root, "dots", { colour: "yellow" });\n  kit.texture(root, "specks", { colour: "white", size: 0.012 });`),
           "grey-shade": paletteModule("grey-shade", ["slate"]),
           "dark-shade": paletteModule("dark-shade", ["coal"]),
           "flat-shade": paletteModule("flat-shade", ["flat"]),
@@ -1465,6 +1471,97 @@ describe("creature pipeline v3 (#98)", () => {
       const key = lighting.key.direction as number[];
       const length = Math.hypot(0.35, 0.8, 0.5);
       expect(near(key.map((v) => v / Math.hypot(...key)), [0.35 / length, 0.8 / length, 0.5 / length], 1e-3)).toBe(true);
+    },
+    SLOW,
+  );
+});
+
+// ---- No single-pixel noise (#98, AGENTS.md P3, STYLE rule 14) -----------------------------------------------------
+
+/** A toned box with one texture layer, for reading a pattern off its texture. */
+const layered = (id: string, layer: string) => `
+export const meta = { id: "${id}", name: "${id}", object: "a test box", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = kit.box(0.12, 0.16, 0.1, "orange");
+  body.position.y = 0.08;
+  kit.texture(body, ${layer});
+  root.add(kit.tone(body), kit.face({ y: 0.11, z: 0.05 }));
+  return root;
+}
+`;
+
+/** The overlay's 4-connected regions on a repeating tile, as their sizes in texels. */
+function regions(mask: boolean[], n: number): number[] {
+  const seen = new Uint8Array(n * n);
+  const sizes: number[] = [];
+  for (let start = 0; start < n * n; start++) {
+    if (!mask[start] || seen[start]) continue;
+    let size = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const at = stack.pop()!;
+      size++;
+      const [x, y] = [at % n, Math.floor(at / n)];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = ((y + dy + n) % n) * n + ((x + dx + n) % n);
+        if (mask[next] && !seen[next]) {
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  return sizes;
+}
+
+describe("creature pipeline v3: no single-pixel noise (#98)", () => {
+  it(
+    "the palette check fails a texture layer that uses grain or a feature size under 0.012 m, and the patches pattern paints a few large, clean-edged, seeded blobs that pass",
+    async () => {
+      const root = workspace(
+        {
+          grainy: layered("grainy", `"grain", { colour: "yellow" }`),
+          "tiny-specks": layered("tiny-specks", `"specks", { colour: "yellow", size: 0.006 }`),
+          patchy: layered("patchy", `"patches", { colour: "yellow" }`),
+        },
+        TEXTURE_STYLE,
+      );
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout).patchy, built.stdout).toBeDefined();
+      npmRun(root, "creatures:check");
+      const palette = (id: string) => (entry(root, id).checks as (Check & { message: string })[]).find((c) => c.name === "palette");
+
+      expect(palette("grainy")?.pass).toBe(false);
+      expect(palette("grainy")?.message).toContain("grain");
+      expect(palette("tiny-specks")?.pass).toBe(false);
+      expect(palette("tiny-specks")?.message).toContain("0.012");
+      expect(palette("patchy"), JSON.stringify(palette("patchy"))).toMatchObject({ pass: true });
+
+      const textured = (await primitives(out(root, "patchy.glb"))).filter((p) => p.texture);
+      expect(textured).toHaveLength(3);
+      for (const { texture } of textured) {
+        const image = texture!;
+        const mask = overlay(image);
+        const blobs = regions(mask, image.width);
+        expect(blobs.length, "some patches").toBeGreaterThan(0);
+        expect(blobs.length, "a few patches, not noise").toBeLessThanOrEqual(24);
+        expect(Math.min(...blobs), "no tiny fragments").toBeGreaterThanOrEqual(16);
+        const isolated = mask.filter((on, at) => {
+          if (!on) return false;
+          const [x, y, n] = [at % image.width, Math.floor(at / image.width), image.width];
+          return ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => mask[((y + dy + n) % n) * n + ((x + dx + n) % n)]);
+        });
+        expect(isolated, "no lone texels").toHaveLength(0);
+        const colours = new Set(Array.from({ length: image.width * image.height }, (_, i) => texel(image, i)));
+        expect(colours.size, "flat painted steps, no dithering").toBeLessThanOrEqual(3);
+      }
+
+      const again = workspace({ patchy: layered("patchy", `"patches", { colour: "yellow" }`) }, TEXTURE_STYLE);
+      npmRun(again, "creatures:build");
+      expect(readFileSync(out(again, "patchy.glb")).equals(readFileSync(out(root, "patchy.glb")))).toBe(true);
     },
     SLOW,
   );
