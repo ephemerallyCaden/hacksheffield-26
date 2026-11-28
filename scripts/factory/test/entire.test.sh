@@ -721,8 +721,8 @@ ENTIRE_NO_AUTO_UPDATE=1"
   check "judge prints the git-refs caveat" contains "$ERR" "Confirm with the Entire sponsor"
 }
 
-# leaks <name> <file>: the file contains the name, in any case.
-leaks() { grep -qiF -- "$1" "$2"; }
+# leaks <name> <file>: the file contains the name as a whole word, in any case (`random` isn't the hostname Rand).
+leaks() { grep -qiwF -- "$1" "$2"; }
 
 t_leak_check() {
   echo "leak check (#28)"
@@ -736,7 +736,7 @@ t_no_leaks() {
   echo "no local traces on stdout"
   check "stdout never contains \$HOME" ! grep -qF "$HOME" "$ALL_STDOUT"
   check "stdout never contains the temp root" ! grep -qF "$T" "$ALL_STDOUT"
-  if [ "${#REAL_USER}" -ge 3 ]; then check "stdout never contains the local username" ! grep -qF "$REAL_USER" "$ALL_STDOUT"; fi
+  if [ "${#REAL_USER}" -ge 3 ]; then check "stdout never contains the local username" ! leaks "$REAL_USER" "$ALL_STDOUT"; fi
   if [ "${#REAL_HOST}" -ge 3 ]; then check "stdout never contains the hostname" ! leaks "$REAL_HOST" "$ALL_STDOUT"; fi
 }
 
