@@ -197,11 +197,16 @@ async function publish(ids, style) {
   return ok;
 }
 
-const COMMANDS = { build, check, gallery, publish };
+/** 8-direction sprite sheets of a creature's clips (#98). */
+async function sprites() {
+  throw new Error("not implemented");
+}
+
+const COMMANDS = { build, check, gallery, publish, sprites };
 
 const [command, ...ids] = process.argv.slice(2);
 if (!Object.hasOwn(COMMANDS, command ?? "")) {
-  console.error("usage: node tools/creatures/cli.mjs <build|check|gallery|publish> [ids…]");
+  console.error("usage: node tools/creatures/cli.mjs <build|check|gallery|publish|sprites> [ids…]");
   process.exit(2);
 }
 try {
