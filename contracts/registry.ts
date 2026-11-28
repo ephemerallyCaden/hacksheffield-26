@@ -2,11 +2,14 @@ import type { z } from "zod";
 import { ClassifyResult } from "./classify-result";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
+import { HexInfo } from "./hex-info";
 import { ItemCategory } from "./item-category";
 import { LocalCatalogue } from "./local-catalogue";
 import { Loot } from "./loot";
+import { MapLayers } from "./map-layers";
 import { Marker } from "./marker";
 import { PlayerProfile } from "./player-profile";
+import { Progression } from "./progression";
 import { TierStyles } from "./tier";
 
 /**
@@ -24,4 +27,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "find-result", schema: FindResult },
   { dir: "classify-result", schema: ClassifyResult },
   { dir: "player-profile", schema: PlayerProfile },
+  { dir: "hexinfo", schema: HexInfo },
+  { dir: "map-layers", schema: MapLayers },
+  { dir: "progression", schema: Progression },
 ];
