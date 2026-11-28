@@ -11,7 +11,11 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "creatures:build": "node tools/creatures/cli.mjs build",
+    "creatures:check": "node tools/creatures/cli.mjs check",
+    "creatures:gallery": "node tools/creatures/cli.mjs gallery",
+    "creatures:publish": "node tools/creatures/cli.mjs publish"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -21,12 +25,15 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
     "@playwright/test": "1.65.1",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.187.0",
     "typescript": "~6.0.3",
     "vitest": "5.1.2"
   }
