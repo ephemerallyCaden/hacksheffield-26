@@ -78,7 +78,7 @@ pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + Kont
 - Dead-zone hints: hexes far from any OpenCellID mast, plus 10–20 hand-picked valley hexes. They are hints only; offline is decided by the live ping.
 - Cache: Sheffield is precomputed. Any other hex gets generic items and a default rarity, and is cached (P2 stretch: compute it properly on first visit).
 
-**AI provider:** behind one server-only interface, `classifyPhoto(photo, candidates) → ClassifyResult`. The default is Gemini `gemini-3.5-flash-lite` via `@google/genai` 3.6.1, using `ai.interactions.create` with `store: false`, not the legacy `generateContent`. A free-tier alternative (Groq or others) is **being researched**; the team decides when the scout reports back.
+**AI provider (decided: free chain):** behind one server-only interface, `classifyPhoto(photo, candidates) → ClassifyResult`. The chain is: (1) **Gemini free tier**, `gemini-3.5-flash-lite` via `@google/genai` 3.6.1 with `ai.interactions.create` (not the legacy `generateContent`), the primary and named path for the Gemini prize; (2) on a 429, **Groq** `qwen/qwen3.8-27b` via `groq-sdk` 1.6.0 (OpenAI-compatible, `strict` json_schema, free tier ~30 RPM / 8K TPM, about 3 photos/min); (3) if both fail or time out, the hex's most likely item is awarded as a **fallback**. The candidate enum is built per request with `"none"` listed first, and the model must give a short `evidence` string. Expect false positives (picking a candidate when none is right). The Gemini free tier may use photos to improve Google's products, so the app tells players this before their first photo. Keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, both server-only.
 
 **Offline mechanics:**
 - Every photo is saved to IndexedDB first.
@@ -101,13 +101,13 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 | `MapLayers` (client) | `hints: string[]` (h3), `popular: {h3, players}[]` (players ≥ 3), `deadZones: string[]` | #6, #7 |
 | `FindRequest` | `clientId` (uuid), `h3`, `takenAt` (ISO), `offline: boolean`, `simulated: boolean`, photo (multipart JPEG ≤ 1 MB) | #11, #14, #15, #18 |
 | `FindResult` | `status: pin \| miss \| fallback`, `pin?: {category, tier, stamp: {place, date, gridRef}, xpGained, totalXp, level, levelUp, role, roleCount, title, titleChanged}` | #14, #15 |
-| `ClassifyResult` (server-only) | `category: <candidate> \| "none"`, `confidence` (UX only, never a gate), `caption` (≤ 12 words), `isPhotoOfScreen`, `contentFlag: ok \| people \| unsafe` | #3, #13, #14 |
+| `ClassifyResult` (server-only) | `category: <candidate> \| "none"`, `confidence` (UX only, never a gate), `caption` (≤ 12 words), `evidence` (short), `provider: gemini \| groq`, `isPhotoOfScreen`, `contentFlag: ok \| people \| unsafe` | #3, #13, #14 |
 | `PlayerProfile` | `id`, `displayName`, `xp`, `level`, `title`, `roleCounts`, `pins[]` | #8, #14, #19 |
 | `LiveFind` (SSE / polling) | `finderName`, `category`, `tier`, `h3`, `at` (never the photo) | #14, #16 |
 | `Progression` | XP per tier, repeat decay, level thresholds, the category tier nudge (−1, 0 or +1) | #12, #14 |
 
 **Fixtures to record first** (`fixtures/`, human-run, keys from `.env`):
-- `ai/*.json`: real classify responses for the demo plant, a rubber duck, a door, a photo of a screen and a blank wall (should be `none`), plus a hand-written error fixture labelled synthetic.
+- `ai/{gemini,groq}/*.json`: real classify responses from **both** providers for the demo plant, a rubber duck, a door, a photo of a screen and a blank wall (should be `none`), plus a hand-written error fixture labelled synthetic.
 - `auth0/session.json`: one real login, scrubbed.
 - `rarity/sample.v1.json`: the demo area, about 300 hexes.
 - `tracks/demo-walk.json`: the simulated-walk track ending in the demo hex.
@@ -137,7 +137,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffold → cont
 | 10 | P0 | **Offline-ready PWA + ping** | `/api/ping` returns the exact JSON and is never cached. The service worker precaches the app shell, the demo-path chunks and the tile pack. The badge shows only when all of these are cached, and the app reloads in airplane mode. | `src/app/api/ping/**`, `src/client/sw*`, `public/manifest*` | 5 |
 | 11 | P0 | **Camera + save-first queue** | Taking a photo stores an undeveloped item in IndexedDB (clientId, h3, takenAt, offline flag, a JPEG ≤ 1024 px with no EXIF) before any network call. The undeveloped card is visible. | `src/client/camera*`, `src/client/queue*` | 2, 10 |
 | 12 | P0 | **Progression rules** | Pure functions for tier, XP, repeat decay, level and dual title match `Progression`. A category already collected in the same hex awards 0. An offline capture adds +1 tier, capped at legendary. | `src/server/progression*` | 2 |
-| 13 | P0 | **AI classify + fallback** | `classifyPhoto` returns a `ClassifyResult` limited to the given candidates plus `none`. Under `DEMO_MODE` it serves fixtures. A timeout or error yields a fallback signal. Unsafe content returns no pin. | `src/server/ai/**` | 2, 3 |
+| 13 | P0 | **AI classify + fallback** | `classifyPhoto` returns a `ClassifyResult` limited to the given candidates plus `none`. Gemini is tried first, then Groq on a 429. Under `DEMO_MODE` it serves fixtures. A timeout or error yields a fallback signal. Unsafe content returns no pin. | `src/server/ai/**` | 2, 3 |
 | 14 | P0 | **`POST /api/finds`** | Authenticated and idempotent on `clientId`. It returns `pin`, `miss` or `fallback` per the rules, stores the photo privately, updates the profile and emits a `LiveFind`. Request schemas contain no lat/lng. | `src/app/api/finds/**`, `src/server/finds*` | 8, 9, 12, 13 |
 | 15 | P0 | **Develop + pop-out** | Queued photos upload on start, online, visibility change, every 3 s and "Develop now". On `pin`, the pop-out sequence shows the item with its face and tier colour, the XP gain, any level-up, "+1 <Role>" and a title change. On `miss`, the gentle message. | `src/client/develop*`, `src/app/play/popout*` | 11, 14 |
 | 16 | P0 | **Live finds feed** | A find by player A appears on player B's map within 5 s via SSE, or via polling `GET /api/finds?since=` when SSE fails. It never includes a photo. | `src/app/api/live/**`, `src/client/live*` | 14 |
@@ -145,7 +145,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffold → cont
 | 18 | P0 | **Simulated walk** | "Simulate walk" follows `tracks/demo-walk.json`, revealing hexes, with a visible "Simulated position" banner. Finds made on it are sent with `simulated: true`. | `src/client/simwalk*` | 6 |
 | 19 | P1 | **Field journal** | A grid of 20 slots, with silhouettes for undiscovered categories. Each pin card shows its art, tier border, place, date and grid reference. | `src/app/journal/**` | 2, 8 |
 | 20 | P1 | **Pixel art** (human, `no-tests`) | 20 item sprites with faces, the avatar and UI frames at `public/pins/<category>.png`: AI-generated, curated by a human, in one style from the moodboard | `public/pins/**` | 2 |
-| 21 | P1 | **Credits + safety notice** | The credits screen lists every source from `ATTRIBUTION.md`. A one-time safety notice before the first walk. | `src/app/credits/**` | 4 |
+| 21 | P1 | **Credits + safety notice** | The credits screen lists every source from `ATTRIBUTION.md`. A one-time safety notice before the first walk, and a notice before the first photo that the Gemini free tier may use photos to improve Google's products. | `src/app/credits/**` | 4 |
 | 22 | P1 | **Deploy** (human, `/secure` first) | Vultr VM, Caddy HTTPS on the .tech domain, Auth0 callbacks set, `.env` on the box, `DEMO_MODE` refused | — | 8, 10 |
 | 23 | P2 | Loot gear drops | — | — | 14, 20 |
 | 24 | P2 | Quests + regional sets | — | — | 14 |
@@ -165,7 +165,6 @@ Each issue is a vertical slice of ≤ 45 agent-minutes. Order: scaffold → cont
 6. Time from signal returning to a developed pin.
 
 ## Open decisions
-- **AI provider:** Gemini paid, Gemini free tier, or Groq or other free vision APIs (scout follow-up pending). Using Gemini keeps the Gemini prize in play.
 - **Name.**
 - **Roles.**
 - **Offline bonus = +1 tier:** an assumption standing in for "the rarest gems reveal only offline". Confirm or change.
