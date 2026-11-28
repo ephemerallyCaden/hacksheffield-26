@@ -8,8 +8,9 @@ import { z } from "zod";
 import { toGlb } from "./export.mjs";
 import { galleryHtml, serveGallery } from "./gallery.mjs";
 import { formatKb, inspectGlb } from "./inspect.mjs";
-import { createKit, hashString } from "./kit.mjs";
+import { createKit } from "./kit.mjs";
 import { renderHero, renderSheet } from "./render.mjs";
+import { hashString } from "./seed.mjs";
 import { loadStyle } from "./style.mjs";
 
 const DEFAULT_PORT = 4646;
