@@ -2,6 +2,7 @@ import "server-only";
 import type { ItemCategory } from "../../contracts/item-category";
 import type { LocalCatalogue } from "../../contracts/local-catalogue";
 import type { Loot } from "../../contracts/loot";
+import type { Progression } from "../../contracts/progression";
 
 export type RollLootInput = {
   catalogue: LocalCatalogue;
@@ -11,6 +12,8 @@ export type RollLootInput = {
   metFamilies: readonly ItemCategory[];
   /** Injected seed: the same seed and inputs always give the same loot. */
   seed: number;
+  /** When given, each item's tier is rolled with `rollTier()` from these rules (phase 2). */
+  tiering?: { progression: Progression; rarity: number; offline: boolean };
 };
 
 /** mulberry32: a small deterministic PRNG returning floats in [0, 1). */
