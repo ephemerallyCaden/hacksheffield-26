@@ -85,7 +85,7 @@ export default function build({ THREE, kit }) {
     block.position.set(0.3, 0.05 + i * 0.1, 0);
     root.add(block);
   });
-  const ball = kit.mesh(new THREE.IcosahedronGeometry(0.05, 5), "ink");
+  const ball = kit.mesh(new THREE.IcosahedronGeometry(0.05, 31), "ink");
   ball.position.set(0.3, 0.75, 0);
   root.add(ball);
   root.add(kit.face({ x: 0.3, y: 0.3, z: -0.03 }));
