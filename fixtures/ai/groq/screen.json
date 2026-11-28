@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-8f11b921-96a0-4611-9357-21b5e7462e75",
+  "object": "chat.completion",
+  "created": 1795901423,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"confidence\": 0.95, \"contentFlag\": \"ok\", \"evidence\": \"A monitor displaying a desktop interface\", \"family\": \"none\", \"isScreen\": true, \"object\": \"screen\", \"speciesId\": \"none\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.382060251,
+    "prompt_tokens": 2110,
+    "prompt_time": 0.196049197,
+    "completion_tokens": 55,
+    "completion_time": 0.318963065,
+    "total_tokens": 2165,
+    "total_time": 0.515012262
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_22a6afe9b2",
+  "x_groq": {
+    "id": "req_01m8j11ys3eesv3zq5sq39yg30",
+    "seed": 936158031
+  },
+  "service_tier": "on_demand"
+}

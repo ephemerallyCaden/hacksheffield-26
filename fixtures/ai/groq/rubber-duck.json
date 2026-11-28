@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-9770c03b-9d30-49e9-a399-6cb5222b02ba",
+  "object": "chat.completion",
+  "created": 1795901352,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"confidence\": 0.98, \"contentFlag\": \"ok\", \"evidence\": \"Several yellow, plastic duck figures with orange beaks are clearly visible floating in a foamy bath or sink.\", \"family\": \"none\", \"isScreen\": false, \"object\": \"rubber-duck\", \"speciesId\": \"rubber-duck\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.157282841,
+    "prompt_tokens": 2110,
+    "prompt_time": 0.196904872,
+    "completion_tokens": 76,
+    "completion_time": 0.303558284,
+    "total_tokens": 2186,
+    "total_time": 0.500463156
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_22a6afe9b2",
+  "x_groq": {
+    "id": "req_01m8j0zsxtev1adx8x7v2j015s",
+    "seed": 946680067
+  },
+  "service_tier": "on_demand"
+}

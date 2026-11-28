@@ -515,24 +515,21 @@ hygiene() {
   step_line PASS
 }
 
-# --demo: the demo smoke test at a ref, in its own worktree, with DEMO_MODE=fixtures. Deps are symlinked from
-# the main checkout, or installed in the demo worktree when the main checkout lacks them or has other manifests.
+# --demo: the demo smoke test at a ref, in its own worktree, with DEMO_MODE=fixtures. Deps come from
+# FACTORY_INSTALL_CMD run in that worktree (Turbopack rejects a node_modules that resolves outside it, #101);
+# with an empty install command, FACTORY_DEP_DIRS are symlinked from the main checkout.
 demo() {
-  local at wt missing
+  local at wt
   at=$(git rev-parse --short "$DEMO_SHA")
   begin_step demo "$FACTORY_DEMO_CMD"
   if [ -z "$FACTORY_DEMO_CMD" ]; then step_line SKIP "FACTORY_DEMO_CMD is empty"; finish 0 PASS demo; fi
   make_worktree demo "$DEMO_SHA"
   wt="$TMP_WT/wt"
-  missing=$(missing_dep_dir "$FACTORY_MAIN")
-  if [ -z "$missing" ] && git -C "$FACTORY_MAIN" -c core.quotePath=false diff --name-only HEAD "$DEMO_SHA" | grep -qE "$MANIFEST_RE"; then
-    missing="the main checkout's manifests differ from $at"
-  fi
-  if [ -n "$missing" ] && [ -n "$FACTORY_INSTALL_CMD" ]; then
-    log "demo: installing in the demo worktree ($missing)"
+  if [ -n "$FACTORY_INSTALL_CMD" ]; then
     run_logged demo-install "$wt" "$FACTORY_INSTALL_CMD"
     [ "$RC" -eq 0 ] || fail_step 1 "install exit $RC at $at" "$OUT_FILE"
   else
+    log "demo: FACTORY_INSTALL_CMD is empty; symlinking dep dirs from the main checkout"
     link_deps "$FACTORY_MAIN" "$wt"
   fi
   run_logged demo "$wt" "export DEMO_MODE=fixtures; $FACTORY_DEMO_CMD"

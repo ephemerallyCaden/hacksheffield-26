@@ -1,0 +1,47 @@
+{
+  "id": "v1_ChYxMGNMYTVhSkotZlp4czBQN1A3TWFBEhYxMGNMYTVhSkotZlp4czBQN1A3TWFB",
+  "status": "completed",
+  "usage": {
+    "total_tokens": 1451,
+    "total_input_tokens": 1378,
+    "input_tokens_by_modality": [
+      {
+        "modality": "image",
+        "tokens": 1064
+      },
+      {
+        "modality": "text",
+        "tokens": 314
+      }
+    ],
+    "total_cached_tokens": 0,
+    "total_output_tokens": 73,
+    "total_tool_use_tokens": 0,
+    "total_thought_tokens": 0,
+    "initial_input_tokens": 1378
+  },
+  "created": "2026-11-28T21:30:00Z",
+  "updated": "2026-11-28T21:30:00Z",
+  "service_tier": "standard",
+  "steps": [
+    {
+      "signature": "EpYBCpMBAVjVB3sYhFvqvIcdyH1VbC3S5DSbvPXsss0VroQjEJdnr4iNkT1y6aBjXNvq1yQnaa0a4YIjn++Iy/gkPbm1ZSv8mfSHjmco8ndOaWibkqbjoZctWbXgYQIeQ1FLfn4iB+7Wz8sb//PTftTvogVOPRbQFBzcxPaUKwGT3NLoCbY+9jPxELwHJAzs8gUk/ArapIAJ",
+      "type": "thought"
+    },
+    {
+      "content": [
+        {
+          "text": "{\n  \"object\": \"laptop computer\",\n  \"speciesId\": \"none\",\n  \"family\": \"none\",\n  \"confidence\": 1.0,\n  \"evidence\": \"The image clearly shows a laptop screen displaying a desktop.\",\n  \"isScreen\": true,\n  \"contentFlag\": \"ok\"\n}",
+          "type": "text"
+        }
+      ],
+      "type": "model_output"
+    }
+  ],
+  "object": "interaction",
+  "model": "gemini-3.5-flash-lite",
+  "continuation_ids": [
+    "v1_ChYxMGNMYTVhSkotZlp4czBQN1A3TWFBEhYxMGNMYTVhSkotZlp4czBQN1A3TWFB"
+  ],
+  "output_text": "{\n  \"object\": \"laptop computer\",\n  \"speciesId\": \"none\",\n  \"family\": \"none\",\n  \"confidence\": 1.0,\n  \"evidence\": \"The image clearly shows a laptop screen displaying a desktop.\",\n  \"isScreen\": true,\n  \"contentFlag\": \"ok\"\n}"
+}
