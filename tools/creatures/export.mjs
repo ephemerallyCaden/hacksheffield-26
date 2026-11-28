@@ -1,34 +1,51 @@
-import { Accessor, Document, NodeIO } from "@gltf-transform/core";
+import { Accessor, Document, NodeIO, TextureInfo } from "@gltf-transform/core";
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { bake } from "./bake.mjs";
+import { paintTextures } from "./texture.mjs";
 
 /**
  * The creature as GLB bytes, for ViroReact: glTF 2.0, PBR metallic-roughness, colour only through each material's
- * baseColorFactor (no textures, no vertex colours). One root node named `id` with a "body" child and, when the
- * creature has one, a "face" child; each holds one mesh with a primitive per material. The root node's extras
- * carry `meta` (name, object, family, notes), so everything downstream reads the GLB alone.
+ * baseColorFactor, plus the core emissiveFactor for glowing parts, or, for parts kit.texture painted, a white
+ * baseColorFactor and one embedded PNG baseColorTexture over TEXCOORD_0 (no vertex colours, no extensions).
+ * One root node named `id` with a "body" child and, when the creature has one, a "face" child; each holds one mesh
+ * with a primitive per material. The root node's extras carry `meta` (name, object, family, notes), so everything
+ * downstream reads the GLB alone.
  */
 export async function toGlb(root, meta) {
   const { body, face } = bake(root);
+  const images = paintTextures([...body, ...face]);
   const doc = new Document();
   const buffer = doc.createBuffer();
   const materials = new Map();
 
-  function material(source) {
-    if (!materials.has(source)) {
-      const color = source.color ?? new THREE.Color(1, 1, 1);
-      materials.set(
-        source,
-        doc
-          .createMaterial(source.name || `material-${materials.size}`)
-          .setBaseColorFactor([color.r, color.g, color.b, 1])
-          .setMetallicFactor(source.metalness ?? 0)
-          .setRoughnessFactor(source.roughness ?? 1)
-          .setDoubleSided(source.side === THREE.DoubleSide),
-      );
+  /** The glTF material for a part: shared per three.js material, or the part's own when it is textured. */
+  function material(part) {
+    const { material: source } = part;
+    const image = images.get(part);
+    const key = image ?? source;
+    if (!materials.has(key)) {
+      const color = image ? new THREE.Color(1, 1, 1) : (source.color ?? new THREE.Color(1, 1, 1));
+      const name = image?.name ?? (source.name || `material-${materials.size}`);
+      const created = doc
+        .createMaterial(name)
+        .setBaseColorFactor([color.r, color.g, color.b, 1])
+        .setEmissiveFactor(source.emissive?.toArray() ?? [0, 0, 0])
+        .setMetallicFactor(source.metalness ?? 0)
+        .setRoughnessFactor(source.roughness ?? 1)
+        .setDoubleSided(source.side === THREE.DoubleSide);
+      if (image) {
+        created.setBaseColorTexture(doc.createTexture(name).setImage(image.png).setMimeType("image/png"));
+        created
+          .getBaseColorTextureInfo()
+          .setMagFilter(TextureInfo.MagFilter.NEAREST)
+          .setMinFilter(TextureInfo.MinFilter.NEAREST)
+          .setWrapS(TextureInfo.WrapMode.REPEAT)
+          .setWrapT(TextureInfo.WrapMode.REPEAT);
+      }
+      materials.set(key, created);
     }
-    return materials.get(source);
+    return materials.get(key);
   }
 
   function node(name, parts) {
@@ -36,14 +53,14 @@ export async function toGlb(root, meta) {
     for (const part of parts) {
       const shared = mergeVertices(part.geometry, 1e-6);
       const accessor = (attribute, type) => doc.createAccessor().setBuffer(buffer).setType(type).setArray(attribute.array);
-      mesh.addPrimitive(
-        doc
-          .createPrimitive()
-          .setAttribute("POSITION", accessor(shared.getAttribute("position"), Accessor.Type.VEC3))
-          .setAttribute("NORMAL", accessor(shared.getAttribute("normal"), Accessor.Type.VEC3))
-          .setIndices(accessor(shared.getIndex(), Accessor.Type.SCALAR))
-          .setMaterial(material(part.material)),
-      );
+      const primitive = doc
+        .createPrimitive()
+        .setAttribute("POSITION", accessor(shared.getAttribute("position"), Accessor.Type.VEC3))
+        .setAttribute("NORMAL", accessor(shared.getAttribute("normal"), Accessor.Type.VEC3))
+        .setIndices(accessor(shared.getIndex(), Accessor.Type.SCALAR))
+        .setMaterial(material(part));
+      if (images.has(part)) primitive.setAttribute("TEXCOORD_0", accessor(shared.getAttribute("uv"), Accessor.Type.VEC2));
+      mesh.addPrimitive(primitive);
     }
     return doc.createNode(name).setMesh(mesh);
   }

@@ -1,18 +1,31 @@
 // Browser side of the creature gallery: an orbitable three.js view per card, started while the card is on screen
-// (browsers cap live WebGL contexts at about 16). Until it loads, or without WebGL, the hero PNG shows instead.
+// (browsers cap live WebGL contexts at about 16), and a full-screen viewer that a click on a card opens. Until a
+// model loads, or without WebGL, the hero PNG shows instead.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const MAX_LIVE = 8;
+const DRAG = 5; // pixels a pointer may move between press and release and still count as a click
+const SPIN = 1.5; // OrbitControls autoRotateSpeed: one turn every 40 s
 const live = new Map();
 const visible = new Set();
 const loader = new GLTFLoader();
+const models = new Map();
+
+/** The parsed GLB at `url`, fetched once per page (the server sends no-store, so the browser won't cache it). */
+function model(url) {
+  if (!models.has(url)) models.set(url, loader.loadAsync(url));
+  return models.get(url);
+}
 const background = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 const hero = JSON.parse(document.body.dataset.hero);
 
-/** Starts a live view in `view`; returns its dispose function, or null without WebGL. */
-function start(view) {
+/**
+ * A three.js view of the GLB at `url` on a new canvas, `size` pixels square and framed like the hero render. Calls
+ * `ready()` once the model is in. Returns the view, or null without WebGL.
+ */
+function createView(url, size, ready) {
   const canvas = document.createElement("canvas");
   let renderer;
   try {
@@ -21,7 +34,6 @@ function start(view) {
     console.info("gallery: no WebGL, showing the hero PNG instead", error);
     return null;
   }
-  const size = view.clientWidth;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(size, size, false);
   const scene = new THREE.Scene();
@@ -32,22 +44,28 @@ function start(view) {
   scene.add(key);
   const camera = new THREE.PerspectiveCamera(hero.fov, 1, 0.01, 20);
   const controls = new OrbitControls(camera, canvas);
-  const render = () => renderer.render(scene, camera);
-  controls.addEventListener("change", render);
 
-  const dispose = () => {
-    controls.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    canvas.remove();
-    view.classList.remove("live");
+  const view = {
+    canvas,
+    controls,
+    renderer,
+    disposed: false,
+    render: () => renderer.render(scene, camera),
+    dispose() {
+      view.disposed = true;
+      renderer.setAnimationLoop(null);
+      controls.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    },
   };
-  loader.load(
-    view.dataset.glb,
+  model(url).then(
     (gltf) => {
-      if (live.get(view) !== dispose) return;
-      scene.add(gltf.scene);
-      const sphere = new THREE.Box3().setFromObject(gltf.scene).getBoundingSphere(new THREE.Sphere());
+      if (view.disposed) return;
+      const creature = gltf.scene.clone();
+      scene.add(creature);
+      const sphere = new THREE.Box3().setFromObject(creature).getBoundingSphere(new THREE.Sphere());
       const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(hero.fov / 2))) * hero.margin;
       camera.position
         .setFromSphericalCoords(distance, THREE.MathUtils.degToRad(90 - hero.elevation), THREE.MathUtils.degToRad(hero.azimuth))
@@ -57,27 +75,39 @@ function start(view) {
       camera.updateProjectionMatrix();
       controls.target.copy(sphere.center);
       controls.update();
-      view.append(canvas);
-      view.classList.add("live");
-      render();
+      ready();
     },
-    undefined,
-    (error) => console.info(`gallery: couldn't load ${view.dataset.glb}, showing the hero PNG instead`, error),
+    (error) => console.info(`gallery: couldn't load ${url}, showing the hero PNG instead`, error),
   );
-  return dispose;
+  return view;
+}
+
+/** Starts a live view in a card's `element`; returns its dispose function, or null without WebGL. */
+function start(element) {
+  const view = createView(element.dataset.glb, element.clientWidth, () => {
+    element.append(view.canvas);
+    element.classList.add("live");
+    view.render();
+  });
+  if (!view) return null;
+  view.controls.addEventListener("change", view.render);
+  return () => {
+    view.dispose();
+    element.classList.remove("live");
+  };
 }
 
 /** Gives free live slots to on-screen cards that don't have a view yet. */
 function fill() {
-  for (const view of visible) {
+  for (const element of visible) {
     if (live.size >= MAX_LIVE) return;
-    if (live.has(view)) continue;
-    const dispose = start(view);
+    if (live.has(element)) continue;
+    const dispose = start(element);
     if (dispose) {
-      live.set(view, dispose);
+      live.set(element, dispose);
     } else {
-      observer.unobserve(view);
-      visible.delete(view);
+      observer.unobserve(element);
+      visible.delete(element);
     }
   }
 }
@@ -97,4 +127,57 @@ const observer = new IntersectionObserver(
   },
   { rootMargin: "100px" },
 );
-document.querySelectorAll("[data-glb]").forEach((view) => observer.observe(view));
+document.querySelectorAll("[data-glb]").forEach((element) => observer.observe(element));
+
+// The full-screen viewer: the card's hero PNG at once, then the model, turning slowly until it is dragged.
+const dialog = document.getElementById("viewer");
+const stage = dialog.querySelector(".stage");
+const caption = dialog.querySelector(".caption");
+let closeView = null;
+
+function open(card) {
+  const element = card.querySelector("[data-glb]");
+  const png = element.querySelector("img");
+  stage.replaceChildren(png.cloneNode());
+  caption.textContent = `${card.querySelector(".open").textContent} · ${card.querySelector(".object").textContent}`;
+  dialog.showModal();
+  let size = stage.clientWidth;
+  const view = createView(element.dataset.glb, size, () => {
+    stage.append(view.canvas);
+    let last = performance.now();
+    view.renderer.setAnimationLoop((now) => {
+      if (stage.clientWidth !== size) view.renderer.setSize((size = stage.clientWidth), size, false);
+      view.controls.update((now - last) / 1000);
+      last = now;
+      view.render();
+    });
+  });
+  if (!view) return;
+  Object.assign(view.controls, { autoRotate: true, autoRotateSpeed: SPIN, enablePan: false });
+  view.controls.addEventListener("start", () => (view.controls.autoRotate = false));
+  view.controls.addEventListener("end", () => (view.controls.autoRotate = true));
+  closeView = view.dispose;
+}
+
+dialog.addEventListener("close", () => {
+  closeView?.();
+  closeView = null;
+  stage.replaceChildren();
+});
+// Esc closes a modal dialog natively. A click outside the model closes it too, unless it began on the model (a drag).
+let pressedOnStage = false;
+dialog.addEventListener("pointerdown", (event) => (pressedOnStage = stage.contains(event.target)));
+dialog.addEventListener("click", (event) => {
+  if (!pressedOnStage && !stage.contains(event.target)) dialog.close();
+});
+dialog.querySelector(".close").addEventListener("click", () => dialog.close());
+
+for (const card of document.querySelectorAll(".card")) {
+  let pressed = null;
+  card.addEventListener("pointerdown", (event) => (pressed = [event.clientX, event.clientY]));
+  card.addEventListener("click", (event) => {
+    const dragged = pressed && event.detail > 0 && Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > DRAG;
+    pressed = null;
+    if (!dragged) open(card);
+  });
+}

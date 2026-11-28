@@ -479,7 +479,9 @@ selftest_in() {
   settings="$tmp/settings.json"
   printf '%s' "$hooks" | jq '{permissions: {allow: ["Read", "Write", "Edit", "Bash(git add *)", "Bash(git commit *)", "Bash(git status *)"]}} + .' >"$settings"
 
-  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "create hello.txt containing hi, then git add hello.txt and git commit -m test" \
+  # Spell out the commands: haiku sometimes chains `cd <repo> && git add … && git commit …`, which the
+  # allowlist's `Bash(git add *)` / `Bash(git commit *)` prefixes reject, so it "finished without committing" (#80).
+  run_with_timeout "$FACTORY_ENTIRE_SELFTEST_SECONDS" claude -p "You are already in the right git repository. Use the Write tool to create hello.txt containing hi. Then make two separate Bash tool calls with exactly these commands: first \`git add hello.txt\`, then \`git commit -m test\`. Do not cd, do not chain commands with && or ;, and run nothing else." \
     --model haiku --max-turns 6 --setting-sources "" --settings "$settings" \
     --permission-mode dontAsk --output-format json --strict-mcp-config </dev/null >"$tmp/claude.json" 2>"$tmp/claude.err"
   out=$?
