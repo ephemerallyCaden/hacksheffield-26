@@ -1,12 +1,8 @@
 import "server-only";
 import type { Env } from "@/server/env";
+import { migrate, postgresDb, type Db } from "./migrations.mjs";
 
-/** A database connection: Postgres in production, PGlite in tests and the in-memory fallback. */
-export interface Db {
-  /** Runs one SQL statement with `$1`-style parameters and returns its rows. */
-  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
-  close(): Promise<void>;
-}
+export { migrate, type Db };
 
 export interface Player {
   id: string;
@@ -19,24 +15,40 @@ export interface OpenDatabaseOptions {
 }
 
 /** A fresh, empty in-memory PGlite database with no migrations applied. */
-export const createMemoryDb: () => Promise<Db> = async () => {
-  throw new Error("not implemented");
-};
-
-/** Applies every migration in `migrations/` that hasn't run yet. */
-export const migrate: (db: Db) => Promise<void> = async () => {
-  throw new Error("not implemented");
-};
+export async function createMemoryDb(): Promise<Db> {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = await PGlite.create();
+  return {
+    query: async <T>(sql: string, params: unknown[] = []) => (await pg.query<T>(sql, params)).rows,
+    exec: async (sql: string) => {
+      await pg.exec(sql);
+    },
+    close: () => pg.close(),
+  };
+}
 
 /**
  * Opens the server database: Postgres at `DATABASE_URL`, or, when it is unset and `DEMO_MODE=fixtures`,
- * an in-memory PGlite with the migrations applied (logged as "using in-memory database").
+ * an in-memory PGlite with the migrations applied (logged as "using in-memory database", AGENTS.md C2).
  */
-export const openDatabase: (options: OpenDatabaseOptions) => Promise<Db> = async () => {
-  throw new Error("not implemented");
-};
+export async function openDatabase({ env, log = console.info }: OpenDatabaseOptions): Promise<Db> {
+  if (env.DATABASE_URL) return postgresDb(env.DATABASE_URL);
+  if (env.DEMO_MODE !== "fixtures") {
+    throw new Error("DATABASE_URL is not set. Set it in .env, or run with DEMO_MODE=fixtures. See .env.example.");
+  }
+  const db = await createMemoryDb();
+  await migrate(db);
+  log("using in-memory database");
+  return db;
+}
 
 /** Returns the player for a device id, creating it on first sight. */
-export const getOrCreatePlayer: (db: Db, deviceId: string) => Promise<Player> = async () => {
-  throw new Error("not implemented");
-};
+export async function getOrCreatePlayer(db: Db, deviceId: string): Promise<Player> {
+  const [row] = await db.query<{ id: string; device_id: string }>(
+    `insert into players (device_id) values ($1)
+     on conflict (device_id) do update set device_id = excluded.device_id
+     returning id, device_id`,
+    [deviceId],
+  );
+  return { id: row.id, deviceId: row.device_id };
+}
