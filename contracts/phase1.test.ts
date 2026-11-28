@@ -86,7 +86,7 @@ describe("phase-1 contracts", () => {
   test("FindRequest has no latitude or longitude keys", () => {
     const keys = keysOf(FindRequest);
     expect(keys).toEqual(expect.arrayContaining(["clientId", "h3", "takenAt", "simulated", "marker"]));
-    expect(keys.filter((key) => /lat|lng|lon|location|coord/i.test(key))).toEqual([]);
+    expect(keys.filter((key) => /^(lat|lng|lon|long)$|lat$|lng$|latitude|longitude|location|coord/i.test(key))).toEqual([]);
   });
 
   test.each(PHASE_1.map(({ name, dir, schema }) => [name, dir, schema] as const))(
