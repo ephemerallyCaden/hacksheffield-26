@@ -116,10 +116,20 @@ type ReportEntry = { id: string; pass: boolean; checks: Check[] };
 const workspaces: string[] = [];
 const servers: ChildProcess[] = [];
 
-afterEach(() => {
-  for (const server of servers.splice(0)) server.kill();
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map(stopServer));
   for (const dir of workspaces.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+
+// Windows keeps a process's working directory locked until the process has exited, so the
+// gallery (spawned with cwd = its temp workspace) must be gone before rmSync runs (#83).
+function stopServer(server: ChildProcess): Promise<void> {
+  if (server.exitCode !== null || server.signalCode !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    server.once("exit", () => resolve());
+    server.kill();
+  });
+}
 
 function workspace(creatures: Record<string, string>): string {
   const root = mkdtempSync(path.join(tmpdir(), "creatures-"));
