@@ -85,3 +85,7 @@ These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for
 - **Route:** FOSSGIS OSRM `routed-foot`, OSM data.
 - **Elevation:** Open-Meteo elevation API (Copernicus DEM GLO-90) at the 43 hex centres, in one request.
 - **H3 cells:** computed with `h3` 4.5.1 in a temporary venv outside the repo. Nothing was added to the repo's dependencies.
+
+## Decisions (art owner, 2026-11-28)
+- **Hex size:** H3 res 9 everywhere (map, fog, server and rarity). No finer map grid.
+- **Demo start:** the simulated walk starts at **Weston Park** and follows the full route, Weston Park → the Diamond → Sheffield Cathedral (about 1.8 km, 7 hexes).
