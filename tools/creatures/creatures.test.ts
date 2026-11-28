@@ -1315,8 +1315,15 @@ describe("creature pipeline v3 (#98)", () => {
       expect(opaqueRows(frame("bob", 2))[1]).toBeLessThan(opaqueRows(frame("bob", 0))[1]);
       expect(samePixels(frame("bob", 1), frame("bob", 3))).toBe(false);
       // A one-shot runs from its first key to its last: squash is flattest in the middle and back at rest at the end.
-      const height = (image: Image) => opaqueRows(image)[1] - opaqueRows(image)[0];
-      expect(height(frame("squash", 1))).toBeLessThan(height(frame("squash", 0)) * 0.75);
+      // Squash shows as shape (height over width): from the 3/4 camera the widened top face adds height of its own.
+      const aspect = (image: Image) => {
+        const [top, bottom] = opaqueRows(image);
+        const columns = Array.from({ length: image.width }, (_, x) => x).filter((x) =>
+          Array.from({ length: image.height }, (_, y) => image.alpha[y * image.width + x]).some(Boolean),
+        );
+        return (bottom - top) / (columns[columns.length - 1] - columns[0]);
+      };
+      expect(aspect(frame("squash", 1))).toBeLessThan(aspect(frame("squash", 0)) * 0.75);
       expect(samePixels(frame("squash", 2), frame("squash", 0))).toBe(true);
 
       const again = workspace({ hopper: HOPPER });
