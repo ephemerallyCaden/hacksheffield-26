@@ -97,7 +97,8 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
 
   // Each tile row becomes three atlas rows (whole, ground, props); each edge row one.
   const sheetRows = [];
-  const bare = { ...settings, rim: () => false };
+  // An edge piece's ground takes no ink at all: no rim, and no overlap lines where a slope turns from the camera.
+  const bare = { ...settings, outline: 0 };
   for (const row of rows) {
     if (!row.ground) {
       const pieces = [];

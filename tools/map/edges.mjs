@@ -144,7 +144,7 @@ export function buildBank(tile, ground, k, kitStyle, radius, step) {
   const profile = [0, 0.22, 0.55, 0.85, 1];
   const rows = profile.map((t, j) => ({
     inset: run * (1 - t),
-    wobble: j === profile.length - 1 ? 0 : radius * (j ? 0.03 : 0.07),
+    wobble: j === profile.length - 1 ? 0 : radius * (j ? 0.02 : 0.05),
     y: -step * THREE.MathUtils.smoothstep(t, 0, 1),
   }));
   const slope = band(kit, side(k, radius), radius, rows, hue);
