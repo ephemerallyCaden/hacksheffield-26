@@ -20,6 +20,10 @@ const HEAD = union(
 );
 /** The player's hands at the ends of its arms. */
 const HANDS = union(ellipse(42, 83, 4.5, 2.8), ellipse(85, 82.8, 4.5, 2.8));
+/** The player's face plate in the idle frame, inside the hood (the avatars keep its colour, #439). */
+export const FACE = ellipse(63.5, 68.5, 12, 9);
+/** The jumper's hem in the idle frame: below it are the legs (which the avatars' bust leaves out, #439). */
+export const HEM = 89;
 
 /** `shape` and its mirror image about the frame's centre line, x = 64 (the anchor). */
 const both = (shape) => union(shape, (x, y) => shape(128 - x, y));
