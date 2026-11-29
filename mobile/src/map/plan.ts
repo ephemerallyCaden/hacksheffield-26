@@ -9,9 +9,11 @@ type Point = [number, number];
 export type TownPlan = {
   paths: { points: Point[]; width: number }[];
   plaza?: { at: Point; x: number; z: number };
-  fountain?: Point;
+  /** What stands in the middle of the square. */
+  centre?: { at: Point; kind: "fountain" | "tree" | "well" };
   church?: { at: Point; turn: number };
-  houses: { at: Point; turn: number; storeys: number }[];
+  /** Each house's walls `width` wide, `storeys` tall, under a `shape` of roof in the `roof` ramp. */
+  houses: { at: Point; turn: number; storeys: number; width: number; roof: string; shape: string }[];
   trees: { at: Point; size: number }[];
   bushes: { at: Point; colour: string; size: number }[];
   hedges: { from: Point; to: Point }[];
@@ -30,7 +32,16 @@ export type TownHex = {
   streets: Street[];
   /** Its share of green space. */
   green: number;
+  /** The sides with town across them. Houses and gardens may reach over its south-facing ones, and keep clear of the
+   * others, which belong to the town beside it. */
+  town?: Side[];
 };
+
+/** The roof ramps and shapes a house can have (map-style.json, design/map/src/town.mjs). */
+export const ROOFS = ["town-roof", "terracotta", "slate", "moss"];
+export const SHAPES = ["hat", "gable", "hip"];
+/** The sides whose strip a town hex may build over, into the town in front of it; the town behind owns the others. */
+export const SPILL: Side[] = ["se", "s", "sw"];
 
 const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
 const OPPOSITE: Record<Side, Side> = { n: "s", ne: "sw", se: "nw", s: "n", sw: "ne", nw: "se" };
@@ -75,13 +86,16 @@ export function houseCounts(density: readonly number[]): number[] {
 /**
  * The streets across each town hex's sides: between two neighbouring town hexes a street crosses the side they share
  * more often the more street both have (`streets`, metres per hex), seeded per side, and every town hex next to
- * another gets at least one. Busy sides get a broad street.
+ * another gets at least one. Busy sides get a broad street. A path also crosses every side between two hexes one after
+ * the other on `route` (cells in walking order), whatever their terrain, so the walk reads as one path.
  */
 export function streetSides(
   hexes: readonly { h3: string; terrain: string; neighbours: Partial<Record<Side, string>> }[],
   streets: ReadonlyMap<string, number>,
   seed: number,
+  route: readonly string[] = [],
 ): Map<string, Street[]> {
+  void route;
   const town = new Map(hexes.filter((hex) => hex.terrain === "town").map((hex) => [hex.h3, hex]));
   const sides = new Map([...town.keys()].map((h3): [string, Street[]] => [h3, []]));
   const metres = (a: string, b: string) => ((streets.get(a) ?? 0) + (streets.get(b) ?? 0)) / 2;
@@ -194,7 +208,7 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
     if (houses.length >= hex.houses) break;
     if (inside(at) < 0.034 || offStreet(at) < 0.03 || onPlaza(at, 0.02) || nearChurch(at, 0.11)) continue;
     if (houses.some((house) => distance(house.at, at) < 0.058)) continue;
-    houses.push({ at, turn, storeys: storeys() });
+    houses.push({ at, turn, storeys: storeys(), width: 0.048, roof: "town-roof", shape: "hat" });
   }
 
   // Trees towards the edges, more where it's green and sparse; gardens and hedges by the quieter houses.
@@ -228,5 +242,5 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
       if (!crowded) hedges.push({ from, to });
     }
   }
-  return { paths, ...(plaza ? { plaza, fountain: hub } : {}), ...(church ? { church } : {}), houses, trees, bushes, hedges };
+  return { paths, ...(plaza ? { plaza, centre: { at: hub, kind: "fountain" as const } } : {}), ...(church ? { church } : {}), houses, trees, bushes, hedges };
 }

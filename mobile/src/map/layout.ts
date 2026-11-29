@@ -28,6 +28,8 @@ export type LayoutOptions = {
   cover?: readonly HexCover[];
   /** The variant made for a particular hex, by its id, which it shows instead of picking one. */
   pieces?: Readonly<Record<string, number>>;
+  /** The sides a street crosses, by hex: between town hexes the height edge there is a flight of steps. */
+  streets?: ReadonlyMap<string, readonly Side[]>;
 };
 
 // Ground cover thresholds (shares of a hex; `busy` in metres of street), set against the demo area's OSM data
