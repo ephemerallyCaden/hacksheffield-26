@@ -1,0 +1,128 @@
+/* Shared layout for the map- and onboard- screens. Components come from design/ui/kit/ui.css.
+   The map is drawn at 4 device pixels per map art pixel on the 2.625 demo phone (1.52381 dp), over a sheet that
+   extends the preview board by 256 art pixels on each side (see map-build.mjs for the hex geometry). */
+
+body.phone {
+  position: relative;
+  width: 412px;
+  height: 915px;
+  margin: 0;
+  overflow: hidden;
+  background: #e5dac1;
+  color: var(--ink);
+  font: 19px/25px var(--font-display);
+  -webkit-font-smoothing: none;
+}
+body.phone p { margin: 0; }
+body.phone img { image-rendering: pixelated; }
+
+/* ---------- the map layer ---------- */
+
+/* --cx/--cy: the sheet pixel to centre on; --sx/--sy: where it lands on screen (dp). */
+.world {
+  --s: 1.52381;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1239px;
+  height: 1073px;
+  transform-origin: 0 0;
+  transform: translate(calc(var(--sx) * 1px - var(--cx) * var(--s) * 1px), calc(var(--sy) * 1px - var(--cy) * var(--s) * 1px)) scale(var(--s));
+  image-rendering: pixelated;
+}
+.world > * { position: absolute; }
+.world .board { left: 256px; top: 256px; width: 727px; height: 561px; }
+.world .layer { left: 0; top: 0; width: 1239px; height: 1073px; }
+/* Things standing on a hex: --hx/--hy is the hex centre in sheet pixels. */
+.world .here { left: calc(var(--hx) * 1px - 66px); top: calc(var(--hy) * 1px - 34px); width: 132px; height: 68px; animation: glow 1.6s steps(2) infinite; }
+.world .who { left: calc(var(--hx) * 1px - 40px); top: calc(var(--hy) * 1px - 71px); width: 80px; height: 80px; }
+.world .spark { width: 9px; height: 9px; animation: twinkle 1.2s steps(2) infinite; }
+.world .tagged { transform: translate(-50%, -50%) scale(0.65625); transform-origin: 50% 50%; white-space: nowrap; }
+.world .pulse { animation: pulse 2.4s steps(4) infinite; }
+.world .float { font: 38px/1 var(--font-display); color: var(--action); text-shadow: var(--ink-text); letter-spacing: 2px; transform: translate(-50%, -50%) scale(0.65625); }
+
+@keyframes glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* A plum scrim for modal moments (hue-shifted, never grey). */
+.scrim { position: absolute; inset: 0; background: rgba(42, 31, 61, 0.62); }
+
+/* ---------- info zone: status bar and profile header ---------- */
+
+.status {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 8px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+}
+.profile {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px 14px;
+  align-items: center;
+  padding: 34px 16px 14px;
+  background: var(--paper);
+  box-shadow: 0 var(--u) 0 0 var(--ink), inset 0 calc(-2 * var(--u)) 0 0 var(--fog-s), 0 calc(3 * var(--u)) 0 0 var(--shadow-map);
+}
+.profile .level { grid-row: span 2; }
+
+/* ---------- stage: chips and toasts float at the top ---------- */
+
+.chips { position: absolute; right: 16px; top: 140px; z-index: 2; display: grid; gap: 10px; justify-items: end; }
+.stage-toast { position: absolute; left: 16px; right: 16px; top: 140px; z-index: 2; }
+
+/* ---------- thumb zone ---------- */
+
+.phone .hud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; }
+.dock { position: absolute; left: 16px; right: 16px; bottom: 140px; z-index: 3; }
+
+/* Speech bubble: a paper note with a stepped tail, for a Local who talks. */
+.bubble {
+  position: relative;
+  display: inline-block;
+  padding: 8px 12px 10px;
+  background: var(--paper-l);
+  box-shadow: var(--rim), inset 0 calc(-1 * var(--u)) 0 0 var(--fog-s), 0 calc(2 * var(--u)) 0 0 var(--shadow-map);
+}
+/* The tail: a stepped arrow pointing right, ink under paper. */
+.bubble::before,
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+}
+.bubble::before {
+  right: -14px;
+  width: 14px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 4px 0, 4px 2px, 8px 2px, 8px 4px, 12px 4px, 12px 6px, 14px 6px, 14px 10px, 12px 10px, 12px 12px, 8px 12px, 8px 14px, 4px 14px, 4px 16px, 0 16px);
+}
+.bubble::after {
+  right: -10px;
+  width: 10px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--paper-l);
+  clip-path: polygon(0 0, 2px 0, 2px 2px, 6px 2px, 6px 4px, 10px 4px, 10px 8px, 6px 8px, 6px 10px, 2px 10px, 2px 12px, 0 12px);
+}
+
+/* A row in a notice: a 40 dp coloured icon cell and a line of copy. */
+.rule { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.rule + .rule { margin-top: 12px; }
+.rule .toast__icon { width: 40px; height: 40px; }

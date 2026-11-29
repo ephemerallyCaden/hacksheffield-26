@@ -1,0 +1,839 @@
+{
+  "hexes": [
+    {
+      "q": 0,
+      "r": 0,
+      "tile": "grass",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 1,
+      "tile": "grass",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 2,
+      "tile": "moor",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 3,
+      "tile": "moor",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "tile": "field",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 5,
+      "tile": "town",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 0,
+      "r": 6,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 1,
+      "r": 0,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 1,
+      "r": 1,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "tile": "field",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "tile": "grass",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 1,
+      "r": 6,
+      "tile": "field",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "tile": "field",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 2,
+      "r": 1,
+      "tile": "moor",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "tile": "field",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 2,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 2,
+      "r": 6,
+      "tile": "town",
+      "variant": 3,
+      "height": 1
+    },
+    {
+      "q": 3,
+      "r": 0,
+      "tile": "path",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 3,
+      "r": 1,
+      "tile": "path",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "tile": "grass",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0
+    },
+    {
+      "q": 3,
+      "r": 5,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 3,
+      "r": 6,
+      "tile": "path",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 4,
+      "r": 0,
+      "tile": "path",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "tile": "town",
+      "variant": 3,
+      "height": 2
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "tile": "field",
+      "variant": 0,
+      "height": 2
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 4,
+      "r": 4,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 4,
+      "r": 5,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 4,
+      "r": 6,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "tile": "path",
+      "variant": 0,
+      "height": 2
+    },
+    {
+      "q": 5,
+      "r": 1,
+      "tile": "path",
+      "variant": 0,
+      "height": 2
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "tile": "path",
+      "variant": 0,
+      "height": 2
+    },
+    {
+      "q": 5,
+      "r": 3,
+      "tile": "grass",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 5,
+      "r": 4,
+      "tile": "town",
+      "variant": 3,
+      "height": 1
+    },
+    {
+      "q": 5,
+      "r": 5,
+      "tile": "town",
+      "variant": 1,
+      "height": 1
+    },
+    {
+      "q": 5,
+      "r": 6,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 6,
+      "r": 0,
+      "tile": "moor",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 6,
+      "r": 1,
+      "tile": "woodland",
+      "variant": 1,
+      "height": 2
+    },
+    {
+      "q": 6,
+      "r": 2,
+      "tile": "moor",
+      "variant": 1,
+      "height": 2
+    },
+    {
+      "q": 6,
+      "r": 3,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 6,
+      "r": 4,
+      "tile": "moor",
+      "variant": 0,
+      "height": 1
+    },
+    {
+      "q": 6,
+      "r": 5,
+      "tile": "town",
+      "variant": 2,
+      "height": 1
+    },
+    {
+      "q": 6,
+      "r": 6,
+      "tile": "field",
+      "variant": 1,
+      "height": 1
+    }
+  ],
+  "edges": [
+    {
+      "q": 0,
+      "r": 3,
+      "tile": "moor",
+      "variant": 0,
+      "height": 1,
+      "side": "se",
+      "style": "bank-moor-0",
+      "piece": "bank-moor-0-se"
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "tile": "field",
+      "variant": 0,
+      "height": 1,
+      "side": "ne",
+      "style": "bank-field-0",
+      "piece": "bank-field-0-ne"
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "tile": "field",
+      "variant": 0,
+      "height": 1,
+      "side": "se",
+      "style": "bank-field-0",
+      "piece": "bank-field-0-se"
+    },
+    {
+      "q": 0,
+      "r": 5,
+      "tile": "town",
+      "variant": 1,
+      "height": 1,
+      "side": "ne",
+      "style": "bank-town-1",
+      "piece": "bank-town-1-ne"
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "tile": "field",
+      "variant": 1,
+      "height": 1,
+      "side": "se",
+      "style": "bank-field-1",
+      "piece": "bank-field-1-se"
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "tile": "field",
+      "variant": 1,
+      "height": 1,
+      "side": "s",
+      "style": "bank-field-1",
+      "piece": "bank-field-1-s"
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "n",
+      "style": "shore",
+      "piece": "shore-n"
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "sw",
+      "style": "shore",
+      "piece": "shore-sw"
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "nw",
+      "style": "shore",
+      "piece": "shore-nw"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "s",
+      "style": "shore",
+      "piece": "shore-s"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "sw",
+      "style": "shore",
+      "piece": "shore-sw"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "nw",
+      "style": "shore",
+      "piece": "shore-nw"
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "tile": "grass",
+      "variant": 0,
+      "height": 1,
+      "side": "n",
+      "style": "bank-grass-0",
+      "piece": "bank-grass-0-n"
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "tile": "grass",
+      "variant": 0,
+      "height": 1,
+      "side": "ne",
+      "style": "bank-grass-0",
+      "piece": "bank-grass-0-ne"
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "tile": "field",
+      "variant": 1,
+      "height": 1,
+      "side": "s",
+      "style": "bank-field-1",
+      "piece": "bank-field-1-s"
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "n",
+      "style": "shore",
+      "piece": "shore-n"
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "ne",
+      "style": "shore",
+      "piece": "shore-ne"
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "nw",
+      "style": "shore",
+      "piece": "shore-nw"
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "se",
+      "style": "shore",
+      "piece": "shore-se"
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "s",
+      "style": "shore",
+      "piece": "shore-s"
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "sw",
+      "style": "shore",
+      "piece": "shore-sw"
+    },
+    {
+      "q": 2,
+      "r": 6,
+      "tile": "town",
+      "variant": 3,
+      "height": 1,
+      "side": "n",
+      "style": "bank-town-3",
+      "piece": "bank-town-3-n"
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "tile": "grass",
+      "variant": 1,
+      "height": 1,
+      "side": "s",
+      "style": "bank-grass-1",
+      "piece": "bank-grass-1-s"
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "tile": "grass",
+      "variant": 1,
+      "height": 1,
+      "side": "sw",
+      "style": "bank-grass-1",
+      "piece": "bank-grass-1-sw"
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "n",
+      "style": "shore",
+      "piece": "shore-n"
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "ne",
+      "style": "shore",
+      "piece": "shore-ne"
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "se",
+      "style": "shore",
+      "piece": "shore-se"
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "ne",
+      "style": "shore",
+      "piece": "shore-ne"
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "se",
+      "style": "shore",
+      "piece": "shore-se"
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "tile": "water",
+      "variant": 0,
+      "height": 0,
+      "side": "s",
+      "style": "shore",
+      "piece": "shore-s"
+    },
+    {
+      "q": 3,
+      "r": 5,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1,
+      "side": "n",
+      "style": "bank-woodland-0",
+      "piece": "bank-woodland-0-n"
+    },
+    {
+      "q": 3,
+      "r": 5,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1,
+      "side": "nw",
+      "style": "bank-woodland-0",
+      "piece": "bank-woodland-0-nw"
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "tile": "town",
+      "variant": 3,
+      "height": 2,
+      "side": "n",
+      "style": "cliff",
+      "piece": "cliff-n"
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "tile": "town",
+      "variant": 3,
+      "height": 2,
+      "side": "sw",
+      "style": "cliff",
+      "piece": "cliff-sw"
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "tile": "town",
+      "variant": 3,
+      "height": 2,
+      "side": "nw",
+      "style": "cliff",
+      "piece": "cliff-nw"
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "tile": "field",
+      "variant": 0,
+      "height": 2,
+      "side": "s",
+      "style": "log",
+      "piece": "log-s"
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "tile": "field",
+      "variant": 0,
+      "height": 2,
+      "side": "sw",
+      "style": "log",
+      "piece": "log-sw"
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "tile": "field",
+      "variant": 0,
+      "height": 2,
+      "side": "nw",
+      "style": "log",
+      "piece": "log-nw"
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1,
+      "side": "sw",
+      "style": "bank-woodland-2",
+      "piece": "bank-woodland-2-sw"
+    },
+    {
+      "q": 4,
+      "r": 4,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1,
+      "side": "sw",
+      "style": "bank-woodland-0",
+      "piece": "bank-woodland-0-sw"
+    },
+    {
+      "q": 4,
+      "r": 4,
+      "tile": "woodland",
+      "variant": 0,
+      "height": 1,
+      "side": "nw",
+      "style": "bank-woodland-0",
+      "piece": "bank-woodland-0-nw"
+    },
+    {
+      "q": 4,
+      "r": 5,
+      "tile": "woodland",
+      "variant": 2,
+      "height": 1,
+      "side": "nw",
+      "style": "bank-woodland-2",
+      "piece": "bank-woodland-2-nw"
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "tile": "path",
+      "variant": 0,
+      "height": 2,
+      "side": "ne",
+      "style": "cliff",
+      "piece": "cliff-ne"
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "tile": "path",
+      "variant": 0,
+      "height": 2,
+      "side": "nw",
+      "style": "cliff",
+      "piece": "cliff-nw"
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "tile": "path",
+      "variant": 0,
+      "height": 2,
+      "side": "se",
+      "style": "cliff",
+      "piece": "cliff-se"
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "tile": "path",
+      "variant": 0,
+      "height": 2,
+      "side": "s",
+      "style": "cliff",
+      "piece": "cliff-s"
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "tile": "path",
+      "variant": 0,
+      "height": 2,
+      "side": "sw",
+      "style": "cliff",
+      "piece": "cliff-sw"
+    },
+    {
+      "q": 6,
+      "r": 1,
+      "tile": "woodland",
+      "variant": 1,
+      "height": 2,
+      "side": "n",
+      "style": "log",
+      "piece": "log-n"
+    },
+    {
+      "q": 6,
+      "r": 2,
+      "tile": "moor",
+      "variant": 1,
+      "height": 2,
+      "side": "s",
+      "style": "cliff",
+      "piece": "cliff-s"
+    }
+  ]
+}
