@@ -15,7 +15,7 @@ import catalogue from "../../../catalogue/locals.v1.json";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
-import { bestBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
+import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
   addMarker,
@@ -322,7 +322,7 @@ function MarkerAr({ navigate }: Props) {
     if (!noSurface) return;
     const latest = recent.current[recent.current.length - 1];
     const detected: DetectedMarker[] = latest
-      ? [...bestBySpecies(latest)].flatMap(([label, d]) => {
+      ? [...candidatesBySpecies(latest)].flatMap(([label, d]) => {
           const box = screenBox(d);
           return box ? [{ label, confidence: d.confidence, box, source: "detected" as const }] : [];
         })
@@ -401,10 +401,10 @@ function MarkerAr({ navigate }: Props) {
         </MarkerSceneContext.Provider>
         <ViroObjectDetector
           style={styles.detector}
-          model="yoloe-26n-text"
+          model="yoloe-26n-demo"
           mode="prompt-free"
           maxFPS={5}
-          confidenceThreshold={0.5}
+          confidenceThreshold={0.25}
           onReady={() => console.log("AR-MARKERS detector-ready")}
           onError={({ error }) => console.log(`AR-MARKERS detector-error ${error}`)}
           onDetection={onDetection}
