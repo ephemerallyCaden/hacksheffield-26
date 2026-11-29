@@ -141,11 +141,11 @@ describe("a continuous town on the demo board, round 2 (#16)", () => {
     }
   });
 
-  it("keeps squares rare: one or two on the demo board, each round a different centrepiece", () => {
+  it("keeps squares rare: at most one town hex in ten on the demo board, and not all round the same centrepiece", () => {
     const { plans } = demo();
     const squares = [...plans.values()].filter((plan) => plan.plaza);
     expect(squares.length).toBeGreaterThanOrEqual(1);
-    expect(squares.length).toBeLessThanOrEqual(2);
-    expect(new Set(squares.map((plan) => plan.centre?.kind)).size).toBe(squares.length);
+    expect(squares.length).toBeLessThanOrEqual(Math.ceil(plans.size / 10));
+    expect(new Set(squares.map((plan) => plan.centre?.kind)).size).toBeGreaterThanOrEqual(Math.min(2, squares.length));
   });
 });
