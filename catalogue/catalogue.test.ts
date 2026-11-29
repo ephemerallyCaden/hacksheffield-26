@@ -21,6 +21,32 @@ describe("shipped catalogue", () => {
     for (const entry of species) expect(families, `${entry.id} names family ${entry.family}`).toContain(entry.family);
   });
 
+  // The families whose creature models #10 builds; publish writes `<id>.glb` for each.
+  const FAMILIES_WITH_OWN_MODEL = ["street-furniture", "oddity", "flower-plant"];
+
+  test("each family entry's model and sprite are its own id (the family id), not a shared family-fallback", () => {
+    const families = parseCatalogue(raw).filter((entry) => entry.kind === "family");
+    for (const id of FAMILIES_WITH_OWN_MODEL) {
+      const entry = families.find((family) => family.id === id);
+      expect(entry, id).toBeDefined();
+      expect(entry?.family, `${id} family`).toBe(id);
+      expect(entry?.model, `${id} model`).toBe(id);
+    }
+    for (const entry of families) {
+      expect(entry.id, `${entry.id} id`).toBe(entry.family);
+      expect(entry.sprite, `${entry.id} sprite`).toBe(entry.id);
+    }
+  });
+
+  test("no two family entries share a model", () => {
+    const models = parseCatalogue(raw)
+      .filter((entry) => entry.kind === "family")
+      .map((entry) => entry.model)
+      .filter((model) => model !== "family-fallback");
+    expect(models.length).toBeGreaterThan(1);
+    expect(new Set(models).size, `family models: ${models.join(", ")}`).toBe(models.length);
+  });
+
   test("has exactly one family entry for each of the 22 ItemCategory values, each with 2–3 loot items, and families without their own model use the shared fallback model", () => {
     const catalogue = parseCatalogue(raw);
     const families = catalogue.filter((entry) => entry.kind === "family");
@@ -34,7 +60,9 @@ describe("shipped catalogue", () => {
     for (const entry of families) {
       expect(entry.loot.length, `${entry.id} loot`).toBeGreaterThanOrEqual(2);
       expect(entry.loot.length, `${entry.id} loot`).toBeLessThanOrEqual(3);
-      expect(entry.model, `${entry.id} model`).toBe("family-fallback");
+      if (!FAMILIES_WITH_OWN_MODEL.includes(entry.id)) {
+        expect(entry.model, `${entry.id} model`).toBe("family-fallback");
+      }
       for (const item of entry.loot) expect(item.icon, `${item.id} icon`).toBe(`icons/${item.id}.png`);
     }
   });

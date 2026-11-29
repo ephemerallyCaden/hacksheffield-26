@@ -97,19 +97,42 @@ function errorStatus(error: unknown): string {
   return typeof status === "number" ? `HTTP ${status}` : error instanceof Error ? error.message : "unknown error";
 }
 
+function isMissingFile(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === "ENOENT";
+}
+
+/** What a marker with no recorded fixture classifies as in demo mode: nothing in the catalogue, so a miss (#178). */
+function demoMiss(label: string): ClassifyOutcome {
+  console.info(`[demo] no fixture matched marker "${label}": miss`);
+  const result: ClassifyResult = {
+    object: "unrecorded object",
+    speciesId: "none",
+    family: "none",
+    confidence: 0,
+    evidence: "No demo fixture is recorded for this marker.",
+    provider: "gemini",
+    isScreen: false,
+    contentFlag: "ok",
+  };
+  return { status: "classified", result };
+}
+
 /**
  * The recorded Gemini answer for a marker in demo mode. With place facts it prefers the placeLore recording
  * (`<marker>-place-lore.json`, recorded at the demo table's hex, #73), and falls back to the plain one.
  */
 async function demoFixture(label: string, withLore: boolean, env: EnvSource): Promise<GeminiInteraction | null> {
+  let loreMissing = false;
   if (withLore) {
     try {
       return await loadFixture(`ai/gemini/${label}-place-lore.json`, GeminiInteraction, env);
     } catch {
-      console.info(`[demo] no place-lore fixture for "${label}": using the plain classify fixture`);
+      loreMissing = true;
     }
   }
-  return loadFixture(`ai/gemini/${label}.json`, GeminiInteraction, env);
+  const fixture = await loadFixture(`ai/gemini/${label}.json`, GeminiInteraction, env);
+  if (loreMissing) console.info(`[demo] no place-lore fixture for "${label}": using the plain classify fixture`);
+  return fixture;
 }
 
 /** Identifies the object in an AR snapshot as a catalogue species, or "none": Gemini first, then Groq on a 429. */
@@ -126,6 +149,7 @@ export async function classifySnapshot(snapshot: Snapshot, options: ClassifyOpti
       const answer = parseAnswer(fixture.output_text, withLore);
       return { status: "classified", result: toResult(answer, species, "gemini") };
     } catch (error) {
+      if (isMissingFile(error)) return demoMiss(options.marker.label);
       console.warn(`[demo] no usable classify fixture for "${options.marker.label}" (${errorStatus(error)}): developing`);
       return DEVELOPING;
     }
