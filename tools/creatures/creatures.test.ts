@@ -1707,6 +1707,28 @@ async function glbRig(file: string) {
 const channelOf = (clip: Clip | undefined, node: string, path: string) => clip?.channels.find((c) => c.node === node && c.path === path);
 const RIG_PARTS = ["body", "head", "face", "arm-l", "arm-r", "forearm-l", "forearm-r"];
 
+// Two rig parts sharing one toned, textured hue: each tone's painted texture is the same, so it is one material.
+const TEXTURED_RIG = `
+export const meta = { id: "textured-rig", name: "Textured Rig", object: "a test bot", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = "body";
+  const torso = kit.texture(kit.box(0.1, 0.12, 0.08, "orange"), "specks", { colour: "white", strength: 1, size: 0.012 });
+  torso.position.y = 0.06;
+  body.add(kit.tone(torso));
+  const head = new THREE.Group();
+  head.name = "head";
+  head.position.y = 0.12;
+  const skull = kit.texture(kit.box(0.08, 0.06, 0.07, "orange"), "specks", { colour: "white", strength: 1, size: 0.012 });
+  skull.position.y = 0.03;
+  head.add(kit.tone(skull), kit.face({ y: 0.03, z: 0.036 }));
+  body.add(head);
+  root.add(body);
+  return root;
+}
+`;
+
 describe("creature rigs and animation (#118)", () => {
   it(
     "rig: bake keeps a module's named rig parts as glTF nodes with their pivots, merged by material within each part; a module without rig parts builds as before",
@@ -1902,6 +1924,20 @@ describe("creature rigs and animation (#118)", () => {
         expect(tallest(name) / 32, name).toBeGreaterThan(0.65);
         expect(tallest(name) / 32, name).toBeLessThan(0.88);
       }
+    },
+    SLOW,
+  );
+
+  it(
+    "rig: parts that share a textured, toned hue share its materials and textures, one per tone",
+    async () => {
+      const root = workspace({ "textured-rig": TEXTURED_RIG }, TEXTURE_STYLE);
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout)["textured-rig"]?.result, built.stdout).toBe("PASS");
+      const doc = await new NodeIO().readBinary(new Uint8Array(readFileSync(out(root, "textured-rig.glb"))));
+      const textured = doc.getRoot().listMaterials().filter((material) => material.getBaseColorTexture());
+      expect(textured.map((material) => material.getName()).sort()).toEqual(["orange+specks", "orange-light+specks", "orange-shade+specks"]);
+      expect(doc.getRoot().listTextures()).toHaveLength(3);
     },
     SLOW,
   );
