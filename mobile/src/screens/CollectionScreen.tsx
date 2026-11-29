@@ -132,17 +132,25 @@ function SectionHead({ title, measure, label }: { title: string; measure: string
   );
 }
 
-/** A met Local as a print on its tier's sky, with its tier, lore, its line about the place and where it was met. */
+/** A met Local as a print on its tier's sky, with how often it was met, its tier, lore, its line about the place and where it was met. */
 function Entry({ entry }: { entry: JournalEntry }) {
   if (entry.status === "unmet") return <Silhouette sprite={entry.sprite} />;
   const { name: tierName, sky } = tiers[entry.tier];
+  const label = `${entry.name}${entry.count ? `, met ${entry.count}` : ""}, ${tierName}. ${entry.lore} Met ${entry.stamp}`;
   return (
-    <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={`${entry.name}, ${tierName}. ${entry.lore} Met ${entry.stamp}`}>
+    <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={label}>
       <Print size={WELL} sky={sky}>
         <Portrait sprite={entry.sprite} />
       </Print>
       <View style={styles.entryText}>
-        <UiText variant="title">{entry.name}</UiText>
+        <View style={styles.entryHead}>
+          <UiText variant="title">{entry.name}</UiText>
+          {entry.count && (
+            <UiText variant="figure" style={styles.measure}>
+              {entry.count}
+            </UiText>
+          )}
+        </View>
         <UiText variant="label">{tierName}</UiText>
         <UiText variant="body">{entry.lore}</UiText>
         {entry.placeLore && <UiText variant="body">“{entry.placeLore}”</UiText>}
@@ -252,6 +260,7 @@ const styles = StyleSheet.create({
   measure: { marginLeft: "auto" },
   entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
   entryText: { flex: 1, gap: space.xs },
+  entryHead: { flexDirection: "row", alignItems: "baseline", gap: space.md },
   silhouette: { width: WELL + 2 * space.md, height: WELL, alignItems: "center", justifyContent: "flex-end" },
   local: { width: WELL, height: WELL },
   placeholder: { borderRadius: WELL / 2, backgroundColor: color.paperDim },

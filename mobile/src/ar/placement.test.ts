@@ -2,7 +2,7 @@ import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-
 import { describe, expect, it } from "vitest";
 import { Marker } from "../../../contracts/marker";
 import { createMarkerTracker, MARKER_CANDIDATES } from "./markers";
-import { addMarker, anchorFromHitTest, createPlacementQueue, isTap, LOCAL_SIZE, markerAtTap, markerPosition, popoutSpot, tappedMarker } from "./placement";
+import { addMarker, anchorFromHitTest, createPlacementQueue, isTap, LOCAL_SIZE, markerPosition, popoutSpot, tapTarget } from "./placement";
 
 function detection(label: string, box: { x: number; y: number; width: number; height: number }, confidence = 0.8): ViroDetectedObject {
   return {
@@ -18,13 +18,19 @@ function hit(type: string, position: [number, number, number]) {
   return { type, transform: { position, rotation: [0, 0, 0], scale: [1, 1, 1] }, hasDepthData: false, _hitResultId: `${type}-1` };
 }
 
-const marker = (label: string, anchor: [number, number, number], source: "detected" | "tapped" = "detected"): Marker => ({
+const marker = (label: string, anchor: [number, number, number]): Marker => ({
   label,
   confidence: 0.8,
   box: { x: 100, y: 400, width: 80, height: 120 },
   anchor,
-  source,
+  source: "detected",
 });
+
+/** The pixel ratio of a 400 × 800 dp screen that `project()` answers in a 1200 × 2400 px frame. */
+const RATIO = 3;
+
+/** `arSceneNavigator.project()`'s Android answer for a point at (x, y) dp. */
+const at = (x: number, y: number) => ({ screenPosition: [x * RATIO, y * RATIO] });
 
 describe("placing '!' markers in AR (#19)", () => {
   it("anchors a marker at the nearest hit-test result, and its '!' floats 0.15 m above that anchor", () => {
@@ -77,26 +83,11 @@ describe("placing '!' markers in AR (#19)", () => {
     expect(toHitTest(chair, movedCone), "retried on the cone, not the more confident chair").toEqual([["traffic-cone", 180]]);
   });
 
-  it("drops a tapped marker labelled by labelForTap, with that object's latest box, or unknown at the tap", () => {
-    const recent: ViroDetectionEvent[] = [{ detections: [detection("rubber duck", { x: 170, y: 380, width: 60, height: 50 }, 0.7)] }];
-
-    const duck = tappedMarker({ x: 200, y: 400 }, recent, [0, -0.4, -1]);
-    expect(Marker.parse(duck)).toEqual({
-      label: "rubber-duck",
-      confidence: 0.7,
-      box: { x: 170, y: 380, width: 60, height: 50 },
-      anchor: [0, -0.4, -1],
-      source: "tapped",
-    });
-
-    const unknown = tappedMarker({ x: 20, y: 20 }, recent, [0.3, -0.4, -1]);
-    expect(Marker.parse(unknown)).toEqual({
-      label: "unknown",
-      confidence: 0,
-      box: { x: 20, y: 20, width: 0, height: 0 },
-      anchor: [0.3, -0.4, -1],
-      source: "tapped",
-    });
+  it("a tap away from any '!' places nothing: only the detector places a '!'", () => {
+    const cone = marker("traffic-cone", [0, -0.4, -1]);
+    expect(tapTarget({ x: 200, y: 400 }, [{ marker: cone, projection: at(260, 400) }], RATIO), "60 dp from the only '!'").toBeNull();
+    expect(tapTarget({ x: 200, y: 400 }, [{ marker: cone, projection: null }], RATIO), "a '!' that doesn't project").toBeNull();
+    expect(tapTarget({ x: 200, y: 400 }, [], RATIO), "no '!' at all").toBeNull();
   });
 
   it("adds a marker only where its object doesn't have one yet", () => {
@@ -104,22 +95,20 @@ describe("placing '!' markers in AR (#19)", () => {
     const markers = addMarker([], cone);
     expect(markers).toEqual([cone]);
 
-    expect(addMarker(markers, marker("traffic-cone", [0.5, -0.4, -1], "tapped")), "the cone already has a '!'").toBe(markers);
-    expect(addMarker(markers, marker("unknown", [0.05, -0.4, -1], "tapped")), "a repeat tap on the same spot").toBe(markers);
-    expect(addMarker(markers, marker("unknown", [0.4, -0.4, -1], "tapped"))).toHaveLength(2);
+    expect(addMarker(markers, marker("traffic-cone", [0.5, -0.4, -1])), "the cone already has a '!'").toBe(markers);
     expect(addMarker(markers, marker("rubber-duck", [0.05, -0.4, -1])), "a different species right next to it").toHaveLength(2);
   });
 
-  it("treats a tap on a '!' as a tap on that marker, not a new one", () => {
+  it("a tap near a '!' still interacts with that marker, the nearest when two are close", () => {
     const cone = marker("traffic-cone", [0, -0.4, -1]);
-    const duck = marker("rubber-duck", [0.3, -0.4, -1]);
+    const plant = marker("potted-plant", [0.3, -0.4, -1]);
     const projected = [
-      { marker: cone, projection: { screenPosition: [520, 880] } },
-      { marker: duck, projection: { screenPosition: [505, 905] } },
-      { marker: marker("potted-plant", [0.6, -0.4, -1]), projection: null },
+      { marker: cone, projection: at(210, 390) },
+      { marker: plant, projection: at(202, 404) },
+      { marker: marker("rubber-duck", [0.6, -0.4, -1]), projection: null },
     ];
-    expect(markerAtTap({ x: 500, y: 900 }, projected, 100)).toBe(duck);
-    expect(markerAtTap({ x: 100, y: 100 }, projected, 100)).toBeNull();
+    expect(tapTarget({ x: 200, y: 400 }, projected, RATIO)).toBe(plant);
+    expect(tapTarget({ x: 200, y: 400 }, [{ marker: cone, projection: at(240, 400) }], RATIO), "40 dp from the '!'").toBe(cone);
   });
 
   it("counts a short, still touch as a tap, but not a drag or a long press", () => {
