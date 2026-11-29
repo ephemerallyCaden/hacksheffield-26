@@ -22,7 +22,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /**
  * `mobile/assets/map/tiles.json`: the tile atlas (design/map/README.md → The atlas), plus the map's overlays, each in
  * the same frame: `fog` (an unrevealed hex, then plain fog for below it), `fog-edge` (its hatched edge on one side, in
- * `sides` order), `highlight` (the player's hex), and `hint` and `deadzone` (a faint wash over a hint or dead-zone hex).
+ * `sides` order), `highlight` (the player's hex), and `deadzone` (a faint wash over a dead-zone hex; a hint hex has none).
  */
 export type Atlas = {
   /** [width, height], and the hex centre's pixel in every frame: arrays, as JSON imports type them. */
@@ -33,7 +33,7 @@ export type Atlas = {
   tiles: Record<string, Rect[]>;
   layers: { ground: Record<string, Rect[]>; props: Record<string, Rect[]> };
   edges: Record<string, Rect[]>;
-  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"hint" | "deadzone", Rect[]>>;
+  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"deadzone", Rect[]>>;
   /** Sprites drawn on their own, each in the same frame with its pivot at `anchor`: `tall-grass` clumps by variant. */
   sprites?: Record<string, Rect[]>;
   /** The map's parchment, round the board. */
