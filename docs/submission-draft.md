@@ -9,7 +9,7 @@
 - **The place line isn't AI-written either.** A Local's place line is its hex's first fact, as we wrote it from Wikipedia (`placeLoreOf` in `src/server/finds.ts`; `pipeline/place-facts.json`, "hand-written in our own words", `ATTRIBUTION.md`). A hex with no facts gets "Nobody has written about this place yet." The line shows in the field journal, not on the pop-out card (`CollectionScreen.tsx`).
 - **No duck.** It scored the plush cone itself at 0.52–0.60 (PR #299). The table has the plush cone and the potted plant (an orchid, `tools/detector/README.md`).
 - **The demo APK talks to Vercel** (`https://off-the-grid-xi.vercel.app`, with Postgres on Tiger Cloud). A laptop fixtures server is the fallback (`docs/demo.md`, `docs/deploy.md`, PR #407).
-- **Merged since then:** the next-goal chip (#292) and the walk pausing at a stir (#291); the box around each detected object (#306); shake to develop (#289) with the tier hint (#290); the pop-out at 25 cm (#20) with sound and haptics (#288); the tier border and AR halo (#63); "Met ×N" (#305, #308); the field journal (#70) with tappable badges (#362) and stamps that carry their place (#395); the district shop (#232, #233, #234); the leaderboard and player profiles (#370, #371).
+- **Merged since then:** the walk pausing at a stir (#291); the box around each detected object (#306); shake to develop (#289) with the tier hint (#290); the pop-out at 25 cm (#20) with sound and haptics (#288); the tier border and AR halo (#63); "Met ×N" (#305, #308); the field journal (#70) with tappable badges (#362) and stamps that carry their place (#395); the district shop (#232, #233, #234); the leaderboard and player profiles (#370, #371).
 - **Not merged at 07:05:** Off the Grid on the phone, meaning offline Interact and develop on return (#60, open); the character wearing cosmetics on the map (#235); cosmetic and Waypoints art (#237); the XP and level-up reveal after the pop-out (#69, PR #385 open); `/live`, footfall and Auth0 (#30, #31, #29).
 
 ---
@@ -31,9 +31,9 @@ Hold up the phone on the map.
 
 **0:15–0:30 · The map**
 - **Do:** tap **Walk**, and when it stops, **Open AR**.
-- **The judges see:** the pixel hex board of the streets around Weston Park and the Diamond, drifting gently (#386). The adventurer sets off, and about 4 s later it stops in a hex it has never entered: "Something stirs here". The one-line chip above the buttons shows a single next goal, such as "Something rare sleeps somewhere quiet" with an arrow towards the nearest hint hex.
-- **Say** (35 words): "This is the real map around the Diamond. On stage the walk is simulated. Only a hex you've never entered wakes up, so the walk stops there, and the chip always shows one next goal."
-- *Source:* PR #205, #222 (the map); PR #318 (#291: first stir in 4 s, pauses at each stir); PR #315 (#292, `mobile/src/map/nextGoal.ts`).
+- **The judges see:** the pixel hex board of the streets around Weston Park and the Diamond, drifting gently (#386). The adventurer sets off, and about 4 s later it stops in a hex it has never entered: "Something stirs here".
+- **Say** (27 words): "This is the real map around the Diamond. On stage the walk is simulated. Only a hex you've never entered wakes up, so the walk stops there."
+- *Source:* PR #205, #222 (the map); PR #318 (#291: first stir in 4 s, pauses at each stir).
 
 **0:30–0:40 · AR**
 - **Do:** point the phone at the table.
@@ -162,7 +162,7 @@ These are the beats cut from the 2-minute script, in the order they were cut, wi
 **Inspiration.** Most of us walk the same few streets. The places nobody photographs or writes about are the ones we never see, and every map and game sends us back to the popular ones. HackSheffield's theme was "Off the Grid", so we built a game that pays you to go there.
 
 **What it does.**
-- **Explore.** The map is a pixel hex board of the real streets from Weston Park to the Cathedral. On stage the walk is simulated along a recorded route; a Debug toggle uses the phone's real location. Only a hex you've never entered wakes up: "Something stirs here". The walk stops there, and a chip always shows one next goal.
+- **Explore.** The map is a pixel hex board of the real streets from Weston Park to the Cathedral. On stage the walk is simulated along a recorded route; a Debug toggle uses the phone's real location. Only a hex you've never entered wakes up: "Something stirs here". The walk stops there.
 - **Spot.** Hold the phone up in AR. A detector running on the phone puts a "!" and a box over each object it recognises: a traffic cone, a potted plant, Sheffield Cathedral or a river. It needs no signal.
 - **Interact.** Interact grabs the AR view in place; it never opens the camera app. You shake the phone to develop the print, and its colour and the pulses you feel hint at the rarity before you see it.
 - **Meet the Local.** A creature that lives in that object pops out at about 25 cm tall, with sound and haptics. A first meeting drops a family badge (and a place badge for your first Local in a named place) and pays **Waypoints**. Meeting it again pops it out with "Met ×N", for no reward, so nothing can be farmed.
@@ -270,7 +270,7 @@ From `/submit`: record it in `DEMO_MODE=fixtures`, keep it under the time limit 
 | # | Shot | ~Length | What's on screen | Notes |
 |---|---|---|---|---|
 | 1 | Cold open | 0:08 | A quiet Sheffield back street, then the phone on the map | Optional street footage; voice-over with the opening line |
-| 2 | The walk | 0:12 | **Walk**, the stop at the first stir, the next-goal chip, **Open AR** | Screen recording |
+| 2 | The walk | 0:12 | **Walk**, the stop at the first stir, **Open AR** | Screen recording |
 | 3 | "!" and box | 0:10 | The "!" and box land on the cone, then the plant | Both cameras: the table and the screen |
 | 4 | Interact and shake | 0:15 | Interact, "Shake to develop", the colour bleed and the pulses | Over the shoulder for the shake; screen for the print |
 | 5 | The pop-out | 0:15 | Conekin at 25 cm, the squeak and bump, the tier border, "Kerbkin Badge", "+N Waypoints" | Sound on |

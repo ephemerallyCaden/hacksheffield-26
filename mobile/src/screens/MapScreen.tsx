@@ -31,7 +31,6 @@ import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
 import { SHEFFIELD, cityCompletion } from "../map/city";
-import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import { glidePose, positionAt, type Glide } from "../map/glide";
 import { MapNotices } from "../notices/MapNotices";
@@ -40,7 +39,6 @@ import { artPixelSize, snapToArtPixel } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
 import { useShopHere } from "../shop/useShopHere";
-import { Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
 import { useInsets } from "../ui/insets";
@@ -292,11 +290,6 @@ export function MapScreen({ navigate }: Props) {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
-  // One goal at a time (#292), from what the phone already has (P1).
-  const goal = useMemo(
-    () => nextGoal({ cell: at.cell, stirring, revealed, hints: layers.hints, districts: DEMO_DISTRICTS, board }),
-    [at.cell, stirring, revealed, layers],
-  );
   // One speech bubble per connected group of hint or dead-zone hexes (MAP-STYLE rule 7, #344), on the group's hex
   // nearest the adventurer, at the top of the hex, drawn crisp over the post-processed world. Each shows briefly when
   // its hint first appears on the map, then fades, leaving the hex's wash over the art (#62).
@@ -435,16 +428,10 @@ export function MapScreen({ navigate }: Props) {
   const offlineReady = tiles !== null && figure !== null && layers !== NO_HINTS;
   const chrome = mapChrome({ walking, stirring: stirring !== null, server, offlineReady });
   const city = useMemo(() => cityCompletion(revealed, SHEFFIELD), [revealed]);
-  // Above the sheet: "Can't reach the server", then the one goal (#292). While something stirs, the sheet itself says
-  // so, with Open AR.
+  // Above the sheet: "Can't reach the server" when it applies (the next-goal chip is gone, #509).
   const above = (
     <View style={styles.above} pointerEvents="box-none" onLayout={({ nativeEvent: { layout: box } }) => boxed("above", box.height)}>
       {chrome.unreachable && <ServerUnreachable onRetry={retry} retrying={false} />}
-      {chrome.sheet !== "stirs" && (
-        <View style={styles.goal} accessibilityLiveRegion="polite">
-          <Chip label={goal.kind === "hint" ? `${goal.arrow} ${goal.text}` : goal.text} accessibilityLabel={goal.text} />
-        </View>
-      )}
     </View>
   );
   const openJournal = () => navigate({ type: "openCollection" });
@@ -667,7 +654,6 @@ const styles = StyleSheet.create({
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
   above: { gap: space.sm },
-  goal: { alignItems: "center" },
   bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
   bubbleText: { fontSize: 13, fontWeight: "600", color: ink },
