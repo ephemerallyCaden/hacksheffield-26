@@ -5,7 +5,7 @@ factory_redaction_user() { id -un 2>/dev/null || true; }
 
 # Allow apostrophes inside a home-directory name while keeping closing quotes in the output.
 factory_redaction_home_pattern() {
-  printf '%s\n' '/(Users|home)/([^/\s\x27"`<>)\]]|\x27+[^/\s\x27"`<>)\]])+'
+  printf '%s\n' '/(Users|home)/([^/\s\x27"`<>)\]]|\x27+[^/\s\x27"`<>)\],])+'
 }
 
 # stdin → stdout. The runner may pass its public GitHub login to keep that attribution intact.

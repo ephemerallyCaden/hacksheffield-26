@@ -229,6 +229,8 @@ test_runner_redaction_handles_apostrophes_and_uses_system_identity() {
   t_eq "$(printf '%s\n' 'alice' | FACTORY_ME=alice factory_redact)" 'alice' 'public GitHub login stays intact'
   local path="/""home/o'neil/x"
   t_eq "$(printf "path '%s'\n" "$path" | factory_redact)" "path '~/x'" 'apostrophe stays within the username segment'
+  local home="/""home/o'neil"
+  t_eq "$(printf "path '%s', next\n" "$home" | factory_redact)" "path '~', next" 'closing apostrophe and comma stay visible'
 }
 
 t_main
