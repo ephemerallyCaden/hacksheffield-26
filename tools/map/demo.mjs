@@ -44,8 +44,6 @@ const [HATCH_EVERY, HATCH_WIDTH, HATCH_ALPHA] = [6, 1.5, 150];
 // Tall grass grows on these terrains, from these prop modules (design/map/props).
 const GRASSY = ["grass", "moor"];
 const PROPS = "design/map/props";
-// The fog of war's masks are drawn at an art pixel a pixel: 2 board px on the demo map's 256 px hexes.
-const FOG_SCALE = 2;
 
 /**
  * Calls `visit(i, distances, u, v)` for each pixel `i` of a frame of the atlas, with its distance in screen pixels
@@ -264,7 +262,7 @@ function boardPieces(lattice, cover, route, town, radius, seed, paths) {
  * - `tiles.png` and `tiles.json`: the atlas with the overlays, and a piece of its own for each town hex and each hex
  *   on the walk;
  * - `tiles-ids.png`, for a smooth map: its object IDs, in the same layout (design/map/README.md → The object-ID atlas);
- * - `streets.png`: the real streets' coverage as alpha, over the board at FOG_SCALE board px a pixel, for the fog of
+ * - `streets.png`: the real streets' coverage as alpha, over the board at an art pixel a pixel, for the fog of
  *   war (#312; `tiles.json` → `streets`);
  * - `demo-board.json`: the demo area's board;
  * - `demo-board.png`: that board fully revealed, with the Diamond glowing, for review.
@@ -283,7 +281,9 @@ export async function demoPack({ style, tiles }, root) {
   const pitches = { frame: [0, 0], anchor: [0, 0], board: { column: 1.5 * radius * ppm, row: Math.sqrt(3) * radius * ppm * -up.z, rise: render.step * up.y * ppm } };
   const shape = { radius: render.hexWidth / 2, squash: -up.z };
   const shown = mainWays(ways);
-  const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm };
+  // An art pixel in board px (post.ts: 128 art px a hex). The fog's masks are drawn at a pixel an art pixel.
+  const artPixel = render.hexWidth / 128;
+  const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm, artPixel };
   const pieces = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed, hexPaths(draft, shown));
   const props = await loadTiles(path.join(root, PROPS), seed);
   const sprites = [];
@@ -313,10 +313,10 @@ export async function demoPack({ style, tiles }, root) {
   const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background, used);
   // The fog shows every way, each raised as its hex's tile lays its paths, so a street lines up when the hex is revealed.
   const pieced = new Set(pieces.map(({ h3 }) => h3));
-  const roads = streetMask(board, shape, ways, FOG_SCALE, (hex) => (pieced.has(hex.h3) ? (PATH_LIFT[hex.terrain] ?? 0) * up.y * ppm : 0));
+  const roads = streetMask(board, shape, ways, artPixel, (hex) => (pieced.has(hex.h3) ? (PATH_LIFT[hex.terrain] ?? 0) * up.y * ppm : 0), artPixel);
   const streetPixels = new Uint8Array(roads.width * roads.height * 4);
   roads.data.forEach((cover, i) => (streetPixels[i * 4 + 3] = cover));
-  packed.json.streets = { image: "streets.png", scale: FOG_SCALE };
+  packed.json.streets = { image: "streets.png", scale: artPixel };
   const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
   return {
     board,

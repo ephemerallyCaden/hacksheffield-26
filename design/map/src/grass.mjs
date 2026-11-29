@@ -1,5 +1,5 @@
 // Starter tile: olive grass with soft patches and a few bold tufts. A template for the art owner to refine.
-export const meta = { id: "grass", name: "Grass", variants: 3, edge: "log" };
+export const meta = { id: "grass", name: "Grass", variants: 3, edge: "rise" };
 
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();

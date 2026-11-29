@@ -30,6 +30,7 @@ import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import { glidePose, positionAt, type Glide } from "../map/glide";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
+import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
 import { useShopHere } from "../shop/useShopHere";
 import { Chip } from "../ui/Chip";
@@ -143,6 +144,7 @@ export function MapScreen({ navigate }: Props) {
   const [failed, setFailed] = useState(false);
   const tiles = useImage(require("../../assets/map/tiles.png"), () => setFailed(true));
   const figure = useImage(require("../../assets/sprites/player-sprites.png"), () => setFailed(true));
+  useReleaseOnUnmount(tiles, figure);
   const [now, setNow] = useState(() => Date.now());
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [drag, setDrag] = useState({ x: 0, y: 0 });

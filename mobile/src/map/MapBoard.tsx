@@ -23,6 +23,7 @@ import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import { PixelInk } from "../render/PixelInk";
 import { idColour, POST_DEFAULTS } from "../render/post";
+import { useReleaseOnUnmount } from "../render/release";
 import type { Atlas as TileAtlas, Board } from "./board";
 import { drawIds, type IdDraw, type Sprite } from "./draw";
 import { fogMask } from "./fog";
@@ -259,11 +260,12 @@ function useFog(
   const scale = STREETS?.scale ?? 1;
   const cleared = useMemo(() => {
     if (!revealed || !STREETS) return null;
-    const { width, height, data } = fogMask(boardJson as Board, HEX_SHAPE, revealed, scale);
+    const { width, height, data } = fogMask(boardJson as Board, HEX_SHAPE, revealed, scale, atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex);
     const pixels = new Uint8Array(width * height * 4);
     data.forEach((fogged, i) => (pixels[i * 4 + 3] = fogged));
     return Skia.Image.MakeImage({ width, height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul }, Skia.Data.fromBytes(pixels), width * 4);
   }, [revealed, scale]);
+  useReleaseOnUnmount(cleared);
   const marks = useMemo(() => [...layers.behind, ...layers.front].filter((sprite) => MARK_FRAMES.has(sprite.rect)), [layers]);
   const { tiles, figure } = images;
   const { zoom, offset, size } = camera;
@@ -324,6 +326,8 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
     console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
   );
   const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size });
+  // The map's own images and pictures go when it does (#369), so AR has the memory.
+  useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
   return (
     <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
