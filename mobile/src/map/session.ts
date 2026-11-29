@@ -40,8 +40,10 @@ export interface MapSession {
   /**
    * Walks the player along the track until it walks into a never-entered hex, which stirs, and pauses there (#291); the
    * next call carries on from there, and one after the track's end starts it again. The hex the walk sets off from is
-   * revealed without a stir, and from the start the run to the first new hex plays at double speed. Does nothing while
-   * a walk is running or real location is on, and stops when real location turns on.
+   * revealed without a stir, and from the start the run to the first new hex plays at double speed. With a
+   * `destination`, the default walk instead reveals the hexes on its way, stirs only in the destination, and runs to
+   * the track's end, all at that speed (#492). Does nothing while a walk is running or real location is on, and stops when real location
+   * turns on.
    */
   simulateWalk(): Promise<void>;
   /** The player opened AR from "Something stirs here". */
@@ -51,6 +53,12 @@ export interface MapSession {
    * the player back at the track's start (with real location on, where it stands), so the walk reveals again.
    */
   forgetRevealed(): Promise<void>;
+  /**
+   * Debug (#492): "Reset the walk". Fogs the default walk's hexes again, all but those in the explored seed, keeping
+   * everything else revealed, and puts the player back on the default walk at its start (with real location on, where it
+   * stands), so the walk reveals them again.
+   */
+  resetWalk(): Promise<void>;
   /** Debug: reveals every cell given (the board) without walking or stirring, so a district can show charted. */
   revealBoard(cells: Iterable<string>): Promise<void>;
   /**
@@ -88,6 +96,11 @@ export interface MapSessionOptions {
   seed?: Iterable<string>;
   /** The demo routes Debug can choose (#435); arriving in one's destination hex always stirs. None if omitted. */
   routes?: readonly DemoRoute[];
+  /**
+   * Where the default walk goes (#492): on it, each never-entered hex is revealed without stirring or pausing, and the
+   * walk runs on to this hex, which always stirs. Without one, each never-entered hex stirs and pauses the walk (#291).
+   */
+  destination?: string;
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
@@ -102,10 +115,18 @@ const startOf = (track: readonly WalkPosition[]) => positionOf(track[0]);
 const cellOf = ({ lat, lng }: LatLng) => latLngToCell(lat, lng, HEX_RESOLUTION);
 
 /** A store that fails to load or save leaves the reveal in memory only, with a warning in the log (C2). */
-export function createMapSession({ store, clock, track, location, seed = [], routes = [] }: MapSessionOptions): MapSession {
+export function createMapSession({
+  store,
+  clock,
+  track,
+  location,
+  seed = [],
+  routes = [],
+  destination,
+}: MapSessionOptions): MapSession {
   const explored = [...seed];
-  /** The demo routes' destinations: arriving in one always stirs, revealed or not (#435). */
-  const destinations = new Set(routes.map((route) => route.destination));
+  /** The demo routes' destinations and the default walk's: arriving in one always stirs, revealed or not (#435, #492). */
+  const destinations = new Set([...routes.map((route) => route.destination), ...(destination ? [destination] : [])]);
   const listeners = new Set<() => void>();
   let revealer = createRevealer();
   let state: MapState = {
@@ -245,13 +266,15 @@ export function createMapSession({ store, clock, track, location, seed = [], rou
       try {
         await load();
         if (next === walk.length) next = 0;
+        const goal = state.demoRoute === null ? destination : undefined;
         for await (const { lat, lng } of walkTrack(leg(), clock)) {
           if (state.realLocation) break;
           const settingOff = next === 0;
           next += 1;
-          if (!enter({ lat, lng }, !settingOff)) continue;
+          const stir = !settingOff && (goal === undefined || cellOf({ lat, lng }) === goal);
+          if (!enter({ lat, lng }, stir)) continue;
           await save();
-          if (!settingOff) break;
+          if (stir && goal === undefined) break;
         }
       } finally {
         update({ walking: false });
@@ -267,6 +290,24 @@ export function createMapSession({ store, clock, track, location, seed = [], rou
       next = 0;
       update({ player: state.realLocation ? state.player : startOf(walk), revealed: new Set(explored), stirring: null });
       console.log(`map: forgot the revealed hexes, back to the ${explored.length} explored ones a fresh install starts with`);
+      await save();
+    },
+    async resetWalk() {
+      if (state.walking) return;
+      await load();
+      const seeded = new Set(explored);
+      const walked = new Set(track.map(cellOf).filter((cell) => !seeded.has(cell)));
+      const before = revealer.revealed();
+      revealer = createRevealer({ revealed: before.filter((cell) => !walked.has(cell)) });
+      walk = track;
+      next = 0;
+      update({
+        player: state.realLocation ? state.player : startOf(track),
+        revealed: new Set(revealer.revealed()),
+        stirring: null,
+        demoRoute: null,
+      });
+      console.log(`map: reset the walk, fogging ${before.length - revealer.revealed().length} of its hexes again`);
       await save();
     },
     async revealBoard(cells) {

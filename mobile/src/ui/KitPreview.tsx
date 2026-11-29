@@ -50,7 +50,6 @@ export function KitPreview({ onClose }: { onClose: () => void }) {
       ) : (
         <MapSheet
           onJournal={noop}
-          onWalk={() => setState("Walking")}
           onAr={noop}
           walking={state === "Walking"}
           notice={state === "Offline" ? <ServerUnreachable onRetry={noop} /> : state === "Miss" ? <GentleMiss /> : undefined}
