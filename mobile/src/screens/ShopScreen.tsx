@@ -6,7 +6,9 @@ import type { Cosmetic, CosmeticSlot } from "../../../contracts/cosmetic";
 import { cosmeticIcons } from "../../assets/icons/cosmetics";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
+import { saveEquipped } from "../api/profile-cache";
 import { buyCosmetic, equipCosmetic, fetchShop } from "../api/shop";
+import { wear } from "../character/worn";
 import type { Navigate } from "../route";
 import { initialShop, shopReducer, type ShopItem, type ShopRequest } from "../shop/shop";
 import { AppBar } from "../ui/AppBar";
@@ -65,6 +67,10 @@ export function ShopScreen({ navigate, h3 }: Props) {
       });
     } else {
       void equipCosmetic(client, { slot: sending.slot, cosmeticId: sending.cosmeticId }).then((result) => {
+        if (result.kind === "equipped") {
+          wear(result.equipped);
+          void saveEquipped(client.store, result.equipped);
+        }
         if (active) dispatch({ type: "worn", result });
       });
     }

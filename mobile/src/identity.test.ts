@@ -113,3 +113,28 @@ describe("identity (#176)", () => {
     expect(logged).not.toContain(SECRET);
   });
 });
+
+describe("Debug device id (#455)", () => {
+  it("the id is read from the same store the identity headers use, is never logged, and reading never makes one", async () => {
+    const spies = spyOnConsole();
+    const { identityHeaders, readDeviceId } = await freshIdentity();
+    const empty = new Map<string, string>();
+    expect(await readDeviceId(memoryStore(empty))).toBeNull();
+    expect(empty.size).toBe(0);
+
+    const store = memoryStore(new Map());
+    const headers = await identityHeaders(store, fixedRandom());
+    const id = await readDeviceId(store);
+
+    expect(id).toBe(headers["X-Device-Id"]);
+    const logged = spies.flatMap((s) => s.mock.calls.flat().map((arg) => String(arg))).join("\n");
+    expect(logged).not.toContain(id);
+  });
+
+  it("the row shows the stored id, and a missing id shows \"not set yet\"", async () => {
+    const { describeDeviceId } = await freshIdentity();
+    const id = "3f2b8c1e-9a4d-4e7f-b2c6-5d8e1a0f7c39";
+    expect(describeDeviceId(id)).toBe(id);
+    expect(describeDeviceId(null)).toBe("not set yet");
+  });
+});

@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Easing, Image, StyleSheet, Text, View, type FilterFunction } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Easing, Image, Pressable, StyleSheet, Text, View, type FilterFunction } from "react-native";
 import type { EventSubscription } from "expo";
 import { Accelerometer } from "expo-sensors";
 import type { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
-import { answer, DEVELOP_START, isDeveloped, progress, READING_MS, sense, type Develop } from "./shake";
+import { answer, DEVELOP_START, isDeveloped, progress, READING_MS, sense, tap, type Develop } from "./shake";
 import { glowBleed, tierHint, type TierHint } from "./tier-hint";
 
 type Props = {
@@ -60,10 +60,21 @@ export function DevelopPrint({ uri, caption, resolved, tier, onResolved }: Props
   const [done, setDone] = useState(false);
   const current = useRef(0);
   const develop = useRef<Develop>(DEVELOP_START);
+  const sensor = useRef<EventSubscription | undefined>(undefined);
   /** When the print started its run up to colour, and from where. */
   const finish = useRef<{ at: number; from: number } | null>(null);
   /** The find's tier hint, set once the server has answered. */
   const hint = useRef<TierHint>(tierHint());
+
+  const advance = useCallback((next: Develop, now: number) => {
+    if (next === develop.current || finish.current) return;
+    develop.current = next;
+    feel.tick(progress(next, now));
+    if (next.shaken >= 1) {
+      sensor.current?.remove();
+      sensor.current = undefined;
+    }
+  }, []);
 
   useEffect(() => {
     if (!resolved) return;
@@ -73,34 +84,29 @@ export function DevelopPrint({ uri, caption, resolved, tier, onResolved }: Props
 
   useEffect(() => {
     let mounted = true;
-    let subscription: EventSubscription | undefined;
-    const selfDevelop = (why: string) => console.log(`AR-FIND develop: ${why}, so the print develops by itself after the answer`);
-    Accelerometer.isAvailableAsync().then(
-      (available) => {
-        if (!mounted) return;
+    const selfDevelop = (why: string) => console.log(`AR-FIND develop: ${why}; tap or wait for automatic development`);
+    Accelerometer.isAvailableAsync()
+      .then((available) => {
+        if (!mounted || finish.current || develop.current.shaken >= 1) return;
         if (!available) {
           selfDevelop("no accelerometer");
           return;
         }
         Accelerometer.setUpdateInterval(READING_MS);
-        subscription = Accelerometer.addListener((reading) => {
+        sensor.current = Accelerometer.addListener((reading) => {
           const now = Date.now();
-          const next = sense(develop.current, reading, now);
-          if (next === develop.current) return;
-          develop.current = next;
-          feel.tick(progress(next, now));
-          if (next.shaken < 1) return;
-          subscription?.remove();
-          subscription = undefined;
+          advance(sense(develop.current, reading, now), now);
         });
-      },
-      (error: unknown) => selfDevelop(`the accelerometer failed (${String(error)})`),
-    );
+      })
+      .catch((error: unknown) => {
+        if (mounted) selfDevelop(`the accelerometer failed (${String(error)})`);
+      });
     return () => {
       mounted = false;
-      subscription?.remove();
+      sensor.current?.remove();
+      sensor.current = undefined;
     };
-  }, []);
+  }, [advance]);
 
   useEffect(() => {
     const start = Date.now();
@@ -115,7 +121,7 @@ export function DevelopPrint({ uri, caption, resolved, tier, onResolved }: Props
         feel.resolve(hint.current.pulses);
         setDone(true);
         console.log(
-          `AR-FIND develop done ${sinceAnswer} ms after the answer, ${Math.round(d.shaken * 100)}% by shaking, ${hint.current.pulses} pulse(s)`,
+          `AR-FIND develop done ${sinceAnswer} ms after the answer, ${Math.round(d.shaken * 100)}% by shaking or tapping, ${hint.current.pulses} pulse(s)`,
         );
       }
       /** How far the run up to colour has gone, eased: 0 until the print finishes. */
@@ -142,22 +148,31 @@ export function DevelopPrint({ uri, caption, resolved, tier, onResolved }: Props
   }, [onResolved]);
 
   return (
-    <View style={styles.scrim} pointerEvents="none">
-      <View style={styles.print}>
+    <View style={styles.scrim} pointerEvents="box-none">
+      <Pressable
+        style={styles.print}
+        accessibilityRole="button"
+        accessibilityLabel="Develop the print"
+        disabled={done}
+        onPress={() => {
+          const now = Date.now();
+          advance(tap(develop.current, now), now);
+        }}
+      >
         <View>
           <View style={[styles.well, { filter: look(p) }]}>
             <Image source={{ uri }} style={styles.image} resizeMode="cover" />
           </View>
           {bleed > 0 && <View style={[styles.glow, { backgroundColor: tierHint(tier).glow, opacity: bleed }]} />}
         </View>
-      </View>
-      <View style={styles.caption}>
+      </Pressable>
+      <View style={styles.caption} pointerEvents="none">
         {!resolved && <ActivityIndicator color={paper} />}
         <Text style={styles.captionText} accessibilityLiveRegion="polite">
           {caption}
         </Text>
       </View>
-      {!done && <Text style={styles.hint}>Shake to develop</Text>}
+      {!done && <Text style={styles.hint}>Shake or tap to develop</Text>}
     </View>
   );
 }

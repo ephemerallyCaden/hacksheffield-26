@@ -18,6 +18,17 @@ export async function cachedProfile(store: KeyValueStore): Promise<PlayerProfile
   }
 }
 
+/** Puts `equipped` in the saved profile, so the map wears what was just put on even with no signal (#235). */
+export async function saveEquipped(store: KeyValueStore, equipped: PlayerProfile["equipped"]): Promise<void> {
+  const saved = await cachedProfile(store);
+  if (!saved) return;
+  try {
+    await store.setItem(PROFILE_KEY, JSON.stringify({ ...saved, equipped }));
+  } catch (error) {
+    console.warn(`profile: could not save what is worn: ${String(error)}`);
+  }
+}
+
 /**
  * The player's profile from `GET /api/me`, saved on the phone when it arrives. When the fetch fails it falls back to
  * the saved profile with a log line (C2), so the HUD still shows with no signal; `error` only when nothing is saved.

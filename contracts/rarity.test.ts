@@ -8,7 +8,8 @@ const SAMPLE = path.join(import.meta.dirname, "..", "fixtures", "rarity", "sampl
 
 // The demo area from design/map/DEMO-AREA.md: its bbox (south, west, north, east), two places and the walk's cells.
 // The walk starts two hexes west of Weston Park, at the hidden gem the data finds there (team decision on #54).
-const [S, W, N, E] = [53.37967, -1.49498, 53.38516, -1.46667];
+// The bigger board (#399): today's area reaching out to the city centre and Kelham Island, 150 hexes.
+const [S, W, N, E] = [53.3725, -1.504, 53.3945, -1.456];
 const WESTON_PARK = latLngToCell(53.3825, -1.49, 9);
 const CATHEDRAL = latLngToCell(53.38323, -1.46927, 9);
 const WALK = ["8919420cb03ffff", "8919420cb07ffff", "8919420cbabffff", "8919420cbbbffff", "8919420cba3ffff", "8919420cbb7ffff", "8919420c96bffff", "8919420c97bffff", "8919420c973ffff"];

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { latLngToCell } from "h3-js";
+import { gridDisk, latLngToCell, polygonToCellsExperimental, POLYGON_TO_CELLS_FLAGS } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
 import { hexPaths, mainWays, streetCrossings, streetMask } from "../../mobile/src/map/fog.ts";
@@ -31,6 +31,10 @@ const DEMO = {
   terrace: 25,
   // Sheffield Cathedral, a listed church.
   landmarks: ["8919420c973ffff"],
+  // The heart of the board (DEMO-AREA.md's first bbox, the walk's 43 cells and round them): only its hexes get pieces
+  // of their own (real streets, swaying trees). The rest of the bigger board (#399) is drawn from the shared variants,
+  // its real streets in the fog only, so the atlas stays within the memory budget after the AR out-of-memory (#365).
+  heart: [53.37967, -1.49498, 53.38516, -1.46667],
   // The demo walk ends in the Diamond's hex, which the preview highlights.
   diamond: "8919420cbb7ffff",
 };
@@ -38,9 +42,8 @@ const DEMO = {
 // In pixels of a 128 px hex, scaled with the hex: the fog's hatched edge, strokes BAND deep, one in every HATCH; the
 // highlight's bright rim; and the hex grid's dashes, DASH on and GAP off, WEIGHT wide.
 const [BAND, HATCH, RIM, DASH, GAP, WEIGHT] = [6, 4, 3, 3, 2, 1];
-// A hint's dashed rim, MARK_RIM wide from MARK_INSET inside its hex, MARK_DASH on and MARK_GAP off; a dead zone's
-// hatching, HATCH_WIDTH wide every HATCH_EVERY, at HATCH_ALPHA. In pixels of a 128 px hex, scaled with the hex.
-const [MARK_INSET, MARK_RIM, MARK_DASH, MARK_GAP] = [1.5, 2.5, 7, 4];
+// A dead zone's hatching, HATCH_WIDTH wide every HATCH_EVERY, at HATCH_ALPHA. In pixels of a 128 px hex, scaled with
+// the hex.
 const [HATCH_EVERY, HATCH_WIDTH, HATCH_ALPHA] = [6, 1.5, 150];
 // Tall grass grows on these terrains, from these prop modules (design/map/props).
 const GRASSY = ["grass", "moor"];
@@ -111,8 +114,8 @@ function drawGrid({ json, frames }, map, pieces, variants) {
  *   hex. Both reach a pixel past the hex, so fogged neighbours meet without a seam;
  * - `fog-edge`: one per side, diagonal ink hatching just inside it, where the fog meets revealed land;
  * - `highlight`: the player's hex, a warm yellow glow at the ramp's opacity with a bright rim;
- * - `hint`: a hint hex, a bold dashed ink rim just inside it; `deadzone`: a dead-zone hex, faint hatching. Both lie on
- *   the ground under the props, and the app's speech bubbles ("Uncharted?", "No signal") say what they are.
+ * - `deadzone`: a dead-zone hex, faint hatching, on the ground under the props; the app's "No signal" bubble says what
+ *   it is. A hint hex has no overlay: the app's fireflies and its "Uncharted?" bubble show it.
  */
 function renderOverlays(json, map) {
   const { fog, highlight } = map.ramps;
@@ -138,24 +141,15 @@ function renderOverlays(json, map) {
     if (inside < 0) return null;
     return inside < RIM * k ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
   });
-  // Hints and dead zones (#62), as the approved mockups have them (design/screens/map-rest.png, map-offline.png): no
-  // fill, so the one accent stays the player's hex. A hint is a bold dashed ink rim just inside its hex, a dead zone
-  // faint hatching in its ramp's shade. Each marks the whole hex, never a point (MAP-STYLE rule 7).
+  // Dead zones (#62), as the approved mockup has them (design/screens/map-offline.png): no fill, so the one accent stays
+  // the player's hex; faint hatching in its ramp's shade over the whole hex, never a point (MAP-STYLE rule 7).
   const { deadzone } = map.ramps;
-  const dashed = frame(hex, (d, u, v) => {
-    const inside = Math.min(...d);
-    if (inside < MARK_INSET * k || inside >= (MARK_INSET + MARK_RIM) * k) return null;
-    const side = d.indexOf(inside);
-    const along = u * Math.cos((side * Math.PI) / 3) + v * Math.sin((side * Math.PI) / 3);
-    const period = (MARK_DASH + MARK_GAP) * k;
-    return (((along % period) + period) % period) < MARK_DASH * k ? opaque(map.ink) : null;
-  });
   const hatched = frame(hex, (d, u, v) => {
     if (Math.min(...d) < 0) return null;
     const period = HATCH_EVERY * k;
     return ((((u - v) % period) + period) % period) < HATCH_WIDTH * k ? opaque(deadzone.shade, HATCH_ALPHA) : null;
   });
-  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], hint: [dashed], deadzone: [hatched] };
+  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], deadzone: [hatched] };
 }
 
 /**
@@ -220,6 +214,48 @@ function drawPreview(board, { json, sheet }, view) {
 // Lays a board out for its tiles and neighbours only, before the atlas (and so its frame) exists.
 const LATTICE = { frame: [0, 0], anchor: [0, 0], board: { column: 1, row: 1, rise: 0 } };
 
+// The outer town's shared pieces (#399): their kinds (a town tile's `kinds`, as tileKind picks them) and street width.
+const GENERIC_KINDS = ["dense", "mid", "mid", "sparse", "sparse", "street", "mid", "sparse", "dense", "square"];
+const GENERIC_STREET = 0.016;
+
+/** GENERIC_KINDS planned with townPlan, each with seeded streets in at two to four of its sides' midpoints. */
+function genericTown(radius, seed) {
+  const random = seededRandom(hashString(`${seed}:generic-town`));
+  return GENERIC_KINDS.map((kind, k) => {
+    const sides = SIDES.filter(() => random() < 0.5);
+    const streets = (sides.length >= 2 ? sides : ["n", "s"]).slice(0, 4).map((side) => ({ side, width: GENERIC_STREET }));
+    const houses = { dense: 8, mid: 5, street: 6, sparse: 3, square: 5 }[kind];
+    const plan = townPlan({ h3: `generic-${k}`, kind, church: false, houses, streets, green: kind === "sparse" ? 0.3 : 0.12, town: [...SIDES] }, radius, seed);
+    return { h3: `generic-${k}`, tile: "town", plan, streets, kind };
+  });
+}
+
+/**
+ * The outer town hexes' variants (#399): each takes a shared piece of its own kind (`generic`, { variant, kind } each),
+ * seeded per hex, and never the same as a neighbour's.
+ */
+function outerTown(lattice, town, generic, seed) {
+  const chosen = {};
+  for (const hex of lattice.hexes) {
+    if (hex.terrain !== "town" || HEART.has(hex.h3)) continue;
+    const kind = town.kinds?.[hex.variant];
+    const fitting = generic.filter((piece) => piece.kind === kind);
+    const pool = fitting.length ? fitting : generic;
+    const taken = new Set(Object.values(hex.neighbours).map((h3) => chosen[h3]));
+    const start = hashString(`${seed}:outer:${hex.h3}`) % pool.length;
+    const pick = [...pool.slice(start), ...pool.slice(0, start), ...generic].find((piece) => !taken.has(piece.variant));
+    chosen[hex.h3] = pick.variant;
+  }
+  return chosen;
+}
+
+/** The cells overlapping DEMO.heart, and round them. */
+const HEART = (() => {
+  const [s, w, n, e] = DEMO.heart;
+  const overlapping = polygonToCellsExperimental([[s, w], [s, e], [n, e], [n, w], [s, w]], 9, POLYGON_TO_CELLS_FLAGS.containmentOverlapping);
+  return new Set(overlapping.flatMap((cell) => gridDisk(cell, 1)));
+})();
+
 // Land tiles that lay their plan's paths (tile.paths), and how far above their ground they lay them (metres).
 const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, moor: 0.018 };
 
@@ -230,7 +266,7 @@ const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, m
  * its own. Returns the pieces.
  */
 function boardPieces(lattice, cover, route, town, radius, seed, paths) {
-  const hexes = lattice.hexes.filter((hex) => hex.terrain === "town");
+  const hexes = lattice.hexes.filter((hex) => hex.terrain === "town" && HEART.has(hex.h3));
   const townCells = new Set(hexes.map((hex) => hex.h3));
   const covers = new Map(cover.map((hex) => [hex.h3, hex]));
   const counts = houseCounts(hexes.map((hex) => covers.get(hex.h3).buildings));
@@ -252,7 +288,7 @@ function boardPieces(lattice, cover, route, town, radius, seed, paths) {
     return { h3: hex.h3, tile: "town", plan, streets: [] };
   });
   const land = lattice.hexes
-    .filter((hex) => !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
+    .filter((hex) => HEART.has(hex.h3) && !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
     .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: paths.has(hex.h3) ? { paths: paths.get(hex.h3) } : pathPlan(hex.h3, [], radius, seed), streets: [] }));
   return [...planned, ...land];
 }
@@ -285,11 +321,17 @@ export async function demoPack({ style, tiles }, root) {
   // An art pixel in board px (post.ts: 128 art px a hex). The fog's masks are drawn at a pixel an art pixel.
   const artPixel = render.hexWidth / 128;
   const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm, artPixel };
-  const pieces = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed, hexPaths(draft, shown));
+  const lattice = layoutBoard(pack, LATTICE, options);
+  const pieces = boardPieces(lattice, cover, route, info.town, radius, seed, hexPaths(draft, shown));
+  // The rest of the board's town (#399): a few shared pieces planned as the heart's are (its clusters, house forms and
+  // roofs), with generic streets in at their sides' midpoints, so revealing past the heart looks like the same town.
+  const generic = genericTown(radius, seed);
+  const heartPieces = pieces.length;
+  pieces.push(...generic);
   // Trees that sway (#403): a town hex's trees with no house just in front of them come out of its piece, to be drawn on
   // their own after it; the rest stay in it, so none is drawn over a house.
   const loose = new Map();
-  for (const piece of pieces.filter(({ tile }) => tile === "town")) {
+  for (const piece of pieces.slice(0, heartPieces).filter(({ tile }) => tile === "town")) {
     const free = ({ at }) => !piece.plan.houses.some((house) => house.at[1] > at[1] && house.at[1] - at[1] < 0.09 && Math.abs(house.at[0] - at[0]) < 0.05);
     loose.set(piece.h3, piece.plan.trees.filter(free));
     piece.plan.trees = piece.plan.trees.filter((tree) => !free(tree));
@@ -307,6 +349,7 @@ export async function demoPack({ style, tiles }, root) {
   drawGrid(rendered, style.map, pieces, variants);
   const next = { ...variants };
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
+  Object.assign(own, outerTown(lattice, info.town, generic.map(({ h3, kind }) => ({ variant: own[h3], kind })), seed));
   // Terrace steps wherever a shown street crosses a hex's side.
   const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: streetCrossings(draft, shown) });
   const { REFERENCE } = await import(pathToFileURL(path.join(root, PROPS, "tree.mjs")).href);
