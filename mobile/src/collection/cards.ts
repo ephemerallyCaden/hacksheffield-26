@@ -10,6 +10,9 @@ export type CollectionCards = {
   undevelopedCount: number;
 };
 
-export function collectionCards(_cards: Card[]): CollectionCards {
-  throw new Error("not implemented");
+export function collectionCards(cards: Card[]): CollectionCards {
+  return {
+    cards: cards.map(({ clientId, marker, state }) => ({ clientId, marker, state, error: state === "failed" })),
+    undevelopedCount: cards.filter((card) => card.state === "undeveloped").length,
+  };
 }
