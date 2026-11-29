@@ -11,9 +11,7 @@ export const ABROAD: readonly Place[];
 export const LONDON: readonly Place[];
 /** Other cities' neighbourhoods, each in a res-7 area apart from its city's centre. */
 export const NEIGHBOURHOODS: readonly Place[];
-/** Mainland European cities beyond #451's. */
-export const EUROPE: readonly Place[];
-/** Every named place. */
+/** Every named place, with Madrid, Barcelona and Munich beyond #451's cities abroad. */
 export const PLACES: readonly Place[];
 
 /** The name of the place whose centre is in the res-7 area `h3`, if one's is. */

@@ -49,9 +49,8 @@ export const LONDON = [
   ["Ilford", 51.559, 0.0741, "South"],
 ];
 /**
- * Other cities' neighbourhoods, each in a res-7 area apart from its city's centre: Headingley (Leeds), Didsbury
- * (Manchester, whose Northern Quarter shares the city centre's area), Jesmond (Newcastle), Leith (Edinburgh), Clifton
- * (Bristol), Kemptown (Brighton) and Mumbles (Swansea).
+ * Other cities' neighbourhoods, each in a res-7 area apart from its city's centre (Manchester's Northern Quarter shares
+ * the centre's, so Didsbury stands for Manchester).
  */
 export const NEIGHBOURHOODS = [
   ["Headingley", 53.8193, -1.58, "North"],
@@ -63,7 +62,7 @@ export const NEIGHBOURHOODS = [
   ["Mumbles", 51.571, -3.999, "Wales"],
 ];
 /** Mainland European cities beyond #451's. */
-export const EUROPE = [
+const EUROPE = [
   ["Madrid", 40.4168, -3.7038, "Abroad"],
   ["Barcelona", 41.3874, 2.1686, "Abroad"],
   ["Munich", 48.1351, 11.582, "Abroad"],
@@ -75,5 +74,5 @@ const NAMES = new Map(PLACES.map(([name, lat, lng]) => [latLngToCell(lat, lng, A
 
 /** The name of the place whose centre is in the res-7 area `h3`, if one's is. */
 export function placeOfArea(h3) {
-  throw new Error(`not implemented: placeOfArea(${h3}) of ${NAMES.size} places`);
+  return NAMES.get(h3);
 }
