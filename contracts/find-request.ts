@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SpeciesId } from "./marker";
 
 /**
  * The fields of a find upload; the snapshot travels alongside as the multipart JPEG (≤ 1 MB).
@@ -10,7 +11,7 @@ export const FindRequest = z.strictObject({
   takenAt: z.iso.datetime({ offset: true }),
   simulated: z.boolean(),
   /** The marker's label (a species id). */
-  marker: z.string().min(1),
+  marker: SpeciesId,
   /** Made with no signal (phase 2): the find earns +1 tier. */
   offline: z.boolean().default(false),
 });
