@@ -18,4 +18,5 @@ export const cardSprites: Partial<Record<string, ImageSourcePropType>> = {
   "flower-dandelion": require("./flower-dandelion.png"),
   "flower-foxglove": require("./flower-foxglove.png"),
   "flower-poppy": require("./flower-poppy.png"),
+  "grindylow": require("./grindylow.png"),
 };
