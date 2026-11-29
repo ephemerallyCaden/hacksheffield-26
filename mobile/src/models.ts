@@ -29,3 +29,9 @@ const MODELS = new Map<string, number>([
 export function modelSource(id: string): number | undefined {
   return MODELS.get(id);
 }
+
+/** Whether a bundled GLB (`modelSource`'s value) has the `happy` clip AR plays at random, and the `idle` it returns to (#496). */
+export function hasHappy(source: number): boolean {
+  void source;
+  throw new Error("not implemented");
+}
