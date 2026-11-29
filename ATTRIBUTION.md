@@ -10,6 +10,7 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [Overture Maps](https://overturemaps.org/) release 2026-11-18.0: `base/land_use`, `base/water`, `buildings/building`, `transportation/segment` | parks, farmland and woods; water; building cover; footways and paths | ODbL. © Overture Maps Foundation, including © OpenStreetMap contributors and the other sources listed in [Overture's attribution](https://docs.overturemaps.org/attribution/) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | landmarks (places of worship, memorials, viewpoints, peaks, historic sites) | ODbL. © OpenStreetMap contributors |
 | [Kontur Population](https://data.humdata.org/organization/kontur) (Great Britain, 2023-11-01, `kontur_population_GB_20231101`) | population density per hex | CC BY 4.0. © Kontur |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-cover.mjs`, #16; the overpass.kumi.systems mirror, queried 2026-11-29) | the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length (`fixtures/cover/`) | ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see `fixtures/cover/README.md`) |
 
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.
@@ -19,3 +20,26 @@ Only counts and coordinates are used, never the photos or text themselves.
 | [Geograph Britain and Ireland](https://www.geograph.org.uk/), via its copies on [Wikimedia Commons](https://commons.wikimedia.org/) | how many photos each hex has | Each photo is CC BY-SA 2.0 by its photographer; we use only the count and the location |
 | [English Wikipedia](https://en.wikipedia.org/) geotagged articles (GeoData API) | how many articles each hex has | CC BY-SA 4.0; we use only the count and the coordinates |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | named features per hex, place names, item categories | ODbL. © OpenStreetMap contributors |
+
+## Place facts (`pipeline/place-facts.json`, #73)
+The facts a Local may mention about where it was found, hand-written in our own words from these English Wikipedia articles. Each fact names its article as its source.
+
+| Article | Hex it describes |
+|---|---|
+| [Weston Park, Sheffield](https://en.wikipedia.org/wiki/Weston_Park,_Sheffield) | Weston Park |
+| [Bartolomé House](https://en.wikipedia.org/wiki/Bartolom%C3%A9_House) | Bartolomé House |
+| [Arts Tower](https://en.wikipedia.org/wiki/Arts_Tower) | Leavygreave Road |
+| [Information Commons, Sheffield](https://en.wikipedia.org/wiki/Information_Commons,_Sheffield) | Leavygreave Road |
+| [The Diamond, Sheffield](https://en.wikipedia.org/wiki/The_Diamond,_Sheffield) | The Diamond |
+| [Weston Park Museum](https://en.wikipedia.org/wiki/Weston_Park_Museum) | Weston Park Museum |
+| [Sheffield Cathedral](https://en.wikipedia.org/wiki/Sheffield_Cathedral) | Sheffield Cathedral |
+| [Devonshire Green](https://en.wikipedia.org/wiki/Devonshire_Green) | Devonshire Green |
+| [Sheffield Winter Garden](https://en.wikipedia.org/wiki/Sheffield_Winter_Garden) | Winter Garden |
+| [Crookes Valley Park](https://en.wikipedia.org/wiki/Crookes_Valley_Park) | Crookes Valley Park |
+| [Kelham Island Museum](https://en.wikipedia.org/wiki/Kelham_Island_Museum) | Kelham Island |
+| [Ponderosa (Sheffield)](https://en.wikipedia.org/wiki/Ponderosa_(Sheffield)) | Ponderosa |
+| [Fitzalan Square](https://en.wikipedia.org/wiki/Fitzalan_Square) | Fitzalan Square |
+| [Sheaf Square](https://en.wikipedia.org/wiki/Sheaf_Square) | Sheaf Square |
+| [Church of St Mark, Broomhill](https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill) | St Mark's, Broomhill |
+
+Text of English Wikipedia articles: CC BY-SA 4.0, © Wikipedia contributors.

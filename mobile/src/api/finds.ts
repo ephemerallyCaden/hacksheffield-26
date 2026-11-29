@@ -1,0 +1,149 @@
+import { FindResult } from "../../../contracts/find-result";
+import { identityHeaders } from "../identity";
+import type { ApiClient } from "./client";
+
+/** A snapshot to upload: a Blob, or a React Native file reference. */
+export type SnapshotFile = Blob | { uri: string; name: string; type: string };
+
+export type FindInput = {
+  /** Generated once per snapshot by the caller, so a retry reuses it. */
+  clientId: string;
+  snapshot: SnapshotFile;
+  /** The marker's catalogue species id (`traffic-cone`, or `unknown`). */
+  marker: string;
+  h3: string;
+  takenAt: string;
+  simulated: boolean;
+  /** Taken with no signal: the find earns +1 tier. Omitted means false. */
+  offline?: boolean;
+};
+
+/** What an upload came back with: the server's answer, or how it failed. */
+export type FindUpload = { kind: "result"; result: FindResult } | { kind: "developing" } | { kind: "error" };
+
+/** Which screen the Interact flow shows next. */
+export type FindScreen =
+  | { screen: "popout"; local: NonNullable<FindResult["local"]> }
+  | { screen: "developing" }
+  | { screen: "miss"; text: string }
+  | { screen: "duplicate"; text: string }
+  | { screen: "error" };
+
+/** The server's worst case is ~16 s. */
+const FIND_TIMEOUT_MS = 20_000;
+
+const MISS_TEXT = "Nothing stirs here… try something stranger.";
+const DUPLICATE_TEXT = "You've already met this one here";
+
+const DEVELOPING: FindUpload = { kind: "developing" };
+const ERROR: FindUpload = { kind: "error" };
+
+function findForm(input: FindInput): FormData {
+  const form = new FormData();
+  form.append("clientId", input.clientId);
+  form.append("h3", input.h3);
+  form.append("takenAt", input.takenAt);
+  form.append("simulated", String(input.simulated));
+  form.append("marker", input.marker);
+  if (input.offline !== undefined) form.append("offline", String(input.offline));
+  if (input.snapshot instanceof Blob) {
+    form.append("snapshot", input.snapshot, "snapshot.jpg");
+  } else {
+    // React Native's FormData takes a `{ uri, name, type }` file reference in place of a Blob.
+    form.append("snapshot", input.snapshot as unknown as Blob);
+  }
+  return form;
+}
+
+function errorText(body: string): string {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object" && "error" in parsed && typeof parsed.error === "string") {
+      return parsed.error;
+    }
+  } catch {
+    // Not JSON: fall through to the raw body.
+  }
+  return body;
+}
+
+function screenFor(result: FindResult): FindScreen {
+  switch (result.status) {
+    case "local":
+      return result.local ? { screen: "popout", local: result.local } : { screen: "developing" };
+    case "miss":
+      return { screen: "miss", text: MISS_TEXT };
+    case "duplicate":
+      return { screen: "duplicate", text: DUPLICATE_TEXT };
+    case "developing":
+      return { screen: "developing" };
+  }
+}
+
+/** Uploads a snapshot to `POST /api/finds` and turns the answer into a screen. Times out after 20 s (via `setTimeout`). */
+export async function submitFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
+  const upload = await uploadFind(input, client);
+  if (upload.kind === "result") return screenFor(upload.result);
+  return { screen: upload.kind };
+}
+
+/** Uploads a snapshot to `POST /api/finds` and returns the validated `FindResult`, or `developing`/`error` on failure. Times out after 20 s. */
+export async function uploadFind(input: FindInput, client: ApiClient): Promise<FindUpload> {
+  const headers = await identityHeaders(client.store);
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, FIND_TIMEOUT_MS);
+
+  let status: number;
+  let body: string;
+  try {
+    const res = await client.fetch(`${client.baseUrl}/api/finds`, {
+      method: "POST",
+      headers,
+      body: findForm(input),
+      signal: controller.signal,
+    });
+    status = res.status;
+    body = await res.text();
+  } catch (error) {
+    const cause = timedOut
+      ? `no answer within ${FIND_TIMEOUT_MS / 1000} s`
+      : error instanceof Error
+        ? error.message
+        : String(error);
+    console.warn(`find upload failed (${cause}); showing developing`);
+    return DEVELOPING;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (status === 401) {
+    console.error("find upload rejected: check APP_SHARED_SECRET");
+    return ERROR;
+  }
+  if (status === 400 || status === 413) {
+    console.error(`find upload refused (${status}): ${errorText(body)}`);
+    return ERROR;
+  }
+  if (status < 200 || status >= 300) {
+    console.warn(`find upload got ${status} (${errorText(body)}); showing developing`);
+    return DEVELOPING;
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    console.warn("find answer was not JSON; showing developing");
+    return DEVELOPING;
+  }
+  const parsed = FindResult.safeParse(json);
+  if (!parsed.success) {
+    console.warn(`find answer failed FindResult validation (${parsed.error.message}); showing developing`);
+    return DEVELOPING;
+  }
+  return { kind: "result", result: parsed.data };
+}

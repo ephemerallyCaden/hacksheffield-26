@@ -4,45 +4,220 @@
     "kind": "family",
     "name": "Kerbkin",
     "family": "street-furniture",
-    "model": "family-fallback",
+    "model": "street-furniture",
     "sprite": "street-furniture",
     "lore": "Kerbkin live in the bits of a street nobody looks at twice: bollards, bins, benches and lamp posts. They keep the pavement running and expect no thanks.",
-    "matchHint": "post boxes, lamp posts, benches, bollards, bins and other street furniture",
-    "loot": [
-      { "id": "hi-vis-sash", "name": "Hi-Vis Sash", "icon": "icons/hi-vis-sash.png" },
-      { "id": "lamp-oil", "name": "Lamp Oil", "icon": "icons/lamp-oil.png" },
-      { "id": "bollard-cap", "name": "Bollard Cap", "icon": "icons/bollard-cap.png" }
-    ]
+    "matchHint": "post boxes, lamp posts, benches, bollards, bins and other street furniture"
   },
   {
     "id": "oddity",
     "kind": "family",
     "name": "Oddling",
     "family": "oddity",
-    "model": "family-fallback",
+    "model": "oddity",
     "sprite": "oddity",
     "lore": "Oddlings turn up wherever something is not quite where it should be. Nobody has ever seen one arrive, and nobody remembers them leaving.",
-    "matchHint": "anything odd, misplaced or out of the ordinary",
-    "loot": [
-      { "id": "lost-button", "name": "Lost Button", "icon": "icons/lost-button.png" },
-      { "id": "odd-sock", "name": "Odd Sock", "icon": "icons/odd-sock.png" },
-      { "id": "mystery-key", "name": "Mystery Key", "icon": "icons/mystery-key.png" }
-    ]
+    "matchHint": "anything odd, misplaced or out of the ordinary"
   },
   {
     "id": "flower-plant",
     "kind": "family",
     "name": "Sprigling",
     "family": "flower-plant",
-    "model": "family-fallback",
+    "model": "flower-plant",
     "sprite": "flower-plant",
     "lore": "Spriglings root in any pot, crack or verge with a little light, and grow a bit braver every time someone stops to look.",
-    "matchHint": "flowers, potted plants, shrubs and other greenery",
-    "loot": [
-      { "id": "seed-pouch", "name": "Seed Pouch", "icon": "icons/seed-pouch.png" },
-      { "id": "tiny-watering-can", "name": "Tiny Watering Can", "icon": "icons/tiny-watering-can.png" },
-      { "id": "pressed-petal", "name": "Pressed Petal", "icon": "icons/pressed-petal.png" }
-    ]
+    "matchHint": "flowers, potted plants, shrubs and other greenery"
+  },
+  {
+    "id": "buildings",
+    "kind": "family",
+    "name": "Mortarling",
+    "family": "buildings",
+    "model": "family-fallback",
+    "sprite": "buildings",
+    "lore": "Mortarlings live in the gaps between bricks and keep a building's memories: every door slammed, every key lost. They are proud of their walls and a little vain about the pointing.",
+    "matchHint": "houses, flats, offices and other everyday buildings"
+  },
+  {
+    "id": "heritage-building",
+    "kind": "family",
+    "name": "Gablewick",
+    "family": "heritage-building",
+    "model": "family-fallback",
+    "sprite": "heritage-building",
+    "lore": "Gablewicks have lived in the same old building for longer than anyone can prove. They remember when it was new, and they will tell you about it, at length.",
+    "matchHint": "listed and historic buildings, old halls, mills and grand facades"
+  },
+  {
+    "id": "church-chapel",
+    "kind": "family",
+    "name": "Belfrey",
+    "family": "church-chapel",
+    "model": "family-fallback",
+    "sprite": "church-chapel",
+    "lore": "Belfreys nest in towers and bell ropes and hum along to every hymn, half a note flat. They count the hours for anyone who forgets.",
+    "matchHint": "churches, chapels, cathedrals, spires and churchyards"
+  },
+  {
+    "id": "statue-monument",
+    "kind": "family",
+    "name": "Plinthkin",
+    "family": "statue-monument",
+    "model": "family-fallback",
+    "sprite": "statue-monument",
+    "lore": "Plinthkin stand very, very still beside statues and memorials, and copy their poses when nobody is watching. Pigeons are their oldest enemy.",
+    "matchHint": "statues, war memorials, monuments, obelisks and memorial stones"
+  },
+  {
+    "id": "signposts",
+    "kind": "family",
+    "name": "Waystick",
+    "family": "signposts",
+    "model": "family-fallback",
+    "sprite": "signposts",
+    "lore": "Waysticks point the way to everywhere except where they live. Ask one for directions and it will send you somewhere much more interesting.",
+    "matchHint": "signposts, fingerposts, street signs and road name plates"
+  },
+  {
+    "id": "plaque",
+    "kind": "family",
+    "name": "Plaquelet",
+    "family": "plaque",
+    "model": "family-fallback",
+    "sprite": "plaque",
+    "lore": "Plaquelets live behind plaques and know exactly who lived here, when, and what they had for breakfast. They are terrible at keeping secrets.",
+    "matchHint": "blue plaques, commemorative plaques and inscribed name plates"
+  },
+  {
+    "id": "street-art-mural",
+    "kind": "family",
+    "name": "Spraylet",
+    "family": "street-art-mural",
+    "model": "family-fallback",
+    "sprite": "street-art-mural",
+    "lore": "Spraylets hop between murals and tags, adding a tiny signature nobody notices. They change colour with their mood, which is mostly bright.",
+    "matchHint": "murals, graffiti, street art and painted walls"
+  },
+  {
+    "id": "public-sculpture-mosaic",
+    "kind": "family",
+    "name": "Tesselkin",
+    "family": "public-sculpture-mosaic",
+    "model": "family-fallback",
+    "sprite": "public-sculpture-mosaic",
+    "lore": "Tesselkin are made from the pieces left over when a sculpture or mosaic was finished. They spend their days trying to work out where they fit.",
+    "matchHint": "public sculptures, mosaics and art installations"
+  },
+  {
+    "id": "ornate-door-window",
+    "kind": "family",
+    "name": "Knockwhistle",
+    "family": "ornate-door-window",
+    "model": "family-fallback",
+    "sprite": "ornate-door-window",
+    "lore": "Knockwhistles live in grand doors and old windows, polishing knockers and rattling letterboxes. They judge every visitor by how politely they knock.",
+    "matchHint": "ornate doors, door knockers, stained glass and decorative windows"
+  },
+  {
+    "id": "independent-shopfront",
+    "kind": "family",
+    "name": "Tillbit",
+    "family": "independent-shopfront",
+    "model": "family-fallback",
+    "sprite": "independent-shopfront",
+    "lore": "Tillbits live above the doors of small shops and ring the bell when a regular comes in. They know everyone's usual order.",
+    "matchHint": "independent shops, cafes, shopfronts and hand-painted shop signs"
+  },
+  {
+    "id": "street-piano",
+    "kind": "family",
+    "name": "Plinkle",
+    "family": "street-piano",
+    "model": "family-fallback",
+    "sprite": "street-piano",
+    "lore": "Plinkles live inside public pianos and play the notes nobody else will. They only know one tune, and it is mostly Chopsticks.",
+    "matchHint": "street pianos and other public musical instruments"
+  },
+  {
+    "id": "tree",
+    "kind": "family",
+    "name": "Barkling",
+    "family": "tree",
+    "model": "family-fallback",
+    "sprite": "tree",
+    "lore": "Barklings live in the cracks of old bark and count the rings of every tree they meet. The older the tree, the slower and wiser they get.",
+    "matchHint": "trees, tree stumps, hedges and woodland"
+  },
+  {
+    "id": "wildlife",
+    "kind": "family",
+    "name": "Scurrit",
+    "family": "wildlife",
+    "model": "family-fallback",
+    "sprite": "wildlife",
+    "lore": "Scurrits follow wherever wild things go: squirrels, pigeons, foxes and ducks. They are very quick, and slightly smug about it.",
+    "matchHint": "birds, squirrels, foxes, insects and other wild animals"
+  },
+  {
+    "id": "water",
+    "kind": "family",
+    "name": "Ripplet",
+    "family": "water",
+    "model": "family-fallback",
+    "sprite": "water",
+    "lore": "Ripplets live wherever water gathers: rivers, ponds, fountains and puddles. They skip across the surface and pull faces at their own reflections.",
+    "matchHint": "rivers, ponds, canals, fountains, lakes and puddles"
+  },
+  {
+    "id": "bridge",
+    "kind": "family",
+    "name": "Archling",
+    "family": "bridge",
+    "model": "family-fallback",
+    "sprite": "bridge",
+    "lore": "Archlings hold up bridges, or at least they believe they do. They never let go, just in case.",
+    "matchHint": "bridges, footbridges, viaducts and arches over water or roads"
+  },
+  {
+    "id": "industrial-relic",
+    "kind": "family",
+    "name": "Forgekin",
+    "family": "industrial-relic",
+    "model": "family-fallback",
+    "sprite": "industrial-relic",
+    "lore": "Forgekin glow faintly, like steel cooling after the furnace. They live in old works and machinery, and still keep the hours of a shift that ended long ago.",
+    "matchHint": "old mills, chimneys, furnaces, machinery and industrial remains"
+  },
+  {
+    "id": "old-transport",
+    "kind": "family",
+    "name": "Clanklet",
+    "family": "old-transport",
+    "model": "family-fallback",
+    "sprite": "old-transport",
+    "lore": "Clanklets ride old trams, railway arches and rusting signals, waiting for a journey that left without them. They still have their ticket.",
+    "matchHint": "old trams, railway relics, signal boxes and vintage vehicles"
+  },
+  {
+    "id": "viewpoint",
+    "kind": "family",
+    "name": "Lookling",
+    "family": "viewpoint",
+    "model": "family-fallback",
+    "sprite": "viewpoint",
+    "lore": "Looklings climb to the highest spot they can find and stay there for the view. They swear they can see the sea on a clear day.",
+    "matchHint": "viewpoints, hilltops, lookouts and places with a wide view"
+  },
+  {
+    "id": "hidden-path",
+    "kind": "family",
+    "name": "Ginnelkin",
+    "family": "hidden-path",
+    "model": "family-fallback",
+    "sprite": "hidden-path",
+    "lore": "Ginnelkin live in the alleys, snickets and shortcuts that never make it onto a map. Follow one and you will always arrive somewhere, just not where you meant to.",
+    "matchHint": "alleys, ginnels, snickets, footpaths, steps and hidden shortcuts"
   },
   {
     "id": "traffic-cone",

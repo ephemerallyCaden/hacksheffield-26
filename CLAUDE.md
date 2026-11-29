@@ -8,7 +8,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## Stack
 - Framework: Next.js 16.4 (App Router), React 19.3, TypeScript ~6.0 strict (not 7.x: typescript-eslint 8 needs < 6.1)
-- App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), MapLibre React Native (#2, #10). Versions and the fallback stack are in `SPEC.md` → Architecture.
+- App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), Skia for the hand-drawn hex map (`mobile/src/map/`, assets from `npm run map:demo`; #16). Versions and the fallback stack are in `SPEC.md` → Architecture.
 - Web: the Next.js app is the API backend, plus the read-only `/live` map (#30)
 - Data: Zod 4 contracts in `contracts/`, shared with the app; Postgres via `postgres` (#6)
 - External APIs: Gemini free tier, then Groq on a 429 (#7); Auth0 Google login (#29, phase 4). Keys in `.env`, server-only (C1)

@@ -2,12 +2,14 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getResolution, isValidCell } from "h3-js";
+import { cellToParent, getResolution, isValidCell } from "h3-js";
 import { FindRequest } from "../../contracts/find-request";
 import { FindResult } from "../../contracts/find-result";
+import type { PlaceFact } from "../../contracts/hex-info";
 import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catalogue";
 import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
+import { CATEGORY_ROLE } from "../../contracts/role";
 import type { Tier } from "../../contracts/tier";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
@@ -16,12 +18,16 @@ import { osGridRefOfCell } from "@/server/gridref";
 import { getHexInfo } from "@/server/hexes";
 import { rollLoot } from "@/server/loot";
 import { requirePlayer } from "@/server/player";
+import { getProgress } from "@/server/profile";
 import { loadProgression, rollTier } from "@/server/progression";
+import { levelFor, titleFor, xpFor } from "@/server/xp";
 
 /** The largest snapshot accepted (SPEC: multipart JPEG ≤ 1 MB). */
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 
 const FIND_RESOLUTION = 9;
+/** The res-7 area a find counts towards for the new-area XP bonus (the same area other players see, P1). */
+const AREA_RESOLUTION = 7;
 const DEFAULT_SNAPSHOT_DIR = path.join(process.cwd(), "data", "snapshots");
 
 export type FindDeps = {
@@ -31,9 +37,14 @@ export type FindDeps = {
   env?: EnvSource;
   /** Injected seed for the tier and loot rolls; a seed derived from the find's `clientId` by default. */
   seed?: number;
+  /** Injected clock for how old an unfinished find is; the system clock by default. */
+  now?: () => Date;
 };
 
-type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
+type StoredFind = { id: string; player_id: string; result: FindResult | string | null; created_at: Date | string };
+
+/** How long an unfinished find belongs to its first request before a retry may classify it again (server worst case ~16 s). */
+const IN_FLIGHT_MS = 30_000;
 
 function problem(status: number, error: string): Response {
   return Response.json({ error }, { status });
@@ -102,6 +113,15 @@ async function metFamilies(db: Db, catalogue: LocalCatalogue, playerId: string):
   return rows.flatMap((row) => catalogue.find((entry) => entry.id === row.local_id)?.family ?? []);
 }
 
+/** What a Local says about a hex nobody has documented (SPEC.md → Game rules, "Place lore"). */
+const NO_PLACE_LORE = "Nobody has written about this place yet.";
+
+/** The model's line about the place, else the first sourced fact as written, else the "nobody has written" line. */
+function placeLoreOf(modelLore: string | undefined, facts: PlaceFact[]): string {
+  if (facts.length === 0) return NO_PLACE_LORE;
+  return modelLore ?? facts[0]!.text;
+}
+
 /** The badge a player earns for their first Local in a named place. */
 function placeBadge(placeName: string): Loot {
   const slug = placeName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -120,12 +140,12 @@ async function isFirstInPlace(db: Db, playerId: string, placeName: string, env: 
   return true;
 }
 
-async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry): Promise<boolean> {
-  const rows = await db.query("select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 limit 1", [
-    playerId,
-    h3,
-    local.id,
-  ]);
+/** Whether another of the player's finds (never this one) already met this Local in this hex. */
+async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry, findId: string): Promise<boolean> {
+  const rows = await db.query(
+    "select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 and id <> $4 limit 1",
+    [playerId, h3, local.id, findId],
+  );
   return rows.length > 0;
 }
 
@@ -144,11 +164,16 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   const { db, catalogue } = deps;
   const player = await getOrCreatePlayer(db, caller.deviceId);
 
-  const [existing] = await db.query<StoredFind>("select id, player_id, result from finds where client_id = $1", [
-    request.clientId,
-  ]);
+  const [existing] = await db.query<StoredFind>(
+    "select id, player_id, result, created_at from finds where client_id = $1",
+    [request.clientId],
+  );
   if (existing && existing.player_id !== player.id) return problem(409, "clientId belongs to another find");
   if (existing?.result) return Response.json(parseResult(existing.result));
+  const now = deps.now ? deps.now() : new Date();
+  if (existing && now.getTime() - new Date(existing.created_at).getTime() < IN_FLIGHT_MS) {
+    return Response.json({ status: "developing" } satisfies FindResult);
+  }
 
   const bytes = Buffer.from(await snapshot.arrayBuffer());
   const mimeType: Snapshot["mimeType"] = snapshot.type === "image/png" ? "image/png" : "image/jpeg";
@@ -173,27 +198,29 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     findId = row.id;
   }
 
+  const hex = await getHexInfo(request.h3, { env });
+  const placeFacts = hex.placeFacts ?? [];
   const outcome = await classifySnapshot(
     { base64: bytes.toString("base64"), mimeType },
-    { catalogue, marker: { label: request.marker }, env },
+    { catalogue, marker: { label: request.marker }, env, placeFacts },
   );
   if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+  if (existing) await db.query("delete from loot where find_id = $1", [findId]);
 
   const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
   let tier: Tier | null = null;
+  let xpGained = 0;
   if (!local) {
     result = { status: "miss" };
-  } else if (await isDuplicate(db, player.id, request.h3, local)) {
+  } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
     result = { status: "duplicate" };
   } else {
     const seed = deps.seed ?? seedOf(request.clientId);
-    const hex = await getHexInfo(request.h3, { env });
     const drops = rollLoot({
       catalogue,
       family: local.family,
       metFamilies: await metFamilies(db, catalogue, player.id),
-      seed,
     });
     if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));
@@ -203,6 +230,20 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       rollTier({ progression, seed: rollSeed, rarity: hex.rarity, category: local.family, offline: request.offline });
     tier = tierOf(seed);
     const loot = drops.map((item, i) => ({ ...item, tier: tierOf(seed + 1 + i) }));
+
+    const before = await getProgress(db, catalogue, player.id);
+    const area = cellToParent(request.h3, AREA_RESOLUTION);
+    xpGained = xpFor({
+      progression,
+      tier,
+      isNewFamily: !before.met.some((met) => catalogue.find((entry) => entry.id === met.localId)?.family === local.family),
+      isNewArea: !before.met.some((met) => cellToParent(met.h3, AREA_RESOLUTION) === area),
+      repeatsOfSpecies: before.met.filter((met) => met.localId === local.id).length,
+    });
+    const totalXp = before.xp + xpGained;
+    const role = CATEGORY_ROLE[local.family];
+    const roleCounts = { ...before.roleCounts, [role]: before.roleCounts[role] + 1 };
+    const title = titleFor(roleCounts);
     result = {
       status: "local",
       local: {
@@ -216,6 +257,14 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
           ...(hex.placeName ? { place: hex.placeName } : {}),
         },
         loot,
+        placeLore: placeLoreOf(outcome.result.placeLore, placeFacts),
+        xpGained,
+        totalXp,
+        ...levelFor({ progression, totalXp, xpGained }),
+        role,
+        roleCount: roleCounts[role],
+        title,
+        titleChanged: title !== titleFor(before.roleCounts),
       },
     };
     for (const item of loot) {
@@ -230,9 +279,10 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     }
   }
 
-  await db.query("update finds set local_id = $1, tier = $2, result = $3::jsonb where id = $4", [
+  await db.query("update finds set local_id = $1, tier = $2, xp = $3, result = $4::jsonb where id = $5", [
     result.status === "local" ? result.local?.localId : null,
     tier,
+    xpGained,
     JSON.stringify(result),
     findId,
   ]);
