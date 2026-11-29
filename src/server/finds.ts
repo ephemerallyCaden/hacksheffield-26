@@ -5,6 +5,7 @@ import path from "node:path";
 import { getResolution, isValidCell } from "h3-js";
 import { FindRequest } from "../../contracts/find-request";
 import { FindResult } from "../../contracts/find-result";
+import type { PlaceFact } from "../../contracts/hex-info";
 import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catalogue";
 import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
@@ -102,6 +103,15 @@ async function metFamilies(db: Db, catalogue: LocalCatalogue, playerId: string):
   return rows.flatMap((row) => catalogue.find((entry) => entry.id === row.local_id)?.family ?? []);
 }
 
+/** What a Local says about a hex nobody has documented (SPEC.md → Game rules, "Place lore"). */
+const NO_PLACE_LORE = "Nobody has written about this place yet.";
+
+/** The model's line about the place, else the first sourced fact as written, else the "nobody has written" line. */
+function placeLoreOf(modelLore: string | undefined, facts: PlaceFact[]): string {
+  if (facts.length === 0) return NO_PLACE_LORE;
+  return modelLore ?? facts[0]!.text;
+}
+
 /** The badge a player earns for their first Local in a named place. */
 function placeBadge(placeName: string): Loot {
   const slug = placeName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -173,9 +183,11 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     findId = row.id;
   }
 
+  const hex = await getHexInfo(request.h3, { env });
+  const placeFacts = hex.placeFacts ?? [];
   const outcome = await classifySnapshot(
     { base64: bytes.toString("base64"), mimeType },
-    { catalogue, marker: { label: request.marker }, env },
+    { catalogue, marker: { label: request.marker }, env, placeFacts },
   );
   if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
 
@@ -188,7 +200,6 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     result = { status: "duplicate" };
   } else {
     const seed = deps.seed ?? seedOf(request.clientId);
-    const hex = await getHexInfo(request.h3, { env });
     const drops = rollLoot({
       catalogue,
       family: local.family,
@@ -216,6 +227,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
           ...(hex.placeName ? { place: hex.placeName } : {}),
         },
         loot,
+        placeLore: placeLoreOf(outcome.result.placeLore, placeFacts),
       },
     };
     for (const item of loot) {
