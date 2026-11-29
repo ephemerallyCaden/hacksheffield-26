@@ -61,9 +61,25 @@ describe("the map's revealed-hex overlay (#16)", () => {
     const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, hint: [rect(0, 70)], deadzone: [rect(0, 80)] } };
     const { behind } = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), hints: new Set(["a"]), deadZones: new Set(["c"]) });
     const props = behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]);
-    expect(behind[props + 1]).toEqual(at(atlas.overlays.hint![0], a));
+    const hint = behind.findIndex((sprite) => sprite.rect === atlas.overlays.hint![0]);
+    expect(behind[hint]).toEqual(at(atlas.overlays.hint![0], a));
+    expect(hint).toBeLessThan(props);
     expect(behind.at(-1)).toEqual(at(atlas.overlays.deadzone![0], c));
     expect(behind.filter((sprite) => sprite.rect === atlas.overlays.hint![0] || sprite.rect === atlas.overlays.deadzone![0])).toHaveLength(2);
+  });
+
+  it("lays a revealed hint or dead-zone hex's wash on its ground: after its ground, before every prop and before the player (#241)", () => {
+    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, hint: [rect(0, 70)], deadzone: [rect(0, 80)] } };
+    // B is a hint and C a dead zone, both revealed, both in front of the player.
+    const { behind, front } = drawBoard(BOARD, atlas, { revealed: new Set(["a", "b", "c"]), hints: new Set(["b"]), deadZones: new Set(["c"]), player: { base: 12 } });
+    const washes = [atlas.overlays.hint![0], atlas.overlays.deadzone![0]];
+    expect(front.filter((sprite) => washes.includes(sprite.rect))).toEqual([]);
+    const where = (frame: Rect, hex: BoardHex) => behind.findIndex((sprite) => sprite.rect === frame && sprite.x === hex.x - ATLAS.anchor[0] && sprite.y === hex.y - ATLAS.anchor[1]);
+    const firstProp = behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]);
+    for (const [wash, hex] of [[washes[0], b], [washes[1], c]] as const) {
+      expect(where(wash, hex), hex.h3).toBeGreaterThan(where(ATLAS.layers.ground.town[0], hex));
+      expect(where(wash, hex), hex.h3).toBeLessThan(firstProp);
+    }
   });
 
   it("lists the tall grass of revealed hexes only, before or after the player by its base (#241)", () => {
