@@ -42,3 +42,11 @@ The facts a Local may mention about where it was found, hand-written in our own 
 | [Church of St Mark, Broomhill](https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill) | St Mark's, Broomhill |
 
 Text of English Wikipedia articles: CC BY-SA 4.0, © Wikipedia contributors.
+
+## UI font (`mobile/assets/fonts`, #39)
+| Font | Used for | Licence and credit |
+|---|---|---|
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), by the Braille Institute of America with Applied Design Works | every word in the app (Regular, SemiBold, ExtraBold and Italic) | SIL Open Font License 1.1, `mobile/assets/fonts/AtkinsonHyperlegibleNext-OFL.txt`. Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors |
+| [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono), by the Braille Institute of America with Applied Design Works | every figure (Medium) | SIL Open Font License 1.1, `mobile/assets/fonts/AtkinsonHyperlegibleMono-OFL.txt`. Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors |
+
+The files are static instances cut from the variable fonts in the Google Fonts repository; `design/ui/ATTRIBUTION.md` records how and their hashes.
