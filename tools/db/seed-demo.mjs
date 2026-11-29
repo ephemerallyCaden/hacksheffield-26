@@ -1,5 +1,6 @@
-// `npm run db:seed-demo` (#370): adds about 30 demo players around Sheffield to the database at DATABASE_URL (read from
-// .env if present), so the leaderboard and public profiles have people on them. `npm run db:seed-demo -- --remove`
+// `npm run db:seed-demo` (#370): adds about 30 demo players around Sheffield, with clusters round other cities (#451),
+// to the database at DATABASE_URL (read from .env if present), so the leaderboard and public profiles have people on
+// them. `npm run db:seed-demo -- --remove`
 // deletes exactly those rows again. The npm script runs `npm run db:migrate` first (the demo marker is
 // migrations/007_social.sql). Types in seed-demo.d.mts.
 //
@@ -18,6 +19,7 @@ import { cellToChildren, cellToLatLng, greatCircleDistance, gridDisk, latLngToCe
 import { postgresDb } from "../../src/server/db/migrations.mjs";
 import { readJson, removeDemoDevices, seedDemoDevice, xpOf } from "../../src/server/demo-seed.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
+import { demoClusters } from "./clusters.mjs";
 
 /** Sheffield city centre, and how far from it the demo players' areas reach. */
 const CENTRE = [53.3811, -1.4701];
@@ -109,7 +111,7 @@ function tierIn(area, progression, random) {
 }
 
 /** A demo player's history from `random`: their finds in order, each with its XP, Waypoints and any badge it dropped. */
-function historyOf(level, { catalogue, progression, areas }, random) {
+function historyOf(level, { catalogue, progression, areas, away }, random) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const species = catalogue.filter((entry) => entry.kind === "species");
   const families = catalogue.filter((entry) => entry.kind === "family");
@@ -117,7 +119,7 @@ function historyOf(level, { catalogue, progression, areas }, random) {
   const favourite = pick(families).family;
   const favourites = locals.filter((entry) => entry.family === favourite);
   const reach = Math.min(areas.length, Math.max(1, Math.round(level * 1.3 + random() * 3 - 1)));
-  const home = shuffled(areas, random).slice(0, reach);
+  const home = [...shuffled(areas, random).slice(0, reach), ...away];
   const floor = progression.levelThresholds[level - 1];
   const ceiling = progression.levelThresholds[level] ?? floor + 600;
 
@@ -166,6 +168,9 @@ function historyAt(name, level, deps) {
   throw new Error(`No seeded history reaches level ${level} for ${name}`);
 }
 
+/** How many clusters of areas round other cities a player of `level` has (#451): the keener, the further they've been. */
+const clustersFor = (level) => (level >= 8 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0);
+
 /** Every demo player's rows, built from the shipped catalogue and Progression. */
 function demoRows() {
   const catalogue = readJson("catalogue/locals.v1.json");
@@ -175,7 +180,8 @@ function demoRows() {
   for (const [name, level] of PLAYERS) {
     const slug = slugOf(name);
     const playerId = demoUuid(`player:${slug}`);
-    const { joined, finds } = historyAt(name, level, { catalogue, progression, areas });
+    const away = demoClusters(name, clustersFor(level)).flatMap((cluster) => cluster.cells);
+    const { joined, finds } = historyAt(name, level, { catalogue, progression, areas, away });
     rows.players.push({
       id: playerId,
       device_id: `demo:${slug}`,

@@ -181,6 +181,49 @@
     ]
   },
   {
+    "heading": "Profile map coast",
+    "blocks": [
+      {
+        "kind": "table",
+        "columns": [
+          "Source",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Natural Earth",
+                "url": "https://www.naturalearthdata.com/"
+              },
+              {
+                "text": " 1:50m Admin 0 – Countries (ne_50m_admin_0_countries, fetched 2026-11-29 from the "
+              },
+              {
+                "text": "natural-earth-vector",
+                "url": "https://github.com/nvkelso/natural-earth-vector"
+              },
+              {
+                "text": " repository)"
+              }
+            ],
+            [
+              {
+                "text": "the UK, Ireland and Western Europe's coasts on a player's profile map, simplified to about 2,500 points"
+              }
+            ],
+            [
+              {
+                "text": "Public domain. Made with Natural Earth"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "heading": "Hex rarity",
     "blocks": [
       {

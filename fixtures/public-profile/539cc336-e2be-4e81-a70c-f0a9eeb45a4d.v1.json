@@ -4,7 +4,7 @@
   "level": 7,
   "title": "Architect-Naturalist",
   "xp": 1300,
-  "localStatus": "Sheffield Local",
+  "localStatus": "Sheffield Legend",
   "localsMet": [
     {
       "speciesId": "church-chapel",
@@ -162,6 +162,42 @@
     {
       "h3": "871942761ffffff",
       "finds": 1
+    },
+    {
+      "h3": "871951b75ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871951b66ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871951b74ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871951b70ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871972765ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871972396ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871972760ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871972762ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871972775ffffff",
+      "finds": 2
     }
   ]
 }

@@ -1,11 +1,6 @@
-import { cellsToMultiPolygon, cellToBoundary, cellToLatLng, uncompactCells, type CoordPair } from "h3-js";
-import type { City } from "../../../contracts/city";
+import { cellToBoundary, cellToLatLng } from "h3-js";
 import type { PublicArea } from "../../../contracts/public-profile";
-import { SHEFFIELD } from "../map/city";
-import { HEX_RESOLUTION } from "../map/reveal";
-
-/** Sheffield's centre: the middle of a player's area map. */
-export const CITY_CENTRE = { lat: 53.3811, lng: -1.4701 } as const;
+import coastJson from "../../assets/map/coast.json";
 
 /** A point on the area map's canvas, in dp from its top-left corner. */
 export type CanvasPoint = { x: number; y: number };
@@ -13,92 +8,109 @@ export type CanvasPoint = { x: number; y: number };
 /** A res-7 area on the canvas: its hex outline, its centre (for its labels), its name when it has one, and its finds. */
 export type MapArea = { h3: string; name?: string; finds: number; outline: CanvasPoint[]; centre: CanvasPoint };
 
-/** A player's explored areas on a canvas, over the city's outline (its rings, outer and holes). */
-export type AreaMap = { areas: MapArea[]; city: CanvasPoint[][] };
-
-const KM_PER_DEGREE = 111.2;
-const COS_CENTRE = Math.cos((CITY_CENTRE.lat * Math.PI) / 180);
-/** However few areas a player has, the map reaches at least this far from the centre, so one area isn't a giant hex. */
-const MIN_REACH_KM = 4;
-/** Room between the outermost area and the canvas edge, in dp. */
-const MARGIN = 12;
-
-type Offset = { east: number; north: number };
-
-/** How far a point is east and north of the city centre, in km, on a flat map that's true this close to it. */
-function offset([lat, lng]: CoordPair): Offset {
-  return { east: (lng - CITY_CENTRE.lng) * COS_CENTRE * KM_PER_DEGREE, north: (lat - CITY_CENTRE.lat) * KM_PER_DEGREE };
-}
-
-/** Each city's outline, traced round its res-9 cells on its first use. */
-const outlines = new WeakMap<City, Offset[][]>();
-
-function cityOutline(city: City): Offset[][] {
-  let rings = outlines.get(city);
-  if (!rings) {
-    rings = cellsToMultiPolygon(uncompactCells(city.cells, HEX_RESOLUTION))
-      .flat()
-      .map((ring) => ring.map(offset));
-    outlines.set(city, rings);
-  }
-  return rings;
-}
-
-/**
- * The canvas points of `areas` and of `city`'s outline, north up, with the city centre in the middle of the canvas and
- * the scale set so every area fits. Only the res-7 areas the profile gives are drawn (P1).
- */
-export function areaMap(areas: readonly PublicArea[], size: { width: number; height: number }, city: City = SHEFFIELD): AreaMap {
-  const shapes = areas.map((area) => ({ area, outline: cellToBoundary(area.h3).map(offset), centre: offset(cellToLatLng(area.h3)) }));
-  const corners = shapes.flatMap((shape) => shape.outline);
-  const reachEast = Math.max(MIN_REACH_KM, ...corners.map((corner) => Math.abs(corner.east)));
-  const reachNorth = Math.max(MIN_REACH_KM, ...corners.map((corner) => Math.abs(corner.north)));
-  const scale = Math.max(0, Math.min((size.width / 2 - MARGIN) / reachEast, (size.height / 2 - MARGIN) / reachNorth));
-  const toCanvas = ({ east, north }: Offset): CanvasPoint => ({ x: size.width / 2 + east * scale, y: size.height / 2 - north * scale });
-
-  return {
-    areas: shapes.map(({ area, outline, centre }) => ({
-      h3: area.h3,
-      name: area.name,
-      finds: area.finds,
-      outline: outline.map(toCanvas),
-      centre: toCanvas(centre),
-    })),
-    city: cityOutline(city).map((ring) => ring.map(toCanvas)),
-  };
-}
+/** A player's explored areas on a canvas, over the coast of the UK, Ireland and Western Europe. */
+export type AreaMap = { areas: MapArea[]; coast: CanvasPoint[][] };
 
 /** Where the map looks and how close (dp per km), on an equirectangular projection true at 54° N (#451). */
 export type Camera = { lat: number; lng: number; scale: number };
 
+type Size = { width: number; height: number };
+type Bounds = { south: number; west: number; north: number; east: number };
+
+const KM_PER_DEGREE = 111.2;
+/** True to scale east-west at 54° N, the middle of the UK and Ireland. */
+const COS = Math.cos((54 * Math.PI) / 180);
+/** The UK and Ireland, which the map opens on, and Western Europe, which it can be dragged over. */
+const UK: Bounds = { south: 49.8, west: -10.7, north: 60.9, east: 1.9 };
+const WESTERN_EUROPE: Bounds = { south: 35, west: -15, north: 66, east: 25 };
+/** The map zooms from about this many km across (a city's streets) out to this many (Western Europe). */
+const CLOSEST_KM = 25;
+const WIDEST_KM = 3000;
+/** Room round the UK when the map opens, and round a far area when the map can go to it (dp, degrees). */
+const MARGIN = 12;
+const AREA_PAD = 1;
+/** However far out the map is, an area's hex is drawn at least this wide, so it never vanishes. */
+const MIN_HEX = 6;
+
+/** The coast's rings, [lng, lat], from Natural Earth (public domain; see ATTRIBUTION.md). */
+const COAST: [number, number][][] = coastJson.rings.map(({ ring }) => ring as [number, number][]);
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
 /** Where `lat`, `lng` lands on a `size` canvas through `camera`. */
-export function project(lat: number, lng: number, camera: Camera, size: { width: number; height: number }): CanvasPoint {
-  void lat;
-  void lng;
-  void camera;
-  void size;
-  throw new Error("not implemented");
+export function project(lat: number, lng: number, camera: Camera, size: Size): CanvasPoint {
+  const east = (lng - camera.lng) * COS * KM_PER_DEGREE;
+  const north = (lat - camera.lat) * KM_PER_DEGREE;
+  return { x: size.width / 2 + east * camera.scale, y: size.height / 2 - north * camera.scale };
 }
 
 /** The camera that frames the UK and Ireland on a `size` canvas. */
-export function ukCamera(size: { width: number; height: number }): Camera {
-  void size;
-  throw new Error("not implemented");
+export function ukCamera(size: Size): Camera {
+  const across = (UK.east - UK.west) * COS * KM_PER_DEGREE;
+  const tall = (UK.north - UK.south) * KM_PER_DEGREE;
+  const scale = Math.min((size.width - 2 * MARGIN) / across, (size.height - 2 * MARGIN) / tall);
+  return { lat: (UK.south + UK.north) / 2, lng: (UK.west + UK.east) / 2, scale };
 }
 
 /** `camera` held between a city's streets and Western Europe, over Western Europe and the player's own `areas`. */
-export function clampCamera(camera: Camera, size: { width: number; height: number }, areas: readonly PublicArea[]): Camera {
-  void camera;
-  void size;
-  void areas;
-  throw new Error("not implemented");
+export function clampCamera(camera: Camera, size: Size, areas: readonly PublicArea[]): Camera {
+  const centres = areas.map(({ h3 }) => cellToLatLng(h3));
+  const bounds = {
+    south: Math.min(WESTERN_EUROPE.south, ...centres.map(([lat]) => lat - AREA_PAD)),
+    north: Math.max(WESTERN_EUROPE.north, ...centres.map(([lat]) => lat + AREA_PAD)),
+    west: Math.min(WESTERN_EUROPE.west, ...centres.map(([, lng]) => lng - AREA_PAD)),
+    east: Math.max(WESTERN_EUROPE.east, ...centres.map(([, lng]) => lng + AREA_PAD)),
+  };
+  return {
+    lat: clamp(camera.lat, bounds.south, bounds.north),
+    lng: clamp(camera.lng, bounds.west, bounds.east),
+    scale: clamp(camera.scale, size.width / WIDEST_KM, size.width / CLOSEST_KM),
+  };
 }
 
 /** `camera` after a drag of `dx`, `dy` dp: the map moves with the finger. */
 export function panBy(camera: Camera, dx: number, dy: number): Camera {
-  void camera;
-  void dx;
-  void dy;
-  throw new Error("not implemented");
+  return {
+    ...camera,
+    lng: camera.lng - dx / (camera.scale * COS * KM_PER_DEGREE),
+    lat: camera.lat + dy / (camera.scale * KM_PER_DEGREE),
+  };
 }
 
+/** `camera` zoomed by `factor` about `focus` (dp from the canvas's centre, a pinch's midpoint), which stays put. */
+export function zoomAbout(camera: Camera, factor: number, focus: CanvasPoint): Camera {
+  const scale = camera.scale * factor;
+  const east = focus.x / (camera.scale * COS * KM_PER_DEGREE) - focus.x / (scale * COS * KM_PER_DEGREE);
+  const north = focus.y / (camera.scale * KM_PER_DEGREE) - focus.y / (scale * KM_PER_DEGREE);
+  return { lat: camera.lat - north, lng: camera.lng + east, scale };
+}
+
+/** `outline` grown about `centre` until it's at least `MIN_HEX` dp wide. */
+function atLeastVisible(outline: CanvasPoint[], centre: CanvasPoint): CanvasPoint[] {
+  const xs = outline.map(({ x }) => x);
+  const wide = Math.max(...xs) - Math.min(...xs);
+  if (wide >= MIN_HEX) return outline;
+  const grow = MIN_HEX / Math.max(wide, 1e-6);
+  return outline.map(({ x, y }) => ({ x: centre.x + (x - centre.x) * grow, y: centre.y + (y - centre.y) * grow }));
+}
+
+/**
+ * The canvas points of `areas` and the coast through `camera`, north up. Only the res-7 areas the profile gives are
+ * drawn (P1), each at least `MIN_HEX` dp wide however far out the map is.
+ */
+export function areaMap(areas: readonly PublicArea[], size: Size, camera: Camera): AreaMap {
+  const at = ([lat, lng]: [number, number]) => project(lat, lng, camera, size);
+  return {
+    areas: areas.map((area) => {
+      const centre = at(cellToLatLng(area.h3));
+      return {
+        h3: area.h3,
+        name: area.name,
+        finds: area.finds,
+        outline: atLeastVisible(cellToBoundary(area.h3).map(at), centre),
+        centre,
+      };
+    }),
+    coast: COAST.map((ring) => ring.map(([lng, lat]) => at([lat, lng]))),
+  };
+}

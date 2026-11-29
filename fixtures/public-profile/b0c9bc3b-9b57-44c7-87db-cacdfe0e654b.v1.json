@@ -4,7 +4,7 @@
   "level": 9,
   "title": "Wanderer-Naturalist",
   "xp": 2308,
-  "localStatus": "Sheffield Local",
+  "localStatus": "Sheffield Legend",
   "localsMet": [
     {
       "speciesId": "rubber-duck",
@@ -231,6 +231,58 @@
     },
     {
       "h3": "8719423b2ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942c5dffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942c43ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871942c59ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719421a4ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871909ac5ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871909ac0ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871909ae3ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871958392ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871958765ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871958396ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871958764ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871958390ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871958766ffffff",
       "finds": 1
     }
   ]
