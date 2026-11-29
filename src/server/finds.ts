@@ -32,9 +32,14 @@ export type FindDeps = {
   env?: EnvSource;
   /** Injected seed for the tier and loot rolls; a seed derived from the find's `clientId` by default. */
   seed?: number;
+  /** Injected clock for how old an unfinished find is; the system clock by default. */
+  now?: () => Date;
 };
 
-type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
+type StoredFind = { id: string; player_id: string; result: FindResult | string | null; created_at: Date | string };
+
+/** How long an unfinished find belongs to its first request before a retry may classify it again (server worst case ~16 s). */
+const IN_FLIGHT_MS = 30_000;
 
 function problem(status: number, error: string): Response {
   return Response.json({ error }, { status });
@@ -130,12 +135,12 @@ async function isFirstInPlace(db: Db, playerId: string, placeName: string, env: 
   return true;
 }
 
-async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry): Promise<boolean> {
-  const rows = await db.query("select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 limit 1", [
-    playerId,
-    h3,
-    local.id,
-  ]);
+/** Whether another of the player's finds (never this one) already met this Local in this hex. */
+async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry, findId: string): Promise<boolean> {
+  const rows = await db.query(
+    "select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 and id <> $4 limit 1",
+    [playerId, h3, local.id, findId],
+  );
   return rows.length > 0;
 }
 
@@ -154,11 +159,16 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   const { db, catalogue } = deps;
   const player = await getOrCreatePlayer(db, caller.deviceId);
 
-  const [existing] = await db.query<StoredFind>("select id, player_id, result from finds where client_id = $1", [
-    request.clientId,
-  ]);
+  const [existing] = await db.query<StoredFind>(
+    "select id, player_id, result, created_at from finds where client_id = $1",
+    [request.clientId],
+  );
   if (existing && existing.player_id !== player.id) return problem(409, "clientId belongs to another find");
   if (existing?.result) return Response.json(parseResult(existing.result));
+  const now = deps.now ? deps.now() : new Date();
+  if (existing && now.getTime() - new Date(existing.created_at).getTime() < IN_FLIGHT_MS) {
+    return Response.json({ status: "developing" } satisfies FindResult);
+  }
 
   const bytes = Buffer.from(await snapshot.arrayBuffer());
   const mimeType: Snapshot["mimeType"] = snapshot.type === "image/png" ? "image/png" : "image/jpeg";
@@ -196,7 +206,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   let tier: Tier | null = null;
   if (!local) {
     result = { status: "miss" };
-  } else if (await isDuplicate(db, player.id, request.h3, local)) {
+  } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
     result = { status: "duplicate" };
   } else {
     const seed = deps.seed ?? seedOf(request.clientId);
