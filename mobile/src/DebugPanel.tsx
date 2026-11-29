@@ -4,12 +4,14 @@ import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Switch, Text, V
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
 import { DemoMarkerSection } from "./DemoMarkerSection";
+import type { DemoResetOutcome } from "./demo-reset";
 import { describeDeviceId, readDeviceId, type KeyValueStore } from "./identity";
 import { DEMO_ROUTES } from "./map/demo-routes";
 import { describePermissions } from "./permissions";
 import { KitPreview } from "./ui/KitPreview";
+import { Sheet } from "./ui/Sheet";
 import { UiText } from "./ui/Text";
-import { space } from "./ui/theme";
+import { color, space } from "./ui/theme";
 
 const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
@@ -30,13 +32,53 @@ type Props = {
   onGoTo: (id: string) => void;
   /** While a walk runs, the walk can't change and the player can't be moved. */
   walking: boolean;
+  /** Reset to demo start (#510), once its confirm sheet is confirmed: the server's player and the phone's state. */
+  onResetToDemoStart: () => Promise<DemoResetOutcome>;
 };
+
+/** Debug's Reset to demo start (#510): the button, and its confirm sheet in the kit's style, which says why if it fails. */
+function ResetToDemoStart({ onReset, disabled }: { onReset: () => Promise<DemoResetOutcome>; disabled: boolean }) {
+  const [sheet, setSheet] = useState<{ resetting: boolean; error: string | null } | null>(null);
+  const resetting = sheet?.resetting ?? false;
+  const close = () => {
+    if (!resetting) setSheet(null);
+  };
+
+  async function reset() {
+    setSheet({ resetting: true, error: null });
+    const outcome = await onReset();
+    setSheet(outcome.kind === "reset" ? null : { resetting: false, error: outcome.message });
+  }
+
+  return (
+    <>
+      <Button title="Reset to demo start" onPress={() => setSheet({ resetting: false, error: null })} disabled={disabled} />
+      <Modal visible={sheet !== null} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
+        <View style={styles.scrim} accessibilityViewIsModal>
+          <Sheet
+            title="Reset to demo start?"
+            body="This phone's player goes back to the demo's seeded start: its own finds, badges, cosmetics and Waypoints go. Saved prints are cleared and the map goes back to its explored hexes."
+            secondary={{ label: "Cancel", onPress: close, disabled: resetting }}
+            primary={{ label: resetting ? "Resetting…" : "Reset", onPress: () => void reset(), disabled: resetting }}
+          >
+            {sheet?.error && (
+              <UiText variant="body" style={styles.resetError} accessibilityLiveRegion="polite">
+                {sheet.error}
+              </UiText>
+            )}
+          </Sheet>
+        </View>
+      </Modal>
+    </>
+  );
+}
 
 /**
  * The scaffold's server, permission and ARCore checks (#9), the UI kit preview (#39), the "Use real location" toggle
- * (#326), the demo routes (#435) and the device id to seed the demo phone with (#455), shown on the map screen.
+ * (#326), the demo routes (#435), the device id to seed the demo phone with (#455) and Reset to demo start (#510), shown
+ * on the map screen.
  */
-export function DebugPanel({ store, realLocation, locationError, onRealLocation, route, onRoute, onGoTo, walking }: Props) {
+export function DebugPanel({ store, realLocation, locationError, onRealLocation, route, onRoute, onGoTo, walking, onResetToDemoStart }: Props) {
   const [connection, setConnection] = useState("Server connection has not been checked.");
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
@@ -94,6 +136,7 @@ export function DebugPanel({ store, realLocation, locationError, onRealLocation,
         <UiText variant="label">Device id</UiText>
         <UiText variant="figureSmall" selectable>{describeDeviceId(deviceId)}</UiText>
       </View>
+      <ResetToDemoStart onReset={onResetToDemoStart} disabled={walking} />
       <DemoMarkerSection />
       <View style={styles.toggle}>
         <Text>Use real location</Text>
@@ -135,4 +178,6 @@ const styles = StyleSheet.create({
   heading: { fontSize: 18, fontWeight: "bold" },
   toggle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   deviceId: { gap: space.xs },
+  scrim: { flex: 1, backgroundColor: color.scrim },
+  resetError: { marginTop: space.md },
 });

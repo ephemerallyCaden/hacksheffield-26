@@ -6,7 +6,7 @@ import { fetchProfile, type ProfileError } from "./me";
 /** The store key the last good `PlayerProfile` lives under. */
 const PROFILE_KEY = "me.profile";
 
-/** The last good profile from `store`; a missing, unreadable or invalid cache is null. */
+/** The last good profile from `store`; a missing, dropped, unreadable or invalid cache is null. */
 export async function cachedProfile(store: KeyValueStore): Promise<PlayerProfile | null> {
   try {
     const raw = await store.getItem(PROFILE_KEY);
@@ -26,6 +26,15 @@ export async function saveEquipped(store: KeyValueStore, equipped: PlayerProfile
     await store.setItem(PROFILE_KEY, JSON.stringify({ ...saved, equipped }));
   } catch (error) {
     console.warn(`profile: could not save what is worn: ${String(error)}`);
+  }
+}
+
+/** Drops the saved profile (Reset to demo start, #510), so nothing shows the old one before `GET /api/me` answers again. */
+export async function forgetProfile(store: KeyValueStore): Promise<void> {
+  try {
+    await store.setItem(PROFILE_KEY, JSON.stringify(null));
+  } catch (error) {
+    console.warn(`profile: could not drop the saved profile: ${String(error)}`);
   }
 }
 
