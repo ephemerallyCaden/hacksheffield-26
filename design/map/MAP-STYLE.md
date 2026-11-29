@@ -31,7 +31,7 @@ A top-down 3/4 view of a hex board:
 | moor | dusty pink-brown with heather specks | WorldCover shrubland / moss and lichen / bare (the Peak edge) |
 | water | deep teal with a pale shoreline | Overture `water`, OSM `natural=water`, `waterway=river|canal` |
 | path / street | terracotta earth or pale cobble | high density of footway, path or residential segments (Overture transportation) |
-| town | a storybook village on warm earth: clusters of tall, narrow cream houses under big brown or terracotta hat roofs, with round bushes and orange shrubs; background props, a few large shapes each | WorldCover built-up plus Overture building footprints (height decides block size) |
+| town | a dense storybook village on warm earth: six to eleven tall, narrow cream houses packed under overlapping brown or terracotta hat roofs, some up on terraces, with bushes and orange shrubs in the gaps and a path winding through; cosy background props, a few large shapes each | WorldCover built-up plus Overture building footprints (height decides block size) |
 | landmark | the tile of its type plus an icon prop (the town's is a cream church with a tall terracotta spire) | Historic England listed buildings, churches, viewpoints, peaks, trig pillars |
 | height | cliff or log edges between hexes | Copernicus DEM: mean elevation per hex, with an edge where the step exceeds a threshold |
 
