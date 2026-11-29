@@ -1,0 +1,1052 @@
+{
+  "name": "Demo area: Weston Park → the Diamond → Sheffield Cathedral",
+  "size": [
+    1032,
+    510
+  ],
+  "rise": 15.099,
+  "hexes": [
+    {
+      "h3": "8919420c91bffff",
+      "terrain": "town",
+      "variant": 8,
+      "height": 0,
+      "landmark": "church",
+      "x": 756,
+      "y": 80,
+      "base": 80,
+      "neighbours": {
+        "se": "8919420c903ffff",
+        "s": "8919420c90bffff",
+        "sw": "8919420c957ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c957ffff",
+      "terrain": "town",
+      "variant": 10,
+      "height": 0,
+      "landmark": "church",
+      "x": 660,
+      "y": 111,
+      "base": 111,
+      "neighbours": {
+        "ne": "8919420c91bffff",
+        "se": "8919420c90bffff",
+        "s": "8919420c947ffff",
+        "sw": "8919420c943ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c903ffff",
+      "terrain": "town",
+      "variant": 12,
+      "height": 0,
+      "landmark": "viewpoint",
+      "x": 852,
+      "y": 111,
+      "base": 111,
+      "neighbours": {
+        "se": "8919420c907ffff",
+        "s": "8919420c90fffff",
+        "sw": "8919420c90bffff",
+        "nw": "8919420c91bffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c943ffff",
+      "terrain": "town",
+      "variant": 9,
+      "height": 0,
+      "landmark": "heritage",
+      "x": 564,
+      "y": 143,
+      "base": 143,
+      "neighbours": {
+        "ne": "8919420c957ffff",
+        "se": "8919420c947ffff",
+        "s": "8919420c94fffff",
+        "sw": "8919420c94bffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c90bffff",
+      "terrain": "town",
+      "variant": 11,
+      "height": 0,
+      "x": 756,
+      "y": 143,
+      "base": 143,
+      "neighbours": {
+        "n": "8919420c91bffff",
+        "ne": "8919420c903ffff",
+        "se": "8919420c90fffff",
+        "s": "8919420c973ffff",
+        "sw": "8919420c947ffff",
+        "nw": "8919420c957ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c907ffff",
+      "terrain": "town",
+      "variant": 13,
+      "height": 0,
+      "landmark": "memorial",
+      "x": 948,
+      "y": 143,
+      "base": 143,
+      "neighbours": {
+        "s": "8919420c93bffff",
+        "sw": "8919420c90fffff",
+        "nw": "8919420c903ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c94bffff",
+      "terrain": "town",
+      "variant": 14,
+      "height": 0,
+      "x": 468,
+      "y": 175,
+      "base": 175,
+      "neighbours": {
+        "ne": "8919420c943ffff",
+        "se": "8919420c94fffff",
+        "s": "8919420cbb3ffff",
+        "sw": "8919420cb87ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c947ffff",
+      "terrain": "town",
+      "variant": 16,
+      "height": 0,
+      "x": 660,
+      "y": 175,
+      "base": 175,
+      "neighbours": {
+        "n": "8919420c957ffff",
+        "ne": "8919420c90bffff",
+        "se": "8919420c973ffff",
+        "s": "8919420c97bffff",
+        "sw": "8919420c94fffff",
+        "nw": "8919420c943ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c90fffff",
+      "terrain": "town",
+      "variant": 18,
+      "height": 0,
+      "landmark": "church",
+      "x": 852,
+      "y": 175,
+      "base": 175,
+      "neighbours": {
+        "n": "8919420c903ffff",
+        "ne": "8919420c907ffff",
+        "se": "8919420c93bffff",
+        "s": "8919420c977ffff",
+        "sw": "8919420c973ffff",
+        "nw": "8919420c90bffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "terrain": "grass",
+      "variant": 0,
+      "height": 1,
+      "landmark": "church",
+      "x": 372,
+      "y": 192,
+      "base": 207,
+      "neighbours": {
+        "ne": "8919420c94bffff",
+        "se": "8919420cbb3ffff",
+        "s": "8919420cbbbffff",
+        "sw": "8919420cb8fffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c94fffff",
+      "terrain": "town",
+      "variant": 15,
+      "height": 1,
+      "landmark": "church",
+      "x": 564,
+      "y": 192,
+      "base": 207,
+      "neighbours": {
+        "n": "8919420c943ffff",
+        "ne": "8919420c947ffff",
+        "se": "8919420c97bffff",
+        "s": "8919420cbb7ffff",
+        "sw": "8919420cbb3ffff",
+        "nw": "8919420c94bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "nw",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c973ffff",
+      "terrain": "town",
+      "variant": 17,
+      "height": 1,
+      "landmark": "church",
+      "x": 756,
+      "y": 192,
+      "base": 207,
+      "neighbours": {
+        "n": "8919420c90bffff",
+        "ne": "8919420c90fffff",
+        "se": "8919420c977ffff",
+        "s": "8919420c963ffff",
+        "sw": "8919420c97bffff",
+        "nw": "8919420c947ffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "nw",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c93bffff",
+      "terrain": "town",
+      "variant": 19,
+      "height": 0,
+      "x": 948,
+      "y": 207,
+      "base": 207,
+      "neighbours": {
+        "n": "8919420c907ffff",
+        "s": "8919420c92bffff",
+        "sw": "8919420c977ffff",
+        "nw": "8919420c90fffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb8fffff",
+      "terrain": "woodland",
+      "variant": 2,
+      "height": 2,
+      "x": 276,
+      "y": 208,
+      "base": 238,
+      "neighbours": {
+        "ne": "8919420cb87ffff",
+        "se": "8919420cbbbffff",
+        "s": "8919420cb17ffff",
+        "sw": "8919420cb13ffff"
+      },
+      "edges": [
+        {
+          "style": "log",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cbb3ffff",
+      "terrain": "town",
+      "variant": 21,
+      "height": 1,
+      "x": 468,
+      "y": 223,
+      "base": 238,
+      "neighbours": {
+        "n": "8919420c94bffff",
+        "ne": "8919420c94fffff",
+        "se": "8919420cbb7ffff",
+        "s": "8919420cba3ffff",
+        "sw": "8919420cbbbffff",
+        "nw": "8919420cb87ffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c97bffff",
+      "terrain": "town",
+      "variant": 23,
+      "height": 1,
+      "x": 660,
+      "y": 223,
+      "base": 238,
+      "neighbours": {
+        "n": "8919420c947ffff",
+        "ne": "8919420c973ffff",
+        "se": "8919420c963ffff",
+        "s": "8919420c96bffff",
+        "sw": "8919420cbb7ffff",
+        "nw": "8919420c94fffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c977ffff",
+      "terrain": "town",
+      "variant": 25,
+      "height": 1,
+      "landmark": "church",
+      "x": 852,
+      "y": 223,
+      "base": 238,
+      "neighbours": {
+        "n": "8919420c90fffff",
+        "ne": "8919420c93bffff",
+        "se": "8919420c92bffff",
+        "s": "8919420c967ffff",
+        "sw": "8919420c963ffff",
+        "nw": "8919420c973ffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "s",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb13ffff",
+      "terrain": "town",
+      "variant": 20,
+      "height": 4,
+      "x": 180,
+      "y": 210,
+      "base": 270,
+      "neighbours": {
+        "ne": "8919420cb8fffff",
+        "se": "8919420cb17ffff",
+        "s": "8919420cb03ffff",
+        "sw": "8919420cb1bffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 2
+        },
+        {
+          "style": "wall",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cbbbffff",
+      "terrain": "woodland",
+      "variant": 3,
+      "height": 2,
+      "x": 372,
+      "y": 240,
+      "base": 270,
+      "neighbours": {
+        "n": "8919420cb87ffff",
+        "ne": "8919420cbb3ffff",
+        "se": "8919420cba3ffff",
+        "s": "8919420cbabffff",
+        "sw": "8919420cb17ffff",
+        "nw": "8919420cb8fffff"
+      },
+      "edges": [
+        {
+          "style": "log",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cbb7ffff",
+      "terrain": "town",
+      "variant": 22,
+      "height": 2,
+      "landmark": "heritage",
+      "x": 564,
+      "y": 240,
+      "base": 270,
+      "neighbours": {
+        "n": "8919420c94fffff",
+        "ne": "8919420c97bffff",
+        "se": "8919420c96bffff",
+        "s": "8919420cba7ffff",
+        "sw": "8919420cba3ffff",
+        "nw": "8919420cbb3ffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "se",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "s",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "nw",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c963ffff",
+      "terrain": "town",
+      "variant": 24,
+      "height": 1,
+      "landmark": "church",
+      "x": 756,
+      "y": 255,
+      "base": 270,
+      "neighbours": {
+        "n": "8919420c973ffff",
+        "ne": "8919420c977ffff",
+        "se": "8919420c967ffff",
+        "s": "8919420c96fffff",
+        "sw": "8919420c96bffff",
+        "nw": "8919420c97bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c92bffff",
+      "terrain": "town",
+      "variant": 26,
+      "height": 0,
+      "landmark": "memorial",
+      "x": 948,
+      "y": 270,
+      "base": 270,
+      "neighbours": {
+        "n": "8919420c93bffff",
+        "sw": "8919420c967ffff",
+        "nw": "8919420c977ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb1bffff",
+      "terrain": "town",
+      "variant": 27,
+      "height": 5,
+      "x": 84,
+      "y": 227,
+      "base": 302,
+      "neighbours": {
+        "ne": "8919420cb13ffff",
+        "se": "8919420cb03ffff",
+        "s": "8919420cb0bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb17ffff",
+      "terrain": "grass",
+      "variant": 0,
+      "height": 3,
+      "x": 276,
+      "y": 257,
+      "base": 302,
+      "neighbours": {
+        "n": "8919420cb8fffff",
+        "ne": "8919420cbbbffff",
+        "se": "8919420cbabffff",
+        "s": "8919420cb07ffff",
+        "sw": "8919420cb03ffff",
+        "nw": "8919420cb13ffff"
+      },
+      "edges": [
+        {
+          "style": "log",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "log",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cba3ffff",
+      "terrain": "town",
+      "variant": 29,
+      "height": 2,
+      "landmark": "memorial",
+      "x": 468,
+      "y": 272,
+      "base": 302,
+      "neighbours": {
+        "n": "8919420cbb3ffff",
+        "ne": "8919420cbb7ffff",
+        "se": "8919420cba7ffff",
+        "s": "8919420cbafffff",
+        "sw": "8919420cbabffff",
+        "nw": "8919420cbbbffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420c96bffff",
+      "terrain": "town",
+      "variant": 31,
+      "height": 1,
+      "landmark": "memorial",
+      "x": 660,
+      "y": 287,
+      "base": 302,
+      "neighbours": {
+        "n": "8919420c97bffff",
+        "ne": "8919420c963ffff",
+        "se": "8919420c96fffff",
+        "s": "891942396d3ffff",
+        "sw": "8919420cba7ffff",
+        "nw": "8919420cbb7ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c967ffff",
+      "terrain": "town",
+      "variant": 33,
+      "height": 0,
+      "landmark": "memorial",
+      "x": 852,
+      "y": 302,
+      "base": 302,
+      "neighbours": {
+        "n": "8919420c977ffff",
+        "ne": "8919420c92bffff",
+        "sw": "8919420c96fffff",
+        "nw": "8919420c963ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb03ffff",
+      "terrain": "town",
+      "variant": 28,
+      "height": 4,
+      "x": 180,
+      "y": 274,
+      "base": 334,
+      "neighbours": {
+        "n": "8919420cb13ffff",
+        "ne": "8919420cb17ffff",
+        "se": "8919420cb07ffff",
+        "s": "8919420cb0fffff",
+        "sw": "8919420cb0bffff",
+        "nw": "8919420cb1bffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cbabffff",
+      "terrain": "grass",
+      "variant": 3,
+      "height": 3,
+      "landmark": "memorial",
+      "x": 372,
+      "y": 289,
+      "base": 334,
+      "neighbours": {
+        "n": "8919420cbbbffff",
+        "ne": "8919420cba3ffff",
+        "se": "8919420cbafffff",
+        "s": "8919420cb33ffff",
+        "sw": "8919420cb07ffff",
+        "nw": "8919420cb17ffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cba7ffff",
+      "terrain": "town",
+      "variant": 30,
+      "height": 1,
+      "landmark": "memorial",
+      "x": 564,
+      "y": 319,
+      "base": 334,
+      "neighbours": {
+        "n": "8919420cbb7ffff",
+        "ne": "8919420c96bffff",
+        "se": "891942396d3ffff",
+        "s": "891942396dbffff",
+        "sw": "8919420cbafffff",
+        "nw": "8919420cba3ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420c96fffff",
+      "terrain": "town",
+      "variant": 32,
+      "height": 1,
+      "landmark": "memorial",
+      "x": 756,
+      "y": 319,
+      "base": 334,
+      "neighbours": {
+        "n": "8919420c963ffff",
+        "ne": "8919420c967ffff",
+        "sw": "891942396d3ffff",
+        "nw": "8919420c96bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb0bffff",
+      "terrain": "town",
+      "variant": 34,
+      "height": 5,
+      "x": 84,
+      "y": 291,
+      "base": 366,
+      "neighbours": {
+        "n": "8919420cb1bffff",
+        "ne": "8919420cb03ffff",
+        "se": "8919420cb0fffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb07ffff",
+      "terrain": "town",
+      "variant": 36,
+      "height": 3,
+      "x": 276,
+      "y": 321,
+      "base": 366,
+      "neighbours": {
+        "n": "8919420cb17ffff",
+        "ne": "8919420cbabffff",
+        "se": "8919420cb33ffff",
+        "s": "8919420cb3bffff",
+        "sw": "8919420cb0fffff",
+        "nw": "8919420cb03ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cbafffff",
+      "terrain": "town",
+      "variant": 38,
+      "height": 2,
+      "landmark": "church",
+      "x": 468,
+      "y": 336,
+      "base": 366,
+      "neighbours": {
+        "n": "8919420cba3ffff",
+        "ne": "8919420cba7ffff",
+        "se": "891942396dbffff",
+        "s": "8919420cb37ffff",
+        "sw": "8919420cb33ffff",
+        "nw": "8919420cbabffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "891942396d3ffff",
+      "terrain": "town",
+      "variant": 40,
+      "height": 1,
+      "landmark": "church",
+      "x": 660,
+      "y": 351,
+      "base": 366,
+      "neighbours": {
+        "n": "8919420c96bffff",
+        "ne": "8919420c96fffff",
+        "sw": "891942396dbffff",
+        "nw": "8919420cba7ffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb0fffff",
+      "terrain": "town",
+      "variant": 35,
+      "height": 4,
+      "x": 180,
+      "y": 337,
+      "base": 397,
+      "neighbours": {
+        "n": "8919420cb03ffff",
+        "ne": "8919420cb07ffff",
+        "se": "8919420cb3bffff",
+        "s": "8919420cb77ffff",
+        "nw": "8919420cb0bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb33ffff",
+      "terrain": "town",
+      "variant": 37,
+      "height": 3,
+      "x": 372,
+      "y": 352,
+      "base": 397,
+      "neighbours": {
+        "n": "8919420cbabffff",
+        "ne": "8919420cbafffff",
+        "se": "8919420cb37ffff",
+        "s": "8919420cb23ffff",
+        "sw": "8919420cb3bffff",
+        "nw": "8919420cb07ffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "891942396dbffff",
+      "terrain": "town",
+      "variant": 39,
+      "height": 1,
+      "landmark": "church",
+      "x": 564,
+      "y": 382,
+      "base": 397,
+      "neighbours": {
+        "n": "8919420cba7ffff",
+        "ne": "891942396d3ffff",
+        "sw": "8919420cb37ffff",
+        "nw": "8919420cbafffff"
+      },
+      "edges": []
+    },
+    {
+      "h3": "8919420cb3bffff",
+      "terrain": "town",
+      "variant": 42,
+      "height": 4,
+      "landmark": "church",
+      "x": 276,
+      "y": 369,
+      "base": 429,
+      "neighbours": {
+        "n": "8919420cb07ffff",
+        "ne": "8919420cb33ffff",
+        "se": "8919420cb23ffff",
+        "s": "8919420cb2bffff",
+        "sw": "8919420cb77ffff",
+        "nw": "8919420cb0fffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "n",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "ne",
+          "drop": 1
+        },
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        },
+        {
+          "style": "wall",
+          "side": "s",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb37ffff",
+      "terrain": "woodland",
+      "variant": 2,
+      "height": 2,
+      "x": 468,
+      "y": 399,
+      "base": 429,
+      "neighbours": {
+        "n": "8919420cbafffff",
+        "ne": "891942396dbffff",
+        "sw": "8919420cb23ffff",
+        "nw": "8919420cb33ffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb77ffff",
+      "terrain": "town",
+      "variant": 41,
+      "height": 4,
+      "x": 180,
+      "y": 401,
+      "base": 461,
+      "neighbours": {
+        "n": "8919420cb0fffff",
+        "ne": "8919420cb3bffff",
+        "se": "8919420cb2bffff"
+      },
+      "edges": [
+        {
+          "style": "steps",
+          "side": "se",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb23ffff",
+      "terrain": "town",
+      "variant": 43,
+      "height": 3,
+      "x": 372,
+      "y": 416,
+      "base": 461,
+      "neighbours": {
+        "n": "8919420cb33ffff",
+        "ne": "8919420cb37ffff",
+        "sw": "8919420cb2bffff",
+        "nw": "8919420cb3bffff"
+      },
+      "edges": [
+        {
+          "style": "wall",
+          "side": "ne",
+          "drop": 1
+        }
+      ]
+    },
+    {
+      "h3": "8919420cb2bffff",
+      "terrain": "town",
+      "variant": 44,
+      "height": 3,
+      "x": 276,
+      "y": 448,
+      "base": 493,
+      "neighbours": {
+        "n": "8919420cb3bffff",
+        "ne": "8919420cb23ffff",
+        "nw": "8919420cb77ffff"
+      },
+      "edges": []
+    }
+  ],
+  "geo": {
+    "origin": [
+      53.38223259153684,
+      -1.4818789349843995
+    ],
+    "matrix": [
+      [
+        -12655.839459081893,
+        20506.977135997786
+      ],
+      [
+        -20067.92630439324,
+        -5642.624360216519
+      ]
+    ],
+    "offset": [
+      526.046511627907,
+      282.84853488371976
+    ]
+  }
+}

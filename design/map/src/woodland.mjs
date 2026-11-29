@@ -6,7 +6,9 @@ export default function build({ THREE, kit, tile }) {
   const ground = tile.ground("woodland");
   kit.texture(ground, "patches", { colour: "woodland-light" });
   root.add(ground);
-  for (const [x, z] of tile.spots(2 + Math.floor(kit.random() * 2), { inset: 0.35 })) {
+  // A hex of its own (tile.plan) carries the paths of the board's walk through it, above the ground's bumps.
+  root.add(tile.paths({ lift: 0.014 }));
+  for (const [x, z] of tile.spots(2 + Math.floor(kit.random() * 2), { inset: 0.35, clear: 0.1 })) {
     const clump = new THREE.Group();
     const trunk = kit.cylinder(0.018, 0.024, 0.09, "cliff", { segments: 5 });
     trunk.position.y = 0.045;

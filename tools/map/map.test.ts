@@ -57,6 +57,17 @@ export default function build({ THREE, kit, tile }) {
 }
 `;
 
+// Grass with a path laid a little above its bumps, as the demo map's walk is (#16).
+const LANE = `
+export const meta = { id: "lane", name: "Lane", variants: 1 };
+export default function build({ THREE, kit, tile }) {
+  const root = new THREE.Group();
+  root.add(tile.ground("grass"));
+  root.add(tile.path([[-0.2, 0.05], [0, 0], [0.2, -0.05]], 0.05, { lift: 0.014, colour: "grass-light" }));
+  return root;
+}
+`;
+
 // Breaks AGENTS.md P3: a grime texture.
 const DIRTY = `
 export const meta = { id: "dirty", name: "Dirty", variants: 1 };
@@ -305,6 +316,34 @@ describe("map tile pipeline (#99)", () => {
       npmRun(again, "map:preview");
       expect(existsSync(out(again, "preview.png"))).toBe(true);
       expect(readFileSync(out(again, "preview.png")).equals(png)).toBe(true);
+    },
+    SLOW,
+  );
+
+  it(
+    "a ground layer's dashed border stays on the hex's outline: no ink marks inside the hex, even along a path laid on the ground (#16)",
+    () => {
+      const root = workspace({ lane: LANE });
+      const run = npmRun(root, "map:tiles");
+      expect(run.code, run.output).toBe(0);
+      const atlas = decodePng(readFileSync(out(root, "tiles.png")));
+      const meta: Atlas & { hex: { width: number }; board: { row: number }; layers: { ground: Record<string, Rect[]> } } = JSON.parse(
+        readFileSync(out(root, "tiles.json"), "utf8"),
+      );
+      const ground = crop(atlas, meta.layers.ground.lane[0]);
+      const radius = meta.hex.width / 2;
+      const squash = meta.board.row / (Math.sqrt(3) * radius);
+      const normals = Array.from({ length: 6 }, (_, k) => [Math.sin((k * Math.PI) / 3), -Math.cos((k * Math.PI) / 3)]);
+      let [inside, border] = [0, 0];
+      for (let i = 0; i < ground.width * ground.height; i++) {
+        if (!ground.alpha[i] || ![0, 1, 2].every((c) => ground.rgb[i * 3 + c] === INK[c])) continue;
+        const [u, v] = [(i % ground.width) + 0.5 - meta.anchor[0], (Math.floor(i / ground.width) + 0.5 - meta.anchor[1]) / squash];
+        const depth = Math.min(...normals.map(([nx, nz]) => ((radius * Math.sqrt(3)) / 2 - (u * nx + v * nz)) / Math.hypot(nx, nz / squash)));
+        if (depth > 2) inside++;
+        else border++;
+      }
+      expect(inside).toBe(0);
+      expect(border).toBeGreaterThan(40);
     },
     SLOW,
   );
