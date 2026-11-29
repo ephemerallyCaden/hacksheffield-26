@@ -26,10 +26,10 @@ const RINGS = 3;
  *   apothem, default 0.3) off its edges, `clear` metres (default 0.07) off the plan's paths, and apart, for decor.
  *   Props aren't clipped to the hex: a lower inset lets tree canopies and roofs overhang the neighbours, as on the
  *   reference map.
- * - `path(points, width, { lift })`: a strip of `path-light` earth along `points` ([x, z], smoothed into a curve),
- *   `width` wide (default 0.042), `lift` metres up (default 0.0055, above a town ground's bumps), laid on the ground
- *   layer, so it takes no ink.
- * - `paths({ lift })`: the plan's paths, each laid by `path` (none without a plan).
+ * - `path(points, width, { lift, colour })`: a strip along `points` ([x, z], smoothed into a curve), `width` wide
+ *   (default 0.042), `lift` metres up (default 0.0055, above a town ground's bumps), in `colour` (default `path-light`
+ *   earth), laid on the ground layer, so it takes no ink.
+ * - `paths({ lift, colour })`: the plan's paths, each laid by `path` (none without a plan).
  */
 function tileHelpers(kit, radius, variant, plan) {
   function ground(colour, { relief = 0.012 } = {}) {
@@ -79,7 +79,7 @@ function tileHelpers(kit, radius, variant, plan) {
     }
     return nearest;
   }
-  function path(points, width = 0.042, { lift = 0.0055 } = {}) {
+  function path(points, width = 0.042, { lift = 0.0055, colour = "path-light" } = {}) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
     const spine = curve.getSpacedPoints(24);
     const edges = spine.map((point, i) => {
@@ -95,7 +95,7 @@ function tileHelpers(kit, radius, variant, plan) {
         positions.push(...(up ? triangle : [triangle[0], triangle[2], triangle[1]]).flatMap((v) => v.toArray()));
       }
     }
-    const strip = kit.mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3)), "path-light");
+    const strip = kit.mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3)), colour);
     const ground = new THREE.Group().add(strip);
     ground.name = GROUND;
     ground.position.set(0, lift, 0);

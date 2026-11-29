@@ -35,25 +35,58 @@ const [BAND, HATCH] = [6, 4];
 const RIM = 3;
 
 /**
- * Paints a frame of the atlas from `paint(distances, u, v)`, which gets each pixel's distance in screen pixels inside
- * each side of the hex (in SIDES order, negative outside) and its place on the ground in pixels from the hex centre,
- * and returns [r, g, b, a] or nothing.
+ * Calls `visit(i, distances, u, v)` for each pixel `i` of a frame of the atlas, with its distance in screen pixels
+ * inside each side of the hex (in SIDES order, negative outside) and its place on the ground in pixels from the hex
+ * centre.
  */
-function frame({ json, radius, squash }, paint) {
+function eachPixel({ json, radius, squash }, visit) {
   const [width, height] = json.frame;
   const [ax, ay] = json.anchor;
   const apothem = (radius * Math.sqrt(3)) / 2;
   const normals = SIDES.map((_, k) => side(k, radius).normal);
-  const pixels = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const [u, v] = [x + 0.5 - ax, (y + 0.5 - ay) / squash];
-      const distances = normals.map((n) => (apothem - (u * n.x + v * n.z)) / Math.hypot(n.x, n.z / squash));
-      const colour = paint(distances, u, v);
-      if (colour) pixels.set(colour, (y * width + x) * 4);
+      visit(y * width + x, normals.map((n) => (apothem - (u * n.x + v * n.z)) / Math.hypot(n.x, n.z / squash)), u, v);
     }
   }
+}
+
+/** A frame painted by `paint(distances, u, v)` (see eachPixel), which returns [r, g, b, a] or nothing per pixel. */
+function frame(hex, paint) {
+  const pixels = new Uint8Array(hex.json.frame[0] * hex.json.frame[1] * 4);
+  eachPixel(hex, (i, distances, u, v) => {
+    const colour = paint(distances, u, v);
+    if (colour) pixels.set(colour, i * 4);
+  });
   return pixels;
+}
+
+// The dashed hex border's opacity: the grid lies faint over the board.
+const BORDER = 115;
+
+/**
+ * Every ground frame's dashed border made faint, and broken where a piece's street or path crosses its side, so the
+ * grid lies over a continuous town rather than round it. `pieces` are renderAtlas's, each with its `streets`.
+ */
+function softenBorders({ json, frames }, map, pieces, variants) {
+  const ink = hexBytes(map.ink);
+  const hex = { json, radius: json.hex.width / 2, squash: -screenAxes(map.render.elevation).up.z };
+  const next = { ...variants };
+  const crossings = new Map(pieces.map(({ tile, streets }) => [`${tile}:${next[tile]++}`, streets]));
+  for (const [tile, list] of Object.entries(frames.ground)) {
+    list.forEach((pixels, variant) => {
+      const streets = crossings.get(`${tile}:${variant}`) ?? [];
+      eachPixel(hex, (i, d, u, v) => {
+        if (!pixels[i * 4 + 3] || ink.some((c, n) => pixels[i * 4 + n] !== c)) return;
+        const k = d.indexOf(Math.min(...d));
+        if (d[k] > 1.5) return;
+        const along = u * Math.cos((k * Math.PI) / 3) + v * Math.sin((k * Math.PI) / 3);
+        const crossed = streets.some(({ side: s, width }) => SIDES.indexOf(s) === k && Math.abs(along) <= (width * json.pixelsPerMetre) / 2 + 1.5);
+        pixels[i * 4 + 3] = crossed ? 0 : BORDER;
+      });
+    });
+  }
 }
 
 /**
@@ -162,11 +195,11 @@ function boardPieces(lattice, cover, route, town, radius, seed) {
       radius,
       seed,
     );
-    return { h3: hex.h3, tile: "town", plan };
+    return { h3: hex.h3, tile: "town", plan, streets: streets.get(hex.h3) ?? [] };
   });
   const walked = lattice.hexes
     .filter((hex) => route.includes(hex.h3) && !townCells.has(hex.h3))
-    .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: pathPlan(hex.h3, streets.get(hex.h3) ?? [], radius, seed) }));
+    .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: pathPlan(hex.h3, streets.get(hex.h3) ?? [], radius, seed), streets: streets.get(hex.h3) ?? [] }));
   return { pieces: [...planned, ...walked], streets };
 }
 
@@ -187,9 +220,11 @@ export async function demoPack({ style, tiles }, root) {
   const radius = render.hexWidth / 2 / render.pixelsPerMetre;
   const { pieces, streets } = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed);
   const rendered = await renderAtlas(tiles, style, pieces);
-  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background);
   // Each piece is its tile's next variant, in order.
-  const next = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta.variants]));
+  const variants = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta.variants]));
+  softenBorders(rendered, style.map, pieces, variants);
+  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background);
+  const next = { ...variants };
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
   const sides = new Map([...streets].map(([h3, list]) => [h3, list.map(({ side }) => side)]));
   const board = layoutBoard(pack, packed.json, { ...options, pieces: own, streets: sides });

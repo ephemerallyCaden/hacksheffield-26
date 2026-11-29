@@ -116,9 +116,9 @@ const STOREY = 0.038;
  * brown, sometimes terracotta), chimney and which hand its door is on: cream walls under a big hat roof, a door slot
  * and a window or two a storey on the front, and one window high up the shaded west side.
  */
-function house(THREE, kit, { storeys = kit.random() < 0.35 ? 3 : 2, width: given, roof, shape = "hat" }) {
+function house(THREE, kit, { storeys = kit.random() < 0.35 ? 3 : 2, width: given, roof, shape = "hat", form }) {
   const width = given ?? 0.042 + kit.random() * 0.012;
-  const depth = 0.04 + kit.random() * 0.008;
+  const depth = form === "cottage" ? 0.046 + kit.random() * 0.006 : form === "tall" ? 0.038 + kit.random() * 0.004 : 0.04 + kit.random() * 0.008;
   const roofing = roof ?? (kit.random() < 0.3 ? "terracotta" : "town-roof");
   const hand = kit.random() < 0.5 ? -1 : 1;
   const chimney = kit.random() < 0.3;
@@ -206,9 +206,18 @@ function tree(THREE, kit, size) {
   return group;
 }
 
-/** A paved square of half-sizes `x` and `z`, a rounded slab of path stone laid on the ground layer, as a path is. */
+/** A lawn of half-sizes `x` and `z` at `at`, turned by `turn`: a rounded patch of grass laid on the ground layer. */
+function lawn(THREE, kit, [px, pz], x, z, turn) {
+  const patch = stack(THREE, kit, [{ y: 0, x, z }, { y: 0.0058, x, z }], "grass", 0.7);
+  const ground = new THREE.Group().add(patch);
+  ground.name = "ground";
+  ground.rotation.y = turn;
+  return place(ground, px, 0, pz);
+}
+
+/** A paved square of half-sizes `x` and `z`: a rounded slab of warm paving laid on the ground layer, as a path is. */
 function plaza(THREE, kit, { at: [px, pz], x, z }) {
-  const slab = stack(THREE, kit, [{ y: 0, x, z }, { y: 0.0055, x, z }], "path-light", 0.5);
+  const slab = stack(THREE, kit, [{ y: 0, x, z }, { y: 0.006, x, z }], "plaza", 0.5);
   const ground = new THREE.Group().add(slab);
   ground.name = "ground";
   return place(ground, px, 0, pz);
@@ -447,16 +456,18 @@ const LAYOUTS = [
 
 /**
  * Builds variant `tile.variant` from LAYOUTS, or, for a hex of its own, `tile.plan`: the same fields, with `paths`
- * ({ points, width } each) for its streets, each house's `turn`, `width`, `roof` ramp and roof `shape` (hat, gable or
- * hip), `hedges` ({ from, to }) and a square's `centre` ({ at, kind }: a fountain, a well or a tree).
+ * ({ points, width } each) for its streets (in `cobble`), each house's `form` (tall, house or cottage), `turn`,
+ * `width`, `roof` ramp and roof `shape` (hat, gable or hip), `lawns` ({ at, x, z, turn }), `hedges` ({ from, to }) and a
+ * square's `centre` ({ at, kind }: a fountain, a well or a tree).
  */
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();
   const ground = tile.ground("town", { relief: 0.004 });
-  kit.texture(ground, "patches", { colour: "grass", size: 0.08, density: 0.35 });
+  // Garden grass breaks up the town floor in a few large patches, more on a hex of its own (P3: no specks).
+  kit.texture(ground, "patches", { colour: "grass", size: tile.plan ? 0.1 : 0.08, density: tile.plan ? 0.5 : 0.35 });
   root.add(ground);
   const layout = tile.plan ?? LAYOUTS[tile.variant];
-  const { terraces = [], plaza: square, fountain: spout, centre, houses, bushes, trees = [], hedges = [], church: landmark } = layout;
+  const { terraces = [], plaza: square, fountain: spout, centre, houses, bushes, trees = [], hedges = [], lawns = [], church: landmark } = layout;
   const lanes = layout.paths ?? (layout.path ? [{ points: layout.path, width: layout.width }] : []);
   const tops = terraces.map(({ height }) => height + TERRACE_CAP);
   const add = (piece, [x, z], { y = 0, turn = 0, tone } = {}) => {
@@ -469,16 +480,17 @@ export default function build({ THREE, kit, tile }) {
     root.add(holder);
   };
   if (square) root.add(plaza(THREE, kit, square));
-  for (const { points, width } of lanes) root.add(tile.path(points, width));
+  for (const { at, x, z, turn } of lawns) root.add(lawn(THREE, kit, at, x, z, turn));
+  for (const { points, width } of lanes) root.add(tile.path(points, width, { colour: "cobble" }));
   if (spout) add(fountain(THREE, kit), spout, { tone: WALL_TONE });
   if (centre?.kind === "fountain") add(fountain(THREE, kit), centre.at, { tone: WALL_TONE });
   if (centre?.kind === "well") add(well(THREE, kit), centre.at, { tone: WALL_TONE });
   if (centre?.kind === "tree") add(tree(THREE, kit, 0.04), centre.at);
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
-  for (const { at, level, storeys, turn: given, width, roof, shape } of houses) {
+  for (const { at, level, storeys, turn: given, width, roof, shape, form } of houses) {
     const turn = given ?? 0.2 + kit.random() * 0.2;
-    add(house(THREE, kit, { storeys, width, roof, shape }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
+    add(house(THREE, kit, { storeys, width, roof, shape, form }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
   }
   for (const { from, to } of hedges) add(hedge(THREE, kit, from, to), [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
   for (const { at, size } of trees) add(tree(THREE, kit, size), at);

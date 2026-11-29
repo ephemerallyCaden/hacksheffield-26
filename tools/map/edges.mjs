@@ -49,10 +49,7 @@ const EDGES = {
       return group;
     },
   },
-  /**
-   * A town's stone retaining wall: two staggered courses of cut stone hanging from the rim, `step` deep, under a coping
-   * of the town's own ground, in `rock` and `town` if the map has them, else `cliff`.
-   */
+  /** A town's terrace edge: a bank of town earth down from the rim to a low stone retaining wall at its foot. */
   wall: {
     height: true,
     ramps: [],
@@ -60,18 +57,18 @@ const EDGES = {
       return retainingWall(kit, edge, radius, step, palette, 0);
     },
   },
-  /** The retaining wall with a flight of three steps down its middle, where a street crosses it. */
+  /** The terrace edge with a flight of four cobbled steps down its middle, where a street or path crosses it. */
   steps: {
     height: true,
     ramps: [],
     build(kit, edge, radius, step, palette) {
       const group = retainingWall(kit, edge, radius, step, palette, 0.034);
-      const stone = palette.rock ? "rock" : "cliff";
-      const tread = radius * 0.05;
-      for (let i = 0; i < 3; i++) {
-        const tall = (step * (3 - i)) / 3;
-        const block = kit.box(0.062, tall, tread, stone);
-        block.position.copy(edge.middle).addScaledVector(edge.normal, (i + 0.5) * tread);
+      const stone = palette.cobble ? "cobble" : "cliff";
+      const [treads, run] = [4, step * 0.9 + radius * 0.045];
+      for (let i = 0; i < treads; i++) {
+        const tall = (step * (treads - i)) / treads;
+        const block = kit.box(0.062, tall, run / treads, stone);
+        block.position.copy(edge.middle).addScaledVector(edge.normal, ((i + 0.5) * run) / treads);
         block.position.y = -step + tall / 2;
         group.add(kit.tone(alongSide(block, edge.tangent)));
       }
@@ -115,31 +112,37 @@ const EDGES = {
 };
 
 /**
- * A retaining wall along `edge`: two courses of stone blocks, staggered, `step` deep just outside the side, with a gap
- * `gap` wide either side of its middle (for steps), and a coping along its top.
+ * A town's terrace edge along `edge`: a bank of the town's own earth sloping down from the rim over the lower ground,
+ * and at its foot a low retaining wall of cut stone under a pale coping, broken `gap` either side of its middle (for
+ * steps). In `town`, `rock` and `cobble` if the map has them, else `cliff`.
  */
-function retainingWall(kit, { middle, normal, tangent }, radius, step, palette, gap) {
+function retainingWall(kit, edge, radius, step, palette, gap) {
+  const { middle, normal, tangent } = edge;
   const group = new THREE.Group();
-  const [stone, coping] = [palette.rock ? "rock" : "cliff", palette.town ? "town" : "cliff"];
-  const depth = radius * 0.06;
-  const course = step / 2;
-  for (let row = 0; row < 2; row++) {
-    const count = 5 + row;
-    const length = (radius * 0.98) / count;
-    for (let b = 0; b < count; b++) {
-      const along = (b + 0.5) * length - radius * 0.49;
-      if (Math.abs(along) < gap + length * 0.3) continue;
-      const block = kit.box(length * 0.94, course * 0.94, depth, stone);
-      block.position.copy(middle).addScaledVector(normal, depth / 2).addScaledVector(tangent, along);
-      block.position.y = -course * (row + 0.5);
-      group.add(kit.tone(alongSide(block, tangent)));
-    }
+  const [earth, stone, coping] = ["town", "rock", "cobble"].map((ramp) => (palette[ramp] ? ramp : "cliff"));
+  const [run, foot, depth] = [step * 0.9, step * 0.38, radius * 0.045];
+  const bank = band(kit, edge, radius, [
+    { inset: 0, y: 0 },
+    { inset: -run * 0.55, y: -(step - foot) * 0.62 },
+    { inset: -run, y: -(step - foot) },
+  ], earth);
+  bank.name = GROUND;
+  group.add(kit.tone(bank));
+  const count = 6;
+  const length = (radius * 0.98) / count;
+  for (let b = 0; b < count; b++) {
+    const along = (b + 0.5) * length - radius * 0.49;
+    if (Math.abs(along) < gap + length * 0.3) continue;
+    const block = kit.box(length * 0.94, foot * 0.92, depth, stone);
+    block.position.copy(middle).addScaledVector(normal, run + depth / 2).addScaledVector(tangent, along);
+    block.position.y = -step + foot / 2;
+    group.add(kit.tone(alongSide(block, tangent)));
   }
   for (const hand of gap ? [-1, 1] : [0]) {
     const span = gap ? radius * 0.49 - gap : radius * 0.98;
-    const cap = kit.box(span, step * 0.12, depth * 1.25, coping);
-    cap.position.copy(middle).addScaledVector(normal, depth / 2).addScaledVector(tangent, hand * (gap + span / 2));
-    cap.position.y = -step * 0.06;
+    const cap = kit.box(span, step * 0.08, depth * 1.3, coping);
+    cap.position.copy(middle).addScaledVector(normal, run + depth / 2).addScaledVector(tangent, hand * (gap + span / 2));
+    cap.position.y = -step + foot;
     group.add(kit.tone(alongSide(cap, tangent)));
   }
   return group;

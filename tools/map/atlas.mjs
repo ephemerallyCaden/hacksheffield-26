@@ -86,7 +86,8 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
   const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach });
   const { up } = screenAxes(elevation);
   const settings = { width, height, supersample, outline };
-  const border = { ...settings, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
+  // A tile's ground takes ink only on its dashed border: none where a path, a lawn or a square lies on it.
+  const border = { ...settings, inner: false, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
 
   const problems = new Map();
   /** Renders the meshes of `piece` that `keep` picks (all, by default), and notes their palette problems under `id`. */

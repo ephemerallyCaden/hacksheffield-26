@@ -28,7 +28,7 @@ export type LayoutOptions = {
   cover?: readonly HexCover[];
   /** The variant made for a particular hex, by its id, which it shows instead of picking one. */
   pieces?: Readonly<Record<string, number>>;
-  /** The sides a street crosses, by hex: between town hexes the height edge there is a flight of steps. */
+  /** The sides a street or path crosses, by hex: a height edge there is a flight of steps, and one by town a wall. */
   streets?: ReadonlyMap<string, readonly Side[]>;
 };
 
@@ -158,11 +158,12 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   const ox = Math.ceil(atlas.anchor[0] - Math.min(...raw.map(({ x }) => x)));
   // A pixel spare at the top, as `y` is rounded twice (from the rounded `base`).
   const oy = Math.ceil(atlas.anchor[1] - Math.min(...raw.map(({ base }, n) => base - heights[n] * rise))) + 1;
-  // With the board's streets known, town steps down to town on a stone retaining wall, with steps where a street
-  // crosses; other land uses its tile's edge.
+  // With the board's streets known, a height edge a street or path crosses is a flight of steps, and one with town on
+  // either side a low stone retaining wall; open country keeps its tile's logs or cliffs.
   const heightEdge = (n: number, m: number, side: Side) => {
-    if (!options.streets || shown[n].terrain !== "town" || shown[m].terrain !== "town") return options.tiles[shown[n].terrain].edge;
-    return options.streets?.get(pack[n].h3)?.includes(side) ? "steps" : "wall";
+    if (!options.streets) return options.tiles[shown[n].terrain].edge;
+    if (options.streets.get(pack[n].h3)?.includes(side)) return "steps";
+    return shown[n].terrain === "town" || shown[m].terrain === "town" ? "wall" : options.tiles[shown[n].terrain].edge;
   };
   const hexes: BoardHex[] = pack.map(({ h3, landmark }, n) => {
     const { terrain } = shown[n];

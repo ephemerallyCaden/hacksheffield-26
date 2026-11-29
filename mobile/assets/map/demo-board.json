@@ -1,8 +1,8 @@
 {
   "name": "Demo area: Weston Park → the Diamond → Sheffield Cathedral",
   "size": [
-    1010,
-    504
+    1032,
+    510
   ],
   "rise": 15.099,
   "hexes": [
@@ -12,7 +12,7 @@
       "variant": 8,
       "height": 0,
       "landmark": "church",
-      "x": 745,
+      "x": 756,
       "y": 80,
       "base": 80,
       "neighbours": {
@@ -28,7 +28,7 @@
       "variant": 10,
       "height": 0,
       "landmark": "church",
-      "x": 649,
+      "x": 660,
       "y": 111,
       "base": 111,
       "neighbours": {
@@ -45,7 +45,7 @@
       "variant": 12,
       "height": 0,
       "landmark": "viewpoint",
-      "x": 841,
+      "x": 852,
       "y": 111,
       "base": 111,
       "neighbours": {
@@ -62,7 +62,7 @@
       "variant": 9,
       "height": 0,
       "landmark": "heritage",
-      "x": 553,
+      "x": 564,
       "y": 143,
       "base": 143,
       "neighbours": {
@@ -78,7 +78,7 @@
       "terrain": "town",
       "variant": 11,
       "height": 0,
-      "x": 745,
+      "x": 756,
       "y": 143,
       "base": 143,
       "neighbours": {
@@ -97,7 +97,7 @@
       "variant": 13,
       "height": 0,
       "landmark": "memorial",
-      "x": 937,
+      "x": 948,
       "y": 143,
       "base": 143,
       "neighbours": {
@@ -112,7 +112,7 @@
       "terrain": "town",
       "variant": 14,
       "height": 0,
-      "x": 457,
+      "x": 468,
       "y": 175,
       "base": 175,
       "neighbours": {
@@ -128,7 +128,7 @@
       "terrain": "town",
       "variant": 16,
       "height": 0,
-      "x": 649,
+      "x": 660,
       "y": 175,
       "base": 175,
       "neighbours": {
@@ -147,7 +147,7 @@
       "variant": 18,
       "height": 0,
       "landmark": "church",
-      "x": 841,
+      "x": 852,
       "y": 175,
       "base": 175,
       "neighbours": {
@@ -166,7 +166,7 @@
       "variant": 0,
       "height": 1,
       "landmark": "church",
-      "x": 361,
+      "x": 372,
       "y": 192,
       "base": 207,
       "neighbours": {
@@ -177,7 +177,7 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         }
@@ -189,7 +189,7 @@
       "variant": 15,
       "height": 1,
       "landmark": "church",
-      "x": 553,
+      "x": 564,
       "y": 192,
       "base": 207,
       "neighbours": {
@@ -224,7 +224,7 @@
       "variant": 17,
       "height": 1,
       "landmark": "church",
-      "x": 745,
+      "x": 756,
       "y": 192,
       "base": 207,
       "neighbours": {
@@ -258,7 +258,7 @@
       "terrain": "town",
       "variant": 19,
       "height": 0,
-      "x": 937,
+      "x": 948,
       "y": 207,
       "base": 207,
       "neighbours": {
@@ -274,7 +274,7 @@
       "terrain": "woodland",
       "variant": 2,
       "height": 2,
-      "x": 265,
+      "x": 276,
       "y": 208,
       "base": 238,
       "neighbours": {
@@ -296,7 +296,7 @@
       "terrain": "town",
       "variant": 21,
       "height": 1,
-      "x": 457,
+      "x": 468,
       "y": 223,
       "base": 238,
       "neighbours": {
@@ -320,7 +320,7 @@
       "terrain": "town",
       "variant": 23,
       "height": 1,
-      "x": 649,
+      "x": 660,
       "y": 223,
       "base": 238,
       "neighbours": {
@@ -345,7 +345,7 @@
       "variant": 25,
       "height": 1,
       "landmark": "church",
-      "x": 841,
+      "x": 852,
       "y": 223,
       "base": 238,
       "neighbours": {
@@ -384,7 +384,7 @@
       "terrain": "town",
       "variant": 20,
       "height": 4,
-      "x": 169,
+      "x": 180,
       "y": 210,
       "base": 270,
       "neighbours": {
@@ -395,12 +395,12 @@
       },
       "edges": [
         {
-          "style": "cliff",
+          "style": "wall",
           "side": "ne",
           "drop": 2
         },
         {
-          "style": "cliff",
+          "style": "wall",
           "side": "se",
           "drop": 1
         }
@@ -411,7 +411,7 @@
       "terrain": "woodland",
       "variant": 3,
       "height": 2,
-      "x": 361,
+      "x": 372,
       "y": 240,
       "base": 270,
       "neighbours": {
@@ -429,7 +429,7 @@
           "drop": 1
         },
         {
-          "style": "log",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         }
@@ -441,7 +441,7 @@
       "variant": 22,
       "height": 2,
       "landmark": "heritage",
-      "x": 553,
+      "x": 564,
       "y": 240,
       "base": 270,
       "neighbours": {
@@ -486,7 +486,7 @@
       "variant": 24,
       "height": 1,
       "landmark": "church",
-      "x": 745,
+      "x": 756,
       "y": 255,
       "base": 270,
       "neighbours": {
@@ -511,7 +511,7 @@
       "variant": 26,
       "height": 0,
       "landmark": "memorial",
-      "x": 937,
+      "x": 948,
       "y": 270,
       "base": 270,
       "neighbours": {
@@ -526,7 +526,7 @@
       "terrain": "town",
       "variant": 27,
       "height": 5,
-      "x": 73,
+      "x": 84,
       "y": 227,
       "base": 302,
       "neighbours": {
@@ -552,7 +552,7 @@
       "terrain": "grass",
       "variant": 0,
       "height": 3,
-      "x": 265,
+      "x": 276,
       "y": 257,
       "base": 302,
       "neighbours": {
@@ -582,7 +582,7 @@
       "variant": 29,
       "height": 2,
       "landmark": "memorial",
-      "x": 457,
+      "x": 468,
       "y": 272,
       "base": 302,
       "neighbours": {
@@ -612,7 +612,7 @@
       "variant": 31,
       "height": 1,
       "landmark": "memorial",
-      "x": 649,
+      "x": 660,
       "y": 287,
       "base": 302,
       "neighbours": {
@@ -631,7 +631,7 @@
       "variant": 33,
       "height": 0,
       "landmark": "memorial",
-      "x": 841,
+      "x": 852,
       "y": 302,
       "base": 302,
       "neighbours": {
@@ -647,7 +647,7 @@
       "terrain": "town",
       "variant": 28,
       "height": 4,
-      "x": 169,
+      "x": 180,
       "y": 274,
       "base": 334,
       "neighbours": {
@@ -660,7 +660,7 @@
       },
       "edges": [
         {
-          "style": "cliff",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         },
@@ -677,7 +677,7 @@
       "variant": 3,
       "height": 3,
       "landmark": "memorial",
-      "x": 361,
+      "x": 372,
       "y": 289,
       "base": 334,
       "neighbours": {
@@ -690,17 +690,17 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "steps",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "log",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         },
         {
-          "style": "log",
+          "style": "wall",
           "side": "se",
           "drop": 1
         }
@@ -712,7 +712,7 @@
       "variant": 30,
       "height": 1,
       "landmark": "memorial",
-      "x": 553,
+      "x": 564,
       "y": 319,
       "base": 334,
       "neighbours": {
@@ -731,7 +731,7 @@
       "variant": 32,
       "height": 1,
       "landmark": "memorial",
-      "x": 745,
+      "x": 756,
       "y": 319,
       "base": 334,
       "neighbours": {
@@ -753,7 +753,7 @@
       "terrain": "town",
       "variant": 34,
       "height": 5,
-      "x": 73,
+      "x": 84,
       "y": 291,
       "base": 366,
       "neighbours": {
@@ -779,7 +779,7 @@
       "terrain": "town",
       "variant": 36,
       "height": 3,
-      "x": 265,
+      "x": 276,
       "y": 321,
       "base": 366,
       "neighbours": {
@@ -798,7 +798,7 @@
       "variant": 38,
       "height": 2,
       "landmark": "church",
-      "x": 457,
+      "x": 468,
       "y": 336,
       "base": 366,
       "neighbours": {
@@ -828,7 +828,7 @@
       "variant": 40,
       "height": 1,
       "landmark": "church",
-      "x": 649,
+      "x": 660,
       "y": 351,
       "base": 366,
       "neighbours": {
@@ -844,7 +844,7 @@
       "terrain": "town",
       "variant": 35,
       "height": 4,
-      "x": 169,
+      "x": 180,
       "y": 337,
       "base": 397,
       "neighbours": {
@@ -867,7 +867,7 @@
       "terrain": "town",
       "variant": 37,
       "height": 3,
-      "x": 361,
+      "x": 372,
       "y": 352,
       "base": 397,
       "neighbours": {
@@ -885,7 +885,7 @@
           "drop": 1
         },
         {
-          "style": "cliff",
+          "style": "wall",
           "side": "se",
           "drop": 1
         }
@@ -897,7 +897,7 @@
       "variant": 39,
       "height": 1,
       "landmark": "church",
-      "x": 553,
+      "x": 564,
       "y": 382,
       "base": 397,
       "neighbours": {
@@ -914,7 +914,7 @@
       "variant": 42,
       "height": 4,
       "landmark": "church",
-      "x": 265,
+      "x": 276,
       "y": 369,
       "base": 429,
       "neighbours": {
@@ -953,7 +953,7 @@
       "terrain": "woodland",
       "variant": 2,
       "height": 2,
-      "x": 457,
+      "x": 468,
       "y": 399,
       "base": 429,
       "neighbours": {
@@ -964,7 +964,7 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         }
@@ -975,7 +975,7 @@
       "terrain": "town",
       "variant": 41,
       "height": 4,
-      "x": 169,
+      "x": 180,
       "y": 401,
       "base": 461,
       "neighbours": {
@@ -996,7 +996,7 @@
       "terrain": "town",
       "variant": 43,
       "height": 3,
-      "x": 361,
+      "x": 372,
       "y": 416,
       "base": 461,
       "neighbours": {
@@ -1007,7 +1007,7 @@
       },
       "edges": [
         {
-          "style": "cliff",
+          "style": "wall",
           "side": "ne",
           "drop": 1
         }
@@ -1018,7 +1018,7 @@
       "terrain": "town",
       "variant": 44,
       "height": 3,
-      "x": 265,
+      "x": 276,
       "y": 448,
       "base": 493,
       "neighbours": {
@@ -1036,8 +1036,8 @@
     ],
     "matrix": [
       [
-        -12655.839459081755,
-        20506.97713599779
+        -12655.839459081893,
+        20506.977135997786
       ],
       [
         -20067.92630439324,
@@ -1045,7 +1045,7 @@
       ]
     ],
     "offset": [
-      515.046511627907,
+      526.046511627907,
       282.84853488371976
     ]
   }

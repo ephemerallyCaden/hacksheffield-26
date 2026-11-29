@@ -50,6 +50,31 @@ export const FORMS: Record<Form, { width: [number, number]; storeys: number[]; s
   cottage: { width: [0.068, 0.082], storeys: [1], shapes: ["gable"] },
 };
 
+/** Each kind of town's mix of house forms, as shares. */
+const MIX: Record<string, [Form, number][]> = {
+  dense: [["tall", 0.45], ["house", 0.45], ["cottage", 0.1]],
+  street: [["tall", 0.35], ["house", 0.5], ["cottage", 0.15]],
+  square: [["tall", 0.35], ["house", 0.5], ["cottage", 0.15]],
+  mid: [["tall", 0.2], ["house", 0.5], ["cottage", 0.3]],
+  sparse: [["house", 0.45], ["cottage", 0.55]],
+};
+
+/** `count` houses as clusters of 2–5, seeded: one cluster of up to three, else a few, none of a single house. */
+function clusterSizes(count: number, random: () => number): number[] {
+  if (count <= 3) return [count];
+  const sizes: number[] = [];
+  for (let left = count; left > 0; ) {
+    if (left <= 3 || (left <= 5 && random() < 0.5)) {
+      sizes.push(left);
+      break;
+    }
+    const size = 2 + Math.floor(random() * (Math.min(5, left - 2) - 1));
+    sizes.push(size);
+    left -= size;
+  }
+  return sizes;
+}
+
 /** The roof ramps and shapes a house can have (map-style.json, design/map/src/town.mjs). */
 export const ROOFS = ["town-roof", "terracotta", "slate", "moss"];
 export const SHAPES = ["hat", "gable", "hip"];
@@ -183,7 +208,16 @@ export function pathPlan(h3: string, streets: readonly Street[], radius: number,
  * rows, by its kind), and gardens, hedges and trees fill the gaps.
  */
 export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
-  const random = seeded(hash(`${seed}:${hex.h3}`));
+  // A few seeded tries, keeping the first where no house stands alone in a hex of several.
+  let tried: { plan: TownPlan; alone: boolean } | undefined;
+  for (let attempt = 0; attempt < 6 && (!tried || tried.alone); attempt++) {
+    tried = layTown(hex, radius, seeded(hash(attempt ? `${seed}:${hex.h3}:${attempt}` : `${seed}:${hex.h3}`)));
+  }
+  return tried!.plan;
+}
+
+/** One try at townPlan's layout, with `random`; `alone` if a house of a hex of several ended up in no cluster. */
+function layTown(hex: TownHex, radius: number, random: () => number): { plan: TownPlan; alone: boolean } {
   const jitter = (size: number) => (random() - 0.5) * size;
   const apothem = (radius * Math.sqrt(3)) / 2;
   /** How far `p` lies in from `side`, and inside the hex (from its nearest side), in metres (negative outside). */
@@ -204,24 +238,27 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
   const onPlaza = (p: Point, margin: number) => plaza !== undefined && Math.abs(p[0] - plaza.at[0]) < plaza.x + margin && Math.abs(p[1] - plaza.at[1]) < plaza.z + margin;
   const nearChurch = (p: Point, margin: number) => church !== undefined && distance(p, church.at) < margin;
 
-  // Where houses may go, best first: along the streets from the edge inwards, round the square, or anywhere.
+  // Where a cluster may start, best first, with the way its row runs: over the south-facing sides into the town in
+  // front (along the side, clear of the street across its middle), near other edges, along the streets out from the
+  // edges, round the square, then anywhere.
   const style = hex.kind === "sparse" ? "scatter" : hex.kind === "square" ? "court" : hex.kind === "dense" || hex.kind === "street" ? "rows" : ["rows", "rows", "scatter", "court"][Math.floor(random() * 4)];
-  const gap = style === "rows" ? 0.06 : 0.08;
-  const spots: { at: Point; turn: number }[] = [];
+  const anchors: { at: Point; angle: number }[] = [];
   /** A spot `depth` in from side `k`, `along` it from its middle. */
   const bySide = (k: number, depth: number, along: number): Point => {
     const [normal, tangent] = [out(SIDES[k]), [Math.cos((k * Math.PI) / 3), Math.sin((k * Math.PI) / 3)]];
     return [normal[0] * (apothem - depth) + tangent[0] * along, normal[1] * (apothem - depth) + tangent[1] * along];
   };
-  // Houses over the south-facing sides into the town in front first, clear of the street across the middle, then a
-  // couple near other edges, so the town runs on into the next hex.
   for (const side of spill) {
-    for (const hand of random() < 0.5 ? [1, -1] : [-1, 1]) {
-      spots.push({ at: bySide(SIDES.indexOf(side), 0.034 + random() * 0.008, hand * (0.045 + random() * 0.05)), turn: 0.05 + random() * 0.4 });
+    const k = SIDES.indexOf(side);
+    const inward = Math.atan2(-out(side)[1], -out(side)[0]);
+    for (const hand of random() < 0.5 ? [1, -1, 1, -1] : [-1, 1, -1, 1]) {
+      const at = bySide(k, 0.036 + random() * 0.006, hand * (0.035 + random() * 0.06));
+      anchors.push({ at, angle: (k * Math.PI) / 3 + (hand < 0 ? Math.PI : 0) }, { at, angle: inward });
     }
   }
-  for (let i = 0; hex.houses >= 3 && i < 2; i++) {
-    spots.push({ at: bySide(Math.floor(random() * 6), 0.045 + random() * 0.025, jitter(0.2)), turn: 0.05 + random() * 0.4 });
+  for (let i = 0; i < 3; i++) {
+    const k = Math.floor(random() * 6);
+    anchors.push({ at: bySide(k, 0.045 + random() * 0.025, jitter(0.16)), angle: (k * Math.PI) / 3 + (random() < 0.5 ? Math.PI : 0) });
   }
   for (const { points, width } of style === "scatter" ? [] : paths) {
     for (let k = 0; k + 1 < points.length; k++) {
@@ -229,40 +266,144 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
       const length = distance(a, b);
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
       const across: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
-      for (let t = k === 0 ? 0.05 : gap / 2; t < length; t += gap) {
+      for (let t = k === 0 ? 0.05 : 0.04; t < length; t += 0.07) {
         for (const hand of [1, -1]) {
-          const reach = width / 2 + 0.042 + random() * 0.012;
-          const at: Point = [a[0] + ((b[0] - a[0]) * t) / length + hand * across[0] * reach, a[1] + ((b[1] - a[1]) * t) / length + hand * across[1] * reach];
-          spots.push({ at, turn: alongStreet(angle) + 0.15 + jitter(0.2) });
+          const reach = width / 2 + 0.04 + random() * 0.01;
+          anchors.push({ at: [a[0] + ((b[0] - a[0]) * t) / length + hand * across[0] * reach, a[1] + ((b[1] - a[1]) * t) / length + hand * across[1] * reach], angle });
         }
       }
     }
   }
   if (style === "court") {
-    for (let i = 0; i < 9; i++) {
-      const angle = (i / 9) * 2 * Math.PI + random() * 0.3;
-      spots.push({ at: [hub[0] + Math.cos(angle) * 0.115, hub[1] + Math.sin(angle) * 0.1], turn: 0.1 + random() * 0.3 });
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * 2 * Math.PI + random() * 0.3;
+      anchors.push({ at: [hub[0] + Math.cos(angle) * 0.12, hub[1] + Math.sin(angle) * 0.1], angle: angle + Math.PI / 2 });
     }
   }
   for (let i = 0; i < 300; i++) {
     const [angle, far] = [random() * 2 * Math.PI, apothem * Math.sqrt(random())];
-    spots.push({ at: [Math.cos(angle) * far, Math.sin(angle) * far], turn: 0.05 + random() * 0.4 });
+    anchors.push({ at: [Math.cos(angle) * far, Math.sin(angle) * far], angle: random() * Math.PI });
   }
 
-  const houses: TownPlan["houses"] = [];
-  const storeys = () => (hex.kind === "sparse" ? 1 + (random() < 0.5 ? 1 : 0) : 2 + (random() < (hex.kind === "dense" || hex.kind === "street" ? 0.45 : 0.2) ? 1 : 0));
+  // Each house's form, seeded by the hex's kind; a lone house is a cottage.
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
-  for (const { at, turn } of spots) {
-    if (houses.length >= hex.houses) break;
-    if (room(at) < 0 || offStreet(at) < 0.03 || onPlaza(at, 0.02) || nearChurch(at, 0.11)) continue;
-    if (houses.some((house) => distance(house.at, at) < 0.058)) continue;
-    // A seeded house; a roof unlike any house beside it.
-    const house = { at, turn, form: "house" as Form, storeys: storeys(), width: Number((0.04 + random() * 0.018).toFixed(4)), roof: pick(ROOFS), shape: pick(SHAPES) };
-    const beside = houses.filter((other) => distance(other.at, at) < 0.075);
-    for (let turnRoof = 0; turnRoof < ROOFS.length && beside.some((o) => o.roof === house.roof && o.shape === house.shape && o.storeys === house.storeys); turnRoof++) {
+  const mix = MIX[hex.kind ?? "mid"] ?? MIX.mid;
+  const forms: Form[] = Array.from({ length: hex.houses }, () => {
+    if (hex.houses === 1) return "cottage";
+    let roll = random();
+    return (mix.find(([, share]) => (roll -= share) < 0) ?? mix[0])[0];
+  });
+
+  // Houses in clusters and terraces of 2–5 along the streets, their walls touching and roofs overlapping, with gaps
+  // between the clusters. A cluster that fits nowhere splits in two.
+  const houses: TownPlan["houses"] = [];
+  const fits = (at: Point, width: number, others: readonly TownPlan["houses"][number][]) =>
+    room(at) >= 0 && offStreet(at) >= 0.03 && !onPlaza(at, 0.02) && !nearChurch(at, 0.11) &&
+    others.every((other) => distance(other.at, at) >= Math.max(0.058, (other.width + width) / 2 + 0.035));
+  type House = TownPlan["houses"][number];
+  /** A house of `form` with its walls `spacing` on from `prev` along `angle` (or at `at`), if it fits clear of `others`. */
+  const build = (form: Form, angle: number, at: Point, others: readonly House[], prev?: House, stagger = 0): House | null => {
+    const shape = FORMS[form];
+    const width = Number((shape.width[0] + random() * (shape.width[1] - shape.width[0])).toFixed(4));
+    const spacing = prev ? Math.max(0.0505, (prev.width + width) / 2 + 0.002) : 0;
+    const base: Point = prev ? [prev.at[0] + Math.cos(angle) * spacing, prev.at[1] + Math.sin(angle) * spacing] : at;
+    const placed: Point = [base[0] - Math.sin(angle) * stagger, base[1] + Math.cos(angle) * stagger];
+    if (!fits(placed, width, others)) return null;
+    return { at: placed, turn: alongStreet(angle) + jitter(0.08), form, storeys: pick(shape.storeys), width, roof: pick(ROOFS), shape: pick(shape.shapes) };
+  };
+  /**
+   * As much of the cluster of `kinds` as fits, laid from `start` along its row (turning a corner after three, as an
+   * L, if `bend`): at least `least` houses, or none.
+   */
+  const lay = (start: { at: Point; angle: number }, kinds: Form[], bend: number, least: number) => {
+    const row: House[] = [];
+    let angle = start.angle;
+    for (const [i, form] of kinds.entries()) {
+      if (bend && i === 3) angle += bend;
+      const house = build(form, angle, start.at, houses, row[i - 1], (i % 2 ? 1 : -1) * 0.004);
+      if (!house) break;
+      row.push(house);
+    }
+    return row.length >= least ? { row, angle } : null;
+  };
+  const clusters: { row: House[]; angle: number }[] = [];
+  /** Adds a house of `form` to either end of a cluster with room, if one fits: true if it did. */
+  const join = (form: Form) => {
+    for (const cluster of clusters.filter((c) => c.row.length < 5)) {
+      const others = houses.filter((h) => !cluster.row.includes(h));
+      // Its two ends first, then behind or in front of any of its houses, roofs overlapping back to front.
+      const spots: [House, number, boolean][] = [[cluster.row.at(-1)!, cluster.angle, true], [cluster.row[0], cluster.angle + Math.PI, false]];
+      for (const member of cluster.row) spots.push([member, cluster.angle - Math.PI / 2, true], [member, cluster.angle + Math.PI / 2, true]);
+      for (const [end, angle, last] of spots) {
+        const house = build(form, angle, end.at, others, end);
+        if (!house || cluster.row.some((member) => member !== end && distance(member.at, house.at) < 0.0505)) continue;
+        house.turn = alongStreet(cluster.angle) + jitter(0.08);
+        if (last) cluster.row.push(house);
+        else cluster.row.unshift(house);
+        houses.push(house);
+        return true;
+      }
+    }
+    return false;
+  };
+  const sizes = clusterSizes(hex.houses, random);
+  for (let next = 0; sizes.length; ) {
+    const size = sizes.shift()!;
+    const kinds = forms.slice(next, next + size);
+    const bend = size >= 4 && random() < 0.4 ? (random() < 0.5 ? 1 : -1) * (Math.PI / 2) : 0;
+    // A single house (but a hex's only one) joins the end of a cluster with room; failing that it stands alone.
+    if (size === 1 && hex.houses > 1 && join(kinds[0])) {
+      next += 1;
+      continue;
+    }
+    let cluster: { row: House[]; angle: number } | null = null;
+    for (const anchor of anchors) if ((cluster = lay(anchor, kinds, bend, Math.min(2, size)))) break;
+    if (!cluster) {
+      if (join(kinds[0])) {
+        next += 1;
+        if (size > 1) sizes.unshift(size - 1);
+      } else if (size > 1) sizes.unshift(Math.ceil(size / 2), Math.floor(size / 2));
+      else next += 1;
+      continue;
+    }
+    clusters.push(cluster);
+    houses.push(...cluster.row);
+    next += cluster.row.length;
+    // What didn't fit goes on in a cluster of its own, or a single house joins the next cluster, or this one's far end.
+    const rest = size - cluster.row.length;
+    if (rest >= 2) sizes.unshift(rest);
+    else if (rest === 1 && sizes.length && sizes[0] < 5) sizes[0] += 1;
+    else if (rest === 1) sizes.unshift(1);
+  }
+  // A house left standing alone moves to join a cluster, if one has room for it.
+  for (const lone of clusters.filter((c) => c.row.length === 1 && hex.houses > 1)) {
+    const [house] = lone.row;
+    houses.splice(houses.indexOf(house), 1);
+    clusters.splice(clusters.indexOf(lone), 1);
+    if (!join(house.form)) {
+      houses.push(house);
+      clusters.push(lone);
+    }
+  }
+  // A roof unlike any house beside it.
+  for (const house of houses) {
+    const beside = houses.filter((other) => other !== house && distance(other.at, house.at) < 0.075);
+    for (let k = 0; k < ROOFS.length && beside.some((o) => o.roof === house.roof && o.shape === house.shape && o.storeys === house.storeys); k++) {
       house.roof = ROOFS[(ROOFS.indexOf(house.roof) + 1) % ROOFS.length];
     }
-    houses.push(house);
+  }
+
+  // Lawns and garden grass in the gaps, a few large patches, more where the hex is green.
+  const lawns: TownPlan["lawns"] = [];
+  const wantLawns = Math.min(5, (hex.kind === "dense" ? 1 : 3) + Math.round(hex.green * 6));
+  for (let i = 0; i < 300 && lawns.length < wantLawns; i++) {
+    const [angle, far] = [random() * 2 * Math.PI, apothem * Math.sqrt(random())];
+    const at: Point = [Math.cos(angle) * far, Math.sin(angle) * far];
+    const [x, z] = [0.03 + random() * 0.035, 0.022 + random() * 0.022];
+    const size = Math.min(x, z);
+    if (inside(at) < 0 || offStreet(at) < size || onPlaza(at, size) || nearChurch(at, 0.09 + size)) continue;
+    if (houses.some((house) => distance(house.at, at) < house.width / 2 + size + 0.006) || lawns.some((lawn) => distance(lawn.at, at) < 0.06)) continue;
+    lawns.push({ at, x, z, turn: random() * Math.PI });
   }
 
   // Trees towards the edges, more where it's green and sparse; gardens and hedges by the quieter houses.
@@ -308,5 +449,6 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
   }
   // A square's centrepiece: a tree where the hex is green, else a fountain.
   const centre = plaza ? { at: hub, kind: hex.green >= 0.1 ? ("tree" as const) : ("fountain" as const) } : undefined;
-  return { paths, ...(plaza ? { plaza, centre } : {}), ...(church ? { church } : {}), houses, lawns: [], trees, bushes, hedges };
+  const plan = { paths, ...(plaza ? { plaza, centre } : {}), ...(church ? { church } : {}), houses, lawns, trees, bushes, hedges };
+  return { plan, alone: hex.houses > 1 && clusters.some((cluster) => cluster.row.length === 1) };
 }
