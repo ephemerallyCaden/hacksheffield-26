@@ -1,10 +1,7 @@
 import type { KeyValueStore } from "../identity";
 
-/**
- * The notices a player sees once: the safety notice before the first walk, and the Gemini notice before the first
- * Interact. Both are on the map's first screen, before the first walk (#291).
- */
-export type NoticeId = "first-walk" | "first-interact";
+/** The notices a player sees once: the safety notice, on the map's first screen before the first walk (#291). */
+export type NoticeId = "first-walk";
 
 /** A notice shown until the player presses OK, then never again on this phone. */
 export interface OnceNotice {
@@ -48,7 +45,7 @@ export interface NoticeScreen {
   acknowledge(): Promise<void>;
 }
 
-export function createNoticeScreen(notices: readonly OnceNotice[]): NoticeScreen {
+function createNoticeScreen(notices: readonly OnceNotice[]): NoticeScreen {
   return {
     async pending() {
       const pending = await Promise.all(notices.map((notice) => notice.pending()));
@@ -58,4 +55,9 @@ export function createNoticeScreen(notices: readonly OnceNotice[]): NoticeScreen
       await Promise.all(notices.map((notice) => notice.acknowledge()));
     },
   };
+}
+
+/** The map's notice screen before the first walk (#291): the safety notice alone, since no find goes to the AI (#19). */
+export function createFirstScreen(store: KeyValueStore): NoticeScreen {
+  return createNoticeScreen([createOnceNotice(store, "first-walk")]);
 }

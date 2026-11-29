@@ -39,7 +39,7 @@ type ArChromeProps = {
   onJournal: () => void;
   /** A notice stacked just above the Interact pill, such as `GentleMiss` (#20). */
   notice?: ReactNode;
-  /** A find-flow overlay (`AlreadyMet`, `StillDeveloping`, #20). While one is shown it replaces the chrome over the feed. */
+  /** A find-flow overlay (`StillDeveloping`, #20). While one is shown it replaces the chrome over the feed. */
   children?: ReactNode;
 };
 
