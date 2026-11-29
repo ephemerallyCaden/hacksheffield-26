@@ -1,6 +1,6 @@
 import type { FindResult } from "../../../contracts/find-result";
 import type { ApiClient } from "../api/client";
-import type { FindInput } from "../api/finds";
+import { uploadFind, type FindInput } from "../api/finds";
 
 /** A snapshot as the queue keeps it: everything `submitFind` sends, plus whether it was taken with no signal. */
 export type QueuedSnapshot = FindInput & { offline: boolean };
@@ -25,8 +25,69 @@ export type SnapshotQueue = {
   size(): Promise<number>;
 };
 
-export function createQueue(_deps: { store: QueueStore; client: ApiClient }): SnapshotQueue {
-  throw new Error("not implemented");
+const PING_TIMEOUT_MS = 4_000;
+const FLUSH_EVERY_MS = 3_000;
+
+/** The live online check (SPEC.md → Offline mechanics): the OS's connectivity flag is only a hint. */
+async function ping(client: ApiClient): Promise<boolean> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<false>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(false);
+    }, PING_TIMEOUT_MS);
+  });
+  const request = client
+    .fetch(`${client.baseUrl}/api/ping`, { method: "GET", signal: controller.signal })
+    .then((res) => res.ok)
+    .catch(() => false);
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function createQueue(deps: { store: QueueStore; client: ApiClient }): SnapshotQueue {
+  const { store, client } = deps;
+  const inFlight = new Set<string>();
+
+  async function upload(card: QueuedSnapshot): Promise<void> {
+    const outcome = await uploadFind(card, client);
+    if (outcome.kind !== "result" || outcome.result.status === "developing") return;
+    await store.save({ ...card, state: "developed", result: outcome.result });
+  }
+
+  return {
+    async add(snapshot) {
+      await store.save({ ...snapshot, state: "undeveloped" });
+    },
+
+    async flush() {
+      const waiting = (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
+      if (waiting.length === 0) return;
+      if (!(await ping(client))) {
+        console.warn(`offline: ping got no answer within ${PING_TIMEOUT_MS / 1000} s; ${waiting.length} snapshot(s) stay queued`);
+        return;
+      }
+      const claimed = waiting.filter((card) => !inFlight.has(card.clientId));
+      claimed.forEach((card) => inFlight.add(card.clientId));
+      await Promise.all(
+        claimed.map(async (card) => {
+          try {
+            await upload(card);
+          } finally {
+            inFlight.delete(card.clientId);
+          }
+        }),
+      );
+    },
+
+    async size() {
+      return (await store.list()).filter((card) => card.state === "undeveloped").length;
+    },
+  };
 }
 
 export type FlushTrigger = "connectivity" | "resume" | "developNow";
@@ -42,10 +103,39 @@ export type Clock = {
 };
 
 /** Flushes on start, on each trigger, and every 3 s while the queue isn't empty. Returns a function that stops it. */
-export function scheduleFlush(_deps: {
+export function scheduleFlush(deps: {
   queue: Pick<SnapshotQueue, "flush" | "size">;
   clock: Clock;
   events: FlushEvents;
 }): () => void {
-  throw new Error("not implemented");
+  const { queue, clock, events } = deps;
+  let timer: unknown;
+  let stopped = false;
+
+  function disarm() {
+    if (timer !== undefined) clock.clearTimeout(timer);
+    timer = undefined;
+  }
+
+  async function run() {
+    disarm();
+    try {
+      await queue.flush();
+    } catch (error) {
+      console.warn(`queue flush failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (stopped) return;
+    const pending = await queue.size().catch(() => 0);
+    disarm();
+    if (pending > 0 && !stopped) timer = clock.setTimeout(() => void run(), FLUSH_EVERY_MS);
+  }
+
+  const unsubscribe = (["connectivity", "resume", "developNow"] as const).map((trigger) => events.on(trigger, () => void run()));
+  void run();
+
+  return () => {
+    stopped = true;
+    disarm();
+    unsubscribe.forEach((off) => off());
+  };
 }
