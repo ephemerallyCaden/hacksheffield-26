@@ -16,6 +16,8 @@ export function routeReducer(route: Route, action: RouteAction): Route {
       return { screen: "ar" };
     case "openCollection":
       return { screen: "collection" };
+    case "openCredits":
+      return { screen: "credits" };
     case "backToMap":
       return { screen: "map" };
     default:

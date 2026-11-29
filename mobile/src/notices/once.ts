@@ -5,12 +5,32 @@ export type NoticeId = "first-walk" | "first-interact";
 
 /** A notice shown until the player presses OK, then never again on this phone. */
 export interface OnceNotice {
-  /** True until the notice is acknowledged. */
+  /** True until the notice is acknowledged. A store that can't be read shows the notice. */
   pending(): Promise<boolean>;
-  /** The player pressed OK. */
+  /** The player pressed OK. If the store can't save it, the notice still stays hidden until the app restarts. */
   acknowledge(): Promise<void>;
 }
 
-export function createOnceNotice(_store: KeyValueStore, _id: NoticeId): OnceNotice {
-  throw new Error("not implemented");
+export function createOnceNotice(store: KeyValueStore, id: NoticeId): OnceNotice {
+  const key = `notices.${id}`;
+  let acknowledged = false;
+  return {
+    async pending() {
+      if (acknowledged) return false;
+      try {
+        acknowledged = (await store.getItem(key)) !== null;
+      } catch (error) {
+        console.warn(`notices: could not read ${key}, showing the notice: ${String(error)}`);
+      }
+      return !acknowledged;
+    },
+    async acknowledge() {
+      acknowledged = true;
+      try {
+        await store.setItem(key, "ok");
+      } catch (error) {
+        console.warn(`notices: could not save ${key}, it will show again after a restart: ${String(error)}`);
+      }
+    },
+  };
 }

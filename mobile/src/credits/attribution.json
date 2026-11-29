@@ -1,1 +1,456 @@
-[]
+[
+  {
+    "heading": "Map terrain",
+    "blocks": [
+      {
+        "kind": "table",
+        "columns": [
+          "Source",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "ESA WorldCover 10 m 2021 v200",
+                "url": "https://esa-worldcover.org/"
+              }
+            ],
+            [
+              {
+                "text": "land-cover class per hex (built-up, trees, grass, cropland, water, bare)"
+              }
+            ],
+            [
+              {
+                "text": "CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Copernicus DEM GLO-30",
+                "url": "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model"
+              }
+            ],
+            [
+              {
+                "text": "mean elevation per hex"
+              }
+            ],
+            [
+              {
+                "text": "© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Free use with this credit"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Overture Maps",
+                "url": "https://overturemaps.org/"
+              },
+              {
+                "text": " release 2026-11-18.0: base/land_use, base/water, buildings/building, transportation/segment"
+              }
+            ],
+            [
+              {
+                "text": "parks, farmland and woods; water; building cover; footways and paths"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © Overture Maps Foundation, including © OpenStreetMap contributors and the other sources listed in "
+              },
+              {
+                "text": "Overture's attribution",
+                "url": "https://docs.overturemaps.org/attribution/"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "OpenStreetMap",
+                "url": "https://www.openstreetmap.org/copyright"
+              },
+              {
+                "text": " via the Overpass API"
+              }
+            ],
+            [
+              {
+                "text": "landmarks (places of worship, memorials, viewpoints, peaks, historic sites)"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © OpenStreetMap contributors"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Kontur Population",
+                "url": "https://data.humdata.org/organization/kontur"
+              },
+              {
+                "text": " (Great Britain, 2023-11-01, kontur_population_GB_20231101)"
+              }
+            ],
+            [
+              {
+                "text": "population density per hex"
+              }
+            ],
+            [
+              {
+                "text": "CC BY 4.0. © Kontur"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "OpenStreetMap",
+                "url": "https://www.openstreetmap.org/copyright"
+              },
+              {
+                "text": " via the Overpass API (pipeline/map-cover.mjs, #16; the overpass.kumi.systems mirror, queried 2026-11-29)"
+              }
+            ],
+            [
+              {
+                "text": "the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length (fixtures/cover/)"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see fixtures/cover/README.md)"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "heading": "Hex rarity",
+    "blocks": [
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "Only counts and coordinates are used, never the photos or text themselves."
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Source",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Geograph Britain and Ireland",
+                "url": "https://www.geograph.org.uk/"
+              },
+              {
+                "text": ", via its copies on "
+              },
+              {
+                "text": "Wikimedia Commons",
+                "url": "https://commons.wikimedia.org/"
+              }
+            ],
+            [
+              {
+                "text": "how many photos each hex has"
+              }
+            ],
+            [
+              {
+                "text": "Each photo is CC BY-SA 2.0 by its photographer; we use only the count and the location"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "English Wikipedia",
+                "url": "https://en.wikipedia.org/"
+              },
+              {
+                "text": " geotagged articles (GeoData API)"
+              }
+            ],
+            [
+              {
+                "text": "how many articles each hex has"
+              }
+            ],
+            [
+              {
+                "text": "CC BY-SA 4.0; we use only the count and the coordinates"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "OpenStreetMap",
+                "url": "https://www.openstreetmap.org/copyright"
+              },
+              {
+                "text": " via the Overpass API"
+              }
+            ],
+            [
+              {
+                "text": "named features per hex, place names, item categories"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © OpenStreetMap contributors"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "heading": "Place facts",
+    "blocks": [
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "The facts a Local may mention about where it was found, hand-written in our own words from these English Wikipedia articles. Each fact names its article as its source."
+          }
+        ]
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Article",
+          "Hex it describes"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Weston Park, Sheffield",
+                "url": "https://en.wikipedia.org/wiki/Weston_Park,_Sheffield"
+              }
+            ],
+            [
+              {
+                "text": "Weston Park"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Bartolomé House",
+                "url": "https://en.wikipedia.org/wiki/Bartolom%C3%A9_House"
+              }
+            ],
+            [
+              {
+                "text": "Bartolomé House"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Arts Tower",
+                "url": "https://en.wikipedia.org/wiki/Arts_Tower"
+              }
+            ],
+            [
+              {
+                "text": "Leavygreave Road"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Information Commons, Sheffield",
+                "url": "https://en.wikipedia.org/wiki/Information_Commons,_Sheffield"
+              }
+            ],
+            [
+              {
+                "text": "Leavygreave Road"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "The Diamond, Sheffield",
+                "url": "https://en.wikipedia.org/wiki/The_Diamond,_Sheffield"
+              }
+            ],
+            [
+              {
+                "text": "The Diamond"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Weston Park Museum",
+                "url": "https://en.wikipedia.org/wiki/Weston_Park_Museum"
+              }
+            ],
+            [
+              {
+                "text": "Weston Park Museum"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sheffield Cathedral",
+                "url": "https://en.wikipedia.org/wiki/Sheffield_Cathedral"
+              }
+            ],
+            [
+              {
+                "text": "Sheffield Cathedral"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Devonshire Green",
+                "url": "https://en.wikipedia.org/wiki/Devonshire_Green"
+              }
+            ],
+            [
+              {
+                "text": "Devonshire Green"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sheffield Winter Garden",
+                "url": "https://en.wikipedia.org/wiki/Sheffield_Winter_Garden"
+              }
+            ],
+            [
+              {
+                "text": "Winter Garden"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Crookes Valley Park",
+                "url": "https://en.wikipedia.org/wiki/Crookes_Valley_Park"
+              }
+            ],
+            [
+              {
+                "text": "Crookes Valley Park"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Kelham Island Museum",
+                "url": "https://en.wikipedia.org/wiki/Kelham_Island_Museum"
+              }
+            ],
+            [
+              {
+                "text": "Kelham Island"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Ponderosa (Sheffield)",
+                "url": "https://en.wikipedia.org/wiki/Ponderosa_(Sheffield)"
+              }
+            ],
+            [
+              {
+                "text": "Ponderosa"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Fitzalan Square",
+                "url": "https://en.wikipedia.org/wiki/Fitzalan_Square"
+              }
+            ],
+            [
+              {
+                "text": "Fitzalan Square"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Sheaf Square",
+                "url": "https://en.wikipedia.org/wiki/Sheaf_Square"
+              }
+            ],
+            [
+              {
+                "text": "Sheaf Square"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Church of St Mark, Broomhill",
+                "url": "https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill"
+              }
+            ],
+            [
+              {
+                "text": "St Mark's, Broomhill"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "Text of English Wikipedia articles: CC BY-SA 4.0, © Wikipedia contributors."
+          }
+        ]
+      }
+    ]
+  }
+]

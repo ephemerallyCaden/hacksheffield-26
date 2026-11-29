@@ -12,6 +12,21 @@ export interface SignalWatch {
   enter(cell: string, layers: SignalLayers): SignalWarning | null;
 }
 
+/** A hex in both layers counts as a dead zone, the stronger warning. */
+function areaOf(cell: string, { hints, deadZones }: SignalLayers): SignalWarning | null {
+  if (deadZones.has(cell)) return "deadZone";
+  return hints.has(cell) ? "hint" : null;
+}
+
+/** Warns once per area entered: moving between hexes of the same area doesn't warn again, leaving and coming back does. */
 export function createSignalWatch(): SignalWatch {
-  throw new Error("not implemented");
+  let current: SignalWarning | null = null;
+  return {
+    enter(cell, layers) {
+      const area = areaOf(cell, layers);
+      const entered = area !== current ? area : null;
+      current = area;
+      return entered;
+    },
+  };
 }
