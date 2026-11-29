@@ -15,7 +15,6 @@ const family = (id: "street-furniture" | "oddity" | "flower-plant") => ({
   sprite: id,
   lore: "A short bit of lore.",
   matchHint: "things of this kind",
-  loot: [{ id: `${id}-loot`, name: "Loot", icon: "icons/loot.png" }],
 });
 
 const species = (id: string, familyId: "street-furniture" | "oddity" | "flower-plant") => ({

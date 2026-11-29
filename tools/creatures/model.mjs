@@ -1,5 +1,6 @@
 // Reading a GLB back into plain data: what the checks, the renderer and the sprite sheets work from.
 import { ImageUtils, NodeIO, Primitive } from "@gltf-transform/core";
+import { KHRMaterialsUnlit } from "@gltf-transform/extensions";
 import * as THREE from "three";
 import { decodePng } from "./png.mjs";
 
@@ -43,8 +44,8 @@ function textureProblems(root) {
 
 /**
  * What a GLB contains, in world space:
- * - Its triangles, outline aside, for the renderer: linear colour, emissive colour, double-sidedness and, when
- *   textured, UVs and the decoded texture.
+ * - Its triangles, outline aside, for the renderer: linear colour, emissive colour, double-sidedness, whether the
+ *   material is unlit (KHR_materials_unlit) and, when textured, UVs and the decoded texture.
  * - How many triangles the "outline" hull has.
  * - Bounding boxes of the model (outline aside) and of its "face" node.
  * - The root node's meta.
@@ -55,7 +56,7 @@ function textureProblems(root) {
  *   times, values).
  */
 export async function readModel(bytes) {
-  const io = new NodeIO();
+  const io = new NodeIO().registerExtensions([KHRMaterialsUnlit]);
   const json = await io.binaryToJSON(bytes);
   // NodeIO drops extensions it has no handler for, so read them from the raw JSON first.
   const extensions = json.json.extensionsUsed ?? [];
@@ -69,6 +70,7 @@ export async function readModel(bytes) {
   const colours = [];
   const emissive = [];
   const doubleSided = [];
+  const unlit = [];
   const paints = [];
   let outlineTriangles = 0;
   const uvs = [];
@@ -112,6 +114,7 @@ export async function readModel(bytes) {
       const [r, g, b] = material ? material.getBaseColorFactor() : [1, 1, 1];
       const glow = material ? material.getEmissiveFactor() : [0, 0, 0];
       const sided = material ? material.getDoubleSided() : false;
+      const flat = Boolean(material?.getExtension(KHRMaterialsUnlit.EXTENSION_NAME));
       const position = primitive.getAttribute("POSITION");
       if (!position) continue;
       const texcoord = primitive.getAttribute("TEXCOORD_0");
@@ -140,6 +143,7 @@ export async function readModel(bytes) {
         textureOf.push(texture);
         emissive.push(...glow);
         doubleSided.push(sided);
+        unlit.push(flat);
       }
     }
     rest.vertices = new Float32Array(vertices);
@@ -167,6 +171,7 @@ export async function readModel(bytes) {
     colours: new Float32Array(colours),
     emissive: new Float32Array(emissive),
     doubleSided,
+    unlit,
     outlineTriangles,
     paints,
     materials: used.size,

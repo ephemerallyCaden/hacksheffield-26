@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Find · pop-out storyboard (motion spec)</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+    <style>
+      .contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+      .contact .print { padding: 6px; display: block; }
+      .frame { position: relative; height: 124px; overflow: hidden; background: var(--sky-uncommon); }
+      .frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 18px; border-top: 1px solid rgba(30, 27, 23, 0.25); }
+      .frame .sprite { position: absolute; left: 50%; bottom: 0; margin-left: -64px; animation: none; transform: translateY(12px); }
+      .contact figcaption { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 2px 0; }
+      .contact figcaption b { font-weight: 600; font-size: 14px; }
+    </style>
+  </head>
+  <body class="phone is-reading" data-time="23:58">
+    <header class="appbar"><button class="key key--bare" data-go="find-develop" aria-label="Back"><span class="key__ring"><i class="icon" data-icon="back"></i></span></button><h1 class="appbar__title">Pop-out</h1><span class="appbar__end t-label"><b class="t-figure">1.2</b> s · <b class="t-figure">30</b> fps</span></header>
+    <main class="page__body">
+      <h2 class="t-headline" style="margin-top: 4px">Conekin leaves the cone</h2>
+      <p class="t-body soft" style="margin-top: 6px">The creature's own popout clip, one scale and one baseline per frame. Each bounce is 45% of the last; the chrome stays out of the way.</p>
+      <div class="contact">
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -640px"></div></div><figcaption><b>Squash</b><span class="t-figure-s soft">f05</span></figcaption></figure>
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -1280px"></div></div><figcaption><b>Burst</b><span class="t-figure-s soft">f10</span></figcaption></figure>
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -1792px"></div></div><figcaption><b>Peak</b><span class="t-figure-s soft">f14</span></figcaption></figure>
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -2560px"></div></div><figcaption><b>Land</b><span class="t-figure-s soft">f20</span></figcaption></figure>
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -3328px"></div></div><figcaption><b>Hop</b><span class="t-figure-s soft">f26</span></figcaption></figure>
+        <figure class="print"><div class="frame"><div class="sprite sprite--cone-popout" style="background-position-x: -4480px"></div></div><figcaption><b>Settle</b><span class="t-figure-s soft">f35</span></figcaption></figure>
+      </div>
+      <h3 class="section-title">The glow grows with the tier</h3>
+      <ul class="rows">
+        <li class="row"><span class="row__label">Common</span><span class="row__end">ring</span></li>
+        <li class="row"><span class="row__label">Uncommon</span><span class="row__end">+ halo</span></li>
+        <li class="row"><span class="row__label">Rare</span><span class="row__end">+ sparkles</span></li>
+        <li class="row"><span class="row__label">Legendary</span><span class="row__end">+ beam</span></li>
+      </ul>
+    </main>
+    <footer class="page__foot" style="justify-content: flex-end"><button class="pill pill--primary" data-go="find-loot">Play the loot</button></footer>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

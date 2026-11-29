@@ -211,6 +211,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   let result: FindResult;
   let tier: Tier | null = null;
   let xpGained = 0;
+  let waypoints = 0;
   if (!local) {
     result = { status: "miss" };
   } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
@@ -221,7 +222,6 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       catalogue,
       family: local.family,
       metFamilies: await metFamilies(db, catalogue, player.id),
-      seed,
     });
     if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));
@@ -241,6 +241,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       isNewArea: !before.met.some((met) => cellToParent(met.h3, AREA_RESOLUTION) === area),
       repeatsOfSpecies: before.met.filter((met) => met.localId === local.id).length,
     });
+    waypoints = progression.waypointsPerTier[tier] * (request.offline ? progression.offGridMultiplier : 1);
     const totalXp = before.xp + xpGained;
     const role = CATEGORY_ROLE[local.family];
     const roleCounts = { ...before.roleCounts, [role]: before.roleCounts[role] + 1 };
@@ -258,6 +259,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
           ...(hex.placeName ? { place: hex.placeName } : {}),
         },
         loot,
+        waypoints,
         placeLore: placeLoreOf(outcome.result.placeLore, placeFacts),
         xpGained,
         totalXp,
@@ -280,12 +282,14 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     }
   }
 
-  await db.query("update finds set local_id = $1, tier = $2, xp = $3, result = $4::jsonb where id = $5", [
-    result.status === "local" ? result.local?.localId : null,
-    tier,
-    xpGained,
-    JSON.stringify(result),
-    findId,
-  ]);
+  await db.query(
+    `with paid as (
+       update finds set local_id = $1, tier = $2, xp = $3, waypoints = $4, result = $5::jsonb
+        where id = $6 and result is null
+        returning player_id, waypoints
+     )
+     update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
+    [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
+  );
   return Response.json(result);
 }

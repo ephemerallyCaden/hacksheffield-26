@@ -208,6 +208,56 @@ describe("snapshot queue", () => {
   });
 });
 
+function findPosts(fetch: ReturnType<typeof clientWith>["fetch"]) {
+  return fetch.mock.calls.filter(([url]) => !isPing(url));
+}
+
+function logged(): string[] {
+  return (["log", "info", "warn", "error", "debug"] as const).flatMap((method) =>
+    vi.mocked(console[method]).mock.calls.map((args) => args.map(String).join(" ")),
+  );
+}
+
+describe("snapshot queue after a 4xx upload error", () => {
+  it.each([400, 413])("given an upload answered %i, the card is marked failed and flush() no longer posts it", async (status) => {
+    const store = memoryStore();
+    const { client, fetch } = clientWith(async (url) =>
+      isPing(url) ? pong() : Response.json({ error: "snapshot rejected" }, { status }),
+    );
+    const queue = createQueue({ store, client });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+
+    await queue.flush();
+    expect(findPosts(fetch)).toHaveLength(1);
+    const [card] = await store.list();
+    expect(card).toMatchObject({ clientId: CONE_ID, state: "failed" });
+
+    await queue.flush();
+    await queue.flush();
+    expect(findPosts(fetch)).toHaveLength(1);
+  });
+
+  it('given a 401, the queue stops flushing and logs "rejected: check APP_SHARED_SECRET"', async () => {
+    const store = memoryStore();
+    const { client, fetch } = clientWith(async (url) =>
+      isPing(url) ? pong() : Response.json({ error: "unauthorized" }, { status: 401 }),
+    );
+    const queue = createQueue({ store, client });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+    await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
+
+    await queue.flush();
+    const postsAfterFirst = findPosts(fetch).length;
+    expect(postsAfterFirst).toBeGreaterThan(0);
+    expect(logged().some((line) => line.includes("rejected: check APP_SHARED_SECRET"))).toBe(true);
+
+    await queue.add(snapshot({ clientId: PLANT_ID, marker: "potted-plant" }));
+    await queue.flush();
+    await queue.flush();
+    expect(findPosts(fetch)).toHaveLength(postsAfterFirst);
+  });
+});
+
 function fakeClock() {
   let now = 0;
   let nextId = 1;
