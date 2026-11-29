@@ -28,6 +28,8 @@ const RIVER_HEX = "8919420c903ffff";
 const DIAMOND_HEX = "8919420cbb7ffff";
 /** Bartolomé House's hex: the default walk's first stir, the stage's first stop (DEMO.md, step 1). */
 const BARTOLOME_HEX = "8919420cbbbffff";
+/** The Winter Garden's hex, beside the Peace Gardens: the glasshouse itself, at about 53.3806, -1.4692 (#493). */
+const WINTER_GARDEN_HEX = "8919420c977ffff";
 
 /** What each destination's place badge is named for, in the rarity data the server reads (`src/server/hexes.ts`). */
 const PLACES: Record<string, string> = { cathedral: "Sheffield Cathedral", river: "Nursery Street Pocket Park" };
@@ -159,11 +161,12 @@ afterEach(() => {
 });
 
 describe("demo routes to the Cathedral and the river (#435)", () => {
-  test("Besides the default walk there are the demo routes Bartolomé House (#466), Cathedral and River; each is connected along the streets, ends on its destination hex (Bartolomé House's, the Cathedral's, and one on the River Don) and stays on the board", () => {
+  test("Besides the default walk there are the demo routes Bartolomé House (#466), Cathedral, River and the Winter Garden (#493); each is connected along the streets, ends on its destination hex (Bartolomé House's, the Cathedral's, one on the River Don, and the Winter Garden's) and stays on the board", () => {
     expect(DEMO_ROUTES.map(({ id, name, destination }) => [id, name, destination])).toEqual([
       ["bartolome", "Bartolomé House", BARTOLOME_HEX],
       ["cathedral", "the Cathedral", CATHEDRAL_HEX],
       ["river", "the river", RIVER_HEX],
+      ["winter-garden", "the Winter Garden", WINTER_GARDEN_HEX],
     ]);
     expect(RARITY.get(RIVER_HEX)?.items, "the river's hex has water in it").toContain("water");
     const diamond = demoWalk[demoWalk.length - 1];
@@ -349,6 +352,43 @@ describe("Go to Bartolomé House, the demo walk's first stop (#466)", () => {
     await walked.simulateWalk();
     expect(walked.state().revealed.has(BARTOLOME_HEX)).toBe(true);
     expect(walked.state().stirring).toBe(BARTOLOME_HEX);
+  });
+});
+
+describe("Walk to and Go to the Winter Garden, the demo flower's spot (#493)", () => {
+  test("Debug's Walk to the Winter Garden follows a demo route from the Diamond into the Winter Garden's hex on the board, where it stays, and the hex always stirs and opens AR; Go to the Winter Garden puts the player there ready for AR", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const route = routeOf("winter-garden");
+    expect([`Walk to ${route.name}`, `Go to ${route.name}`], "Debug's buttons").toEqual(["Walk to the Winter Garden", "Go to the Winter Garden"]);
+    expect(route.destination, "the hex of the Winter Garden's glasshouse").toBe(latLngToCell(53.3806, -1.4692, 9));
+    expect(BOARD.has(route.destination), "on the board").toBe(true);
+    expect(RARITY.get(route.destination)?.placeName, "the find's place line").toBe("Winter Garden");
+
+    const track = DemoTrack.parse(route.track);
+    const arrival = track.findIndex((position) => cellOf(position) === route.destination);
+    expect(arrival, "it reaches the Winter Garden").toBeGreaterThan(0);
+    expect(track.slice(arrival).map(cellOf), "and stays there, so one walk stirs it once").toEqual(track.slice(arrival).map(() => route.destination));
+
+    // Walk to: a fresh install (the explored seed revealed), then again after a find there.
+    const walker = demoSession({ seeded: true });
+    await walker.load();
+    await walker.chooseRoute(route.id);
+    await walkToTheStir(walker, route.destination);
+    expectStirOpensAr(walker);
+    walker.answerStir();
+    await walkToTheStir(walker, route.destination);
+    expectStirOpensAr(walker);
+
+    // Go to: a simulated position on the hex, with AR opening directly.
+    const phone = fakePhone();
+    const goer = demoSession({ seeded: true, location: phone.location });
+    await goer.setRealLocation(true);
+    phone.fix(demoWalk[0]);
+    await goer.goTo(route.id);
+    expect(goer.state().realLocation).toBe(false);
+    expect(goer.place()).toEqual({ h3: route.destination, simulated: true });
+    expect(goer.state().stirring, "AR opens directly, not the stirs sheet").toBeNull();
+    expect(goer.state().demoRoute).toBe(route.id);
   });
 });
 
