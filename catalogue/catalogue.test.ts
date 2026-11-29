@@ -110,10 +110,10 @@ describe("shipped catalogue", () => {
     }
   });
 
-  test("adds the gallery species Twinkle, Mochi, Seraphine, Belle, Daffy, Dandy, Foxy and Pip, each with lore and a matchHint naming its specific object", () => {
+  test("adds the gallery species Twinkle, Pibbles, Seraphine, Belle, Daffy, Dandy, Foxy and Pip, each with lore and a matchHint naming its specific object", () => {
     const NEW_SPECIES = [
       { id: "christmas-lights", name: "Twinkle", family: "street-furniture", object: /christmas lights/i },
-      { id: "cat", name: "Mochi", family: "wildlife", object: /\bcat\b/i },
+      { id: "cat", name: "Pibbles", family: "wildlife", object: /\bcat\b/i },
       { id: "cathedral-angel", name: "Seraphine", family: "statue-monument", object: /stone angel statue/i },
       { id: "flower-bluebell", name: "Belle", family: "flower-plant", object: /bluebell/i },
       { id: "flower-daffodil", name: "Daffy", family: "flower-plant", object: /daffodil/i },
