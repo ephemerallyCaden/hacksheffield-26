@@ -6,6 +6,9 @@ export const meta = {
   notes: "Sweet and simple: a classic common daisy with a ring of fat white petals blushing pink at the tips around a big domed yellow centre, where a small happy face sits. A short thick stem splits into two leaf feet, and two little spoon-leaf arms wave, one up, one down, with a gentle head tilt.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { y: 0.345, z: 0.014, roll: 0.14, lookUp: 0.08 };
 const LEG_TOP = 0.095;
 const LEAN = -0.06;
