@@ -15,10 +15,21 @@ export type CollectionCards = {
   saved: SavedPrint[];
 };
 
+type SavedCard = Exclude<Card, { state: "developed" }>;
+
+function savedPrint(card: SavedCard): SavedPrint {
+  const { clientId, snapshotUri } = card;
+  if (card.state === "failed") {
+    return { clientId, snapshotUri, title: "Couldn't develop", line: "The server couldn't read this snapshot.", developNow: false };
+  }
+  const line = card.offline ? "Develops back on the grid · +1 tier" : "Develops back on the grid";
+  return { clientId, snapshotUri, title: "Undeveloped", line, developNow: true };
+}
+
 export function collectionCards(cards: Card[]): CollectionCards {
   return {
     cards: cards.map(({ clientId, marker, state }) => ({ clientId, marker, state, error: state === "failed" })),
     undevelopedCount: cards.filter((card) => card.state === "undeveloped").length,
-    saved: [],
+    saved: cards.filter((card): card is SavedCard => card.state !== "developed").map(savedPrint),
   };
 }

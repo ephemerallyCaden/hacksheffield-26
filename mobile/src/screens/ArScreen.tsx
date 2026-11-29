@@ -11,14 +11,13 @@ import {
   type ViroTrackingState,
 } from "@reactvision/react-viro";
 import { randomUUID } from "expo-crypto";
-import { File } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
 import { Linking, PixelRatio, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
-import { submitFind, type FindScreen } from "../api/finds";
+import type { FindScreen } from "../api/finds";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
@@ -42,19 +41,22 @@ import {
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
+import { collectionCards } from "../collection/cards";
 import { feel } from "../feel/device";
-import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
 import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
+import { developOrSave, nextPopout } from "../find/offline";
 import { mapSession } from "../map/current";
 import { modelSource } from "../models";
+import { flushNow, netState, offlineQueue, savedCards, snapshotFile } from "../queue/current";
+import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
 import { localSprite } from "../ui/sprites";
-import { GentleMiss } from "../ui/states";
+import { GentleMiss, StillDeveloping } from "../ui/states";
 
 type Props = { navigate: Navigate };
 
@@ -92,11 +94,12 @@ type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 /** What Interact acts on: a marker's label and anchor, or (with no surface) a detection's label and screen position. */
 type Target = { label: string; anchor: Marker["anchor"] } | { label: string; anchor: null; at: Point };
 
-/** The find flow: grab (markers hidden) → develop → pop-out and loot, or a notice. */
+/** The find flow: grab (markers hidden) → develop → pop-out and loot, or saved undeveloped with no signal (#60), or a notice. */
 type Find =
   | { step: "idle" }
   | { step: "grab" }
   | { step: "develop"; id: string; target: Target; uri: string; still: boolean; local?: Local }
+  | { step: "saved"; uri: string }
   /** `popping` until the settle, then `settled` (the name shows), then `open` (the loot drops in). */
   | { step: "popout"; target: Target; local: Local; stage: "popping" | "settled" | "open" }
   | { step: "notice"; text: string };
@@ -187,6 +190,9 @@ function MarkerAr({ navigate }: Props) {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [locals, setLocals] = useState<PoppedLocal[]>([]);
   const [find, setFind] = useState<Find>(IDLE);
+  /** The snapshots saved off the grid (#60): how many wait to develop, and which have developed since. */
+  const [saved, setSaved] = useState<Card[]>([]);
+  const savedRef = useRef<Card[]>([]);
   const [wake] = useState(createInteractWake);
   const [awake, setAwake] = useState(false);
   const [missed, setMissed] = useState(false);
@@ -214,6 +220,27 @@ function MarkerAr({ navigate }: Props) {
     screenRef.current = screen;
   }, [find, screen]);
 
+  /**
+   * A snapshot saved off the grid that has developed since pops out on its "!" while AR is free (#60): its print
+   * develops from the saved snapshot, then the Local pops out at the anchor with the tier it developed with. Checked
+   * when a card is saved, a "!" is placed, and a find ends.
+   */
+  const popSaved = useCallback(() => {
+    if (busy.current) return;
+    const next = nextPopout(savedRef.current, markersRef.current.map((m) => m.label));
+    const marker = next && markersRef.current.find((m) => m.label === next.card.marker);
+    if (!next || !marker) return;
+    const { card, local } = next;
+    busy.current = true;
+    held.current = card.marker;
+    tracker.hold(card.marker);
+    console.log(`AR-FIND ${card.clientId} developed off the grid into ${local.localId} (${local.tier ?? "no tier"}): popping it out on its "!"`);
+    savedCards
+      .save({ ...card, poppedOut: true })
+      .catch((error: unknown) => console.warn(`AR-FIND could not mark ${card.clientId} popped out: ${String(error)}`));
+    setFind({ step: "develop", id: card.clientId, target: { label: marker.label, anchor: marker.anchor }, uri: card.snapshotUri, still: false, local });
+  }, [tracker]);
+
   /** Once a label has a "!", the queue stops hit-testing it. */
   const show = useCallback(
     (marker: Marker) => {
@@ -223,8 +250,9 @@ function MarkerAr({ navigate }: Props) {
       markersRef.current = next;
       setMarkers(next);
       console.log(`AR-MARKERS marker ${marker.label} ${marker.source}`);
+      popSaved();
     },
-    [queue],
+    [popSaved, queue],
   );
 
   /** Hit-tests a point in integer physical px (from `hitTestPoint`), resolving to the anchor or `null`. */
@@ -290,7 +318,8 @@ function MarkerAr({ navigate }: Props) {
     if (held.current !== null) tracker.release(held.current);
     held.current = null;
     setFind(IDLE);
-  }, [tracker]);
+    popSaved();
+  }, [popSaved, tracker]);
 
   /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
   const interact = useCallback(async (target: Target) => {
@@ -318,12 +347,13 @@ function MarkerAr({ navigate }: Props) {
       return;
     }
     setFind({ step: "develop", id, target, uri, still: false });
-    // Expo's global fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's
-    // File; React Native's `{ uri, name, type }` throws (expo/src/winter/fetch/convertFormData.ts).
-    const developed = await developFind(
-      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated },
+    const developed = await developOrSave(
+      { clientId: id, snapshotUri: uri, marker: target.label, h3, takenAt, simulated },
       {
-        submit: (input) => submitFind(input, API),
+        netState,
+        queue: offlineQueue,
+        client: API,
+        snapshotFile,
         wait,
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
         signal: leaving.current?.signal,
@@ -336,6 +366,9 @@ function MarkerAr({ navigate }: Props) {
     } else if (developed.screen === "miss") {
       setMissed(true);
       finish();
+    } else if (developed.screen === "undeveloped") {
+      setFind({ step: "saved", uri });
+      flushNow();
     } else {
       setFind({ step: "notice", text: developed.text });
     }
@@ -492,7 +525,18 @@ function MarkerAr({ navigate }: Props) {
     return () => clearTimeout(timer);
   }, [awaitingLoot]);
 
-  const markersVisible = find.step === "idle";
+  useEffect(
+    () =>
+      savedCards.watch((cards) => {
+        savedRef.current = cards;
+        setSaved(cards);
+        popSaved();
+      }),
+    [popSaved],
+  );
+
+  /** The "!" markers stay up while a snapshot is saved undeveloped: detection runs on the phone, signal or not. */
+  const markersVisible = find.step === "idle" || find.step === "saved";
   /** Interact and the hint wake together: a "!" on screen, or with no surface a candidate to pop out flat (held through 1 s gaps). */
   const interactEnabled = markersVisible && awake;
   useEffect(() => {
@@ -564,6 +608,13 @@ function MarkerAr({ navigate }: Props) {
             caption={find.still ? "Still developing…" : "Developing…"}
             resolved={find.local !== undefined}
             onResolved={popOut}
+          />
+        ) : find.step === "saved" ? (
+          <StillDeveloping
+            snapshot={{ uri: find.uri }}
+            queued={collectionCards(saved).undevelopedCount}
+            onJournal={() => navigate({ type: "openCollection" })}
+            onDone={finish}
           />
         ) : find.step === "popout" ? (
           <>

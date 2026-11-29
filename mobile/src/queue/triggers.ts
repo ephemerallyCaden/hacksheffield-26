@@ -13,8 +13,43 @@ export type TriggerSources = {
 /** The flush triggers, plus the journal's Develop now. */
 export type FlushTriggers = FlushEvents & { developNow(): void };
 
-/** `scheduleFlush`'s triggers from NetInfo (regaining internet), the app coming back, and Develop now. */
+/**
+ * Whether NetInfo says the phone has internet: connected, and not known to be unreachable. An unknown (`null`) state
+ * counts as internet, so an upload is tried; the queue's ping is the real check (SPEC.md → Offline mechanics).
+ */
+export function hasInternet(state: NetState): boolean {
+  return state.isConnected !== false && state.isInternetReachable !== false;
+}
+
+/**
+ * `scheduleFlush`'s triggers (#60): `connectivity` each time NetInfo goes from no internet back to internet, `resume`
+ * when the app comes back to the foreground, and `developNow` from the journal's Develop now (or a snapshot just saved).
+ */
 export function flushTriggers(sources: TriggerSources): FlushTriggers {
-  void sources;
-  throw new Error("not implemented");
+  const developNow = new Set<() => void>();
+  return {
+    on(trigger, listener) {
+      switch (trigger) {
+        case "connectivity": {
+          let online: boolean | undefined;
+          return sources.netInfo((state) => {
+            const now = hasInternet(state);
+            const regained = online === false && now;
+            online = now;
+            if (!regained) return;
+            console.log("offline: NetInfo has internet again; flushing the queue");
+            listener();
+          });
+        }
+        case "resume":
+          return sources.resume(listener);
+        case "developNow":
+          developNow.add(listener);
+          return () => void developNow.delete(listener);
+      }
+    },
+    developNow() {
+      developNow.forEach((listener) => listener());
+    },
+  };
 }

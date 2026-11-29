@@ -24,19 +24,22 @@ export type FindInput = {
 
 /**
  * What an upload came back with: the server's answer, or how it failed.
+ * `offline`: it never got an answer (fetch threw, or nothing came back within 20 s), so it never reached the server.
  * An error is `rejected` (401: the shared secret is wrong) or `refused` (400/413: this snapshot will never be accepted).
  */
 export type FindUpload =
   | { kind: "result"; result: FindResult }
   | { kind: "developing" }
+  | { kind: "offline" }
   | { kind: "error"; reason: "rejected" | "refused" };
 
-/** Which screen the Interact flow shows next. */
+/** Which screen the Interact flow shows next; `offline` when the upload never reached the server (#60). */
 export type FindScreen =
   | { screen: "popout"; local: NonNullable<FindResult["local"]> }
   | { screen: "developing" }
   | { screen: "miss"; text: string }
-  | { screen: "error" };
+  | { screen: "error" }
+  | { screen: "offline" };
 
 /** The server's worst case is ~16 s. */
 const FIND_TIMEOUT_MS = 20_000;
@@ -44,6 +47,7 @@ const FIND_TIMEOUT_MS = 20_000;
 const MISS_TEXT = "Nothing stirs here… try something stranger.";
 
 const DEVELOPING: FindUpload = { kind: "developing" };
+const OFFLINE: FindUpload = { kind: "offline" };
 const REJECTED: FindUpload = { kind: "error", reason: "rejected" };
 const REFUSED: FindUpload = { kind: "error", reason: "refused" };
 
@@ -87,14 +91,26 @@ function screenFor(result: FindResult): FindScreen {
   }
 }
 
-/** Uploads a snapshot to `POST /api/finds` and turns the answer into a screen. Times out after 20 s (via `setTimeout`). */
-export async function submitFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
+/**
+ * Uploads a snapshot to `POST /api/finds` and turns the answer into a screen: `offline` when it never reached the
+ * server (#60). Times out after 20 s (via `setTimeout`).
+ */
+export async function sendFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
   const upload = await uploadFind(input, client);
   if (upload.kind === "result") return screenFor(upload.result);
   return { screen: upload.kind };
 }
 
-/** Uploads a snapshot to `POST /api/finds` and returns the validated `FindResult`, or `developing`/`error` on failure. Times out after 20 s. */
+/** `sendFind` for a caller that only retries (#20): an upload that never reached the server is still `developing`. */
+export async function submitFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
+  const screen = await sendFind(input, client);
+  return screen.screen === "offline" ? { screen: "developing" } : screen;
+}
+
+/**
+ * Uploads a snapshot to `POST /api/finds` and returns the validated `FindResult`, `developing`, `offline` when it got no
+ * answer, or `error`. Times out after 20 s.
+ */
 export async function uploadFind(input: FindInput, client: ApiClient): Promise<FindUpload> {
   const headers = await identityHeaders(client.store);
   const controller = new AbortController();
@@ -121,8 +137,8 @@ export async function uploadFind(input: FindInput, client: ApiClient): Promise<F
       : error instanceof Error
         ? error.message
         : String(error);
-    console.warn(`find upload failed (${cause}); showing developing`);
-    return DEVELOPING;
+    console.warn(`find upload failed (${cause}): it never reached the server`);
+    return OFFLINE;
   } finally {
     clearTimeout(timer);
   }

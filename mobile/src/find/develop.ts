@@ -1,10 +1,13 @@
 import type { FindInput, FindScreen } from "../api/finds";
 
-/** What the find flow shows once a find stops developing: #43's screens, or "Can't reach the server". */
-type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
+/**
+ * What the find flow shows once a find stops developing: #43's screens, "Can't reach the server", or `offline` at once
+ * when an upload never reached the server (#60: `developOrSave` saves it undeveloped).
+ */
+export type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
 
 type DevelopDeps = {
-  /** `submitFind`, bound to the API client. */
+  /** `sendFind`, bound to the API client. */
   submit: (input: FindInput) => Promise<FindScreen>;
   /** Resolves after `ms`; injected so tests don't wait. */
   wait: (ms: number) => Promise<void>;
