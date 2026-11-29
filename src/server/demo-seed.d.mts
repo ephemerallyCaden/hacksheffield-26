@@ -11,4 +11,4 @@ export type DemoDeviceSeed = { finds: number; badges: number; waypoints: number 
 export function seedDemoDevice(db: Db, deviceId: string): Promise<DemoDeviceSeed>;
 
 /** Deletes every seeded device's past finds and their badges, takes back their Waypoints, and counts the finds. */
-export function removeDemoDevices(db: Db): Promise<{ finds: number }>;
+export function removeDemoDevices(db: Db): Promise<number>;

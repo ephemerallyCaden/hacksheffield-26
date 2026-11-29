@@ -7,12 +7,16 @@
 // removing the demo players' rows removes everything it wrote. A demo device id isn't a UUID, so no phone can sign in
 // as a demo player. The rows come from fixed seeds and dates, and a re-run replaces them in one transaction, so
 // seeding twice leaves the same rows as seeding once.
+//
+// `npm run db:seed-demo -- --device <id>` also starts the demo phone mid-game (#398): the player of that real device
+// id gets the demo device's past finds (src/server/demo-seed.mjs), replacing any it was seeded before. They're
+// marked `finds.demo`, so `-- --remove` deletes them too, and leaves the finds the phone made itself.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { cellToChildren, cellToLatLng, greatCircleDistance, gridDisk, latLngToCell } from "h3-js";
 import { postgresDb } from "../../src/server/db/migrations.mjs";
+import { readJson, removeDemoDevices, seedDemoDevice, xpOf } from "../../src/server/demo-seed.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 
 /** Sheffield city centre, and how far from it the demo players' areas reach. */
@@ -61,10 +65,6 @@ const PLAYERS = [
   ["Tinsley Toni", 1],
 ];
 
-function readJson(file) {
-  return JSON.parse(readFileSync(path.join(process.cwd(), file), "utf8"));
-}
-
 /** A UUID (v4-shaped) that is the same on every run for the same key. */
 function demoUuid(key) {
   const hex = createHash("sha256").update(`demo:${key}`).digest("hex");
@@ -106,13 +106,6 @@ function tierIn(area, progression, random) {
     if (roll < 0) return tier;
   }
   return TIERS.at(-1);
-}
-
-/** A find's XP by the Progression rules, as src/server/xp.ts `xpFor` computes it. */
-function xpOf(progression, tier, { isNewFamily, isNewArea, repeatsOfSpecies }) {
-  const decayed = progression.xpPerTier[tier] * progression.repeatDecay ** repeatsOfSpecies;
-  const bonus = 1 + (isNewFamily ? progression.newFamilyBonus : 0) + (isNewArea ? progression.newAreaBonus : 0);
-  return Math.round(decayed * bonus);
 }
 
 /** A demo player's history from `random`: their finds in order, each with its XP, Waypoints and any badge it dropped. */
@@ -221,21 +214,30 @@ function demoRows() {
 }
 
 /** Deletes every demo player and every row that belongs to one, and counts the players it removed. */
-export async function removeDemo(db) {
-  return db.transaction(async (tx) => {
-    const ofDemoPlayers = "player_id in (select id from players where demo)";
-    await tx.query(`delete from loot where ${ofDemoPlayers}`);
-    await tx.query(`delete from finds where ${ofDemoPlayers}`);
-    const removed = await tx.query("delete from players where demo returning id");
-    return { players: removed.length };
-  });
+async function removeDemoPlayers(tx) {
+  const ofDemoPlayers = "player_id in (select id from players where demo)";
+  await tx.query(`delete from loot where ${ofDemoPlayers}`);
+  await tx.query(`delete from finds where ${ofDemoPlayers}`);
+  const removed = await tx.query("delete from players where demo returning id");
+  return removed.length;
 }
 
-/** Writes the demo players, replacing any already there (so a re-run adds nothing new), and counts what it wrote. */
-export async function seedDemo(db) {
+/** Deletes every demo player and every row that belongs to one, and every seeded device's past finds; counts them. */
+export async function removeDemo(db) {
+  return db.transaction(async (tx) => ({
+    players: await removeDemoPlayers(tx),
+    deviceFinds: await removeDemoDevices(tx),
+  }));
+}
+
+/**
+ * Writes the demo players, replacing any already there (so a re-run adds nothing new), and, given a device, that
+ * device's past finds (replacing any it was seeded before); counts what it wrote.
+ */
+export async function seedDemo(db, { device } = {}) {
   const rows = demoRows();
-  await db.transaction(async (tx) => {
-    await removeDemo(tx);
+  const seeded = await db.transaction(async (tx) => {
+    await removeDemoPlayers(tx);
     await tx.query(
       `insert into players (id, device_id, display_name, demo, waypoints, created_at)
        select id, device_id, display_name, true, waypoints, created_at
@@ -258,8 +260,9 @@ export async function seedDemo(db) {
            as t(id uuid, player_id uuid, find_id uuid, loot_id text, name text, tier text, created_at timestamptz)`,
       [JSON.stringify(rows.badges)],
     );
+    return device ? seedDemoDevice(tx, device) : undefined;
   });
-  return { players: rows.players.length, finds: rows.finds.length, badges: rows.badges.length };
+  return { players: rows.players.length, finds: rows.finds.length, badges: rows.badges.length, device: seeded };
 }
 
 async function main(args) {
@@ -268,14 +271,19 @@ async function main(args) {
     console.error("DATABASE_URL is not set. Add it to .env (see .env.example).");
     process.exit(1);
   }
+  const { values } = parseArgs({ args, options: { device: { type: "string" }, remove: { type: "boolean" } } });
   const db = postgresDb(url);
   try {
-    if (args.includes("--remove")) {
-      const { players } = await removeDemo(db);
-      console.log(`removed ${players} demo players, with their finds and badges`);
+    if (values.remove) {
+      const { players, deviceFinds } = await removeDemo(db);
+      console.log(`removed ${players} demo players, with their finds and badges, and ${deviceFinds} seeded device finds`);
     } else {
-      const { players, finds, badges } = await seedDemo(db);
-      console.log(`seeded ${players} demo players, with ${finds} finds and ${badges} badges`);
+      const seeded = await seedDemo(db, { device: values.device });
+      console.log(`seeded ${seeded.players} demo players, with ${seeded.finds} finds and ${seeded.badges} badges`);
+      if (seeded.device) {
+        const { finds, badges, waypoints } = seeded.device;
+        console.log(`seeded the demo device with ${finds} past finds, ${badges} badges and ${waypoints} Waypoints`);
+      }
     }
   } finally {
     await db.close();
