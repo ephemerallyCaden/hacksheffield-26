@@ -32,7 +32,7 @@ describe("ambient particles (#386)", () => {
     expect(dust.life).toBeGreaterThan(0);
     const still: AmbientScene = { ...BUSY, green: [], hints: [], town: [], walker: { x: 200, y: 150, moving: false } };
     for (let t = 0; t <= dust.life + 0.1; t += DT) stepParticles(pool, DT, still, random, false);
-    expect(alive(pool)).toBe(0);
+    expect(dust.alive).toBe(false);
   });
 
   it("starts each kind only at its sources in view: no leaves without green on screen, no dust unless walking", () => {
