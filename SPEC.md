@@ -103,7 +103,7 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 
 ## Architecture
 Two parts in one repo:
-- **App** (`mobile/`): a native Android app, sideloaded as an APK. The judges play on Caden's phone. **Stack (decided from the scout report, pending the hour-1 spike in #2): Expo + ViroReact + MapLibre React Native, in TypeScript.** It imports the repo's Zod `contracts/` and `h3-js` directly, and its pure logic runs under the existing Vitest gate. **Fallback** if the spike fails: Kotlin/Compose + SceneView + MapLibre Android. Unity was rejected (no map stack, a poor fit with the gate), and so was Godot (no maintained ARCore plugin). It lives in `mobile/`, not `app/`, because a root `app/` folder would take over from Next.js's `src/app`.
+- **App** (`mobile/`): a native Android app, sideloaded as an APK. The judges play on Caden's phone. **Stack (decided from the scout report, pending the hour-1 spike in #2): Expo + ViroReact + Skia (the hand-drawn hex map, #16), in TypeScript.** It imports the repo's Zod `contracts/` and `h3-js` directly, and its pure logic runs under the existing Vitest gate. **Fallback** if the spike fails: Kotlin/Compose + SceneView + MapLibre Android. Unity was rejected (no map stack, a poor fit with the gate), and so was Godot (no maintained ARCore plugin). It lives in `mobile/`, not `app/`, because a root `app/` folder would take over from Next.js's `src/app`.
 - **Server:** the Next.js 16 app (App Router, TypeScript ~6.0; the scaffold in PR #4) is the API backend and serves `/live` (P4). It runs on a Vultr VM behind Caddy (HTTPS) on a .tech domain (P2). Phase 1 runs against a laptop over USB with `adb reverse`.
 ```
 app (map, hexes, ViroReact AR, "!" markers, on-device queue, bundled map + models) → Next.js route handlers → Tiger Cloud Postgres
@@ -130,7 +130,7 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
 - App:
   - Expo SDK 58.1.0 (React Native 0.88.1).
   - `@reactvision/react-viro` 3.3.0. It's hard-pinned to `expo >=58 <59` and `react-native >=0.88 <0.89`, released 2026-11-27 after 11 releases since September, and bundles ARCore 1.43.0.
-  - `@maplibre/maplibre-react-native` 11.5.1, with the Expo plugin option `android.nativeVersion: "13.8.0"` for `pmtiles://asset://`. That override is untested.
+  - `@shopify/react-native-skia` 2.14.0 draws the hex map (#16).
   - `react-native-auth0` 6.2.1 (P4; an Expo plugin, New Architecture only, so it needs a dev client). It calls `authorize({audience, scope: "openid profile email offline_access"})`, and `offline_access` lets queued uploads refresh the token when signal returns.
   - `@reactvision/react-viro-onnx` 1.1.0 (ONNX Runtime on the NNAPI accelerator at FP16, with a CPU fallback; R8 rules ship since 1.0.3). The YOLOE model is exported with `scripts/export_text_model.py` (from the package; needs `pip install ultralytics` and torch). ML Kit and `react-native-fast-tflite` were rejected: both need a separate frame source and neither is verified on Expo 58.
   - Snapshots come from Viro's `takeScreenshot` inside the AR scene. There's no camera library, image picker or camera intent: `expo-camera` and `expo-image-picker` aren't used (P2). `expo-image-manipulator` 58.0.16 resizes them (and its re-encode drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (a hint only; the ping decides), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
