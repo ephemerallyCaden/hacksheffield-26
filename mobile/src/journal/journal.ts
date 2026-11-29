@@ -15,6 +15,8 @@ type MetEntry = Pick<MetLocal, "tier" | "placeLore"> & {
   lore: string;
   /** `28 Nov 2026 · SK 35 87`, then the place name when there is one. */
   stamp: string;
+  /** `×3` once the player has met this Local more than once; absent after one meeting. */
+  count?: string;
 };
 
 /** A Local still to find: a silhouette and "???". */
