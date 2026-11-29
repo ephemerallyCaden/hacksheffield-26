@@ -14,37 +14,70 @@ const COMPASS = { 4: ["s", "w", "n", "e"], 8: ["s", "sw", "w", "nw", "n", "ne", 
 const directionNames = (count) => COMPASS[count] ?? Array.from({ length: count }, (_, d) => `${Math.round((d * 360) / count)}°`);
 
 /** The screen axes of the sprite camera, looking down at `elevation` degrees from the south (+Z). */
-function screenAxes(elevation) {
+export function screenAxes(elevation) {
   const tilt = THREE.MathUtils.degToRad(elevation);
   return { tilt, up: new THREE.Vector3(0, Math.cos(tilt), -Math.sin(tilt)) };
 }
 
 /**
+ * Widens `extent` ({ min, max } in screen metres: x right, y up) to take in everything `object` bakes to, as the
+ * sprite camera at `elevation` sees it.
+ */
+export function addToExtent(extent, object, elevation) {
+  const { up } = screenAxes(elevation);
+  const point = new THREE.Vector3();
+  const { body, face } = bake(object, { paint: false });
+  for (const { geometry } of [...body, ...face]) {
+    const position = geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i);
+      const y = point.dot(up);
+      const { min, max } = extent;
+      [min.x, min.y, max.x, max.y] = [Math.min(min.x, point.x), Math.min(min.y, y), Math.max(max.x, point.x), Math.max(max.y, y)];
+    }
+  }
+}
+
+/** An empty screen extent, for addToExtent. */
+export const emptyExtent = () => ({ min: { x: Infinity, y: Infinity }, max: { x: -Infinity, y: -Infinity } });
+
+/**
+ * The sprite camera: orthographic, looking at the origin from the south at `elevation` degrees, `metresPerPixel` to
+ * the pixel, with the origin at pixel `anchor` of a `width` × `height` frame. `reach` (metres) keeps it clear of
+ * everything it frames.
+ */
+export function spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach }) {
+  const { tilt, up } = screenAxes(elevation);
+  const [left, top] = [-anchor[0] * metresPerPixel, anchor[1] * metresPerPixel];
+  const camera = new THREE.OrthographicCamera(left, left + width * metresPerPixel, top, top - height * metresPerPixel, 0.01, reach * 2);
+  camera.up.copy(up);
+  camera.position.set(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(reach);
+  camera.lookAt(0, 0, 0);
+  return camera;
+}
+
+/**
  * The orthographic camera that frames every shot the same way: at a scale that fits the screen extent of every frame
  * and direction (`min`, `max`) into `width` × `height` with room for the outline, nudged so the creature's origin
- * lands on a whole pixel. Returns the camera, the origin's pixel and the extent's radius in metres.
+ * lands on a whole pixel. Returns the camera, the origin's pixel, the scale (metres per pixel) and the extent's
+ * radius in metres.
  */
-function framing(min, max, { width, height, elevation, outline }) {
-  const { tilt, up } = screenAxes(elevation);
+function framing({ min, max }, { width, height, elevation, outline }) {
   const pad = outline + 1;
   const span = Math.max(max.x - min.x, max.y - min.y);
   const metresPerPixel = Math.max((max.x - min.x) / (width - 2 * pad), (max.y - min.y) / (height - 2 * pad), 1e-4);
   const [middleX, middleY] = [(min.x + max.x) / 2, (min.y + max.y) / 2];
   const anchor = [Math.round(width / 2 - middleX / metresPerPixel), Math.round(height / 2 + middleY / metresPerPixel)];
-  const [left, top] = [-anchor[0] * metresPerPixel, anchor[1] * metresPerPixel];
-  const reach = span * 4 + 1;
-  const camera = new THREE.OrthographicCamera(left, left + width * metresPerPixel, top, top - height * metresPerPixel, 0.01, reach * 2);
-  camera.up.copy(up);
-  camera.position.set(0, Math.sin(tilt), Math.cos(tilt)).multiplyScalar(reach);
-  camera.lookAt(0, 0, 0);
-  return { camera, anchor, radius: span / 2 };
+  const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach: span * 4 + 1 });
+  return { camera, anchor, metresPerPixel, radius: span / 2 };
 }
 
 /**
  * The sprite sheet of `creature` ({ meta, object, clips }) in `style.sprites`: one row per clip and direction, one
  * column per frame. Returns { png, json }: an RGBA PNG (clear background, nearest pixels, ink outline) and a JSON
- * of the frame size, direction names, the origin's pixel in a frame (where the creature stands) and, per clip, its
- * fps, whether it loops and each frame's rect, by direction then frame.
+ * of the frame size, the pixel density (pixels per metre, which the map's tiles match), direction names, the
+ * origin's pixel in a frame (where the creature stands) and, per clip, its fps, whether it loops and each frame's
+ * rect, by direction then frame.
  */
 export async function spriteSheet({ meta, object, clips }, style) {
   const settings = style.sprites;
@@ -70,21 +103,9 @@ export async function spriteSheet({ meta, object, clips }, style) {
   }
 
   // Two passes, so no shot is kept: where every shot reaches on screen, then each shot rendered into the sheet.
-  const { up } = screenAxes(settings.elevation);
-  const [min, max] = [{ x: Infinity, y: Infinity }, { x: -Infinity, y: -Infinity }];
-  const point = new THREE.Vector3();
-  await eachShot(() => {
-    const { body, face } = bake(world, { paint: false });
-    for (const { geometry } of [...body, ...face]) {
-      const position = geometry.getAttribute("position");
-      for (let i = 0; i < position.count; i++) {
-        point.fromBufferAttribute(position, i);
-        const y = point.dot(up);
-        [min.x, min.y, max.x, max.y] = [Math.min(min.x, point.x), Math.min(min.y, y), Math.max(max.x, point.x), Math.max(max.y, y)];
-      }
-    }
-  });
-  const { camera, anchor, radius } = framing(min, max, settings);
+  const extent = emptyExtent();
+  await eachShot(() => addToExtent(extent, world, settings.elevation));
+  const { camera, anchor, metresPerPixel, radius } = framing(extent, settings);
   const sheetWidth = Math.max(...Object.values(clips).map((clip) => clip.frames)) * width;
   const sheetHeight = Object.keys(clips).length * directions * height;
   const sheet = new Uint8Array(sheetWidth * sheetHeight * 4);
@@ -98,6 +119,7 @@ export async function spriteSheet({ meta, object, clips }, style) {
     }
     layout[name].frames[direction][f] = rect;
   });
-  const json = { id: meta.id, size: [width, height], directions: directionNames(directions), anchor, clips: layout };
+  const pixelsPerMetre = Number((1 / metresPerPixel).toFixed(3));
+  const json = { id: meta.id, size: [width, height], pixelsPerMetre, directions: directionNames(directions), anchor, clips: layout };
   return { png: encodeRgbaPng(sheetWidth, sheetHeight, sheet), json: `${JSON.stringify(json, null, 2)}\n` };
 }
