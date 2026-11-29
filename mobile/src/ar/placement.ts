@@ -1,7 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
-import { candidatesBySpecies, detectionAtTap, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
+import { candidatesBySpecies, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
 type Anchor = Marker["anchor"];
@@ -13,10 +13,7 @@ export type TouchPoint = Point & { time: number };
 const MARKER_LIFT = 0.15;
 
 /** How close (in dp) a tap must land to a "!" on screen to count as a tap on it. */
-export const MARKER_TAP_RADIUS = 48;
-
-/** An `unknown` tap this close (in metres) to an existing marker's anchor is a repeat tap, not a new object. */
-const MIN_GAP = 0.1;
+const MARKER_TAP_RADIUS = 48;
 
 /** A touch that moves more than this (dp) or lasts longer than this (ms) isn't a tap. */
 const TAP_SLOP = 10;
@@ -74,32 +71,29 @@ export function createPlacementQueue(): PlacementQueue {
   };
 }
 
-/** A `tapped` marker: labelled as `labelForTap` labels it, with that species' latest box, or `unknown` with a zero-size box at the tap. */
-export function tappedMarker(tap: Point, recentDetections: ViroDetectionEvent[], anchor: Anchor): Marker {
-  const hit = detectionAtTap(tap, recentDetections);
-  if (!hit) return { label: "unknown", confidence: 0, box: { ...tap, width: 0, height: 0 }, anchor, source: "tapped" };
-  return { label: hit.species, confidence: hit.detection.confidence, box: hit.box, anchor, source: "tapped" };
-}
-
-const distance = (a: Anchor, b: Anchor) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-/** Adds a marker unless its object already has one; returns the same array when nothing is added. */
+/** Adds a marker unless its species already has one; returns the same array when nothing is added. */
 export function addMarker(markers: Marker[], marker: Marker): Marker[] {
-  const covered =
-    marker.label === "unknown"
-      ? markers.some((m) => distance(m.anchor, marker.anchor) < MIN_GAP)
-      : markers.some((m) => m.label === marker.label);
-  return covered ? markers : [...markers, marker];
+  return markers.some((m) => m.label === marker.label) ? markers : [...markers, marker];
 }
 
-/** The marker whose "!" projects nearest the tap within `radius`, from `project()` results (tap, radius and projections in px), or `null`. */
-export function markerAtTap<M>(tap: Point, projected: { marker: M; projection: unknown }[], radius: number): M | null {
-  let best: M | null = null;
-  let bestDistance = radius;
-  for (const { marker, projection } of projected) {
+/** Where each marker's "!" is on screen now (dp), from `project()` results (px); a "!" that didn't project is left out. */
+function onScreen<M>(projected: { marker: M; projection: unknown }[], pixelRatio: number): { marker: M; x: number; y: number }[] {
+  return projected.flatMap(({ marker, projection }) => {
     const parsed = Projection.safeParse(projection);
-    if (!parsed.success) continue;
-    const [x, y] = parsed.data.screenPosition;
+    if (!parsed.success) return [];
+    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
+    return [{ marker, x, y }];
+  });
+}
+
+/**
+ * What a tap acts on (#19): the marker whose "!" projects nearest the tap (dp) within `MARKER_TAP_RADIUS`, from
+ * `project()` results (px), or `null`. A tap anywhere else does nothing: only the detector places a "!".
+ */
+export function tapTarget<M>(tap: Point, projected: { marker: M; projection: unknown }[], pixelRatio: number): M | null {
+  let best: M | null = null;
+  let bestDistance = MARKER_TAP_RADIUS;
+  for (const { marker, x, y } of onScreen(projected, pixelRatio)) {
     const d = Math.hypot(x - tap.x, y - tap.y);
     if (d <= bestDistance) {
       best = marker;
@@ -118,25 +112,26 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   screen: ScreenSize,
   pixelRatio: number,
 ): M | null {
-  const inView: { marker: M; confidence: number; box: Marker["box"] }[] = [];
-  for (const { marker, projection } of projected) {
-    const parsed = Projection.safeParse(projection);
-    if (!parsed.success) continue;
-    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
-    if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
-    inView.push({ marker, confidence: marker.confidence, box: { x, y, width: 0, height: 0 } });
-  }
+  const inView = onScreen(projected, pixelRatio)
+    .filter(({ x, y }) => x >= 0 && y >= 0 && x <= screen.width && y <= screen.height)
+    .map(({ marker, x, y }) => ({ marker, confidence: marker.confidence, box: { x, y, width: 0, height: 0 } }));
   return selectMarker(inView, screen)?.marker ?? null;
 }
 
-/** What a tap acts on: the marker whose "!" projects within `MARKER_TAP_RADIUS` dp of it, from `project()` results (px), or `null`. */
-export function tapTarget<M>(_tap: Point, _projected: { marker: M; projection: unknown }[], _pixelRatio: number): M | null {
-  throw new Error("not implemented");
-}
-
-/** With no surface, what Interact acts on: the "!" candidate in `event` nearest the screen centre, at its box's bottom-centre (dp), or `null`. */
-export function flatTarget(_event: ViroDetectionEvent | null, _screen: ScreenSize): { label: string; at: Point } | null {
-  throw new Error("not implemented");
+/**
+ * With no surface, what Interact acts on: the "!" candidate in `event` nearest the screen centre (dp), popping out flat
+ * at its box's bottom-centre, or `null` when there's none. It never falls back to `unknown`, which would go to the AI.
+ */
+export function flatTarget(event: ViroDetectionEvent | null, screen: ScreenSize): { label: string; at: Point } | null {
+  if (!event) return null;
+  const detected = [...candidatesBySpecies(event)].flatMap(([label, d]) => {
+    const box = screenBox(d);
+    return box ? [{ label, confidence: d.confidence, box }] : [];
+  });
+  const nearest = selectMarker(detected, screen);
+  if (!nearest) return null;
+  const { label, box } = nearest;
+  return { label, at: { x: box.x + box.width / 2, y: box.y + box.height } };
 }
 
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */

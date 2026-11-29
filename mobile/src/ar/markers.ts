@@ -48,21 +48,6 @@ export function screenBox(d: ViroDetectedObject): Box | null {
   return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
 }
 
-/** The most confident detection of each species in one event, among those `keep` accepts (all, by default). */
-function bestBySpecies(
-  event: ViroDetectionEvent,
-  keep: (species: string, d: ViroDetectedObject) => boolean = () => true,
-): Map<string, ViroDetectedObject> {
-  const best = new Map<string, ViroDetectedObject>();
-  for (const d of event.detections) {
-    const species = speciesIdForClass(d.label);
-    if (!species || !keep(species, d)) continue;
-    const prev = best.get(species);
-    if (!prev || d.confidence > prev.confidence) best.set(species, d);
-  }
-  return best;
-}
-
 /** Whether a detection may count toward a "!" (`MARKER_CANDIDATES`): at or above its species' floor, and centred in the band. */
 function isCandidate(species: string, d: ViroDetectedObject): boolean {
   const floor = MARKER_CANDIDATES.floors[species];
@@ -74,7 +59,14 @@ function isCandidate(species: string, d: ViroDetectedObject): boolean {
 
 /** The most confident "!" candidate of each species in one event: the only detections the tracker counts and the placement queue hit-tests. */
 export function candidatesBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
-  return bestBySpecies(event, isCandidate);
+  const best = new Map<string, ViroDetectedObject>();
+  for (const d of event.detections) {
+    const species = speciesIdForClass(d.label);
+    if (!species || !isCandidate(species, d)) continue;
+    const prev = best.get(species);
+    if (!prev || d.confidence > prev.confidence) best.set(species, d);
+  }
+  return best;
 }
 
 /** Debounces detections: a species gets one marker once it's a candidate in 3 of the last 5 events. */
@@ -120,30 +112,4 @@ export function selectMarker<M extends Pick<Marker, "box" | "confidence">>(marke
     }
   }
   return best;
-}
-
-function contains(box: Box, p: Point): boolean {
-  return p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
-}
-
-/** The most confident species whose most recent box contains the tap (dp), with that detection and box, or `null`. */
-export function detectionAtTap(
-  point: Point,
-  recentDetections: ViroDetectionEvent[],
-): { species: string; detection: ViroDetectedObject; box: Box } | null {
-  const latest = new Map<string, ViroDetectedObject>();
-  for (const event of recentDetections) {
-    for (const [species, d] of bestBySpecies(event)) latest.set(species, d);
-  }
-  let hit: { species: string; detection: ViroDetectedObject; box: Box } | null = null;
-  for (const [species, d] of latest) {
-    const box = screenBox(d);
-    if (box && contains(box, point) && (!hit || d.confidence > hit.detection.confidence)) hit = { species, detection: d, box };
-  }
-  return hit;
-}
-
-/** The species id whose most recent box contains the tap (dp), else `"unknown"`. */
-export function labelForTap(point: Point, recentDetections: ViroDetectionEvent[]): string {
-  return detectionAtTap(point, recentDetections)?.species ?? "unknown";
 }

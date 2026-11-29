@@ -19,18 +19,17 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
-import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
+import { createMarkerTracker, hitTestPoint, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
   addMarker,
   anchorFromHitTest,
   createPlacementQueue,
+  flatTarget,
   interactMarker,
   isTap,
-  MARKER_TAP_RADIUS,
-  markerAtTap,
   markerPosition,
-  tappedMarker,
+  tapTarget,
   type TouchPoint,
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
@@ -43,7 +42,6 @@ import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
 import { currentHex } from "../map/current";
 import { modelSource } from "../models";
-import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
 import { localSprite } from "../ui/sprites";
@@ -52,9 +50,6 @@ import { GentleMiss } from "../ui/states";
 type Props = { navigate: Navigate };
 
 type Gate = "checking" | "ready" | "no-camera";
-
-/** How many recent detection events a tap is labelled from (1 s at the detector's 5 fps). */
-const TAP_EVENTS = 5;
 
 /** How often AR checks which "!" is in view (for Interact) and hit-tests the centre for a surface (for the fallback). */
 const POLL_MS = 250;
@@ -172,7 +167,7 @@ function MarkerAr({ navigate }: Props) {
   const [tracker] = useState(createMarkerTracker);
   const [queue] = useState(createPlacementQueue);
   const [surface] = useState(createSurfaceWatch);
-  const recent = useRef<ViroDetectionEvent[]>([]);
+  const latestDetection = useRef<ViroDetectionEvent | null>(null);
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -199,9 +194,8 @@ function MarkerAr({ navigate }: Props) {
     findRef.current = find;
     screenRef.current = screen;
   }, [find, screen]);
-  const { beforeInteract, notice } = useFirstInteractNotice();
 
-  /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */
+  /** Once a label has a "!", the queue stops hit-testing it. */
   const show = useCallback(
     (marker: Marker) => {
       queue.settle(marker.label, true);
@@ -241,7 +235,7 @@ function MarkerAr({ navigate }: Props) {
 
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
-      recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
+      latestDetection.current = event;
       for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
     },
     [place, queue, tracker],
@@ -264,15 +258,11 @@ function MarkerAr({ navigate }: Props) {
     setFind(IDLE);
   }, []);
 
-  /**
-   * After the one-time Gemini notice (#64), hides the markers, grabs the AR view one rendered frame later, and
-   * develops it into a screen.
-   */
+  /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
     setMissed(false);
-    await beforeInteract();
     const id = randomUUID();
     const h3 = currentHex();
     const takenAt = new Date().toISOString();
@@ -311,7 +301,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       setFind({ step: "notice", text: developed.text });
     }
-  }, [beforeInteract, finish]);
+  }, [finish]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -339,50 +329,40 @@ function MarkerAr({ navigate }: Props) {
         return;
       }
       if (busy.current) return;
-      const ratio = PixelRatio.get();
-      const tapPx = hitTestPoint({ ...tap, width: 0, height: 0 }, ratio);
-      const onMarker = markerAtTap({ x: tapPx[0], y: tapPx[1] }, await project(), MARKER_TAP_RADIUS * ratio);
-      if (onMarker) {
-        console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
-        void interact({ label: onMarker.label, anchor: onMarker.anchor });
-        return;
-      }
-      const anchor = await hitTest(tapPx, "tap");
-      if (anchor) show(tappedMarker(tap, recent.current, anchor));
+      const onMarker = tapTarget(tap, await project(), PixelRatio.get());
+      if (!onMarker) return;
+      console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
+      void interact({ label: onMarker.label, anchor: onMarker.anchor });
     },
-    [hitTest, interact, project, show],
+    [interact, project],
   );
 
   /**
    * Interact (or a tap on the hint): the "!" that projects nearest the screen centre, else the nearest by its detected
-   * box (a projection gap); with no surface, the detection nearest the centre (or `unknown`), popped out flat.
+   * box (a projection gap); with no surface, the "!" candidate detected nearest the centre, popped out flat.
    */
   const onInteract = useCallback(async () => {
-    const { width, height } = screenRef.current;
-    const centre = { x: width / 2, y: height / 2 };
     const marker = interactMarker(await project(), screenRef.current, PixelRatio.get()) ?? selectMarker(markersRef.current, screenRef.current);
     if (marker) {
       void interact({ label: marker.label, anchor: marker.anchor });
       return;
     }
     if (!noSurface) return;
-    const latest = recent.current[recent.current.length - 1];
-    const detected = latest
-      ? [...candidatesBySpecies(latest)].flatMap(([label, d]) => {
-          const box = screenBox(d);
-          return box ? [{ label, confidence: d.confidence, box }] : [];
-        })
-      : [];
-    const nearest = selectMarker(detected, screenRef.current);
-    const at = nearest ? { x: nearest.box.x + nearest.box.width / 2, y: nearest.box.y + nearest.box.height } : centre;
-    void interact({ label: nearest?.label ?? "unknown", anchor: null, at });
+    const flat = flatTarget(latestDetection.current, screenRef.current);
+    if (!flat) {
+      console.log("AR-FIND no surface and nothing detected: Interact has nothing to act on");
+      return;
+    }
+    void interact({ ...flat, anchor: null });
   }, [interact, noSurface, project]);
 
   // Every POLL_MS while idle: is a "!" in view (Interact wakes)? Until the surface question is decided, also hit-test
-  // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, and Interact stays on.
+  // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, where a detected
+  // candidate also wakes Interact.
   useEffect(() => {
     let polling = false;
     let decided = false;
+    let flat = false;
     let shown = false;
     const timer = setInterval(() => {
       if (polling || busy.current) return;
@@ -391,7 +371,8 @@ function MarkerAr({ navigate }: Props) {
         try {
           if (!decided && surface.expired(Date.now())) {
             decided = true;
-            console.log("AR-FIND no surface after 8 s of NORMAL tracking: Interact works without a \"!\" and pops out flat");
+            flat = true;
+            console.log("AR-FIND no surface after 8 s of NORMAL tracking: Interact pops the candidate nearest the centre out flat");
             setNoSurface(true);
             return;
           }
@@ -406,8 +387,10 @@ function MarkerAr({ navigate }: Props) {
             decided = true;
             surface.found();
           }
-          const nearest = interactMarker(projected, screenRef.current, ratio);
-          const now = wake.update(nearest !== null, Date.now());
+          const target =
+            interactMarker(projected, screenRef.current, ratio) !== null ||
+            (flat && flatTarget(latestDetection.current, screenRef.current) !== null);
+          const now = wake.update(target, Date.now());
           if (now !== shown) {
             shown = now;
             const first = projected[0]?.projection;
@@ -493,9 +476,9 @@ function MarkerAr({ navigate }: Props) {
 
       <ArChrome
         markers={markers.length}
-        interactEnabled={find.step === "idle" && (awake || noSurface)}
+        interactEnabled={find.step === "idle" && awake}
         onInteract={() => void onInteract()}
-        onHint={find.step === "idle" && (markers.length > 0 || noSurface) ? () => void onInteract() : undefined}
+        onHint={find.step === "idle" && (markers.length > 0 || awake) ? () => void onInteract() : undefined}
         notice={missed ? <GentleMiss /> : undefined}
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}
@@ -520,7 +503,6 @@ function MarkerAr({ navigate }: Props) {
           <FindNotice text={find.text} onDone={finish} />
         )}
       </ArChrome>
-      {notice}
     </>
   );
 }

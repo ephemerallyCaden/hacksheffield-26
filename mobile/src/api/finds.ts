@@ -9,7 +9,7 @@ export type FindInput = {
   /** Generated once per snapshot by the caller, so a retry reuses it. */
   clientId: string;
   snapshot: SnapshotFile;
-  /** The marker's catalogue species id (`traffic-cone`, or `unknown`). */
+  /** The marker's catalogue species id (`traffic-cone`). */
   marker: string;
   h3: string;
   takenAt: string;
