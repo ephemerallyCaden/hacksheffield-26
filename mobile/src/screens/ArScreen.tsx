@@ -34,6 +34,7 @@ import {
   type TouchPoint,
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
+import { createInteractWake } from "../ar/wake";
 import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
@@ -56,7 +57,7 @@ type Gate = "checking" | "ready" | "no-camera";
 const TAP_EVENTS = 5;
 
 /** How often AR checks which "!" is in view (for Interact) and hit-tests the centre for a surface (for the fallback). */
-const POLL_MS = 500;
+const POLL_MS = 250;
 
 /** How long after the settle the loot drops in by itself (motion.md §3, "Name"); a tap drops it at once. */
 const LOOT_DELAY_MS = 1_400;
@@ -94,7 +95,7 @@ type Find =
   | { step: "develop"; id: string; target: Target; uri: string; still: boolean; local?: Local }
   /** `popping` until the settle, then `settled` (the name shows), then `open` (the loot drops in). */
   | { step: "popout"; target: Target; local: Local; stage: "popping" | "settled" | "open" }
-  | { step: "notice"; text: string; autoDismissMs?: number };
+  | { step: "notice"; text: string };
 
 const IDLE: Find = { step: "idle" };
 
@@ -177,7 +178,9 @@ function MarkerAr({ navigate }: Props) {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [locals, setLocals] = useState<PoppedLocal[]>([]);
   const [find, setFind] = useState<Find>(IDLE);
-  const [inView, setInView] = useState(false);
+  const [wake] = useState(createInteractWake);
+  const [awake, setAwake] = useState(false);
+  const [missed, setMissed] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
   /** Resolves the grab's wait once React has committed the hidden markers. */
@@ -268,6 +271,7 @@ function MarkerAr({ navigate }: Props) {
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    setMissed(false);
     await beforeInteract();
     const id = randomUUID();
     const h3 = currentHex();
@@ -301,10 +305,13 @@ function MarkerAr({ navigate }: Props) {
     if (developed.screen === "popout") {
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
+    } else if (developed.screen === "miss") {
+      setMissed(true);
+      finish();
     } else {
-      setFind({ step: "notice", text: developed.text, autoDismissMs: developed.screen === "miss" ? MISS_MS : undefined });
+      setFind({ step: "notice", text: developed.text });
     }
-  }, [beforeInteract]);
+  }, [beforeInteract, finish]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -346,11 +353,14 @@ function MarkerAr({ navigate }: Props) {
     [hitTest, interact, project, show],
   );
 
-  /** Interact: the "!" nearest the screen centre; with no surface, the detection nearest it (or `unknown`), popped out flat. */
+  /**
+   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre, else the nearest by its detected
+   * box (a projection gap); with no surface, the detection nearest the centre (or `unknown`), popped out flat.
+   */
   const onInteract = useCallback(async () => {
     const { width, height } = screenRef.current;
     const centre = { x: width / 2, y: height / 2 };
-    const marker = interactMarker(await project(), screenRef.current, PixelRatio.get());
+    const marker = interactMarker(await project(), screenRef.current, PixelRatio.get()) ?? selectMarker(markersRef.current, screenRef.current);
     if (marker) {
       void interact({ label: marker.label, anchor: marker.anchor });
       return;
@@ -373,6 +383,7 @@ function MarkerAr({ navigate }: Props) {
   useEffect(() => {
     let polling = false;
     let decided = false;
+    let shown = false;
     const timer = setInterval(() => {
       if (polling || busy.current) return;
       polling = true;
@@ -395,14 +406,30 @@ function MarkerAr({ navigate }: Props) {
             decided = true;
             surface.found();
           }
-          setInView(interactMarker(projected, screenRef.current, ratio) !== null);
+          const nearest = interactMarker(projected, screenRef.current, ratio);
+          const now = wake.update(nearest !== null, Date.now());
+          if (now !== shown) {
+            shown = now;
+            const first = projected[0]?.projection;
+            console.log(
+              `AR-FIND interact ${now ? "awake" : "asleep"}: ${projected.length} "!", the first projects to ${JSON.stringify(first)} px; screen ${width}x${height} dp at ${ratio}x`,
+            );
+          }
+          setAwake(now);
         } finally {
           polling = false;
         }
       })();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [project, surface]);
+  }, [project, surface, wake]);
+
+  // The gentle miss shows over the chrome for 2.5 s, with the markers back.
+  useEffect(() => {
+    if (!missed) return;
+    const timer = setTimeout(() => setMissed(false), MISS_MS);
+    return () => clearTimeout(timer);
+  }, [missed]);
 
   // After the settle, the loot drops in by itself (a tap drops it sooner).
   const awaitingLoot = find.step === "popout" && find.stage === "settled";
@@ -466,8 +493,10 @@ function MarkerAr({ navigate }: Props) {
 
       <ArChrome
         markers={markers.length}
-        interactEnabled={find.step === "idle" && (inView || noSurface)}
+        interactEnabled={find.step === "idle" && (awake || noSurface)}
         onInteract={() => void onInteract()}
+        onHint={find.step === "idle" && (markers.length > 0 || noSurface) ? () => void onInteract() : undefined}
+        notice={missed ? <GentleMiss /> : undefined}
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}
       >
@@ -488,7 +517,7 @@ function MarkerAr({ navigate }: Props) {
             )}
           </>
         ) : (
-          <FindNotice text={find.text} autoDismissMs={find.autoDismissMs} onDone={finish} />
+          <FindNotice text={find.text} onDone={finish} />
         )}
       </ArChrome>
       {notice}
