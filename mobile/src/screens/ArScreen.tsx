@@ -21,6 +21,7 @@ import {
   tappedMarker,
   type TouchPoint,
 } from "../ar/placement";
+import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
 
@@ -85,6 +86,7 @@ function MarkerAr({ navigate }: Props) {
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
+  const { beforeInteract, notice } = useFirstInteractNotice();
 
   /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */
   const show = useCallback(
@@ -142,6 +144,7 @@ function MarkerAr({ navigate }: Props) {
         );
         const onMarker = markerAtTap({ x: tapPx[0], y: tapPx[1] }, projected, MARKER_TAP_RADIUS * ratio);
         if (onMarker) {
+          await beforeInteract();
           console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
           return;
         }
@@ -149,7 +152,7 @@ function MarkerAr({ navigate }: Props) {
       const anchor = await hitTest(tapPx, "tap");
       if (anchor) show(tappedMarker(tap, recent.current, anchor));
     },
-    [hitTest, show],
+    [beforeInteract, hitTest, show],
   );
 
   const scene = useMemo(() => ({ markers, markersVisible: true, sceneRef }), [markers]);
@@ -195,6 +198,7 @@ function MarkerAr({ navigate }: Props) {
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}
       />
+      {notice}
     </>
   );
 }

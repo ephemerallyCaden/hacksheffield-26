@@ -1,13 +1,23 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createMemoryDb, getOrCreatePlayer, migrate, type Db } from "@/server/db";
 import { resetDb } from "@/server/db/testing";
 
-const PGLITE_TEST_FILES = ["src/server/db/db.test.ts", "src/app/api/finds/route.test.ts", "src/app/api/me/route.test.ts"];
-
 /** Calls that boot or migrate a PGlite database. */
 const BOOT_CALLS = new Set(["createMemoryDb", "migrate", "openDatabase", "serverDb"]);
+
+/**
+ * Every test file under src/ that boots a database (#180), found rather than listed, so a new file copying a
+ * per-test boot fails here instead of timing out at random under gate load.
+ */
+const THIS_FILE = "src/server/db/pglite-boot.test.ts";
+const PGLITE_TEST_FILES = readdirSync("src", { recursive: true, encoding: "utf8" })
+  .map((file) => path.posix.join("src", file.split(path.sep).join("/")))
+  .filter((file) => file.endsWith(".test.ts") && file !== THIS_FILE)
+  .filter((file) => [...BOOT_CALLS].some((name) => readFileSync(file, "utf8").includes(`${name}(`)))
+  .sort();
 
 function calleeName(call: ts.CallExpression): string | undefined {
   const callee = call.expression;
@@ -50,6 +60,13 @@ function bootReport(file: string): BootReport {
 }
 
 describe("PGlite boot in database-backed tests (#140)", () => {
+  test("finds-tier.test.ts (and finds-xp.test.ts, the same pattern) boots and migrates PGlite once in a beforeAll that gives its own timeout (#180)", () => {
+    expect(PGLITE_TEST_FILES).toEqual(expect.arrayContaining(["src/server/finds-tier.test.ts", "src/server/finds-xp.test.ts"]));
+    for (const file of ["src/server/finds-tier.test.ts", "src/server/finds-xp.test.ts"]) {
+      expect({ file, ...bootReport(file) }).toEqual({ file, bootHooks: [{ hasTimeout: true }], strayBootCalls: [] });
+    }
+  });
+
   test("In each PGlite-backed test file, starting and migrating the in-memory database happens once per file, in a beforeAll hook with its own stated timeout, so no individual test spends its 5 s default waiting for PGlite to boot", () => {
     const reports = Object.fromEntries(PGLITE_TEST_FILES.map((file) => [file, bootReport(file)]));
     for (const file of PGLITE_TEST_FILES) {

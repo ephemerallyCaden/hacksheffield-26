@@ -4,6 +4,7 @@ import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-c
 import { initialRoute, routeReducer, type Navigate, type Route } from "./route";
 import { ArScreen } from "./screens/ArScreen";
 import { CollectionScreen } from "./screens/CollectionScreen";
+import { CreditsScreen } from "./screens/CreditsScreen";
 import { MapScreen } from "./screens/MapScreen";
 import { FontsProvider } from "./ui/Fonts";
 import { color } from "./ui/theme";
@@ -16,6 +17,8 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
       return <ArScreen navigate={navigate} />;
     case "collection":
       return <CollectionScreen navigate={navigate} />;
+    case "credits":
+      return <CreditsScreen navigate={navigate} />;
   }
 }
 
