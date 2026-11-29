@@ -17,3 +17,11 @@ export function useReleaseOnUnmount(...objects: Disposable[]): void {
     [],
   );
 }
+
+/**
+ * The Skia objects a component holds now, for `useReleaseReplaced`: `hold` takes the latest and disposes those it held
+ * that aren't among them, `release` disposes the rest.
+ */
+export function releaser(): { hold(objects: readonly Disposable[]): void; release(): void } {
+  throw new Error("not implemented");
+}
