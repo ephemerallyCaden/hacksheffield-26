@@ -226,7 +226,10 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
 
-/** Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now to upload it at once. */
+/**
+ * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now to upload it at once.
+ * A failed one shows why in the kit's error snackbar instead (#255).
+ */
 function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: () => void }) {
   return (
     <>
@@ -241,8 +244,14 @@ function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; 
             </Print>
           </View>
           <View style={styles.entryText}>
-            <UiText variant="title">{print.title}</UiText>
-            <UiText variant="body">{print.line}</UiText>
+            {print.error ? (
+              <Snackbar title={print.title} detail={print.line} />
+            ) : (
+              <>
+                <UiText variant="title">{print.title}</UiText>
+                <UiText variant="body">{print.line}</UiText>
+              </>
+            )}
             {print.developNow && (
               <View style={styles.developNow}>
                 <TextButton label="Develop now" onPress={onDevelopNow} accessibilityHint="Uploads your saved snapshots now" />
