@@ -81,7 +81,7 @@ export default function build({ THREE, kit }) {
   const eyeX = EYES.spacing / 2 / HEAD.scale[0];
   const surface = Math.sqrt(HEAD.r ** 2 - eyeX ** 2 - EYES.rise ** 2);
   const face = kit.face({ y: HEAD.y + EYES.rise - LEG_TOP, z: HEAD.z + surface + 0.002, tilt: EYES.tilt, spacing: EYES.spacing, size: EYES.size, mouth: "none" });
-  face.children.forEach((eye, i) => {
+  face.getObjectByName("eyes").children.forEach((eye, i) => {
     eye.rotation.y = (i === 0 ? -1 : 1) * Math.asin(eyeX / HEAD.r);
   });
   lean.add(face);
@@ -150,7 +150,7 @@ export const clips = {
       "arm-l": behind(3, flap(-1, WING_TIMES, WING_ANGLES)),
       "arm-r": behind(3, flap(1, WING_TIMES, WING_ANGLES)),
       "extra-tail": behind(3, flap(1, [0, 0.24, 0.36, 0.57, 0.68, 0.8, 0.9, 1], [0, 0.3, -0.2, 0.25, -0.2, 0.15, -0.08, 0])),
-      face: [
+      eyes: [
         { at: 0.76, scale: [1, 1, 1], ease: "linear" },
         { at: 0.8, scale: [1, 0.35, 1] },
         { at: 0.9, scale: [1, 0.35, 1], ease: "linear" },

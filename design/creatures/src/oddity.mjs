@@ -508,7 +508,7 @@ export const clips = {
       },
       "extra-stalk": { offset: 4 / IDLE, keys: turns(IDLE_TIMES, IDLE_STALK) },
       "extra-leaf": { offset: 6 / IDLE, keys: turns(IDLE_TIMES, IDLE_STALK, 1.5) },
-      face: blink(30, IDLE),
+      eyes: blink(30, IDLE),
     },
   },
   react: {
@@ -528,7 +528,7 @@ export const clips = {
       ],
       "extra-stalk": { offset: 2 / (REACT - 1), keys: turns(REACT_TIMES, REACT_STALK) },
       "extra-leaf": { offset: 3 / (REACT - 1), keys: turns(REACT_TIMES, REACT_STALK, 1.4) },
-      face: blink(5, REACT - 1),
+      eyes: blink(5, REACT - 1),
     },
   },
 };
