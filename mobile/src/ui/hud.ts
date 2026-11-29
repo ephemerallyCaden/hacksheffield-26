@@ -46,10 +46,14 @@ export function hudModel(
  * (`xpBefore`) and, in amber, what the find's `xpGained` has added so far, with "+N XP".
  */
 export function findHud(
-  _now: Pick<PlayerProfile, "xp" | "level" | "title" | "waypoints">,
-  _xpBefore: number,
-  _xpGained: number,
-  _levelThresholds: readonly number[],
+  now: Pick<PlayerProfile, "xp" | "level" | "title" | "waypoints">,
+  xpBefore: number,
+  xpGained: number,
+  levelThresholds: readonly number[],
 ): Hud {
-  throw new Error("not implemented");
+  const hud = hudModel(now, levelThresholds);
+  if (xpGained <= 0) return hud;
+  const earned = hudModel({ ...now, xp: xpBefore }, levelThresholds).fill;
+  const gained = `+${xpGained} XP`;
+  return { ...hud, fill: earned, gain: hud.fill - earned, gained, label: `${hud.label}, ${gained}` };
 }

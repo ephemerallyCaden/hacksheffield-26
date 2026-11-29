@@ -1,4 +1,6 @@
 import type { PoppedLocal } from "../find/drop";
+import { hudModel } from "../ui/hud";
+import { revealSteps } from "./steps";
 
 /** What the level-up moment shows (motion.md §6, `design/screens/progress-levelup`) after a find that levelled the player up. */
 export type LevelUpMoment = {
@@ -18,6 +20,33 @@ export type LevelUpMoment = {
 };
 
 /** The level-up moment for a find, or `null` when it didn't level the player up. */
-export function levelUpMoment(_local: PoppedLocal, _titleBefore: string | undefined, _levelThresholds: readonly number[]): LevelUpMoment | null {
-  throw new Error("not implemented");
+export function levelUpMoment(local: PoppedLocal, titleBefore: string | undefined, levelThresholds: readonly number[]): LevelUpMoment | null {
+  const steps = revealSteps(local);
+  const levelUp = steps.find((step) => step.kind === "levelUp");
+  if (!levelUp) return null;
+  const { level } = levelUp;
+  const gained = `+${local.xpGained ?? 0} XP`;
+  const start = levelThresholds[level - 1] ?? 0;
+  const next = levelThresholds[level];
+  const total = local.totalXp ?? start;
+  let figure = `${total} XP`;
+  let spokenFigure = figure;
+  if (next !== undefined) {
+    const into = Math.max(0, total - start);
+    figure = `${into} / ${next - start} to level ${level + 1}`;
+    spokenFigure = `${into} of ${next - start} XP to level ${level + 1}`;
+  }
+  const { fill } = hudModel({ xp: total, level }, levelThresholds);
+  const role = steps.find((step) => step.kind === "role")?.text;
+  const newTitle = steps.find((step) => step.kind === "title")?.text;
+  const title = newTitle === undefined ? undefined : { now: newTitle, was: titleBefore !== newTitle ? titleBefore : undefined };
+  const label = [
+    `Level up: Level ${level}`,
+    `${gained}, ${spokenFigure}`,
+    title && `New title: ${title.now}${title.was ? `, was ${title.was}` : ""}`,
+    role,
+  ]
+    .filter(Boolean)
+    .join(". ");
+  return { level, gained, figure, fill, role, title, label };
 }

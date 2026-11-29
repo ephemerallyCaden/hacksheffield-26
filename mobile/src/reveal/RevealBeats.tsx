@@ -8,7 +8,7 @@ import { useEnter } from "../ui/useMotion";
 import { revealedBy, revealPlan, type RevealBeat, type RevealCue, type Revealed } from "./sequence";
 
 /** How far a beat rises as it inks in (dp). */
-const RISE = 12;
+export const RISE = 12;
 
 /**
  * Plays the reveal (#69) once `playing`, after the reward burst: its beats show one after another, each with the
