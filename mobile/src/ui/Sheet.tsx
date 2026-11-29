@@ -1,5 +1,5 @@
 import React, { useMemo, type ReactNode } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { Ink, useBoxSize } from "./Ink";
 import { inkTopEdge } from "./wobble";
@@ -30,6 +30,8 @@ type Props = {
   centred?: boolean;
   /** A notice that sits just above the sheet, whatever its height, such as a snackbar. */
   above?: ReactNode;
+  /** Where the sheet lands on screen. */
+  onLayout?: (event: LayoutChangeEvent) => void;
   children?: ReactNode;
 };
 
@@ -37,17 +39,20 @@ type Props = {
  * The paper sheet docked to the bottom of the screen: over the map, and for every docked dialog. A plain-paper cut-out
  * with a hand-inked top edge and no shadow. It rises in on arrival.
  */
-export function Sheet({ title, body, icon, secondary, primary, centred = false, above, children }: Props) {
+export function Sheet({ title, body, icon, secondary, primary, centred = false, above, onLayout, children }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
   const { bottom } = useInsets();
-  const [box, onLayout] = useBoxSize();
+  const [box, onBoxLayout] = useBoxSize();
   const width = box?.width;
   const edge = useMemo(() => (width === undefined ? undefined : [{ d: inkTopEdge(width, radius.sheet, EDGE), color: color.ink }]), [width]);
   return (
     <Animated.View
       style={[styles.dock, { opacity: enter, transform: [{ translateY }] }]}
-      onLayout={onLayout}
+      onLayout={(event) => {
+        onBoxLayout(event);
+        onLayout?.(event);
+      }}
       accessibilityLabel={title}
       accessibilityRole="summary"
     >

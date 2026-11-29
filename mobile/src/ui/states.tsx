@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { Image, StyleSheet, View, type ImageSourcePropType, type LayoutChangeEvent } from "react-native";
 import { BottomBar } from "./BottomBar";
 import { Chip, Tag } from "./Chip";
 import { XpBar } from "./HudBar";
@@ -29,13 +29,15 @@ type MapSheetProps = {
   onDebug?: () => void;
   /** A notice just above the sheet, such as `ServerUnreachable`. */
   notice?: React.ReactNode;
+  /** Where the sheet lands on screen, for keeping map labels clear of it. */
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /** The map's sheet at rest: Journal, the Walk disc ("Walking" while the walk runs), and AR (#16). */
-export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, progress, onDebug, notice }: MapSheetProps) {
+export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, progress, onDebug, notice, onLayout }: MapSheetProps) {
   const measured = !walking && progress !== undefined;
   return (
-    <Sheet above={notice}>
+    <Sheet above={notice} onLayout={onLayout}>
       <View style={styles.prompt}>
         <Figures variant="body" style={styles.centred} accessibilityLiveRegion="polite">
           {walking ? "Walking to a new hex…" : (caption ?? "Walk somewhere you’ve never been.")}
@@ -58,12 +60,18 @@ export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, pr
   );
 }
 
-type StirsProps = { onOpenAr: () => void; onJournal: () => void; onNotNow: () => void; notice?: React.ReactNode };
+type StirsProps = {
+  onOpenAr: () => void;
+  onJournal: () => void;
+  onNotNow: () => void;
+  notice?: React.ReactNode;
+  onLayout?: (event: LayoutChangeEvent) => void;
+};
 
 /** "Something stirs here": arriving in a new hex. Open AR becomes the awake primary; Walk steps aside as "Not now" (#16). */
-export function StirsSheet({ onOpenAr, onJournal, onNotNow, notice }: StirsProps) {
+export function StirsSheet({ onOpenAr, onJournal, onNotNow, notice, onLayout }: StirsProps) {
   return (
-    <Sheet title="Something stirs here" body="Locals live in the things around you. Hold your phone up to look." centred above={notice}>
+    <Sheet title="Something stirs here" body="Locals live in the things around you. Hold your phone up to look." centred above={notice} onLayout={onLayout}>
       <View style={styles.bar}>
         <BottomBar
           onJournal={onJournal}
