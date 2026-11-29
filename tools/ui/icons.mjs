@@ -32,7 +32,7 @@ const names = await (async () => {
 
 const page = `<!doctype html><html><body style="margin:0;background:transparent;color:#000">
 ${names.map((name) => `<i data-icon="${name}" style="display:block;width:24px;height:24px"></i>`).join("\n")}
-<i data-icon="sparkle" style="display:block;width:22px;height:22px"><svg viewBox="${sparkle[1]}" width="22" height="22"><path d="${sparkle[2]}" fill="#000"/></svg></i>
+<i data-mask="sparkle" style="display:block;width:22px;height:22px"><svg viewBox="${sparkle[1]}" width="22" height="22"><path d="${sparkle[2]}" fill="#000"/></svg></i>
 </body></html>`;
 
 rmSync(out, { recursive: true, force: true });
@@ -44,9 +44,10 @@ await Promise.all(
     await tab.setContent(page);
     await tab.addScriptTag({ content: iconsJs });
     const suffix = scale === 1 ? "" : `@${scale}x`;
-    for (const name of [...names, "sparkle"]) {
+    for (const name of names) {
       await tab.locator(`i[data-icon="${name}"]`).screenshot({ path: path.join(out, `${name}${suffix}.png`), omitBackground: true });
     }
+    await tab.locator(`i[data-mask="sparkle"]`).screenshot({ path: path.join(out, `sparkle${suffix}.png`), omitBackground: true });
     await context.close();
   }),
 );

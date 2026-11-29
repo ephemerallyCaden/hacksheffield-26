@@ -38,7 +38,7 @@ type ArChromeProps = {
   onJournal: () => void;
   /** A notice stacked just above the Interact pill, such as `GentleMiss` (#20). */
   notice?: ReactNode;
-  /** Find-flow overlays drawn over everything: `AlreadyMet`, `StillDeveloping` (#20). */
+  /** A find-flow overlay (`AlreadyMet`, `StillDeveloping`, #20). While one is shown it replaces the chrome over the feed. */
   children?: ReactNode;
 };
 
@@ -49,6 +49,14 @@ type ArChromeProps = {
 export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJournal, notice, children }: ArChromeProps) {
   const awake = interactEnabled && onInteract !== undefined;
   const prompt = arPrompt({ markers, interactEnabled: awake });
+  if (children) {
+    return (
+      <View style={StyleSheet.absoluteFill}>
+        <StatusBar barStyle="light-content" />
+        {children}
+      </View>
+    );
+  }
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <StatusBar barStyle="light-content" />
@@ -59,7 +67,7 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
           <UiText variant="control" style={styles.centred}>
             {prompt.title}
           </UiText>
-          <UiText variant="caption" tone="soft" style={styles.centred}>
+          <UiText variant="caption" tone="soft" style={styles.centred} textBreakStrategy="balanced">
             {prompt.detail}
           </UiText>
         </View>
@@ -72,7 +80,6 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
         )}
         <InteractBar label={prompt.interact} awake={awake} onInteract={onInteract} onJournal={onJournal} />
       </View>
-      {children}
     </View>
   );
 }

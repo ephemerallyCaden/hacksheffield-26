@@ -35,7 +35,7 @@ export function Hud({ hud, onPress }: Props) {
         <UiText variant="controlLarge" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {hud.title}
         </UiText>
-        <UiText variant="figure" tone="soft" numberOfLines={1}>
+        <UiText variant="figureSmall" tone="soft" numberOfLines={1}>
           {hud.figure}
         </UiText>
       </View>

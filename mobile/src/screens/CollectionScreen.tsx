@@ -102,7 +102,7 @@ function Tiles({ locals }: { locals: LocalRow[] }) {
               {local.name}
             </UiText>
             <UiText variant="figureSmall" tone="soft" style={styles.tileText} numberOfLines={2}>
-              {local.stamp}
+              {local.stamp.replace(" · ", "\n")}
             </UiText>
           </View>
         );
