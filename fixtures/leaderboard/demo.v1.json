@@ -1,0 +1,84 @@
+{
+  "entries": [
+    {
+      "playerId": "4e555430-6c8b-4956-a8ba-2ec87b3e2e33",
+      "displayName": "SteelCityStroller",
+      "level": 10,
+      "title": "Naturalist-Artist",
+      "xp": 3074,
+      "localsMet": 34,
+      "areasExplored": 13,
+      "localStatus": "Sheffield Legend"
+    },
+    {
+      "playerId": "d8eb838c-13ef-4901-a2c7-6f5bd722abee",
+      "displayName": "Kelham Kat",
+      "level": 10,
+      "title": "Naturalist-Engineer",
+      "xp": 3031,
+      "localsMet": 30,
+      "areasExplored": 12,
+      "localStatus": "Sheffield Legend"
+    },
+    {
+      "playerId": "b0c9bc3b-9b57-44c7-87db-cacdfe0e654b",
+      "displayName": "snicket_seeker",
+      "level": 9,
+      "title": "Wanderer-Naturalist",
+      "xp": 2308,
+      "localsMet": 21,
+      "areasExplored": 11,
+      "localStatus": "Sheffield Local"
+    },
+    {
+      "playerId": "539cc336-e2be-4e81-a70c-f0a9eeb45a4d",
+      "displayName": "Sharrow Vale Sam",
+      "level": 7,
+      "title": "Architect-Naturalist",
+      "xp": 1300,
+      "localsMet": 12,
+      "areasExplored": 10,
+      "localStatus": "Sheffield Local"
+    },
+    {
+      "playerId": "caf89017-d083-48b0-8031-405e1839499f",
+      "displayName": "Meersbrook Mo",
+      "level": 6,
+      "title": "Artist-Naturalist",
+      "xp": 823,
+      "localsMet": 11,
+      "areasExplored": 8,
+      "localStatus": "Sheffield Local"
+    },
+    {
+      "playerId": "baab1501-791e-43c0-a1ff-08f8defa26d3",
+      "displayName": "Park Hill Priya",
+      "level": 4,
+      "title": "Architect-Naturalist",
+      "xp": 475,
+      "localsMet": 4,
+      "areasExplored": 6,
+      "localStatus": "Sheffield Local"
+    },
+    {
+      "playerId": "d4b2a54a-5c1e-4af3-b624-b803918df5fc",
+      "displayName": "Gleadless Gem",
+      "level": 2,
+      "title": "Artist-Wanderer",
+      "xp": 105,
+      "localsMet": 2,
+      "areasExplored": 2,
+      "localStatus": "Newcomer"
+    },
+    {
+      "playerId": "bfb3e98c-9d6b-4131-a2a5-beecdbaf7963",
+      "displayName": "nowt_but_puddles",
+      "level": 1,
+      "title": "Artist",
+      "xp": 30,
+      "localsMet": 1,
+      "areasExplored": 1,
+      "localStatus": "Newcomer"
+    }
+  ]
+}
