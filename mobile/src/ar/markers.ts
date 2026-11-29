@@ -1,0 +1,118 @@
+import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
+import catalogue from "../../../catalogue/locals.v1.json";
+import type { Marker } from "../../../contracts/marker";
+
+/** A "!" the tracker has decided to place; #19 adds `anchor` from `performARHitTestWithPoint`. */
+export type DetectedMarker = Omit<Marker, "anchor">;
+
+export type Box = Marker["box"];
+export type Point = { x: number; y: number };
+export type ScreenSize = { width: number; height: number };
+
+export interface MarkerTracker {
+  /** Feed one `onDetections` event; returns only the markers this event newly created. */
+  push(event: ViroDetectionEvent): DetectedMarker[];
+}
+
+/** A species needs to be seen in this many of the last `WINDOW` events to get a marker. */
+const HITS = 3;
+const WINDOW = 5;
+
+const SPECIES_IDS: ReadonlySet<string> = new Set(
+  (catalogue as ReadonlyArray<{ id: string; kind: string }>).filter((e) => e.kind === "species").map((e) => e.id),
+);
+
+/** Maps a detector class name to a catalogue species id, or `null` when no species lives in it. */
+export function speciesIdForClass(className: string): string | null {
+  const id = className
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return SPECIES_IDS.has(id) ? id : null;
+}
+
+/** The detection's box in dp; the detector reports it as `screenBoundingBox` on iOS and Android. */
+function screenBox(d: ViroDetectedObject): Box | null {
+  const b = d.screenBoundingBox;
+  return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+}
+
+/** The most confident detection of each species in one event. */
+function bestBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
+  const best = new Map<string, ViroDetectedObject>();
+  for (const d of event.detections) {
+    const species = speciesIdForClass(d.label);
+    if (!species) continue;
+    const prev = best.get(species);
+    if (!prev || d.confidence > prev.confidence) best.set(species, d);
+  }
+  return best;
+}
+
+/** Debounces detections: a species gets one marker once seen in 3 of the last 5 events. */
+export function createMarkerTracker(): MarkerTracker {
+  const recent: Set<string>[] = [];
+  const marked = new Set<string>();
+  return {
+    push(event) {
+      const best = bestBySpecies(event);
+      recent.push(new Set(best.keys()));
+      if (recent.length > WINDOW) recent.shift();
+      const created: DetectedMarker[] = [];
+      for (const [label, d] of best) {
+        if (marked.has(label)) continue;
+        const seen = recent.filter((labels) => labels.has(label)).length;
+        const box = screenBox(d);
+        if (seen < HITS || !box) continue;
+        marked.add(label);
+        created.push({ label, confidence: d.confidence, box, source: "detected" });
+      }
+      return created;
+    },
+  };
+}
+
+/** The box's bottom-centre in physical pixels, rounded, for `performARHitTestWithPoint`. Returns `[x, y]`. */
+export function hitTestPoint(box: Box, pixelRatio: number): [number, number] {
+  return [Math.round((box.x + box.width / 2) * pixelRatio), Math.round((box.y + box.height) * pixelRatio)];
+}
+
+/** The marker whose box centre is nearest the screen centre (ties: highest confidence), or `null` if none. */
+export function selectMarker<M extends Pick<Marker, "box" | "confidence">>(markers: M[], screenSize: ScreenSize): M | null {
+  const cx = screenSize.width / 2;
+  const cy = screenSize.height / 2;
+  const distance = (m: M) => Math.hypot(m.box.x + m.box.width / 2 - cx, m.box.y + m.box.height / 2 - cy);
+  let best: M | null = null;
+  let bestDistance = Infinity;
+  for (const m of markers) {
+    const dist = distance(m);
+    if (dist < bestDistance || (dist === bestDistance && best && m.confidence > best.confidence)) {
+      best = m;
+      bestDistance = dist;
+    }
+  }
+  return best;
+}
+
+function contains(box: Box, p: Point): boolean {
+  return p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
+}
+
+/** The species id whose most recent box contains the tap (dp), else `"unknown"`. */
+export function labelForTap(point: Point, recentDetections: ViroDetectionEvent[]): string {
+  const latest = new Map<string, ViroDetectedObject>();
+  for (const event of recentDetections) {
+    for (const [species, d] of bestBySpecies(event)) latest.set(species, d);
+  }
+  let hit: ViroDetectedObject | null = null;
+  let hitSpecies = "unknown";
+  for (const [species, d] of latest) {
+    const box = screenBox(d);
+    if (box && contains(box, point) && (!hit || d.confidence > hit.confidence)) {
+      hit = d;
+      hitSpecies = species;
+    }
+  }
+  return hitSpecies;
+}
