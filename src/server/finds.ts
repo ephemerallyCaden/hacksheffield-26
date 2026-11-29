@@ -32,6 +32,8 @@ export type FindDeps = {
   env?: EnvSource;
   /** Injected seed for the tier and loot rolls; a seed derived from the find's `clientId` by default. */
   seed?: number;
+  /** Injected clock for how old an unfinished find is; the system clock by default. */
+  now?: () => Date;
 };
 
 type StoredFind = { id: string; player_id: string; result: FindResult | string | null };
