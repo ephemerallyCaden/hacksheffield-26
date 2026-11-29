@@ -9,7 +9,7 @@ import { cellToParent, gridDisk, latLngToCell, uncompactCells } from "h3-js";
 import { readJson } from "../creatures/style.mjs";
 
 /** The share of the city's res-9 cells the seed reveals. */
-const SHARE = 0.12;
+const SHARE = 0.22;
 /** Where the neighbourhoods grow from, a ring at a time. */
 const PLACES = [
   { name: "the University (St George's)", lat: 53.3806, lng: -1.4807 },
@@ -18,6 +18,17 @@ const PLACES = [
   { name: "Kelham Island", lat: 53.3893, lng: -1.4727 },
   { name: "Broomhill", lat: 53.3811, lng: -1.4993 },
   { name: "Ecclesall Road", lat: 53.3712, lng: -1.4885 },
+  { name: "Crookes", lat: 53.3853, lng: -1.5082 },
+  { name: "Walkley", lat: 53.3926, lng: -1.5006 },
+  { name: "Hillsborough", lat: 53.4073, lng: -1.5014 },
+  { name: "Neepsend", lat: 53.3927, lng: -1.4747 },
+  { name: "Sharrow", lat: 53.3672, lng: -1.4888 },
+  { name: "Nether Edge", lat: 53.3597, lng: -1.4875 },
+  { name: "Hunters Bar", lat: 53.3686, lng: -1.5018 },
+  { name: "Endcliffe Park", lat: 53.3684, lng: -1.5085 },
+  { name: "the Botanical Gardens", lat: 53.372, lng: -1.498 },
+  { name: "Park Hill", lat: 53.38, lng: -1.4582 },
+  { name: "Heeley", lat: 53.3594, lng: -1.4638 },
 ];
 const FILES = {
   city: "fixtures/city/sheffield.v1.json",

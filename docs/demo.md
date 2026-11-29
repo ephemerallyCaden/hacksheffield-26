@@ -87,7 +87,7 @@ None of the seeded Locals is the cone, the duck, the plant or one of their famil
 A second Interact on the same Local pops it out again with "Met ×2" (#305); it drops no new badge and pays no Waypoints.
 - **Fixtures, in-memory database**: stop the server (Ctrl-C) and start it again. With `DEMO_DEVICE_ID`, the restart seeds the phone again.
 - **Real database** (the deployed server, or a laptop with `DATABASE_URL`): restarting doesn't clear it. Clear the app's data (Settings → Apps → Locals → Storage → Clear storage, or `adb shell pm clear com.locals.mobile`); the phone gets a new device id, so a new player without the seeded history. Seed the new id (step 4).
-- **The map**: a fresh install starts with about 12% of Sheffield explored (#396), with the demo walk's hexes still in fog. Long-press **Walk** → **Forget revealed hexes** puts the map back to that seed (#466), and **Walk** reveals the demo walk again, stopping at Bartolomé House.
+- **The map**: a fresh install starts with about 22% of Sheffield explored (#396, #484), with the demo walk's hexes still in fog. Long-press **Walk** → **Forget revealed hexes** puts the map back to that seed (#466), and **Walk** reveals the demo walk again, stopping at Bartolomé House.
 - **Saved prints**: rehearsal finds saved off the grid, and ones that couldn't develop, wait on the phone: the "N prints ready to develop" sheet and the journal's "Saved off the grid" section show them. Long-press **Walk** → **Clear saved prints** removes them and their snapshots (#466); the device id (so the seeded history) and the revealed hexes stay. **Later** on that sheet is remembered across a relaunch, until another print is ready.
 
 ## Troubleshooting
