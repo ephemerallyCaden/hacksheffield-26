@@ -113,10 +113,18 @@ export function createFeel(platform: FeelPlatform): Feel {
 }
 
 /**
- * Plays the pop-out's beats on its keys from now (`POPOUT_CUES`): the squeak at the overshoot, the bump on landing.
- * `scene` plays their sounds from the Local in AR. Returns a function that cancels the cues still to come.
+ * Plays the pop-out's beats on its keys from now (`POPOUT_CUES`): the squeak at the overshoot, the bump on landing,
+ * with the Local's `voice` (#497) as it lands. `scene` plays their sounds from the Local in AR. Returns a function that
+ * cancels the cues still to come.
  */
-export function cuePopout(feel: Feel, scene?: (sound: Sfx) => void): () => void {
-  const timers = POPOUT_CUES.map(({ beat, at }) => setTimeout(() => feel.play(beat, scene), at));
+export function cuePopout(feel: Feel, scene?: (sound: Sfx) => void, voice?: Sfx | null): () => void {
+  const timers = POPOUT_CUES.map(({ beat, at }) =>
+    setTimeout(() => {
+      feel.play(beat, scene);
+      if (beat !== "land" || !voice) return;
+      if (scene) scene(voice);
+      else feel.cue(voice);
+    }, at),
+  );
   return () => timers.forEach((timer) => clearTimeout(timer));
 }

@@ -3,6 +3,7 @@ import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroQua
 import type { Marker } from "../../../contracts/marker";
 import { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
+import type { Sfx } from "../feel/beats";
 import { PopoutSounds } from "../feel/PopoutSounds";
 import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 import { tierLook } from "../ui/tier";
@@ -15,6 +16,8 @@ type Props = {
   model: number | undefined;
   /** For the log lines. */
   localId: string;
+  /** The Local's voice as it lands (#497), or `null` for none. */
+  voice?: Sfx | null;
   /** The Local's tier, for its halo; `undefined` (phase 1) is common. */
   tier: Tier | undefined;
   /** The pop-out has settled (f36); the Local bobs from here on. */
@@ -56,7 +59,7 @@ type Phase = "loading" | "popping" | "idle";
  * camera; the inner node plays the pop-out keyframes, then the bob. Until the GLB has loaded the Local stays hidden at
  * scale 0.
  */
-export function PopoutNode({ anchor, model, localId, tier, onSettled }: Props) {
+export function PopoutNode({ anchor, model, localId, voice, tier, onSettled }: Props) {
   const [failed, setFailed] = useState(false);
   const standIn = model === undefined || failed;
   const [phase, setPhase] = useState<Phase>(standIn ? "popping" : "loading");
@@ -102,7 +105,7 @@ export function PopoutNode({ anchor, model, localId, tier, onSettled }: Props) {
           />
         )}
       </ViroNode>
-      <PopoutSounds running={phase === "popping"} />
+      <PopoutSounds running={phase === "popping"} voice={voice} />
     </ViroNode>
   );
 }
