@@ -2,6 +2,7 @@ import Storage from "expo-sqlite/kv-store";
 import type { SkImage } from "@shopify/react-native-skia";
 import React, { useEffect, useReducer } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { feel } from "../feel/device";
 import type { ApiClient } from "../api/client";
 import type { Navigate } from "../route";
 import { leaderboardCache, leaderboardReducer, openLeaderboard, refreshLeaderboard, type LeaderboardRow } from "../social/leaderboard";
@@ -99,6 +100,7 @@ export function LeaderboardScreen({ navigate }: Props) {
 function Row({ row, art, last, onPress }: { row: LeaderboardRow; art: SkImage | null; last: boolean; onPress: () => void }) {
   return (
     <Pressable
+      onPressIn={() => feel.press("key")}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={row.label}

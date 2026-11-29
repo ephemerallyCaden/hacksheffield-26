@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react";
 import { Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from "react-native";
+import { feel } from "../feel/device";
 import { arPrompt } from "./ar-prompt";
 import { useInsets } from "./insets";
 import { Key } from "./Key";
@@ -67,6 +68,7 @@ export function ArChrome({ markers, interactEnabled, onInteract, onHint, onClose
       <View style={[styles.top, { top: top + space.md }]} pointerEvents={onHint ? "box-none" : "none"}>
         <Pressable
           style={styles.hint}
+          onPressIn={() => feel.press("key")}
           onPress={onHint}
           disabled={!onHint}
           accessible
