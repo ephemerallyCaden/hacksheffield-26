@@ -8,10 +8,10 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## Stack
 - Framework: Next.js 16.4 (App Router), React 19.3, TypeScript ~6.0 strict (not 7.x: typescript-eslint 8 needs < 6.1)
-- App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), Skia for the hand-drawn hex map (`mobile/src/map/`, assets from `npm run map:demo`; #16). Versions and the fallback stack are in `SPEC.md` → Architecture.
-- Web: the Next.js app is the API backend, plus the read-only `/live` map (#30)
+- App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), Skia for the hand-drawn hex map (`mobile/src/map/`, assets from `npm run map:demo`, #16; the ~12% of Sheffield a fresh install starts explored from `npm run map:seed`, #396). Versions and the fallback stack are in `SPEC.md` → Architecture.
+- Web: the Next.js app is the API backend. The read-only `/live` map (#30, phase 4) isn't built
 - Data: Zod 4 contracts in `contracts/`, shared with the app; Postgres via `postgres` (#6)
-- External APIs: Gemini free tier, then Groq on a 429 (#7); Auth0 Google login (#29, phase 4). Keys in `.env`, server-only (C1)
+- External APIs: none in a find (see AI providers). Auth0 Google login (#29, phase 4) isn't built. Keys in `.env`, server-only (C1)
 - Tests: Vitest 5 (unit, contract), Playwright 1.65 (the one demo smoke test, `e2e/demo.spec.ts`)
 - Deploy target: Vercel (`https://off-the-grid-xi.vercel.app`), Vultr VM behind Caddy as the fallback (human-run, `docs/deploy.md`); the app is a sideloaded APK
 
@@ -24,7 +24,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 ## Layout
 - `mobile/`: the Android app (#2). App work is interactive (human + Claude + the phone); the gate can't see native breakage.
 - In `mobile/src/`: `feel/` plays each beat of a find as a haptic and a sound (#288); `shop/` is the district shop's state (#234); `api/request.ts` sends a JSON API call with the identity headers and a 10 s timeout, its failures as `ApiError` (the shop's calls use it).
-- `src/app/`: route handlers in `src/app/api/<name>/route.ts`, plus `/live` (#30). The demo smoke test (`e2e/demo.spec.ts`) drives `POST /api/finds` → `GET /api/me` (#47).
+- `src/app/`: route handlers in `src/app/api/<name>/route.ts`. The demo smoke test (`e2e/demo.spec.ts`) drives `POST /api/finds` → `GET /api/me` (#47).
 - `src/client/`: browser-only code. May not import `src/server/` (lint rule `server-boundary/no-server-import-in-client`, also for any `"use client"` file).
 - `src/server/`: server-only code; every module starts with `import "server-only";` (lint rule `server-boundary/server-only-import`). `env.ts` reads env through Zod; `fixtures.ts` serves `fixtures/**` under `DEMO_MODE=fixtures`.
 - `src/instrumentation.ts`: validates env at startup; the server refuses to start with `DEMO_MODE` unless bound to 127.0.0.1.
@@ -33,12 +33,13 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - `migrations/` (#6), `pipeline/` (#15, human-run, outside lint/tsc/tests), `public/`.
 - `tools/creatures/` + `design/creatures/`: the creature GLB pipeline (#26) and `/creatures` skill; see `design/creatures/README.md`. Moodboards (`design/moodboard/`, `design/creatures/input/moodboard/`) are gitignored.
 - `tools/detector/`: how the "!" detector model is made and checked (#228, #310). `tools/sfx/`: the find's synthesized sounds, `npm run sfx:build` (#288).
-- `tools/db/seed-demo.mjs`: `npm run db:seed-demo` migrates, then adds about 30 demo players to `DATABASE_URL` for the leaderboard; `npm run db:seed-demo -- --remove` deletes exactly their rows (#370).
+- `tools/db/seed-demo.mjs`: `npm run db:seed-demo` migrates, then adds about 30 demo players to `DATABASE_URL` for the leaderboard (#370); `-- --device <id>` also starts that phone mid-game (#398); `-- --remove` deletes exactly the seeded rows.
 - Tests sit next to the code as `*.test.ts`. Import app code as `@/…` (= `src/…`).
 
 ## AI providers
-- Keys in `.env` as `GEMINI_API_KEY` and `GROQ_API_KEY`, read on the server only (C1), through `src/server/env.ts`
-- Recorded responses for tests and `DEMO_MODE=fixtures`: `fixtures/ai/{gemini,groq}/` (C2, C3, #5)
+- No find reaches an AI: the server resolves the species or family a detector-placed "!" names (#307, #310), and any other marker is a miss (#347). The Gemini identify, then Groq on a 429 (#7), stays in `src/server/ai/classify.ts` with its tests, but nothing calls it
+- Its keys, `GEMINI_API_KEY` and `GROQ_API_KEY`, are optional and read on the server only (C1), through `src/server/env.ts`
+- Its recorded responses, for its tests: `fixtures/ai/{gemini,groq}/` (C2, C3, #5)
 
 ## Skills
 | Skill | When |
