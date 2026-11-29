@@ -40,14 +40,14 @@ export type TownHex = {
 };
 
 /**
- * The forms of house: a narrow, tall `tall` house, a `house`, and a wide, low `cottage` under a long roof, each with
- * its widths (metres), storeys and roof shapes.
+ * The forms of house: a narrow, tall `tall` house, a `house`, and a wide, low `cottage` under a long gabled or hipped
+ * roof, each with its widths (metres), storeys and roof shapes.
  */
 export type Form = "tall" | "house" | "cottage";
 export const FORMS: Record<Form, { width: [number, number]; storeys: number[]; shapes: string[] }> = {
   tall: { width: [0.038, 0.044], storeys: [3], shapes: ["hat", "hip"] },
   house: { width: [0.046, 0.056], storeys: [2, 2, 3], shapes: ["hat", "gable", "hip"] },
-  cottage: { width: [0.068, 0.082], storeys: [1], shapes: ["gable"] },
+  cottage: { width: [0.068, 0.082], storeys: [1], shapes: ["gable", "hip"] },
 };
 
 /** Each kind of town's mix of house forms, as shares. */
@@ -74,6 +74,9 @@ function clusterSizes(count: number, random: () => number): number[] {
   }
   return sizes;
 }
+
+/** How often a cluster takes each roof colour: brown and terracotta on most, slate and moss as accents. */
+const ROOF_MIX: [string, number][] = [["town-roof", 0.37], ["terracotta", 0.33], ["slate", 0.15], ["moss", 0.15]];
 
 /** The roof ramps and shapes a house can have (map-style.json, design/map/src/town.mjs). */
 export const ROOFS = ["town-roof", "terracotta", "slate", "moss"];
@@ -385,12 +388,19 @@ function layTown(hex: TownHex, radius: number, random: () => number): { plan: To
       clusters.push(lone);
     }
   }
-  // A roof unlike any house beside it.
+  // One roof colour per cluster. A house beside another of the same roof, shape and height takes its form's next roof
+  // shape, then its next height.
+  for (const cluster of clusters) {
+    let roll = random();
+    const roof = (ROOF_MIX.find(([, share]) => (roll -= share) < 0) ?? ROOF_MIX[0])[0];
+    for (const house of cluster.row) house.roof = roof;
+  }
   for (const house of houses) {
-    const beside = houses.filter((other) => other !== house && distance(other.at, house.at) < 0.075);
-    for (let k = 0; k < ROOFS.length && beside.some((o) => o.roof === house.roof && o.shape === house.shape && o.storeys === house.storeys); k++) {
-      house.roof = ROOFS[(ROOFS.indexOf(house.roof) + 1) % ROOFS.length];
-    }
+    const twin = () => houses.some((o) => o !== house && distance(o.at, house.at) < 0.075 && o.roof === house.roof && o.shape === house.shape && o.storeys === house.storeys);
+    const { shapes, storeys } = FORMS[house.form];
+    for (let k = 0; k < shapes.length && twin(); k++) house.shape = shapes[(shapes.indexOf(house.shape) + 1) % shapes.length];
+    const heights = [...new Set(storeys)];
+    for (let k = 0; k < heights.length && twin(); k++) house.storeys = heights[(heights.indexOf(house.storeys) + 1) % heights.length];
   }
 
   // Lawns and garden grass in the gaps, a few large patches, more where the hex is green.
