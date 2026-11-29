@@ -21,7 +21,6 @@ const PHASE_1_DIRS = [
   "loot",
   "find-request",
   "find-result",
-  "classify-result",
   "player-profile",
 ];
 

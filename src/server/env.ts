@@ -8,8 +8,6 @@ const EnvSchema = z.object({
   DEMO_MODE: z.enum(["fixtures"]).optional(),
   DEMO_FORCE_TIER: optional,
   DEMO_DEVICE_ID: z.string().trim().refine(isDeviceId, "must be a UUID").optional(),
-  GEMINI_API_KEY: optional,
-  GROQ_API_KEY: optional,
   AUTH0_DOMAIN: optional,
   AUTH0_CLIENT_ID: optional,
   AUTH0_CLIENT_SECRET: optional,

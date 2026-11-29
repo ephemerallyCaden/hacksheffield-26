@@ -163,12 +163,7 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
 - Place names (P2) and place facts (P3): up to 3 short facts per hex with their source. Uniques were to be attached to their hexes here (cut, #66, #72).
 - Scope: the demo area (~300 hexes) first, then Sheffield. Any other hex gets a default rarity and no facts.
 
-**AI provider (decided: free chain):** behind one server-only interface, `classifySnapshot(snapshot, {catalogue, marker, placeFacts?}) → ClassifyResult`. The find path never calls it: a detector-placed "!" names its Local (#307, #310), and any other marker, which the app no longer sends (#19), is a miss (#347). The client stays for the place line (P3). The chain is:
-1. **Gemini free tier:** `gemini-3.5-flash-lite` via `@google/genai` 3.6.1 with `ai.interactions.create` (not the legacy `generateContent`). This is the primary path and the one named for the Gemini prize.
-2. **Groq** on a 429: `qwen/qwen3.8-27b` via `groq-sdk` 1.6.0 (OpenAI-compatible, `strict` json_schema, free tier ~30 RPM / 8K TPM, about 3 snapshots/min).
-3. If both fail or time out, the snapshot stays **developing** and the app retries.
-
-The species (and from P3, Unique; cut, #66) enums are built per request with `"none"` listed first, and the model must give a short `evidence` string. Expect false positives (picking a species when none is right). The Gemini free tier may use snapshots to improve Google's products, but no find from the app reaches it any more (#307, #19), so there's no notice before the first Interact. Keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, both server-only.
+**AI provider (none, #415):** no find uses an AI. A detector-placed "!" names its Local (#307, #310), any other marker, which the app no longer sends (#19), is a miss (#347), and the place line is the hex's sourced fact (#320). The Gemini identify with Groq on a 429 (#7) was built and tested against recorded responses, then removed with its fixtures, keys and SDKs (#415). No snapshot reaches a third party, so there's no notice before the first Interact.
 
 **Offline mechanics (P2):**
 - A snapshot that can't be sent is saved to the on-device queue: a 1024 px JPEG with EXIF stripped, with its offline flag.
@@ -195,7 +190,6 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 | 1 | `Loot` | `{kind: badge, id, name}`, badges only (no loot items: Rewards); P2 adds `tier` | #8, #9, #12, #13 |
 | 1 | `FindRequest` | `clientId` (uuid), `h3`, `takenAt` (ISO), `simulated: boolean`, `marker` (label: a catalogue species or family id only, #347), `snapshot` (multipart JPEG ≤ 1 MB, the AR-view grab); P2 adds `offline: boolean` | #9, #12, #19 |
 | 1 | `FindResult` | `status: local \| miss \| developing` (a repeat meeting is `local` with `timesMet` and `repeat: true`, #308), `local?: {localId, kind, name, stamp: {date, gridRef}, loot: Loot[]}`; P2 adds `tier` and `stamp.place`; P3 adds `waypoints` (earned by this find), `placeLore`, `xpGained`, `totalXp`, `level`, `levelUp`, `role`, `roleCount`, `title`, `titleChanged` | #9, #12, #18, #26 |
-| 1 | `ClassifyResult` (server-only) | `object` (≤ 4 words), `speciesId: <candidate> \| "none"`, `family: ItemCategory \| "none"`, `confidence` (UX only, never a gate), `evidence` (short), `provider: gemini \| groq`, `isScreen`, `contentFlag: ok \| people \| unsafe`; P3 adds `placeLore` (≤ 20 words, from the given facts only; `uniqueId` cut with Uniques, #66) | #5, #7, #9, #25 |
 | 1 | `PlayerProfile` | `id`, `displayName`, `locals[]` (each with the `tier` it was first met at, `timesMet` (#308) and, from P3, its `placeLore`), `loot[]`; P3 adds `xp`, `level`, `title`, `roleCounts`, `waypoints` (balance), `cosmetics` (owned ids), `equipped` (slot → id) | #13, #26, #29 |
 | 2 | `Tier` | `common \| uncommon \| rare \| legendary`, plus its border colour | #16, #18, #26 |
 | 2 | `HexInfo` (server-only) | `h3`, `rarity` (0–100), `tier`, `items: ItemCategory[]` (2–6), `placeName`, `gem: boolean`, `deadZoneHint: boolean`; P3 adds `placeFacts: {text, source}[]` (0–3; `uniques: LocalId[]` cut with Uniques, #66) | #15–#17, #25 |
@@ -207,8 +201,7 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 | 4 | `LiveFind` | `finderName`, `localId`, `tier`, `area` (the res-7 parent hex), `at` (never the snapshot) | #30 |
 | 4 | `HexSnapshots` | `{findId, finderName, takenAt, url}[]`, where `url` is a short-lived link; never includes snapshots kept private | #32 |
 
-**Fixtures to record first** (`fixtures/`, human-run; the AI fixtures by Rand with her own keys in her `.env`):
-- `ai/{gemini,groq}/*.json` (P1): real classify responses from **both** providers for the three demo objects (species), a door (family), a snapshot of a screen and a blank wall (`none`), plus a hand-written error fixture labelled synthetic.
+**Fixtures to record first** (`fixtures/`, human-run; the AI fixtures were removed with the AI, #415):
 - `detect/*.json` (P1): real `ViroObjectDetector` events recorded on the demo phone for the table scene with the three objects.
 - `tracks/demo-walk.json` (P1): the simulated-walk track ending in the demo hex.
 - `rarity/sample.v1.json` (P2): the demo area, about 300 hexes.
@@ -236,7 +229,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes, except the interactive s
 | 4 | 0 | human | **Catalogue v1 + models** (`no-tests`) | The phase-1 rows of the catalogue table: 3 species and 3 families as static voxel GLBs with Nearest-filtered textures, names, lore, match hints, and each family's badge icon. Valid against `LocalCatalogue`. **First (20–30 min, Python + torch):** the YOLOE `.onnx` exported with exactly the species names as classes and bundled in the Android assets. | `mobile/assets/**`, `mobile/android-assets/**` | 3 |
 | 5 | 0 | human | **Record fixtures** (Rand, her own Gemini + Groq keys) | The phase-1 fixtures above, committed and validated by #3's tests | `fixtures/**` | 3, 4 |
 | 6 | 1 | factory | **Database schema v1** | Migrations for players (device id), finds (with h3), loot. Tests run without a network (PGlite or Docker, the agent's choice). | `src/server/db/**`, `migrations/**` | 1, 3 |
-| 7 | 1 | factory | **AI identify** | `classifySnapshot` returns a `ClassifyResult` whose ids come only from the given catalogue, plus `none`. Gemini is tried first, then Groq on a 429. Under `DEMO_MODE` it serves fixtures. A timeout or error returns a developing signal, never a guess. Screens, blank snapshots, people as the subject and unsafe content give no Local. | `src/server/ai/**` | 3, 5 |
+| 7 | 1 | factory | **AI identify** (removed, #415) | `classifySnapshot` returns a `ClassifyResult` whose ids come only from the given catalogue, plus `none`. Gemini is tried first, then Groq on a 429. Under `DEMO_MODE` it serves fixtures. A timeout or error returns a developing signal, never a guess. Screens, blank snapshots, people as the subject and unsafe content give no Local. | `src/server/ai/**` | 3, 5 |
 | 8 | 1 | factory | **Loot table** | A pure function: a new Local drops a family badge (first of each family), and no loot items (Rewards). | `src/server/loot*` | 3 |
 | 9 | 1 | factory | **`POST /api/finds` v1** | Requires the device id and shared secret (401 without), and is idempotent on `clientId`. It resolves species > family and returns `local` with loot, `miss` or `developing`; a repeat meeting is `local` with `timesMet` (#308). The snapshot is stored privately. Request schemas contain no lat/lng. | `src/app/api/finds/**`, `src/server/finds*` | 6, 7, 8 |
 | 10 | 1 | interactive | **Map + walk** | The demo-area hex board drawn with Skia (see Map rendering), the player sprite and the revealed hexes, with fog over the rest. Real GPS, or "Simulate walk" along `tracks/demo-walk.json` (logs "simulated position", no UI marker). Revealed hexes persist on the phone across restarts. | `mobile/**/map*`, `mobile/**/walk*` | 2 |

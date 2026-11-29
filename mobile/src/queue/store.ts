@@ -6,8 +6,13 @@ import type { Card, QueueStore } from "./queue";
 
 /** The queue's cards on the phone, and a listener for each change (the journal and AR mode watch it). */
 export type CardStore = QueueStore & {
-  /** Calls `listener` with every card once they're read, then after each save; returns the function that stops it. */
+  /** Calls `listener` with every card once they're read, then after each save or clear; returns the function that stops it. */
   watch(listener: (cards: Card[]) => void): () => void;
+  /**
+   * Removes every card, saved, and tells the listeners (#466); resolves with the cards it removed. A later save of one of
+   * them, such as an upload already under way, is dropped, so a cleared card never comes back.
+   */
+  clear(): Promise<Card[]>;
 };
 
 /** The store key the cards live under, as one JSON array in the order they were first saved. */
@@ -48,6 +53,8 @@ export function createCardStore(kv: KeyValueStore): CardStore {
   let loaded: Promise<Map<string, Card>> | undefined;
   let writing: Promise<void> = Promise.resolve();
   const listeners = new Set<(cards: Card[]) => void>();
+  /** The client ids `clear` removed, this session. */
+  const cleared = new Set<string>();
 
   function load(): Promise<Map<string, Card>> {
     loaded ??= readCards(kv).catch((error: unknown) => {
@@ -57,15 +64,24 @@ export function createCardStore(kv: KeyValueStore): CardStore {
     return loaded;
   }
 
+  /** Writes every card, after any write still under way, then tells the listeners. */
+  async function persist(cards: Map<string, Card>) {
+    const all = [...cards.values()];
+    const write = writing.then(() => kv.setItem(CARDS_KEY, JSON.stringify(all)));
+    writing = write.catch(() => {});
+    await write;
+    listeners.forEach((listener) => listener(all));
+  }
+
   return {
     async save(card) {
+      if (cleared.has(card.clientId)) {
+        console.warn(`queue: find ${card.clientId} was cleared; dropping its ${card.state} card`);
+        return;
+      }
       const cards = await load();
       cards.set(card.clientId, card);
-      const all = [...cards.values()];
-      const write = writing.then(() => kv.setItem(CARDS_KEY, JSON.stringify(all)));
-      writing = write.catch(() => {});
-      await write;
-      listeners.forEach((listener) => listener(all));
+      await persist(cards);
     },
 
     async list() {
@@ -79,6 +95,15 @@ export function createCardStore(kv: KeyValueStore): CardStore {
         (error: unknown) => console.warn(`queue: could not read the saved cards: ${String(error)}`),
       );
       return () => void listeners.delete(listener);
+    },
+
+    async clear() {
+      const cards = await load();
+      const removed = [...cards.values()];
+      removed.forEach(({ clientId }) => cleared.add(clientId));
+      cards.clear();
+      await persist(cards);
+      return removed;
     },
   };
 }

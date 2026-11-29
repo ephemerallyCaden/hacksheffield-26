@@ -29,10 +29,10 @@ A creature uses only the parts it has. A part's children follow it. Joints (`for
 6. **Slow in and slow out:** ease every key pair. Use ease-out on launch, ease-in towards a stop, and an elastic or damped settle on landing.
 7. **Arcs:** jumps and swings follow arcs, never straight lines. Rotate parts about their pivots instead of sliding them.
 8. **Secondary action:** blinks (the `eyes` part's y-scale squeezes to 0.1 for 2 frames, and the mouth stays still), ear twitches, a bulb flicker on Twinkle. Small, and never upstaging the main action.
-9. **Timing:** 30 fps. Snappy actions take 6–10 frames, settles 8–16 frames, idles loop over 2–3 s. Heavier creatures (Gargle, Seraphine) move slower, with less squash. Light ones (Mochi, Bloom) move faster.
+9. **Timing:** 30 fps. Snappy actions take 6–10 frames, settles 8–16 frames, idles loop over 2–3 s. Heavier creatures (Gargle, Seraphine) move slower, with less squash. Light ones (Pibbles, Bloom) move faster.
 10. **Exaggeration:** push poses about 30% past real-world, as a cartoon would.
 11. **Solid drawing:** squash never breaks the silhouette or intersects the ground: the feet stay planted unless the creature is jumping.
-12. **Appeal:** motion shows personality. Clumsy Coney wobbles and nearly trips, shy Mochi peeks, proud Puddles puffs its chest, and dozy Seraphine sways slowly.
+12. **Appeal:** motion shows personality. Clumsy Coney wobbles and nearly trips, shy Pibbles peeks, proud Puddles puffs its chest, and dozy Seraphine sways slowly.
 
 **Push and pull:** the body leads and the extremities follow, then the extremities pull the body back on the settle. Bounces decay: each rebound is about 45% of the one before, over 2–3 rebounds.
 

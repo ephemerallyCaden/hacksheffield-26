@@ -12,7 +12,6 @@ From a fresh terminal to the phone talking to the server in under 5 minutes. The
 |---|---|---|
 | `.env` (copy `.env.example`) | `APP_SHARED_SECRET` | every write; finds get 401 without it. Make one: `openssl rand -hex 32` |
 | | `DATABASE_URL` | the real Postgres (Tiger Cloud). Demo laptop only |
-| | `GEMINI_API_KEY`, `GROQ_API_KEY` | nothing now: no find reaches an AI (#347) |
 | | `DEMO_MODE` | `fixtures`: recorded fixtures, and an in-memory database without `DATABASE_URL`; no keys or network needed |
 | | `DEMO_DEVICE_ID` | optional, fixtures mode only: the demo phone's device id, so it starts mid-game (step 4) |
 | | `SNAPSHOT_DIR` | optional; default `data/snapshots/` |
@@ -80,14 +79,16 @@ It seeds that device at startup and logs `[demo] DEMO_DEVICE_ID starts mid-game:
 None of the seeded Locals is the cone, the duck, the plant or one of their families, and none was met in the demo board's res-7 areas, so the demo find still drops its family and place badges. **But if the phone's player already has a real cone, duck or plant find, the demo find won't drop that family's badge.** Reset first (below).
 
 ## Before you go on stage
-- **Fresh app process:** force-stop and relaunch Locals right before the demo (`adb shell am force-stop com.locals.mobile`, then open it), and clear background apps. On the S24, repeated AR opens in one process can tip ARCore into a sudden out-of-memory abort (#365). If AR ever closes by itself, just relaunch.
+- **Fresh app process:** force-stop and relaunch Locals right before the demo (`adb shell am force-stop com.locals.mobile`, then open it), and clear background apps. On the S24, repeated AR opens in one process can tip ARCore into a sudden out-of-memory abort (#365).
+- **If AR closes by itself:** relaunch the app, then long-press **Walk** → **Go to Bartolomé House** (#466). The player is back on the stage hex and AR opens there, so the find still carries Bartolomé House's hex and its place line. A relaunch starts the player back at Weston Park; without Debug, **Walk** stops at Bartolomé House again too, even though it's revealed.
 - Stop any `adb`/`uiautomator` polling on the phone while presenting.
 
 ## Reset between runs
 A second Interact on the same Local pops it out again with "Met ×2" (#305); it drops no new badge and pays no Waypoints.
 - **Fixtures, in-memory database**: stop the server (Ctrl-C) and start it again. With `DEMO_DEVICE_ID`, the restart seeds the phone again.
 - **Real database** (the deployed server, or a laptop with `DATABASE_URL`): restarting doesn't clear it. Clear the app's data (Settings → Apps → Locals → Storage → Clear storage, or `adb shell pm clear com.locals.mobile`); the phone gets a new device id, so a new player without the seeded history. Seed the new id (step 4).
-- **The map**: a fresh install starts with about 12% of Sheffield explored (#396), with the demo walk's hexes still in fog. Long-press **Walk** → **Forget revealed hexes** leaves an empty set, not the seed, and **Walk** reveals the demo walk again. Clearing the app's data brings the seed back.
+- **The map**: a fresh install starts with about 12% of Sheffield explored (#396), with the demo walk's hexes still in fog. Long-press **Walk** → **Forget revealed hexes** puts the map back to that seed (#466), and **Walk** reveals the demo walk again, stopping at Bartolomé House.
+- **Saved prints**: rehearsal finds saved off the grid, and ones that couldn't develop, wait on the phone: the "N prints ready to develop" sheet and the journal's "Saved off the grid" section show them. Long-press **Walk** → **Clear saved prints** removes them and their snapshots (#466); the device id (so the seeded history) and the revealed hexes stay. **Later** on that sheet is remembered across a relaunch, until another print is ready.
 
 ## Troubleshooting
 - **Port busy** (`EADDRINUSE: address already in use 127.0.0.1:3000`): `lsof -nP -iTCP:3000 -sTCP:LISTEN` shows who has it. Stop it, or run on another port and map it (`adb reverse tcp:3000 tcp:3001`).
@@ -97,4 +98,4 @@ A second Interact on the same Local pops it out again with "Met ×2" (#305); it 
 - **Finds fail and the server log shows `POST /api/finds 401`**: `APP_SHARED_SECRET` differs from the `EXPO_PUBLIC_APP_SECRET` the APK was built with. Fix `.env` and restart the server, or fix `mobile/.env` and rebuild the APK.
 - **`DATABASE_URL is not set`**: add it to `.env`, or run with `DEMO_MODE=fixtures`.
 - **`Refusing to start: DEMO_MODE=fixtures needs the server bound to 127.0.0.1`**: start it with `npm run dev`, not `next dev`.
-- **Finds stay undeveloped** ("Still developing…", then under "Saved off the grid" in the journal): the phone couldn't reach the server, so the find waits on the phone and develops once `/api/ping` answers (#60). Check the server as in step 3. A 401 stops those uploads until the app restarts: fix the secret, then relaunch.
+- **Finds stay undeveloped** ("Still developing…", then under "Saved off the grid" in the journal): the phone couldn't reach the server, so the find waits on the phone and develops once `/api/ping` answers (#60). Check the server as in step 3. A 401 stops those uploads until the app restarts: fix the secret, then relaunch. Rehearsal leftovers you don't want on stage: **Clear saved prints** (Reset between runs).

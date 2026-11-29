@@ -5,7 +5,7 @@
 > **Nothing here has been clicked through on the phone.** Most of the demo path was merged "for the next APK", and its on-phone checks are still open in the phone pass (#411). Run that pass on the stage APK first, then cut every beat that fails (`/submit`: "Only include features that ACTUALLY WORK").
 
 ## What changed since DEMO.md was written (01:30)
-- **No find reaches an AI any more.** The detector's "!" already names its Local, so the server looks it up in the catalogue (#307, PR #321; families too, #310, PR #377). Tap-to-place is gone (#19, PR #356), and since #347 (PR #416, merged 07:02) any other marker is a gentle miss. The Gemini → Groq identify code is still in `src/server/ai/classify.ts` with its recorded real responses in `fixtures/ai/`, but nothing on the server calls it.
+- **No find reaches an AI any more.** The detector's "!" already names its Local, so the server looks it up in the catalogue (#307, PR #321; families too, #310, PR #377). Tap-to-place is gone (#19, PR #356), and since #347 (PR #416, merged 07:02) any other marker is a gentle miss. The unused Gemini → Groq identify code and its recorded real responses have since been removed (#415).
 - **The place line isn't AI-written either.** A Local's place line is its hex's first fact, as we wrote it from Wikipedia (`placeLoreOf` in `src/server/finds.ts`; `pipeline/place-facts.json`, "hand-written in our own words", `ATTRIBUTION.md`). A hex with no facts gets "Nobody has written about this place yet." The line shows in the field journal, not on the pop-out card (`CollectionScreen.tsx`).
 - **No duck.** It scored the plush cone itself at 0.52–0.60 (PR #299). The table has the plush cone and the potted plant (an orchid, `tools/detector/README.md`).
 - **The demo APK talks to Vercel** (`https://off-the-grid-xi.vercel.app`, with Postgres on Tiger Cloud). A laptop fixtures server is the fallback (`docs/demo.md`, `docs/deploy.md`, PR #407).
@@ -126,7 +126,7 @@ These are the beats cut from the 2-minute script, in the order they were cut, wi
 - *Source:* PR #339 (#308), PR #367 (#305, `mobile/src/find/drop.ts`).
 
 **+0:30 · Sponsor moment** (the `/submit` template's slot; goes before the close). What's true for each track we might enter:
-- **Gemini:** we built and tested a Gemini identify (`gemini-3.5-flash-lite`, structured output, Groq on a 429; `src/server/ai/classify.ts`) and recorded real responses (`fixtures/ai/gemini/`). Then we took it off the find path, because the on-device detector was faster and works offline (#307, #19, #347). Since 07:02 nothing calls it. #51's note says the Gemini prize needs the Gemini path in the pitch; that claim is now weak, so it's your call.
+- **Gemini:** we built and tested a Gemini identify (`gemini-3.5-flash-lite`, structured output, Groq on a 429) and recorded real responses. Then we took it off the find path, because the on-device detector was faster and works offline (#307, #19, #347), and removed the unused code (#415). #51's note says the Gemini prize needs the Gemini path in the pitch; that claim is now weak, so it's your call.
 - **Entire:** session capture, Graph and the judge path (section 3, How we built it; `README.md` → Judging our Entire trace).
 - **Tiger Cloud:** the deployed server's Postgres (`docs/deploy.md`).
 

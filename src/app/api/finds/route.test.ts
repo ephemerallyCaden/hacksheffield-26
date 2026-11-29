@@ -1,28 +1,18 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { FindResult } from "../../../../contracts/find-result";
 import { HexInfoSample } from "../../../../contracts/hex-info";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
 import * as me from "@/app/api/me/route";
-import { classifySnapshot } from "@/server/ai/classify";
 import { loadCatalogue } from "@/server/catalogue";
 import { getOrCreatePlayer, serverDb, type Db } from "@/server/db";
 import { handlePostFind } from "@/server/finds";
 import { resetDb } from "@/server/db/testing";
 import { loadProgression } from "@/server/progression";
 import { xpFor } from "@/server/xp";
-
-/** The AI classifier, wrapped so a test can see whether a find asked it and swap its answer (#307). */
-const classifier = vi.hoisted(() => ({ actual: null as unknown as typeof classifySnapshot }));
-vi.mock("@/server/ai/classify", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/server/ai/classify")>();
-  classifier.actual = actual.classifySnapshot;
-  return { ...actual, classifySnapshot: vi.fn(actual.classifySnapshot) };
-});
-const classifyMock = vi.mocked(classifySnapshot);
 
 const URL_FINDS = "http://127.0.0.1:3000/api/finds";
 const URL_ME = "http://127.0.0.1:3000/api/me";
@@ -234,12 +224,6 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/rarity/sample.v1.json"), "utf8")),
   ).find((hex) => hex.h3 === "8919420cbb7ffff")!;
 
-  function failIfCalled(): void {
-    classifyMock.mockImplementation(() => {
-      throw new Error("classifySnapshot must not be called for a detector-placed species marker");
-    });
-  }
-
   function findRequest(deviceId: string, body: Fields): Request {
     const form = new FormData();
     form.set("clientId", body.clientId);
@@ -251,34 +235,20 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     return new Request(URL_FINDS, { method: "POST", headers: { "X-Device-Id": deviceId, "X-App-Secret": SECRET }, body: form });
   }
 
-  beforeEach(() => {
-    classifyMock.mockClear();
-  });
-
-  afterEach(() => {
-    classifyMock.mockImplementation(classifier.actual);
-  });
-
-  test("Given a FindRequest whose marker is a catalogue species id (the \"!\" came from the on-device detector), when it's posted to POST /api/finds, then the server resolves the Local straight from that species and returns local, without calling classifySnapshot", async () => {
-    failIfCalled();
-
+  test("Given a FindRequest whose marker is a catalogue species id (the \"!\" came from the on-device detector), when it's posted to POST /api/finds, then the server resolves the Local straight from that species and returns local", async () => {
     const res = await postFind(uuid(), fields({ marker: "traffic-cone" }));
     expect(res.status).toBe(200);
     const result = FindResult.parse(await res.json());
     expect(result.status).toBe("local");
     expect(result.local).toMatchObject({ localId: "traffic-cone", kind: "species", name: "Conekin" });
-    expect(classifyMock).not.toHaveBeenCalled();
   });
 
-  test("Given a marker that is a catalogue family id the detector placed (church-chapel, from the Cathedral's church and heritage building classes, #310), when it's posted to POST /api/finds, then the server resolves that family's Local (Gargle) without calling classifySnapshot", async () => {
-    failIfCalled();
-
+  test("Given a marker that is a catalogue family id the detector placed (church-chapel, from the Cathedral's church and heritage building classes, #310), when it's posted to POST /api/finds, then the server resolves that family's Local (Gargle)", async () => {
     const res = await postFind(uuid(), fields({ h3: CATHEDRAL_H3, marker: "church-chapel" }));
     expect(res.status).toBe(200);
     const result = FindResult.parse(await res.json());
     expect(result.status).toBe("local");
     expect(result.local).toMatchObject({ localId: "church-chapel", kind: "family", name: "Gargle" });
-    expect(classifyMock).not.toHaveBeenCalled();
   });
 
   test("The tier roll, badges, Waypoints, XP and place line work for a trusted find (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
@@ -287,14 +257,12 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     expect(facts.length).toBeGreaterThan(0);
     const deps = { db, catalogue, seed: 42, now: () => new Date("2026-11-28T14:10:00Z") };
 
-    failIfCalled();
     const trustedRes = await handlePostFind(
       findRequest(uuid(), fields({ h3: DIAMOND.h3, marker: "traffic-cone" })),
       deps,
     );
     expect(trustedRes.status).toBe(200);
     const trusted = FindResult.parse(await trustedRes.json());
-    expect(classifyMock).not.toHaveBeenCalled();
 
     expect(trusted.status).toBe("local");
     expect(trusted.local?.loot.some((item) => item.kind === "badge")).toBe(true);
@@ -303,24 +271,12 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
 });
 
 describe("A find whose marker isn't a species or family is a miss, never sent to the AI (#347)", () => {
-  beforeEach(() => {
-    classifyMock.mockClear();
-    classifyMock.mockImplementation(() => {
-      throw new Error("classifySnapshot must never be called from the find path");
-    });
-  });
-
-  afterEach(() => {
-    classifyMock.mockImplementation(classifier.actual);
-  });
-
-  test("Given a FindRequest whose marker is neither a catalogue species id nor a family id (e.g. a stale unknown from an older build's queue), when it's posted to POST /api/finds, then the answer is miss and classifySnapshot is never called", async () => {
+  test("Given a FindRequest whose marker is neither a catalogue species id nor a family id (e.g. a stale unknown from an older build's queue), when it's posted to POST /api/finds, then the answer is miss", async () => {
     for (const marker of ["unknown", "screen", "synthetic-people", "no-such-local"]) {
       const res = await postFind(uuid(), fields({ marker }));
       expect(res.status, `marker ${marker}`).toBe(200);
       expect(FindResult.parse(await res.json()), `marker ${marker}`).toEqual({ status: "miss" });
     }
-    expect(classifyMock).not.toHaveBeenCalled();
   });
 });
 

@@ -1,3 +1,4 @@
+import type { KeyValueStore } from "../identity";
 import type { Card } from "../queue/queue";
 import type { CardStore } from "../queue/store";
 
@@ -13,13 +14,18 @@ export type ReconnectView =
   | { show: "develop"; print: ReadyPrint };
 
 export type Reconnect = {
+  /**
+   * Resolves once the prints put off with Later are read back (#466), a read that starts when the flow is made; until
+   * then the sheet stays down, so a relaunch doesn't bring it up for them.
+   */
+  load(): Promise<void>;
   /** What to show now; the same object until something changes, for `useSyncExternalStore`. */
   view(): ReconnectView;
   /** Calls `listener` after each change to `view()`; returns the function that stops it. */
   subscribe(listener: () => void): () => void;
   /** AR mode is running a find: the sheet waits until it ends. */
   setBusy(busy: boolean): void;
-  /** The sheet's Later: it hides until another print comes back. */
+  /** The sheet's Later: it hides until another print comes back, across a relaunch too (#466). */
   dismiss(): void;
   /** Opens the develop step: the sheet's first print, or (the journal's Develop now) the ready print `clientId`. */
   develop(clientId?: string): void;
@@ -38,16 +44,29 @@ export function isReady(card: Card): card is ReadyPrint {
 
 const sheetTitle = (n: number) => `${n} ${n === 1 ? "print" : "prints"} ready to develop`;
 
+/** The store key the prints put off with Later live under (#466), as one JSON array of their client ids. */
+const LATER_KEY = "reconnect.later";
+
+async function readLater(kv: KeyValueStore): Promise<Set<string>> {
+  const raw = await kv.getItem(LATER_KEY);
+  if (raw === null) return new Set();
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error("not an array");
+  return new Set(parsed.filter((id): id is string => typeof id === "string"));
+}
+
 /**
  * The saved prints' develop flow over the queue's cards (#443). Once the queue's flush brings back a print's answer,
  * the sheet comes up wherever the player is, except while AR mode runs a find. Develop opens one print's develop step;
  * its reveal is marked on the card (`poppedOut`), so it happens once, across restarts too. Later hides the sheet until
- * another print comes back; the journal's Develop now still opens each one.
+ * another print comes back, and with `kv` it's remembered there across restarts (#466); the journal's Develop now still
+ * opens each one.
  */
-export function createReconnect(store: Pick<CardStore, "watch" | "save">): Reconnect {
+export function createReconnect(store: Pick<CardStore, "watch" | "save">, kv?: KeyValueStore): Reconnect {
   let cards: Card[] = [];
   let busy = false;
-  let dismissed = new Set<string>();
+  /** The prints put off with Later; unset until the remembered ones are read, and until then the sheet stays down. */
+  let dismissed: Set<string> | undefined = kv ? undefined : new Set();
   let developing: ReadyPrint | undefined;
   /** Revealed this session, before (or even if never) the card's save lands. */
   const revealed = new Set<string>();
@@ -59,7 +78,8 @@ export function createReconnect(store: Pick<CardStore, "watch" | "save">): Recon
   function compute(): ReconnectView {
     if (developing) return current.show === "develop" && current.print === developing ? current : { show: "develop", print: developing };
     const prints = ready();
-    if (busy || !prints.some((card) => !dismissed.has(card.clientId))) return NONE;
+    const later = dismissed;
+    if (busy || !later || !prints.some((card) => !later.has(card.clientId))) return NONE;
     const title = sheetTitle(prints.length);
     const same = current.show === "sheet" && current.title === title && current.prints.every((card, i) => card === prints[i]);
     return same ? current : { show: "sheet", title, prints };
@@ -78,7 +98,21 @@ export function createReconnect(store: Pick<CardStore, "watch" | "save">): Recon
     update();
   });
 
+  const loading = kv
+    ? readLater(kv)
+        .catch((error: unknown) => {
+          console.warn(`reconnect: could not read Later (${String(error)}); the sheet may come up for prints put off before`);
+          return new Set<string>();
+        })
+        .then((ids) => {
+          dismissed = ids;
+          update();
+        })
+    : Promise.resolve();
+
   return {
+    load: () => loading,
+
     view: () => current,
 
     subscribe(listener) {
@@ -94,6 +128,9 @@ export function createReconnect(store: Pick<CardStore, "watch" | "save">): Recon
     dismiss() {
       dismissed = new Set(ready().map((card) => card.clientId));
       update();
+      void kv?.setItem(LATER_KEY, JSON.stringify([...dismissed])).catch((error: unknown) => {
+        console.warn(`reconnect: could not remember Later (${String(error)}); the sheet may come up again after a restart`);
+      });
     },
 
     develop(clientId) {

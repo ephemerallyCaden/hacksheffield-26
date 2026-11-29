@@ -20,7 +20,7 @@ In the repo folder:
    npx vercel env add APP_SHARED_SECRET production   # same value as EXPO_PUBLIC_APP_SECRET in mobile/.env
    npx vercel env add SNAPSHOT_DIR production        # type /tmp/snapshots (the only writable folder on Vercel)
    ```
-   `GEMINI_API_KEY` and `GROQ_API_KEY`: **Rand** adds her own in the Vercel dashboard (Project → Settings → Environment Variables → Production) or with `npx vercel env add GEMINI_API_KEY production`. **Never** add `DEMO_MODE`: Vercel sets `NODE_ENV=production`, and the server then refuses to start with it (#197).
+   **Never** add `DEMO_MODE`: Vercel sets `NODE_ENV=production`, and the server then refuses to start with it (#197).
 4. **Database:** Tiger Cloud must accept connections from anywhere (password + TLS), because Vercel's addresses change. Apply migrations from your laptop: `npm run db:migrate` (needs `DATABASE_URL` in your local `.env`).
 5. **Deploy:** `npx vercel deploy --prod --yes --archive=tgz` (`--archive=tgz` uploads one file; a plain upload hits Vercel's free 5000-files-a-day limit). It prints the address. Ours is live at `https://off-the-grid-xi.vercel.app`; `.vercelignore` keeps the `.sandboxes/` worktrees out of the upload.
 6. **Check it** (from anywhere):
@@ -47,7 +47,6 @@ Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<address>` and 
 |---|---|
 | Caden | Creates the Vultr VM, points the domain's DNS A record at it, adds the deployer's SSH key |
 | The Demo owner (Haris) | Everything on the VM below, and every redeploy |
-| Rand | Adds `GEMINI_API_KEY` and `GROQ_API_KEY` to the VM's `.env` herself |
 
 ## One-time VM setup
 1. **Packages:** Node 22.13+, Caddy, git (`apt`). Create a non-root user `deploy`.
@@ -55,7 +54,6 @@ Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<address>` and 
 3. **`.env`** at `/opt/off-the-grid/.env`, mode 600 (`chmod 600 .env`). Names only here; each owner types their own values:
    - `DATABASE_URL` (Tiger Cloud)
    - `APP_SHARED_SECRET` (the same value the release APK is built with; `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
-   - `GEMINI_API_KEY`, `GROQ_API_KEY` (Rand)
    - `SNAPSHOT_DIR=/var/lib/off-the-grid/snapshots` (create it, owned by `deploy`)
    - **Never** `DEMO_MODE`: the server refuses to start with it in production (#197).
 4. **Database access:** in Tiger Cloud, allow connections only from the VM's public IP.

@@ -108,7 +108,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: species
 - Object: a cat (a street or garden cat)
 - Family: wildlife
-- Name: Mochi
+- Name: Pibbles
 - Personality: shy, curious, cuddly
 - Look: A ginger cat (orange ramp) sitting tight: a big chubby-cheeked head that is most of the creature, tilted ~5° in curiosity, triangular ears with pink insides, three raised tabby stripes over the crown, low ink dot eyes, cream whisker pads, a pink nose, a cream bib, four cream sock paws, and a short tail curling up its right side with a cream tip. A few large soft light-orange spots as texture.
 - Must have: reads instantly as a cute cat from every side; tabby stripes and curled tail
@@ -234,7 +234,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Look: A plump round pigeon, almost a ball, chest puffed out and head bobbed forward mid-strut: a soft lilac body (purple-light ramp, never grey), a shimmering neck ruff of green and purple facets, two broad rounded wings folded at its sides, a short fanned tail, and a small rounded cream bill. Two ink dot eyes and a small smile under the bill. Stubby pink toe boots.
 - Must have: the puffed chest and shiny neck ruff; reads as a pigeon, not a duck (that's Quackle) or a generic bird
 - Avoid: grey or dirty feathers, thin stick legs, realistic feather texture
-- Notes: Placeholder family (#226). Mochi (the cat) is this family's first species. Hues: purple, green, cream, pink. Texture pass: a few broad wing bands in purple-shade and sparkles on the neck.
+- Notes: Placeholder family (#226). Pibbles (the cat) is this family's first species. Hues: purple, green, cream, pink. Texture pass: a few broad wing bands in purple-shade and sparkles on the neck.
 
 ## water
 - Kind: family

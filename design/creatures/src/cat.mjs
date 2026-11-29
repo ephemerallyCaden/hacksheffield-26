@@ -1,6 +1,6 @@
 export const meta = {
   id: "cat",
-  name: "Mochi",
+  name: "Pibbles",
   object: "a cat (a street or garden cat)",
   family: "wildlife",
   notes:
@@ -63,7 +63,7 @@ const twitch = (at, sign) => [
 ];
 
 /**
- * Mochi's idle replaces the library's: a soft breath, a shy head tilt that peeks to one side and settles back, a
+ * Pibbles's idle replaces the library's: a soft breath, a shy head tilt that peeks to one side and settles back, a
  * blink, a quick twitch of each ear in turn, and a lazy curl of the tail.
  */
 export const clips = {

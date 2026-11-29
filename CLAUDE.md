@@ -11,7 +11,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - App: Android-only native app in `mobile/`: Expo SDK 58, ViroReact 3.3.0 (ARCore, `ViroObjectDetector`), Skia for the hand-drawn hex map (`mobile/src/map/`, assets from `npm run map:demo`, #16; the ~12% of Sheffield a fresh install starts explored from `npm run map:seed`, #396). Versions and the fallback stack are in `SPEC.md` → Architecture.
 - Web: the Next.js app is the API backend. The read-only `/live` map (#30, phase 4) isn't built
 - Data: Zod 4 contracts in `contracts/`, shared with the app; Postgres via `postgres` (#6)
-- External APIs: none in a find (see AI providers). Auth0 Google login (#29, phase 4) isn't built. Keys in `.env`, server-only (C1)
+- External APIs: none, and no AI (see AI providers). Auth0 Google login (#29, phase 4) isn't built. Keys in `.env`, server-only (C1)
 - Tests: Vitest 5 (unit, contract), Playwright 1.65 (the one demo smoke test, `e2e/demo.spec.ts`)
 - Deploy target: Vercel (`https://off-the-grid-xi.vercel.app`), Vultr VM behind Caddy as the fallback (human-run, `docs/deploy.md`); the app is a sideloaded APK
 
@@ -37,9 +37,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 - Tests sit next to the code as `*.test.ts`. Import app code as `@/…` (= `src/…`).
 
 ## AI providers
-- No find reaches an AI: the server resolves the species or family a detector-placed "!" names (#307, #310), and any other marker is a miss (#347). The Gemini identify, then Groq on a 429 (#7), stays in `src/server/ai/classify.ts` with its tests, but nothing calls it
-- Its keys, `GEMINI_API_KEY` and `GROQ_API_KEY`, are optional and read on the server only (C1), through `src/server/env.ts`
-- Its recorded responses, for its tests: `fixtures/ai/{gemini,groq}/` (C2, C3, #5)
+- None: there's no AI in the app. The server resolves the species or family a detector-placed "!" names (#307, #310), any other marker is a miss (#347), and the place line is the hex's sourced fact (#320). The Gemini/Groq identify (#7), its keys and its fixtures were removed (#415)
 
 ## Skills
 | Skill | When |

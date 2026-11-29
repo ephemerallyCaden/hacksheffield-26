@@ -3,11 +3,11 @@ import Storage from "expo-sqlite/kv-store";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
-import { collectionCards, type SavedPrint } from "../collection/cards";
+import { collectionCards, developNow, type DevelopNowNotice, type SavedPrint } from "../collection/cards";
 import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
 import type { BadgeCard } from "../journal/badges";
 import type { Journal, JournalEntry } from "../journal/journal";
-import { flushNow, reconnect, savedCards } from "../queue/current";
+import { offlineQueue, reconnect, savedCards } from "../queue/current";
 import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
@@ -19,7 +19,7 @@ import { Latent, Print } from "../ui/Print";
 import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { localSprite } from "../ui/sprites";
-import { EmptyJournal } from "../ui/states";
+import { EmptyJournal, NOTICE_MS } from "../ui/states";
 import { Figures, UiText } from "../ui/Text";
 import { TextButton } from "../ui/TextButton";
 import { Texture } from "../ui/Texture";
@@ -40,7 +40,7 @@ const WELL = size.localSmall;
 /** A silhouette's baseline is ink at 55% (ui.css `.tile__art::after`); an unmet Local is ink at 10%. */
 const BASELINE_OPACITY = 0.55;
 const UNMET_OPACITY = 0.1;
-/** A flush uploads its cards together; the profile reloads once this long after the last of them develops. */
+/** The profile reloads this long after a saved print develops into a Local, once for prints that develop close together. */
 const RELOAD_MS = 500;
 
 const unsprited = [...new Set(catalogue.map((entry) => entry.sprite))].filter((sprite) => !localSprite(sprite));
@@ -55,11 +55,23 @@ export function CollectionScreen({ navigate }: Props) {
   const [state, dispatch] = useReducer(collectionReducer, initialCollection);
   const [badge, setBadge] = useState<BadgeCard>();
   const [cards, setCards] = useState<Card[]>([]);
+  const [notice, setNotice] = useState<DevelopNowNotice>();
   const backToMap = () => navigate({ type: "backToMap" });
   const { bottom } = useInsets();
 
+  const onDevelopNow = (print: SavedPrint) =>
+    void developNow(print, { queue: offlineQueue, reconnect }).then(setNotice, (error: unknown) =>
+      console.warn(`journal: Develop now failed: ${String(error)}`),
+    );
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   // The saved snapshots. One that develops into a Local while the journal is open puts it on the pages, so the profile
-  // reloads once per flush; a reload that fails keeps the pages as they are.
+  // reloads; a reload that fails keeps the pages as they are.
   useEffect(() => {
     let locals: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -112,7 +124,7 @@ export function CollectionScreen({ navigate }: Props) {
 
       {(opened || saved.length > 0) && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={developNow} />}
+          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={onDevelopNow} />}
           {opened && <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />}
         </ScrollView>
       )}
@@ -126,6 +138,12 @@ export function CollectionScreen({ navigate }: Props) {
       {state.status === "error" && (
         <View style={styles.error}>
           <Snackbar title={state.message} action={{ label: "Try again", onPress: () => dispatch({ type: "retry" }) }} />
+        </View>
+      )}
+
+      {notice && (
+        <View style={[styles.notice, { bottom: bottom + space.lg }]}>
+          <Snackbar title={notice.title} detail={notice.detail} />
         </View>
       )}
     </Paper>
@@ -226,9 +244,6 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   if (!source) return <View style={[styles.local, styles.placeholder, unmet && { opacity: UNMET_OPACITY }]} />;
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
-
-/** Develop now: a ready print opens its develop step (#443); one still waiting for the server uploads the queue at once (#60). */
-const developNow = (print: SavedPrint) => (print.ready ? reconnect.develop(print.clientId) : flushNow());
 
 /**
  * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now. A failed one shows
@@ -357,6 +372,7 @@ const styles = StyleSheet.create({
   placeholder: { borderRadius: WELL / 2, backgroundColor: color.paperDim },
   row: { flexDirection: "row", alignItems: "baseline", gap: space.md, minHeight: size.touchMin, paddingVertical: 13 },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
+  notice: { position: "absolute", left: space.md, right: space.md },
   badgeLine: { marginTop: space.md },
   developNow: { alignSelf: "flex-start" },
 });

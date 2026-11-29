@@ -24,13 +24,13 @@ describe("loadEnv", () => {
   });
 
   test("rejects an unknown DEMO_MODE value without echoing any value", () => {
-    expect(() => loadEnv({ ...LOOPBACK, DEMO_MODE: "live", GEMINI_API_KEY: "not-a-real-key" })).toThrow(
+    expect(() => loadEnv({ ...LOOPBACK, DEMO_MODE: "live", AUTH0_CLIENT_SECRET: "not-a-real-key" })).toThrow(
       "Invalid environment: DEMO_MODE. See .env.example.",
     );
   });
 
   test("Given NODE_ENV=production and DEMO_MODE=fixtures on a 127.0.0.1 bind, loadEnv throws Refusing to start without echoing any value", () => {
-    const env = { ...LOOPBACK, NODE_ENV: "production", DEMO_MODE: "fixtures", GEMINI_API_KEY: "not-a-real-key" };
+    const env = { ...LOOPBACK, NODE_ENV: "production", DEMO_MODE: "fixtures", AUTH0_CLIENT_SECRET: "not-a-real-key" };
     expect(() => loadEnv(env)).toThrow(/Refusing to start: DEMO_MODE is not allowed in production/);
     expect(() => loadEnv(env)).not.toThrow(/not-a-real-key/);
   });

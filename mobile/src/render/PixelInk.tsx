@@ -2,6 +2,7 @@ import { FilterMode, Group, MipmapMode, Skia, type SkPicture, type SkRuntimeEffe
 import React, { useMemo, type ReactNode } from "react";
 import { PixelRatio } from "react-native";
 import { artLayer, FOG_DEFAULTS, type Mapping, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
+import { useReleaseReplaced } from "./release";
 import { PIXEL_INK } from "./shader";
 
 function compile(): SkRuntimeEffect | null {
@@ -62,28 +63,38 @@ export function PixelInk({
 }: PixelInkProps) {
   const ratio = PixelRatio.get();
   const art = useMemo(() => artLayer({ width, height }, anchor, pixelSize, ratio), [width, height, anchor.x, anchor.y, pixelSize, ratio]);
-  const layer = useMemo(() => {
+  // The ID layer and the fog's masks in the layer's pixels: made again when they or the layer change, not at the fog's
+  // tick.
+  const inputs = useMemo(() => {
+    const input = (picture: SkPicture | null | undefined) => (picture ? inLayer(picture, art.size, art.toLayer) : null);
+    return [input(ids), input(fog?.mask), input(fog?.streets)];
+  }, [art, ids, fog]);
+  const post = useMemo(() => {
     if (!EFFECT) return null;
-    const { size, toLayer, toScreen, boardCell } = art;
+    const { size, toScreen, boardCell } = art;
     const params = { pixelSize: 1, outlineWidth, edgeThreshold, ink };
     const uniforms = postUniforms({ width: size[0], height: size[1] }, [0, 0], params, 1, Boolean(ids), fog ? { ...FOG_DEFAULTS, time, boardCell } : null);
     const builder = Skia.RuntimeShaderBuilder(EFFECT);
     for (const [name, value] of Object.entries(uniforms)) builder.setUniform(name, value);
-    const input = (picture: SkPicture | null | undefined) => (picture ? inLayer(picture, size, toLayer) : null);
     const children = ["world", "ids", "fog", "streets"];
     // How far from a pixel the shader reads: the centre of a block up to two blocks away.
-    const inked = Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, 3, children, [null, input(ids), input(fog?.mask), input(fog?.streets)]);
+    const inked = Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, 3, children, [null, ...inputs.map((input) => input?.filter ?? null)]);
+    const upscale = matrixOf(toScreen);
+    const blownUp = Skia.ImageFilter.MakeMatrixTransform(upscale, FilterMode.Nearest, MipmapMode.None, inked);
     const paint = Skia.Paint();
-    paint.setImageFilter(Skia.ImageFilter.MakeMatrixTransform(matrixOf(toScreen), FilterMode.Nearest, MipmapMode.None, inked));
-    return paint;
-  }, [art, outlineWidth, edgeThreshold, ink, ids, fog, time]);
+    paint.setImageFilter(blownUp);
+    return { paint, parts: [builder, inked, upscale, blownUp] };
+  }, [art, inputs, outlineWidth, edgeThreshold, ink, ids, fog, time]);
+  const toLayer = useMemo(() => matrixOf(art.toLayer), [art]);
+  // The paint is made again at every tick of the fog's clock (#467).
+  useReleaseReplaced(...inputs.flatMap((input) => [input?.picture, input?.filter]), post?.paint, ...(post?.parts ?? []), toLayer);
 
-  if (!layer) return <>{children}</>;
+  if (!post) return <>{children}</>;
   // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp at
   // art-pixel scale.
   return (
     <Group transform={[{ scale: 1 / ratio }]}>
-      <Group layer={layer} matrix={matrixOf(art.toLayer)}>
+      <Group layer={post.paint} matrix={toLayer}>
         {children}
       </Group>
     </Group>
@@ -99,5 +110,6 @@ function inLayer(picture: SkPicture, size: [number, number], toLayer: Mapping) {
   const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, size[0], size[1]));
   canvas.concat(matrixOf(toLayer));
   canvas.drawPicture(picture);
-  return Skia.ImageFilter.MakePicture(recorder.finishRecordingAsPicture());
+  const recorded = recorder.finishRecordingAsPicture();
+  return { picture: recorded, filter: Skia.ImageFilter.MakePicture(recorded) };
 }
