@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe("a fresh install starts with much of Sheffield explored (#396)", () => {
-  test("Given no map.revealedHexes is stored, when the map opens, then the revealed set is the bundled seed of Sheffield res-9 cells and \"Sheffield · N% explored\" reads 10–15%", async () => {
+  test("Given no map.revealedHexes is stored, when the map opens, then the revealed set is the bundled seed of Sheffield res-9 cells and \"Sheffield · N% explored\" reads 20–25% (#484)", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const session = seededSession(memoryStore());
 
@@ -52,7 +52,7 @@ describe("a fresh install starts with much of Sheffield explored (#396)", () => 
     expect([...revealed].sort()).toEqual([...SEED].sort());
     const city = cityCompletion(revealed, SHEFFIELD);
     expect(city.revealed, "every seeded hex is one of Sheffield's res-9 cells").toBe(SEED.length);
-    expect(city.label).toMatch(/^1[0-5]%$/);
+    expect(city.label).toMatch(/^2[0-5]%$/);
   });
 
   test("A stored set is used as it is, and \"Forget revealed hexes\" resets it to the explored seed, not to an empty set (#466): the map never reads \"0% explored\" and Walk still stops at Bartolomé House", async () => {
@@ -64,7 +64,7 @@ describe("a fresh install starts with much of Sheffield explored (#396)", () => 
     await before.forgetRevealed();
 
     expect([...before.state().revealed].sort(), "back to the seed").toEqual([...SEED].sort());
-    expect(cityCompletion(before.state().revealed, SHEFFIELD).label).toMatch(/^1[0-5]%$/);
+    expect(cityCompletion(before.state().revealed, SHEFFIELD).label).toMatch(/^2[0-5]%$/);
 
     const restarted = seededSession(memoryStore(forgotten));
     await restarted.load();
