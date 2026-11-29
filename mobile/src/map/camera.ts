@@ -13,6 +13,18 @@ export function defaultZoom(width: number, hex: HexMetrics): number {
   return zoomFor(width, OPENING, hex);
 }
 
+/**
+ * The camera after a zoom from `from` to `to` that keeps the board point under `focus` (dp from the screen's centre,
+ * the pinch's midpoint) where it is.
+ */
+export function zoomAbout(camera: { x: number; y: number }, focus: { x: number; y: number }, from: number, to: number) {
+  void camera;
+  void focus;
+  void from;
+  void to;
+  throw new Error("not implemented");
+}
+
 /** The zoom after a pinch from `startZoom` that has spread the fingers from `from` to `to` dp apart, within bounds. */
 export function pinchZoom(startZoom: number, from: number, to: number, width: number, hex: HexMetrics): number {
   const zoom = from > 0 ? (startZoom * to) / from : startZoom;
