@@ -5,7 +5,9 @@ import { initialRoute, routeReducer, type Navigate, type Route } from "./route";
 import { ArScreen } from "./screens/ArScreen";
 import { CollectionScreen } from "./screens/CollectionScreen";
 import { CreditsScreen } from "./screens/CreditsScreen";
+import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { MapScreen } from "./screens/MapScreen";
+import { PlayerScreen } from "./screens/PlayerScreen";
 import { ShopScreen } from "./screens/ShopScreen";
 import { FontsProvider } from "./ui/Fonts";
 import { color } from "./ui/theme";
@@ -22,6 +24,10 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
       return <CreditsScreen navigate={navigate} />;
     case "shop":
       return <ShopScreen navigate={navigate} h3={route.h3} />;
+    case "leaderboard":
+      return <LeaderboardScreen navigate={navigate} />;
+    case "player":
+      return <PlayerScreen navigate={navigate} playerId={route.playerId} />;
   }
 }
 

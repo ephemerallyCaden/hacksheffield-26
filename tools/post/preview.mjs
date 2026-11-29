@@ -4,7 +4,8 @@
 // the map would show it. `--pixel` is the art pixel in the image's pixels (default 1); the rest default to the app's
 // (mobile/src/render/post.ts), and the ink to the map's (design/map/map-style.json). `--ids` is the ID layer, the
 // same size: each object in one flat colour, its ID (post.ts → `idColour`), the ground 0 or see-through. `--fog` and
-// `--streets` turn on the fog of war (#312), both the same size too: the fog's coverage and the streets', as alpha.
+// `--streets` turn on the fog of war (#312), both the same size too: the fog's coverage before its dither, and the
+// streets', as alpha. `--time` is how long the fog has been moving, in seconds (#386).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -14,7 +15,7 @@ import { FOG_DEFAULTS, POST_DEFAULTS, postUniforms } from "../../mobile/src/rend
 import { PIXEL_INK } from "../../mobile/src/render/shader.ts";
 
 const USAGE =
-  "usage: npm run post:preview -- <in.png> <out.png> [--pixel N] [--outline N] [--threshold N] [--ink #rrggbb] [--ids ids.png] [--fog fog.png --streets streets.png]";
+  "usage: npm run post:preview -- <in.png> <out.png> [--pixel N] [--outline N] [--threshold N] [--ink #rrggbb] [--ids ids.png] [--fog fog.png --streets streets.png [--time s]]";
 const require = createRequire(import.meta.url);
 
 function fail(message) {
@@ -36,6 +37,7 @@ function parameters() {
         ids: { type: "string" },
         fog: { type: "string" },
         streets: { type: "string" },
+        time: { type: "string" },
       },
     });
   } catch (error) {
@@ -54,6 +56,7 @@ function parameters() {
     output: path.resolve(positionals[1]),
     ids: values.ids === undefined ? null : path.resolve(values.ids),
     fog: values.fog === undefined ? null : [path.resolve(values.fog), path.resolve(values.streets)],
+    time: number("time", 0, (n) => n >= 0),
     params: {
       pixelSize: number("pixel", 1, (n) => Number.isInteger(n) && n >= 1),
       outlineWidth: number("outline", POST_DEFAULTS.outlineWidth, (n) => n >= 0 && n <= 2),
@@ -64,7 +67,7 @@ function parameters() {
 }
 
 /** `png` (with its ID layer `idsPng`, and its fog and street masks `fogPngs`, if any) through the post-process, as a PNG. */
-async function postProcess(png, idsPng, fogPngs, params) {
+async function postProcess(png, idsPng, fogPngs, params, time = 0) {
   const CanvasKit = await CanvasKitInit({ locateFile: (file) => require.resolve(`canvaskit-wasm/bin/${file}`) });
   const decode = (bytes, name) => {
     const decoded = CanvasKit.MakeImageFromEncoded(bytes);
@@ -84,7 +87,7 @@ async function postProcess(png, idsPng, fogPngs, params) {
   const effect = CanvasKit.RuntimeEffect.Make(PIXEL_INK, (error) => (problem = error));
   if (!effect) throw new Error(`the post-process SkSL doesn't compile: ${problem}`);
 
-  const uniforms = postUniforms({ width, height }, [0, 0], params, 1, Boolean(ids), fog ? FOG_DEFAULTS : null);
+  const uniforms = postUniforms({ width, height }, [0, 0], params, 1, Boolean(ids), fog ? { ...FOG_DEFAULTS, time } : null);
   const floats = new Float32Array(effect.getUniformFloatCount());
   for (let i = 0; i < effect.getUniformCount(); i++) {
     const name = effect.getUniformName(i);
@@ -102,10 +105,10 @@ async function postProcess(png, idsPng, fogPngs, params) {
   return surface.makeImageSnapshot().encodeToBytes();
 }
 
-const { input, output, ids, fog, params } = parameters();
+const { input, output, ids, fog, time, params } = parameters();
 let png;
 try {
-  png = await postProcess(readFileSync(input), ids ? readFileSync(ids) : null, fog && fog.map((file) => readFileSync(file)), params);
+  png = await postProcess(readFileSync(input), ids ? readFileSync(ids) : null, fog && fog.map((file) => readFileSync(file)), params, time);
 } catch (error) {
   fail(`${path.relative(process.cwd(), input)}: ${error.message}`);
 }
