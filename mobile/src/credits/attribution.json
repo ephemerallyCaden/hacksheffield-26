@@ -133,6 +133,27 @@
                 "text": "ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see fixtures/cover/README.md)"
               }
             ]
+          ],
+          [
+            [
+              {
+                "text": "OpenStreetMap",
+                "url": "https://www.openstreetmap.org/copyright"
+              },
+              {
+                "text": " via the Overpass API (pipeline/map-streets.mjs, #312; overpass-api.de, queried 2026-11-29)"
+              }
+            ],
+            [
+              {
+                "text": "the demo map's real streets, footways, paths and steps, which show through the fog of war (fixtures/streets/, and the street mask mobile/assets/map/streets.png drawn from them)"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © OpenStreetMap contributors. The street data is a derived database, shared under the ODbL (see fixtures/streets/README.md)"
+              }
+            ]
           ]
         ]
       }
