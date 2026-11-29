@@ -1,0 +1,317 @@
+import { cellToParent, gridDistance, latLngToCell } from "h3-js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { HexInfoSample } from "../../../contracts/hex-info";
+import { StreetPack } from "../../../contracts/streets";
+import { DemoTrack } from "../../../contracts/track";
+import rarityJson from "../../../fixtures/rarity/sample.v1.json";
+import streetsJson from "../../../fixtures/streets/demo.v1.json";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import boardJson from "../../assets/map/demo-board.json";
+import exploredSeed from "../../assets/map/explored-seed.json";
+import type { ApiClient } from "../api/client";
+import { uploadFind } from "../api/finds";
+import { initialRoute, routeReducer } from "../route";
+import { mapChrome } from "../ui/map-chrome";
+import type { Board } from "./board";
+import { DEMO_ROUTES, type DemoRoute } from "./demo-routes";
+import { DEMO_DISTRICTS, DISTRICT_RESOLUTION } from "./districts";
+import type { KeyValueStore, LatLng } from "./reveal";
+import { createMapSession, type LocationSource, type MapSession } from "./session";
+import type { Clock } from "./walk";
+
+/** Sheffield Cathedral's hex (design/map/DEMO-AREA.md → Places). */
+const CATHEDRAL_HEX = "8919420c973ffff";
+/** The River Don's hex at Lady's Bridge (design/map/DEMO-AREA.md → Demo routes). */
+const RIVER_HEX = "8919420c903ffff";
+/** The Diamond's hex, where the default walk ends. */
+const DIAMOND_HEX = "8919420cbb7ffff";
+
+/** What each destination's place badge is named for, in the rarity data the server reads (`src/server/hexes.ts`). */
+const PLACES: Record<string, string> = { cathedral: "Sheffield Cathedral", river: "Nursery Street Pocket Park" };
+/** The Local the detector finds at each destination (#327): Gargle at the Cathedral, the Grindylow at the river. */
+const MARKERS: Record<string, string> = { cathedral: "church-chapel", river: "grindylow" };
+
+const BOARD = new Set((boardJson as Board).hexes.map((hex) => hex.h3));
+const RARITY = new Map(HexInfoSample.parse(rarityJson).map((hex) => [hex.h3, hex]));
+const SEED: string[] = exploredSeed;
+
+const cellOf = ({ lat, lng }: LatLng) => latLngToCell(lat, lng, 9);
+const samePlace = (a: LatLng, b: LatLng) => a.lat === b.lat && a.lng === b.lng;
+const pathOf = (positions: readonly LatLng[]) => positions.map(({ lat, lng }) => ({ lat, lng }));
+
+/** A position in metres on a local equirectangular projection, good to a few cm across the board. */
+const toXY = ([lat, lng]: readonly [number, number]) => [lng * 111_320 * Math.cos((53.382 * Math.PI) / 180), lat * 110_574];
+const metres = (a: LatLng, b: LatLng) => {
+  const [[ax, ay], [bx, by]] = [toXY([a.lat, a.lng]), toXY([b.lat, b.lng])];
+  return Math.hypot(bx - ax, by - ay);
+};
+
+/** Every street segment of the board's OpenStreetMap streets (`pipeline/map-streets.mjs`), in projected metres. */
+const STREET_SEGMENTS = StreetPack.parse(streetsJson).ways.flatMap(({ points }) =>
+  points.slice(1).map((point, i) => [toXY(points[i]), toXY(point)]),
+);
+
+/** Metres from `position` to the nearest street. */
+function metresFromStreet({ lat, lng }: LatLng): number {
+  const [px, py] = toXY([lat, lng]);
+  let best = Infinity;
+  for (const [[ax, ay], [bx, by]] of STREET_SEGMENTS) {
+    const [dx, dy] = [bx - ax, by - ay];
+    const length = dx * dx + dy * dy;
+    const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length));
+    best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
+  }
+  return best;
+}
+
+function memoryStore(data = new Map<string, string>()): KeyValueStore {
+  return {
+    getItem: async (key) => data.get(key) ?? null,
+    setItem: async (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
+
+/** A clock that only moves when the code under test sleeps on it. */
+function fakeClock(): Clock {
+  let now = 0;
+  return {
+    now: () => now,
+    sleep: async (ms) => {
+      now += ms;
+    },
+  };
+}
+
+/** A phone whose location the test drives: `fix` reports a position to whatever is watching it. */
+function fakePhone() {
+  const watchers = new Set<(position: LatLng) => void>();
+  const location: LocationSource = {
+    requestPermission: async () => true,
+    watch: async (onFix) => {
+      watchers.add(onFix);
+      return () => {
+        watchers.delete(onFix);
+      };
+    },
+  };
+  return {
+    location,
+    fix(position: LatLng) {
+      for (const onFix of watchers) onFix(position);
+    },
+    watching: () => watchers.size > 0,
+  };
+}
+
+/** The map's session as `current.ts` makes it: the default walk and the demo routes, and on a fresh install the explored seed. */
+function demoSession({ seeded = false, location }: { seeded?: boolean; location?: LocationSource } = {}) {
+  return createMapSession({
+    store: memoryStore(),
+    clock: fakeClock(),
+    track: demoWalk,
+    routes: DEMO_ROUTES,
+    location,
+    ...(seeded ? { seed: SEED } : {}),
+  });
+}
+
+/** Every distinct value `pick` takes, the first included, as the session changes. */
+function record<T>(session: MapSession, pick: (s: ReturnType<MapSession["state"]>) => T, same: (a: T, b: T) => boolean): T[] {
+  const seen = [pick(session.state())];
+  session.subscribe(() => {
+    const value = pick(session.state());
+    if (!same(seen[seen.length - 1], value)) seen.push(value);
+  });
+  return seen;
+}
+
+function routeOf(id: string): DemoRoute {
+  const route = DEMO_ROUTES.find((candidate) => candidate.id === id);
+  expect(route, `the ${id} route`).toBeDefined();
+  return route!;
+}
+
+/** Taps "Simulate walk" until `destination` stirs, answering "Not now" to any stir on the way (the walk pauses at each). */
+async function walkToTheStir(session: MapSession, destination: string, taps = 80) {
+  for (let tap = 0; tap < taps && session.state().stirring !== destination; tap++) {
+    session.answerStir();
+    await session.simulateWalk();
+  }
+  expect(session.state().stirring, `${destination} stirs`).toBe(destination);
+}
+
+/** The map shows "Something stirs here" for the session's stir, with or without the server's data, and its Open AR opens AR. */
+function expectStirOpensAr(session: MapSession) {
+  const stirring = session.state().stirring !== null;
+  for (const server of ["ok", "unreachable"] as const) {
+    expect(mapChrome({ walking: false, stirring, server, offlineReady: false }).sheet, `the stirs sheet, server ${server}`).toBe("stirs");
+  }
+  expect(routeReducer(initialRoute, { type: "openAr" })).toEqual({ screen: "ar" });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("demo routes to the Cathedral and the river (#435)", () => {
+  test("Besides the default walk there are two demo routes, Cathedral and River; each is connected along the streets, ends on its destination hex (the Cathedral's, and one on the River Don) and stays on the board", () => {
+    expect(DEMO_ROUTES.map(({ id, name, destination }) => [id, name, destination])).toEqual([
+      ["cathedral", "the Cathedral", CATHEDRAL_HEX],
+      ["river", "the river", RIVER_HEX],
+    ]);
+    expect(RARITY.get(RIVER_HEX)?.items, "the river's hex has water in it").toContain("water");
+    const diamond = demoWalk[demoWalk.length - 1];
+    for (const route of DEMO_ROUTES) {
+      const track = DemoTrack.parse(route.track);
+      expect(pathOf(track.slice(0, 1)), `${route.id} sets off where the default walk ends, at the Diamond`).toEqual(pathOf([diamond]));
+      track.forEach((position, i) => {
+        expect(BOARD.has(cellOf(position)), `${route.id} position ${i} is on the board`).toBe(true);
+        expect(metresFromStreet(position), `${route.id} position ${i} is on a street`).toBeLessThan(15);
+        if (i === 0) return;
+        const before = track[i - 1];
+        expect(metres(before, position), `${route.id} step ${i} is a short one`).toBeLessThanOrEqual(50);
+        expect(gridDistance(cellOf(before), cellOf(position)), `${route.id} step ${i} stays in or next to its hex`).toBeLessThanOrEqual(1);
+      });
+      expect(cellOf(track[track.length - 1]), `${route.id} ends on its destination`).toBe(route.destination);
+      expect(BOARD.has(route.destination)).toBe(true);
+    }
+  });
+
+  test("Choosing a route makes Simulate walk glide the character along the streets to its destination's hex, revealing hexes on the way as the default walk does", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const id of ["cathedral", "river"]) {
+      const route = routeOf(id);
+      const session = demoSession();
+      await session.chooseRoute(id);
+      expect(session.state().demoRoute).toBe(id);
+      const places = record(session, (s) => s.player, samePlace);
+      const stirs = record(session, (s) => s.stirring, (a, b) => a === b);
+
+      await walkToTheStir(session, route.destination);
+
+      expect(places, `${id}: the walk follows the route's positions in order`).toEqual(pathOf(route.track).slice(0, places.length));
+      expect(cellOf(session.state().player)).toBe(route.destination);
+      const walked = [...new Set(places.map(cellOf))];
+      expect(walked[walked.length - 1]).toBe(route.destination);
+      expect(stirs.filter((cell) => cell !== null), `${id}: each never-entered hex on the way stirs`).toEqual(walked.slice(1));
+      expect([...session.state().revealed].sort()).toEqual([...walked].sort());
+    }
+  });
+
+  test("At each destination hex \"Something stirs here\" always shows and its AR button opens AR, whatever the rarity data, after an earlier find there, and arriving by simulated walk or by real location", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const id of ["cathedral", "river"]) {
+      const route = routeOf(id);
+      // A fresh install: the explored seed has already revealed the destination (#396).
+      const walker = demoSession({ seeded: true });
+      await walker.load();
+      expect(walker.state().revealed.has(route.destination), `${id} is revealed from the start`).toBe(true);
+      await walker.chooseRoute(id);
+      await walkToTheStir(walker, route.destination);
+      expectStirOpensAr(walker);
+      walker.answerStir();
+      // A find was made there; walking the route again (it starts over from the Diamond) stirs again.
+      await walkToTheStir(walker, route.destination);
+      expectStirOpensAr(walker);
+
+      const phone = fakePhone();
+      const real = demoSession({ seeded: true, location: phone.location });
+      await real.setRealLocation(true);
+      const inside = route.track.filter((position) => cellOf(position) === route.destination);
+      const outside = [...route.track].reverse().find((position) => cellOf(position) !== route.destination)!;
+      phone.fix(outside);
+      real.answerStir();
+      phone.fix(inside[0]);
+      expect(real.state().stirring, `${id}: arriving by real location stirs`).toBe(route.destination);
+      expectStirOpensAr(real);
+      real.answerStir();
+      phone.fix(inside[inside.length - 1]);
+      expect(real.state().stirring, `${id}: a step within the hex doesn't stir it again`).toBeNull();
+      phone.fix(outside);
+      phone.fix(inside[0]);
+      expect(real.state().stirring, `${id}: coming back by real location stirs again`).toBe(route.destination);
+    }
+  });
+
+  test("A find made in AR there is sent with that destination's res-9 hex (P1), so its district and place badge are the Cathedral's or the river's", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const id of ["cathedral", "river"]) {
+      const route = routeOf(id);
+      const session = demoSession({ seeded: true });
+      await session.chooseRoute(id);
+      await walkToTheStir(session, route.destination);
+      session.answerStir();
+
+      const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => Response.json({ status: "developing" }));
+      const client: ApiClient = {
+        baseUrl: "http://127.0.0.1:3000",
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        store: memoryStore(new Map([["locals.deviceId", "0b6c1f4e-2d3a-4c5b-8e9f-1a2b3c4d5e6f"]])),
+      };
+      await uploadFind(
+        {
+          clientId: "3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c",
+          snapshot: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }),
+          marker: MARKERS[id],
+          takenAt: "2026-11-29T10:00:00Z",
+          ...session.place(),
+        },
+        client,
+      );
+
+      const [url, init] = fetch.mock.calls[0];
+      const request = new Request(url, init);
+      const body = await request.clone().text();
+      // The mobile tsconfig types FormData as React Native's, which has no `get`; Vitest runs on Node's.
+      const form = (await request.formData()) as unknown as { get(name: string): unknown };
+      expect(form.get("h3"), `${id}: the destination's hex`).toBe(route.destination);
+      expect(form.get("simulated")).toBe("true");
+      for (const { lat, lng } of route.track) {
+        expect(body).not.toContain(lat.toFixed(4));
+        expect(body).not.toContain(Math.abs(lng).toFixed(4));
+      }
+      const district = DEMO_DISTRICTS.find((candidate) => candidate.cell === cellToParent(route.destination, DISTRICT_RESOLUTION));
+      expect(district?.name).toBe("The Cathedral");
+      expect(RARITY.get(route.destination)?.placeName, `${id}: the place badge's place`).toBe(PLACES[id]);
+    }
+  });
+
+  test("Debug's Go to the Cathedral and Go to the river place the player on that hex, ready for AR, as a simulated position with real location off", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    for (const id of ["cathedral", "river"]) {
+      const route = routeOf(id);
+      const phone = fakePhone();
+      const session = demoSession({ seeded: true, location: phone.location });
+      await session.setRealLocation(true);
+      phone.fix(demoWalk[0]);
+
+      await session.goTo(id);
+
+      expect(session.state().realLocation).toBe(false);
+      expect(phone.watching(), "the phone's fixes no longer move the player").toBe(false);
+      expect(cellOf(session.state().player)).toBe(route.destination);
+      expect(session.place()).toEqual({ h3: route.destination, simulated: true });
+      expect(session.state().revealed.has(route.destination)).toBe(true);
+      expect(session.state().stirring, "AR opens directly, not the stirs sheet").toBeNull();
+      expect(session.state().demoRoute).toBe(id);
+    }
+  });
+
+  test("The default walk works unchanged beside the routes: it is the walk until a route is chosen, and choosing it again walks demo-walk.json from its start to the Diamond", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const session = demoSession();
+    expect(session.state().demoRoute).toBeNull();
+    await session.chooseRoute("cathedral");
+    await session.chooseRoute(null);
+    expect(session.state().demoRoute).toBeNull();
+    expect(session.state().player).toEqual(pathOf(demoWalk)[0]);
+    const places = record(session, (s) => s.player, samePlace);
+
+    await walkToTheStir(session, DIAMOND_HEX);
+
+    expect(places).toEqual(pathOf(demoWalk).slice(0, places.length));
+    expect(cellOf(session.state().player)).toBe(DIAMOND_HEX);
+  });
+});

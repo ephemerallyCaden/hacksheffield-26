@@ -1,5 +1,6 @@
 import { latLngToCell } from "h3-js";
 import type { FindInput } from "../api/finds";
+import type { DemoRoute } from "./demo-routes";
 import { createRevealer, HEX_RESOLUTION, type KeyValueStore, type LatLng, loadRevealed, saveRevealed } from "./reveal";
 import { type Clock, simulateWalk as walkTrack, type WalkPosition } from "./walk";
 
@@ -14,6 +15,8 @@ export interface MapState {
   realLocation: boolean;
   /** Why real location could not start (access refused, location off), shown under the Debug toggle; otherwise null. */
   locationError: string | null;
+  /** The demo route "Simulate walk" follows (#435), by id; null for the default walk. */
+  demoRoute: string | null;
 }
 
 /** The phone's location, foreground only, injected so tests feed their own fixes (T2). */
@@ -55,6 +58,18 @@ export interface MapSession {
   setRealLocation(on: boolean): Promise<void>;
   /** Where a find made now is, as the server sees it (P1): the player's res-9 hex, and whether that position is simulated. */
   place(): Pick<FindInput, "h3" | "simulated">;
+  /**
+   * Debug (#435): the walk "Simulate walk" follows from now on, a demo route by id or the default walk (null). It isn't
+   * saved, so the app always starts on the default walk. The player goes to its start, unless real location is on.
+   * Does nothing while a walk is running.
+   */
+  chooseRoute(id: string | null): Promise<void>;
+  /**
+   * Debug (#435): "Go to the Cathedral" and the like. Puts the player at the demo route's end, in its destination hex,
+   * as if the walk had just arrived and AR had opened from its stir, with real location off, so a find there is sent
+   * with that hex. Does nothing while a walk is running.
+   */
+  goTo(id: string): Promise<void>;
 }
 
 export interface MapSessionOptions {
@@ -65,6 +80,8 @@ export interface MapSessionOptions {
   location?: LocationSource;
   /** The hexes a fresh install starts with revealed, while no revealed set is saved (#396); none if omitted. */
   seed?: Iterable<string>;
+  /** The demo routes Debug can choose (#435); arriving in one's destination hex always stirs. None if omitted. */
+  routes?: readonly DemoRoute[];
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
@@ -86,6 +103,7 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
     walking: false,
     realLocation: false,
     locationError: null,
+    demoRoute: null,
   };
   let loading: Promise<void> | undefined;
   /** The track position the walk goes to next. */
@@ -245,6 +263,12 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
     place() {
       const { player, realLocation } = state;
       return { h3: latLngToCell(player.lat, player.lng, HEX_RESOLUTION), simulated: !realLocation };
+    },
+    async chooseRoute() {
+      throw new Error("not implemented");
+    },
+    async goTo() {
+      throw new Error("not implemented");
     },
   };
 }
