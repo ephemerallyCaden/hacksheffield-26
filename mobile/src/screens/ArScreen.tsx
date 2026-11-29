@@ -506,7 +506,7 @@ function MarkerAr({ navigate }: Props) {
           <ViroARSceneNavigator
             ref={navigatorRef}
             autofocus
-            depthEnabled
+            depthEnabled={false}
             initialScene={INITIAL_SCENE}
             onTrackingUpdated={onTrackingUpdated}
             style={styles.screen}
