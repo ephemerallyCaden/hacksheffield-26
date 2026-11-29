@@ -42,7 +42,7 @@ import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
 import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
-import { currentHex } from "../map/current";
+import { mapSession } from "../map/current";
 import { modelSource } from "../models";
 import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
@@ -275,9 +275,10 @@ function MarkerAr({ navigate }: Props) {
     setMissed(false);
     await beforeInteract();
     const id = randomUUID();
-    const h3 = currentHex();
+    const { h3, simulated } = mapSession.place();
     const takenAt = new Date().toISOString();
-    console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${h3} (simulated position)`);
+    const where = `${h3}${simulated ? " (simulated position)" : ""}`;
+    console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${where}`);
     const hidden = new Promise<void>((resolve) => {
       markersHidden.current = resolve;
     });
@@ -294,7 +295,7 @@ function MarkerAr({ navigate }: Props) {
     // Expo's global fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's
     // File; React Native's `{ uri, name, type }` throws (expo/src/winter/fetch/convertFormData.ts).
     const developed = await developFind(
-      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated: true },
+      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated },
       {
         submit: (input) => submitFind(input, API),
         wait,
