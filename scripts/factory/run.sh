@@ -94,6 +94,7 @@ EOF
 
 # ---------- sandbox ----------
 setup_worktree() {
+  local fp
   FACTORY_WT="$FACTORY_SANDBOXES/issue-$FACTORY_ISSUE"
   git fetch -q origin "$FACTORY_BASE" 2>"$FACTORY_TMP/fetch.err" || { SETUP_ERR="git fetch failed: $(head -c 300 "$FACTORY_TMP/fetch.err")"; return 1; }
   BASE_SHA=$(git rev-parse "origin/$FACTORY_BASE") || return 1
@@ -105,8 +106,10 @@ setup_worktree() {
   mkdir -p "$(CALLS)"
   if [ -n "$FACTORY_INSTALL_CMD" ]; then
     log "install: $FACTORY_INSTALL_CMD"
+    fp=$(factory_manifest_fingerprint "$FACTORY_WT")
     factory_timed 1800 "$(CALLS)/install.log" - factory_in_dir "$FACTORY_WT" sh -c "$FACTORY_INSTALL_CMD" ||
       { SETUP_ERR="install failed (\`$FACTORY_INSTALL_CMD\`, log \`$(CALLS)/install.log\`)"; return 1; }
+    printf '%s\n' "$fp" >"$(factory_install_stamp "$FACTORY_WT")" || log "install stamp not written: the first gate will install again"
   fi
 }
 cleanup_worktree() { # [keep-branch]
