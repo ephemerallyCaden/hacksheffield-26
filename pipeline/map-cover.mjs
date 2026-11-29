@@ -25,7 +25,8 @@ const PAVED = { place: /^square$/, amenity: /^parking$/, highway: /^pedestrian$/
 const STREETS = /^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$/;
 
 const matches = (tags, rules) => Object.entries(rules).some(([key, pattern]) => pattern.test(tags[key] ?? ""));
-const closed = (ring) => ring.length > 3 && ring[0].lat === ring.at(-1).lat && ring[0].lon === ring.at(-1).lon;
+const samePoint = (a, b) => a.lat === b.lat && a.lon === b.lon;
+const closed = (ring) => ring.length > 3 && samePoint(ring[0], ring.at(-1));
 
 function query([south, west, north, east]) {
   const box = `${south},${west},${north},${east}`;
@@ -42,10 +43,27 @@ function query([south, west, north, east]) {
 out geom;`;
 }
 
-/** Every closed outer ring of `element` (a way, or a multipolygon relation's outer members) as [lng, lat] points. */
+/** Closed outer rings of a way or relation, joining member ways end to end as with city boundaries. */
 function rings(element) {
   if (element.type === "way") return element.geometry && closed(element.geometry) ? [element.geometry] : [];
-  return (element.members ?? []).filter((m) => m.role === "outer" && m.geometry && closed(m.geometry)).map((m) => m.geometry);
+  const ways = (element.members ?? [])
+    .filter((member) => member.type === "way" && member.role === "outer" && member.geometry?.length > 1)
+    .map((member) => member.geometry);
+  const complete = ways.filter(closed);
+  const open = ways.filter((way) => !samePoint(way[0], way.at(-1)));
+  while (open.length) {
+    let ring = open.pop();
+    while (!samePoint(ring[0], ring.at(-1))) {
+      const end = ring.at(-1);
+      const index = open.findIndex((way) => samePoint(way[0], end) || samePoint(way.at(-1), end));
+      if (index === -1) break;
+      const [next] = open.splice(index, 1);
+      const oriented = samePoint(next[0], end) ? next : next.toReversed();
+      ring = ring.concat(oriented.slice(1));
+    }
+    if (closed(ring)) complete.push(ring);
+  }
+  return complete;
 }
 
 function inside([x, y], ring) {

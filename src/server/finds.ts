@@ -54,7 +54,7 @@ function snapshotDir(env: EnvSource): string {
   return path.resolve(loadEnv(env).SNAPSHOT_DIR ?? DEFAULT_SNAPSHOT_DIR);
 }
 
-/** Results stored before #230 list `item` loot, which Waypoints replaced; those entries are dropped, anything else still has to match. */
+/** The #247 migration cleans the loot table only; replays of pre-#230 finds still need their stored `item` loot removed. */
 function withoutLegacyItems(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const local = (raw as { local?: unknown }).local;
