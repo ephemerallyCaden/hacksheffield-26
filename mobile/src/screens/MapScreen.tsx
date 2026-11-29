@@ -42,7 +42,10 @@ const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
 const SHEET_HEX = 128;
 /** About this many hex columns across the screen. */
 const COLUMNS = 5;
-/** How long the adventurer takes to run to the walk's next position: the track's step. */
+/**
+ * How long the adventurer takes to run to the walk's next position, at most: the track's step. A faster stretch (the run
+ * to the first new hex, #291) runs in the time between its positions.
+ */
 const STEP_MS = 2000;
 
 /** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
@@ -168,7 +171,8 @@ export function MapScreen({ navigate }: Props) {
     }
     const { position } = positionAt(current, time);
     const [a, b] = [locate(board, position), locate(board, walker)];
-    glide.current = { from: position, to: walker, start: time, ms: STEP_MS, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
+    const ms = Math.min(STEP_MS, Math.max(1, time - current.start));
+    glide.current = { from: position, to: walker, start: time, ms, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
   }, [walker, walking]);
 
   // Each frame, redraw only when the adventurer has moved or turned to its next frame.

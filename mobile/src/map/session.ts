@@ -5,7 +5,7 @@ import { type Clock, simulateWalk as walkTrack, type WalkPosition } from "./walk
 export interface MapState {
   player: LatLng;
   revealed: ReadonlySet<string>;
-  /** The newest never-entered hex ("Something stirs here"), until the player opens AR from it. */
+  /** The newest never-entered hex walked into ("Something stirs here"), until the player opens AR from it. */
   stirring: string | null;
   walking: boolean;
 }
@@ -17,7 +17,12 @@ export interface MapSession {
   subscribe(listener: () => void): () => void;
   /** Loads the saved revealed hexes; later calls return the same promise. */
   load(): Promise<void>;
-  /** Walks the player along the track; does nothing while a walk is running. */
+  /**
+   * Walks the player along the track until it walks into a never-entered hex, which stirs, and pauses there (#291); the
+   * next call carries on from there, and one after the track's end starts it again. The hex the walk sets off from is
+   * revealed without a stir, and from the start the run to the first new hex plays at double speed. Does nothing while
+   * a walk is running.
+   */
   simulateWalk(): Promise<void>;
   /** The player opened AR from "Something stirs here". */
   answerStir(): void;
@@ -33,6 +38,9 @@ export interface MapSessionOptions {
   track: readonly WalkPosition[];
 }
 
+/** From the track's start, the walk plays this many times faster until its first stir (#291). */
+const SET_OFF_SPEED = 2;
+
 /** A store that fails to load or save leaves the reveal in memory only, with a warning in the log (C2). */
 export function createMapSession({ store, clock, track }: MapSessionOptions): MapSession {
   const start: LatLng = { lat: track[0].lat, lng: track[0].lng };
@@ -40,6 +48,8 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
   let revealer = createRevealer();
   let state: MapState = { player: start, revealed: new Set(), stirring: null, walking: false };
   let loading: Promise<void> | undefined;
+  /** The track position the walk goes to next. */
+  let next = 0;
 
   function update(change: Partial<MapState>) {
     state = { ...state, ...change };
@@ -67,6 +77,12 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
     return loading;
   }
 
+  /** The track from `next` on, timed from now: from the start, sped up (the walk pauses at its first stir). */
+  function leg(): readonly WalkPosition[] {
+    const [from, speed] = next === 0 ? [0, SET_OFF_SPEED] : [track[next - 1].offsetMs, 1];
+    return track.slice(next).map((position) => ({ ...position, offsetMs: (position.offsetMs - from) / speed }));
+  }
+
   return {
     state: () => state,
     subscribe(listener) {
@@ -81,14 +97,21 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
       update({ walking: true });
       try {
         await load();
-        for await (const { lat, lng } of walkTrack(track, clock)) {
+        if (next === track.length) next = 0;
+        for await (const { lat, lng } of walkTrack(leg(), clock)) {
+          const settingOff = next === 0;
+          next += 1;
           const player = { lat, lng };
           const cell = revealer.enter(player);
           if (cell === null) {
             update({ player });
+          } else if (settingOff) {
+            update({ player, revealed: new Set(revealer.revealed()) });
+            await save();
           } else {
             update({ player, revealed: new Set(revealer.revealed()), stirring: cell });
             await save();
+            break;
           }
         }
       } finally {
@@ -102,6 +125,7 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
       if (state.walking) return;
       await load();
       revealer = createRevealer();
+      next = 0;
       update({ player: start, revealed: new Set(), stirring: null });
       await save();
     },
