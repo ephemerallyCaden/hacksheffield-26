@@ -23,6 +23,9 @@ export async function createMemoryDb(): Promise<Db> {
     exec: async (sql: string) => {
       await pg.exec(sql);
     },
+    transaction: async () => {
+      throw new Error("not implemented");
+    },
     close: () => pg.close(),
   };
 }

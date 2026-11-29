@@ -15,6 +15,9 @@ export function postgresDb(url) {
     exec: async (text) => {
       await sql.unsafe(text);
     },
+    transaction: async () => {
+      throw new Error("not implemented");
+    },
     close: () => sql.end(),
   };
 }
