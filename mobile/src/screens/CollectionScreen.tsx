@@ -1,6 +1,6 @@
 import React, { useEffect, useReducer } from "react";
 import Storage from "expo-sqlite/kv-store";
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
+import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
 import { collectionReducer, initialCollection, type LocalRow, type LootRow } from "../collection/collection";
@@ -9,6 +9,7 @@ import { AppBar } from "../ui/AppBar";
 import { Loading } from "../ui/Loading";
 import { Paper } from "../ui/Paper";
 import { Snackbar } from "../ui/Snackbar";
+import { localSprite } from "../ui/sprites";
 import { EmptyJournal } from "../ui/states";
 import { UiText } from "../ui/Text";
 import { color, layout, line, size, space } from "../ui/theme";
@@ -19,16 +20,6 @@ const client: ApiClient = {
   baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000",
   fetch: fetch.bind(globalThis),
   store: Storage,
-};
-
-/** The card sprites shipped in the app, by catalogue id (= `MetLocal.localId`). */
-const SPRITES: Partial<Record<string, ImageSourcePropType>> = {
-  "flower-plant": require("../../assets/sprites/flower-plant.png"),
-  oddity: require("../../assets/sprites/oddity.png"),
-  "potted-plant": require("../../assets/sprites/potted-plant.png"),
-  "rubber-duck": require("../../assets/sprites/rubber-duck.png"),
-  "street-furniture": require("../../assets/sprites/street-furniture.png"),
-  "traffic-cone": require("../../assets/sprites/traffic-cone.png"),
 };
 
 const COLUMNS = 3;
@@ -103,7 +94,7 @@ function Tiles({ locals }: { locals: LocalRow[] }) {
   return (
     <View style={styles.tiles}>
       {locals.map((local) => {
-        const sprite = SPRITES[local.key];
+        const sprite = localSprite(local.key);
         return (
           <View key={local.key} style={[styles.tile, { width: tile }]} accessible accessibilityRole="text" accessibilityLabel={`${local.name}, ${local.family} family, met ${local.stamp}`}>
             <View style={styles.art}>{sprite && <Image source={sprite} style={styles.local} />}</View>

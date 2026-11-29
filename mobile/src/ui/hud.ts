@@ -3,6 +3,9 @@ import type { PlayerProfile } from "../../../contracts/player-profile";
 /** What the one-line HUD shows: the level, the title, the XP figure and how full the XP rule is (0 to 1). */
 export type Hud = { level: number; title: string; figure: string; fill: number; label: string };
 
+/** `n` held to 0…1, for fills. */
+export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
 /** The title before the player has one; phase 1 profiles carry no XP, level or title. */
 const NO_TITLE = "Explorer";
 
@@ -19,6 +22,6 @@ export function hudModel(profile: Pick<PlayerProfile, "xp" | "level" | "title">,
   if (next === undefined) {
     return { level, title, figure: `${xp} XP`, fill: 1, label: `Level ${level}, ${title}, ${xp} XP` };
   }
-  const fill = Math.min(1, Math.max(0, (xp - start) / (next - start)));
+  const fill = clamp01((xp - start) / (next - start));
   return { level, title, figure: `${xp} / ${next} XP`, fill, label: `Level ${level}, ${title}, ${xp} of ${next} XP` };
 }

@@ -15,7 +15,6 @@ type Props = {
   icon: IconName;
   label: string;
   onPress?: () => void;
-  accessibilityLabel?: string;
   accessibilityHint?: string;
   /** Working ("Walking"): a ring spins round the disc and it takes no presses. */
   busy?: boolean;
@@ -24,7 +23,7 @@ type Props = {
 };
 
 /** The round 88 dp primary on the map (Walk, Open AR): ink, with its icon and label inside. */
-export function Disc({ icon, label, onPress, accessibilityLabel, accessibilityHint, busy = false, awake = false }: Props) {
+export function Disc({ icon, label, onPress, accessibilityHint, busy = false, awake = false }: Props) {
   const spin = useLoop(SPIN_MS, busy);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
@@ -42,13 +41,13 @@ export function Disc({ icon, label, onPress, accessibilityLabel, accessibilityHi
         onPress={onPress}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ busy, disabled: busy }}
         style={({ pressed }) => [styles.disc, pressed && styles.pressed]}
       >
         <Icon name={icon} size={28} color={color.onInk} />
-        <UiText variant="title" tone="onInk" style={styles.label} numberOfLines={1}>
+        <UiText variant="controlSmall" tone="onInk" numberOfLines={1}>
           {label}
         </UiText>
       </Pressable>
@@ -71,7 +70,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   pressed: { transform: [{ scale: 0.95 }] },
-  label: { fontSize: 16, lineHeight: 20 },
   busyRing: {
     position: "absolute",
     width: busySize,

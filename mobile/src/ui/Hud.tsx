@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, StatusBar, StyleSheet, View } from "react-native";
-import type { Hud as HudModel } from "./hud";
+import { Pressable, StyleSheet, View } from "react-native";
+import { clamp01, type Hud as HudModel } from "./hud";
+import { statusBarHeight } from "./insets";
 import { UiText } from "./Text";
 import { color, layout, line, space, withAlpha } from "./theme";
 
@@ -16,7 +17,6 @@ type Props = {
 
 /** The one quiet line over the map: the level, the title and the XP, with the XP rule under it. It fades into the map. */
 export function Hud({ hud, onPress }: Props) {
-  const top = (StatusBar.currentHeight ?? layout.statusBar) + space.xs + 2;
   return (
     <Pressable
       onPress={onPress}
@@ -24,15 +24,15 @@ export function Hud({ hud, onPress }: Props) {
       accessible
       accessibilityRole={onPress ? "button" : "summary"}
       accessibilityLabel={hud.label}
-      style={[styles.hud, { paddingTop: top }]}
+      style={styles.hud}
     >
       <View style={styles.row}>
         <View style={styles.level}>
-          <UiText variant="figure" tone="onInk" style={styles.levelText}>
+          <UiText variant="level" tone="onInk">
             {hud.level}
           </UiText>
         </View>
-        <UiText variant="title" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        <UiText variant="controlLarge" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {hud.title}
         </UiText>
         <UiText variant="figure" tone="soft" numberOfLines={1}>
@@ -55,9 +55,8 @@ type XpBarProps = {
 /** The XP rule: a 4 dp track (8 dp large). Ink is earned; amber is what this find just added. */
 export function XpBar({ fill, gain = 0, large = false }: XpBarProps) {
   const height = large ? line.xp * 2 : line.xp;
-  const clamp = (n: number) => Math.min(1, Math.max(0, n));
-  const earned = clamp(fill);
-  const added = clamp(gain);
+  const earned = clamp01(fill);
+  const added = clamp01(gain);
   return (
     <View
       style={[styles.track, { height, borderRadius: height / 2 }]}
@@ -77,14 +76,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
+    paddingTop: statusBarHeight + space.xs + 2,
     paddingHorizontal: layout.margin,
     paddingBottom: FADE,
     backgroundImage: `linear-gradient(${color.paper} 0%, ${color.paper} 70%, ${withAlpha(color.paper, 0)} 100%)`,
   },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48 },
   level: { width: LEVEL, height: LEVEL, borderRadius: LEVEL / 2, backgroundColor: color.ink, alignItems: "center", justifyContent: "center" },
-  levelText: { fontSize: 17, lineHeight: 20 },
-  title: { flex: 1, fontSize: 19, lineHeight: 24 },
+  title: { flex: 1 },
   track: { marginTop: space.xs + 2, overflow: "hidden", backgroundColor: color.paperDim },
   earned: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.ink },
   added: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.accent },

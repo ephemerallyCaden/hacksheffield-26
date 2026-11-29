@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import { Progress } from "./Loading";
 import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
-import { color, elevation, space } from "./theme";
+import { color, shadow, space } from "./theme";
 import { useEnter } from "./useMotion";
 
 const SETTLE = 16;
@@ -17,8 +17,6 @@ type Props = {
   working?: boolean;
 };
 
-const print = elevation.print;
-
 /** Transient news on ink, with at most one action. It settles in from above and is announced politely. */
 export function Snackbar({ title, detail, action, working = false }: Props) {
   const enter = useEnter("base");
@@ -31,11 +29,11 @@ export function Snackbar({ title, detail, action, working = false }: Props) {
       accessibilityLiveRegion="polite"
     >
       <View style={styles.copy} accessible accessibilityLabel={detail ? `${title}. ${detail}` : title}>
-        <UiText variant="title" tone="onInk" style={styles.title}>
+        <UiText variant="controlSmall" tone="onInk">
           {title}
         </UiText>
         {detail && (
-          <UiText variant="caption" tone="onInk" style={styles.detail}>
+          <UiText variant="caption" tone="onInk">
             {detail}
           </UiText>
         )}
@@ -61,10 +59,8 @@ const styles = StyleSheet.create({
     paddingRight: space.sm,
     borderRadius: 16,
     backgroundColor: color.ink,
-    boxShadow: `0px ${print.offsetY}px ${print.blur}px ${print.color}`,
+    boxShadow: shadow.print,
   },
   copy: { flex: 1 },
-  title: { fontSize: 16, lineHeight: 20 },
-  detail: { fontSize: 15, lineHeight: 20 },
   progress: { marginTop: space.sm },
 });

@@ -1,13 +1,14 @@
 import React from "react";
-import { Image, StatusBar, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { BottomBar } from "./BottomBar";
 import { Chip, Tag } from "./Chip";
 import { Icon } from "./Icon";
+import { statusBarHeight } from "./insets";
 import { Latent, Print } from "./Print";
 import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
 import { UiText } from "./Text";
-import { color, layout, size, space } from "./theme";
+import { color, layout, space } from "./theme";
 
 // The designed states of the demo path (design/screens/), built from the kit so #16, #20 and #60 can drop them in.
 
@@ -45,16 +46,15 @@ export function StirsSheet({ onOpenAr, onJournal, onNotNow }: StirsProps) {
 
 /** Over the AR feed: the find's print above a docked sheet, on the dimmed feed. */
 function FindOverlay({ chip, print, children }: { chip?: string; print: React.ReactNode; children: React.ReactNode }) {
-  const top = StatusBar.currentHeight ?? layout.statusBar;
   return (
     <View style={StyleSheet.absoluteFill}>
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
       {chip && (
-        <View style={[styles.chip, { top: top + space.lg }]}>
+        <View style={styles.chip}>
           <Chip label={chip} queue />
         </View>
       )}
-      <View style={[styles.print, { paddingTop: top + 64 }]}>{print}</View>
+      <View style={styles.print}>{print}</View>
       {children}
     </View>
   );
@@ -134,13 +134,9 @@ export function AlreadyMet({ name, metAt, sprite, sky, onJournal, onDone }: Alre
   );
 }
 
-/** The gentle miss, over AR above the Interact pill: nothing here, and no red error (#20). */
+/** The gentle miss: nothing here, and no red error. Pass it as `ArChrome`'s `notice` (#20). */
 export function GentleMiss() {
-  return (
-    <View style={styles.miss} pointerEvents="none">
-      <Snackbar title="Nothing stirs here…" detail="try something stranger." />
-    </View>
-  );
+  return <Snackbar title="Nothing stirs here…" detail="try something stranger." />;
 }
 
 /** "Can't reach the server": finds are kept and retried; Try again retries now (#60). Place it above the map's sheet. */
@@ -183,10 +179,9 @@ export function NoCamera({ onNotNow, onAllow }: { onNotNow: () => void; onAllow:
 const styles = StyleSheet.create({
   bar: { marginTop: space.xl },
   scrim: { backgroundColor: color.scrim },
-  chip: { position: "absolute", right: layout.margin },
-  print: { alignItems: "center" },
+  chip: { position: "absolute", right: layout.margin, top: statusBarHeight + space.lg },
+  print: { alignItems: "center", paddingTop: statusBarHeight + 64 },
   wellCentre: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
   local: { width: 192, height: 192, marginBottom: space.xs },
   bonus: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.lg },
-  miss: { position: "absolute", left: space.md, right: space.md, bottom: layout.gestureBar + space.lg + size.pillLarge + space.xl },
 });

@@ -30,7 +30,7 @@ export function Chip({ label, icon, queue = false, accessibilityLabel }: ChipPro
 export function Tag({ label }: { label: string }) {
   return (
     <View style={styles.tag} accessible accessibilityRole="text" accessibilityLabel={label}>
-      <UiText variant="title" tone="onAccent" style={styles.tagText} numberOfLines={1}>
+      <UiText variant="tag" tone="onAccent" numberOfLines={1}>
         {label}
       </UiText>
     </View>
@@ -70,5 +70,4 @@ const styles = StyleSheet.create({
     borderColor: color.ink,
     backgroundColor: color.accent,
   },
-  tagText: { fontSize: 13, lineHeight: 16 },
 });

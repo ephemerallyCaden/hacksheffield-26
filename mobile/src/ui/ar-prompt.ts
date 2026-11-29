@@ -1,5 +1,5 @@
 /** AR's hint pill (a title and a line under it) and the Interact pill's label. */
-export type ArPrompt = { title: string; detail: string; interact: string };
+type ArPrompt = { title: string; detail: string; interact: string };
 
 /** What AR tells the player, from how many "!" markers are placed and whether one is in view (`interactEnabled`, #20). */
 export function arPrompt({ markers, interactEnabled }: { markers: number; interactEnabled: boolean }): ArPrompt {

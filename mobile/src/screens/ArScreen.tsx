@@ -22,7 +22,7 @@ import {
   type TouchPoint,
 } from "../ar/placement";
 import type { Navigate } from "../route";
-import { ArChrome } from "../ui/ArChrome";
+import { ArChrome, ArGate } from "../ui/ArChrome";
 
 type Props = { navigate: Navigate };
 
@@ -62,12 +62,9 @@ export function ArScreen({ navigate }: Props) {
       {gate === "ready" ? (
         <MarkerAr navigate={navigate} />
       ) : (
-        <ArChrome
+        <ArGate
           camera={gate === "checking" ? "checking" : "denied"}
-          markers={0}
-          interactEnabled={false}
           onClose={() => navigate({ type: "backToMap" })}
-          onJournal={() => navigate({ type: "openCollection" })}
           onAllowCamera={() => {
             setGate("checking");
             setAsks((n) => n + 1);
@@ -193,7 +190,6 @@ function MarkerAr({ navigate }: Props) {
         />
       </View>
       <ArChrome
-        camera="ready"
         markers={markers.length}
         interactEnabled={false}
         onClose={() => navigate({ type: "backToMap" })}

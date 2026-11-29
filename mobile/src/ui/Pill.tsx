@@ -5,7 +5,7 @@ import { Sparkle } from "./Sparkle";
 import { toneColor, UiText, type Tone } from "./Text";
 import { color, line, radius, size } from "./theme";
 
-export type PillVariant = "primary" | "secondary" | "paper";
+type PillVariant = "primary" | "secondary" | "paper";
 
 type Props = {
   label: string;
@@ -51,10 +51,10 @@ export function Pill({ label, onPress, variant = "primary", disabled = false, la
     >
       {bang && !disabled && (
         <View style={styles.bang}>
-          <UiText variant="title" tone="onAccent" style={styles.bangText}>!</UiText>
+          <UiText variant="controlLarge" tone="onAccent">!</UiText>
         </View>
       )}
-      <UiText variant={disabled ? "bodyStrong" : "title"} tone={tone} style={[styles.label, large && styles.labelLarge]} numberOfLines={1}>
+      <UiText variant={disabled ? "bodyStrong" : large ? "controlLarge" : "control"} tone={tone} numberOfLines={1}>
         {label}
       </UiText>
       {icon && <Icon name={icon} color={toneColor[tone]} />}
@@ -79,10 +79,7 @@ const styles = StyleSheet.create({
   disabled: { backgroundColor: color.scrimLight, borderWidth: line.bold, borderStyle: "dashed", borderColor: color.inkSoft },
   pressed: { transform: [{ scale: 0.97 }] },
   pressedLight: { backgroundColor: color.paperDim },
-  label: { fontSize: 17, lineHeight: 22 },
-  labelLarge: { fontSize: 19, lineHeight: 24 },
   bang: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.accent, alignItems: "center", justifyContent: "center" },
-  bangText: { fontSize: 18, lineHeight: 22 },
 });
 
 const FACES = StyleSheet.create({

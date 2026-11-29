@@ -1,25 +1,33 @@
 import React, { type ReactNode } from "react";
 import { StatusBar, StyleSheet, View, useWindowDimensions } from "react-native";
 import { arPrompt } from "./ar-prompt";
+import { gestureInset, statusBarHeight } from "./insets";
 import { Key } from "./Key";
 import { Loading } from "./Loading";
 import { Paper } from "./Paper";
 import { Pill } from "./Pill";
 import { NoCamera } from "./states";
 import { UiText } from "./Text";
-import { color, layout, space, withAlpha } from "./theme";
+import { color, layout, size, space, withAlpha } from "./theme";
 
 const EDGE = 14;
+/** From the screen edge past a 48 dp key in the corner, and the gap after it. */
+const SIDE = EDGE + size.touchMin + space.sm;
+const TOP = statusBarHeight + space.md;
 const INTERACT_MIN = 232;
 const AIM = { width: 200, height: 220, corner: 28, stroke: 3 };
 
-/**
- * AR mode's chrome, drawn over the AR view (#39). The AR mechanics (#19, #20) drive it through these props.
- * Touches outside its controls fall through to the AR view, so taps on the feed still reach the scene.
- */
-export type ArChromeProps = {
-  /** `checking` while the camera permission is asked, `denied` when it isn't granted, `ready` once AR runs. */
-  camera: "checking" | "ready" | "denied";
+/** AR mode's chrome before AR runs: "Starting AR…" while the camera permission is asked, or the no-camera sheet. */
+export function ArGate({ camera, onClose, onAllowCamera }: { camera: "checking" | "denied"; onClose: () => void; onAllowCamera: () => void }) {
+  return (
+    <Paper style={StyleSheet.absoluteFill}>
+      {camera === "checking" ? <Loading label="Starting AR…" /> : <NoCamera onNotNow={onClose} onAllow={onAllowCamera} />}
+      <CloseKey onClose={onClose} />
+    </Paper>
+  );
+}
+
+type ArChromeProps = {
   /** How many "!" markers are placed, for the hint ("3 stir here"). */
   markers: number;
   /** A "!" is in view, centred in the brackets: Interact wakes and the brackets turn amber. */
@@ -28,57 +36,59 @@ export type ArChromeProps = {
   onInteract?: () => void;
   onClose: () => void;
   onJournal: () => void;
-  /** The no-camera sheet's Allow. */
-  onAllowCamera?: () => void;
-  /** Find-flow overlays drawn above the chrome: `GentleMiss`, `AlreadyMet`, `StillDeveloping` (#20). */
+  /** A notice stacked just above the Interact pill, such as `GentleMiss` (#20). */
+  notice?: ReactNode;
+  /** Find-flow overlays drawn over everything: `AlreadyMet`, `StillDeveloping` (#20). */
   children?: ReactNode;
 };
 
-export function ArChrome({ camera, markers, interactEnabled, onInteract, onClose, onJournal, onAllowCamera, children }: ArChromeProps) {
-  const top = (StatusBar.currentHeight ?? layout.statusBar) + space.md;
-  const close = (
-    <View style={[styles.close, { top }]}>
-      <Key icon="close" bare float accessibilityLabel="Close AR" onPress={onClose} />
-    </View>
-  );
-
-  if (camera !== "ready") {
-    return (
-      <Paper style={StyleSheet.absoluteFill}>
-        {camera === "checking" ? <Loading label="Starting AR…" /> : <NoCamera onNotNow={onClose} onAllow={() => onAllowCamera?.()} />}
-        {close}
-      </Paper>
-    );
-  }
-
+/**
+ * The running AR session's chrome (#39), driven by the AR mechanics (#19, #20): close, the hint, the aim brackets,
+ * Interact and the journal key. Touches outside its controls fall through to the AR view.
+ */
+export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJournal, notice, children }: ArChromeProps) {
   const awake = interactEnabled && onInteract !== undefined;
   const prompt = arPrompt({ markers, interactEnabled: awake });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <StatusBar barStyle="light-content" />
       <Aim ready={awake} />
-      {close}
-      <View style={[styles.top, { top }]} pointerEvents="none">
+      <CloseKey onClose={onClose} />
+      <View style={styles.top} pointerEvents="none">
         <View style={styles.hint} accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={`${prompt.title}. ${prompt.detail}`}>
-          <UiText variant="title" style={styles.hintTitle}>
+          <UiText variant="control" style={styles.centred}>
             {prompt.title}
           </UiText>
-          <UiText variant="caption" tone="soft" style={styles.hintDetail}>
+          <UiText variant="caption" tone="soft" style={styles.centred}>
             {prompt.detail}
           </UiText>
         </View>
       </View>
-      <InteractBar label={prompt.interact} awake={awake} onInteract={onInteract} onJournal={onJournal} />
+      <View style={styles.bottom} pointerEvents="box-none">
+        {notice && (
+          <View style={styles.notice} pointerEvents="none">
+            {notice}
+          </View>
+        )}
+        <InteractBar label={prompt.interact} awake={awake} onInteract={onInteract} onJournal={onJournal} />
+      </View>
       {children}
+    </View>
+  );
+}
+
+function CloseKey({ onClose }: { onClose: () => void }) {
+  return (
+    <View style={styles.close}>
+      <Key icon="close" float accessibilityLabel="Close AR" onPress={onClose} />
     </View>
   );
 }
 
 function InteractBar({ label, awake, onInteract, onJournal }: { label: string; awake: boolean; onInteract?: () => void; onJournal: () => void }) {
   const { width } = useWindowDimensions();
-  const minWidth = Math.min(INTERACT_MIN, width - 2 * (EDGE + 48 + space.sm));
   return (
-    <View style={styles.bottom} pointerEvents="box-none">
+    <View style={styles.interact} pointerEvents="box-none">
       <Pill
         label={label}
         large
@@ -87,10 +97,10 @@ function InteractBar({ label, awake, onInteract, onJournal }: { label: string; a
         disabled={!awake}
         onPress={onInteract}
         accessibilityHint={awake ? "Meets the Local in view" : "Point at a ! first"}
-        style={{ minWidth }}
+        style={{ minWidth: Math.min(INTERACT_MIN, width - 2 * SIDE) }}
       />
       <View style={styles.journal}>
-        <Key icon="journal" bare float accessibilityLabel="Journal" onPress={onJournal} />
+        <Key icon="journal" float accessibilityLabel="Journal" onPress={onJournal} />
       </View>
     </View>
   );
@@ -116,20 +126,13 @@ const CORNERS = [
 ];
 
 const styles = StyleSheet.create({
-  close: { position: "absolute", left: EDGE },
-  top: { position: "absolute", left: EDGE + 48 + space.sm, right: layout.margin, alignItems: "center" },
+  close: { position: "absolute", left: EDGE, top: TOP },
+  top: { position: "absolute", top: TOP, left: SIDE, right: layout.margin, alignItems: "center" },
   hint: { alignItems: "center", paddingVertical: 10, paddingHorizontal: layout.margin, borderRadius: 22, backgroundColor: color.scrimLight },
-  hintTitle: { fontSize: 17, lineHeight: 22, textAlign: "center" },
-  hintDetail: { textAlign: "center" },
-  bottom: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: layout.gestureBar + layout.margin,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  centred: { textAlign: "center" },
+  bottom: { position: "absolute", left: 0, right: 0, bottom: gestureInset + layout.margin, gap: space.xl },
+  notice: { paddingHorizontal: space.md },
+  interact: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
   journal: { position: "absolute", right: EDGE },
   aim: {
     position: "absolute",

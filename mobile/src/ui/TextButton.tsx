@@ -26,9 +26,8 @@ export function TextButton({ label, onPress, disabled = false, onInk = false, ac
       style={({ pressed }) => [styles.button, pressed && !disabled && (onInk ? styles.pressedOnInk : styles.pressed)]}
     >
       <UiText
-        variant={onInk ? "title" : disabled ? "body" : "bodyStrong"}
-        tone={disabled ? "soft" : "ink"}
-        style={onInk && styles.onInk}
+        variant={onInk ? "controlSmall" : disabled ? "body" : "bodyStrong"}
+        tone={disabled ? "soft" : onInk ? "accent" : "ink"}
         numberOfLines={1}
       >
         {label}
@@ -48,5 +47,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: color.paperDim },
   pressedOnInk: { backgroundColor: withAlpha(color.paper, 0.14) },
-  onInk: { color: color.accent, fontSize: 16, lineHeight: 20 },
 });

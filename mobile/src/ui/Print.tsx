@@ -1,10 +1,9 @@
 import React, { type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { UiText } from "./Text";
-import { color, elevation, motion, radius, space } from "./theme";
+import { color, motion, radius, shadow, space } from "./theme";
 
 const { latent } = motion.develop;
-const print = elevation.print;
 
 type Props = {
   /** The image well's side in dp. */
@@ -55,7 +54,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.print,
     backgroundColor: color.paperBright,
-    boxShadow: `0px ${print.offsetY}px ${print.blur}px ${print.color}`,
+    boxShadow: shadow.print,
   },
   well: { overflow: "hidden", alignItems: "center", justifyContent: "flex-end" },
   caption: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space.sm, paddingTop: 10, paddingHorizontal: 2 },

@@ -5,7 +5,8 @@ import { Paper } from "./Paper";
 import { Pill } from "./Pill";
 import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
-import { color, elevation, layout, radius, space } from "./theme";
+import { gestureInset } from "./insets";
+import { color, layout, radius, shadow, space } from "./theme";
 import { useEnter } from "./useMotion";
 
 const RISE = 24;
@@ -24,8 +25,6 @@ type Props = {
   centred?: boolean;
   children?: ReactNode;
 };
-
-const sheetShadow = elevation.sheet;
 
 /** The paper sheet docked to the bottom of the screen: over the map, and for every docked dialog. It rises in on arrival. */
 export function Sheet({ title, body, icon, secondary, primary, centred = false, children }: Props) {
@@ -69,7 +68,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    boxShadow: `0px ${sheetShadow.offsetY}px ${sheetShadow.blur}px ${sheetShadow.color}`,
+    boxShadow: shadow.sheet,
   },
   sheet: {
     overflow: "hidden",
@@ -77,7 +76,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.sheet,
     paddingTop: space.lg + space.xs,
     paddingHorizontal: layout.margin,
-    paddingBottom: layout.gestureBar + space.lg,
+    paddingBottom: gestureInset + space.lg,
     backgroundColor: color.paper,
   },
   titled: { paddingTop: space.xxl - space.xs },

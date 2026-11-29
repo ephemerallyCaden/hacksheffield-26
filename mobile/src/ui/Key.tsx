@@ -6,20 +6,19 @@ import { color, line, size } from "./theme";
 
 type Props = {
   icon: IconName;
-  /** The label under the ring; a bare key (close, back, the AR journal key) has none and needs `accessibilityLabel`. */
+  /** The label under the ring. Without one the key is bare (close, back, the AR journal key): a 48 dp ring that needs `accessibilityLabel`. */
   label?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  /** 48 dp ring with no label. */
-  bare?: boolean;
   /** Over a camera feed or the map: the ring gets a light paper scrim. */
   float?: boolean;
   disabled?: boolean;
 };
 
 /** A round 56 dp icon key with its label under it; the whole column is the touch target. */
-export function Key({ icon, label, onPress, accessibilityLabel, accessibilityHint, bare = false, float = false, disabled = false }: Props) {
+export function Key({ icon, label, onPress, accessibilityLabel, accessibilityHint, float = false, disabled = false }: Props) {
+  const bare = label === undefined;
   return (
     <Pressable
       onPress={onPress}
@@ -44,7 +43,7 @@ export function Key({ icon, label, onPress, accessibilityLabel, accessibilityHin
           >
             <Icon name={icon} opacity={disabled ? 0.45 : 1} />
           </View>
-          {label && !bare && (
+          {label && (
             <UiText variant="label" tone={disabled ? "soft" : "ink"} numberOfLines={1}>
               {label}
             </UiText>
