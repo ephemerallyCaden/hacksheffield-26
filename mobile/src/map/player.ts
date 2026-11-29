@@ -9,7 +9,9 @@ export type PlayerSheet = {
   size: number[];
   directions: Direction[];
   anchor?: number[];
-  clips: Record<string, { fps: number; loop: boolean; anchor?: number[]; frames: Rect[][] }>;
+  pixelsPerMetre?: number;
+  /** Each clip may be framed at its own scale (`pixelsPerMetre`) and anchor, or take the sheet's. */
+  clips: Record<string, { fps: number; loop: boolean; anchor?: number[]; pixelsPerMetre?: number; frames: Rect[][] }>;
 };
 
 /** Clockwise on screen from south (down). */
@@ -24,12 +26,13 @@ export function facing(dx: number, dy: number, previous: Direction): Direction {
 
 /**
  * The player's frame `elapsedMs` into its clip: `run` while it moves and `idle` while it stands, facing `direction`.
- * `anchor` is the pixel of the frame that stands on the player's point.
+ * `anchor` is the pixel of the frame that stands on the player's point, and `pixelsPerMetre` the clip's scale.
  */
-export function pose(sheet: PlayerSheet, { moving, direction, elapsedMs }: { moving: boolean; direction: Direction; elapsedMs: number }): { rect: Rect; anchor: number[] } {
+export function pose(sheet: PlayerSheet, { moving, direction, elapsedMs }: { moving: boolean; direction: Direction; elapsedMs: number }): { rect: Rect; anchor: number[]; pixelsPerMetre?: number } {
   const clip = sheet.clips[moving ? "run" : "idle"];
   const frames = clip.frames[Math.max(0, sheet.directions.indexOf(direction))];
   const frame = Math.floor((elapsedMs * clip.fps) / 1000);
   const rect = frames[clip.loop ? frame % frames.length : Math.min(frame, frames.length - 1)];
-  return { rect, anchor: clip.anchor ?? sheet.anchor ?? [sheet.size[0] / 2, sheet.size[1]] };
+  const anchor = clip.anchor ?? sheet.anchor ?? [sheet.size[0] / 2, sheet.size[1]];
+  return { rect, anchor, pixelsPerMetre: clip.pixelsPerMetre ?? sheet.pixelsPerMetre };
 }

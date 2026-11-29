@@ -9,7 +9,7 @@ const NEAREST = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 /** Frames of `image` in one draw call. */
 function Sprites({ image, sprites }: { image: SkImage; sprites: Sprite[] }) {
   const { rects, transforms } = useMemo(
-    () => ({ rects: sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), transforms: sprites.map(({ x, y }) => Skia.RSXform(1, 0, x, y)) }),
+    () => ({ rects: sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), transforms: sprites.map(({ x, y, scale = 1 }) => Skia.RSXform(scale, 0, x, y)) }),
     [sprites],
   );
   return <Atlas image={image} sprites={rects} transforms={transforms} sampling={NEAREST} />;

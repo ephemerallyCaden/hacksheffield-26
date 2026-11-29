@@ -19,6 +19,9 @@ const atlas = atlasJson as Atlas;
 const sheet = sheetJson as PlayerSheet;
 const track = DemoTrack.parse(walkJson);
 const BACKGROUND = atlasJson.background;
+// Every clip is drawn at the idle clip's scale, so the adventurer keeps its size as it starts and stops, and stands
+// pixel for pixel on the board while it rests.
+const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
 /** About this many hex columns across the screen, at a whole number of device pixels per board pixel. */
 const COLUMNS = 5;
 
@@ -102,7 +105,8 @@ export default function MapScreen() {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed: revealed ?? new Set(), current, player: { base } });
   }, [revealed, current, split]);
-  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0]), y: Math.round(at.y - frame.anchor[1]) };
+  const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
+  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
 
   // The camera follows the player, plus however far the board has been dragged, kept over the board.
   const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));

@@ -1,7 +1,7 @@
 import type { Atlas, Board, BoardHex, Rect, Side } from "./board";
 
-/** One atlas frame drawn on the board: `rect` in the atlas, its top-left at (`x`, `y`) in board pixels. */
-export type Sprite = { rect: Rect; x: number; y: number };
+/** One atlas frame drawn on the board: `rect` in the atlas, its top-left at (`x`, `y`) in board pixels, `scale` times its size. */
+export type Sprite = { rect: Rect; x: number; y: number; scale?: number };
 
 export type BoardView = {
   revealed: ReadonlySet<string>;
