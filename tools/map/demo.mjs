@@ -5,9 +5,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
+import { houseCounts, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
+import { renderAtlas } from "./atlas.mjs";
 import { SIDES, side } from "./hex.mjs";
 
 /** The demo area (design/map/DEMO-AREA.md): its terrain and cover packs, its height steps and the landmarks it shows. */
@@ -129,21 +131,56 @@ function drawPreview(board, { json, sheet }, view) {
   return encodePng(width, height, rgb);
 }
 
+// Lays a board out for its tiles and neighbours only, before the atlas (and so its frame) exists.
+const LATTICE = { frame: [0, 0], anchor: [0, 0], board: { column: 1, row: 1, rise: 0 } };
+
 /**
- * The app's map pack, by file name, from the atlas (`atlas()` in cli.mjs) and the repository at `root`:
- * - `tiles.png` and `tiles.json`: the atlas with the overlays;
+ * Each town hex's own piece: its layout (plan.ts) from its kind, its rank in building cover, the streets it shares
+ * with the town round it and its green space.
+ */
+function townPieces(lattice, cover, town, radius, seed) {
+  const hexes = lattice.hexes.filter((hex) => hex.terrain === "town");
+  const covers = new Map(cover.map((hex) => [hex.h3, hex]));
+  const counts = houseCounts(hexes.map((hex) => covers.get(hex.h3).buildings));
+  const streets = streetSides(lattice.hexes, new Map(cover.map((hex) => [hex.h3, hex.streets])), seed);
+  return hexes.map((hex, n) => {
+    const plan = townPlan(
+      {
+        h3: hex.h3,
+        kind: town.kinds?.[hex.variant],
+        church: hex.variant === town.landmarks?.church,
+        houses: counts[n],
+        streets: streets.get(hex.h3) ?? [],
+        green: covers.get(hex.h3).green,
+      },
+      radius,
+      seed,
+    );
+    return { h3: hex.h3, tile: "town", plan };
+  });
+}
+
+/**
+ * The app's map pack, by file name, from the style and tile modules (`load()` in cli.mjs) and the repository at
+ * `root`, and the atlas's palette `problems`:
+ * - `tiles.png` and `tiles.json`: the atlas with the overlays, and a piece of its own for each town hex;
  * - `demo-board.json`: the demo area's board;
  * - `demo-board.png`: that board fully revealed, with the Diamond glowing, for review.
  */
-export function demoPack({ style, tiles, rendered }, root) {
-  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), style.map.render.background);
+export async function demoPack({ style, tiles }, root) {
   const [pack, cover] = [DEMO.terrain, DEMO.cover].map((file) => JSON.parse(readFileSync(path.join(root, file), "utf8")));
   const info = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta]));
-  const options = { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed: style.map.seed, cover };
-  const board = layoutBoard(pack, packed.json, options);
+  const { seed, render } = style.map;
+  const options = { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed, cover };
+  const pieces = townPieces(layoutBoard(pack, LATTICE, options), cover, info.town, render.hexWidth / 2 / render.pixelsPerMetre, seed);
+  const rendered = await renderAtlas(tiles, style, pieces);
+  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background);
+  const own = Object.fromEntries(pieces.map(({ h3 }, n) => [h3, info.town.variants + n]));
+  const board = layoutBoard(pack, packed.json, { ...options, pieces: own });
   const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
   return {
     board,
+    problems: rendered.problems,
     files: {
       "tiles.png": packed.png,
       "tiles.json": `${JSON.stringify(packed.json, null, 2)}\n`,

@@ -18,6 +18,7 @@ const RINGS = 3;
  * The helpers handed to a tile module as `tile`:
  * - `radius`: the hex's circumradius in metres.
  * - `variant`: this build's variant number.
+ * - `plan`: for a piece made for one hex (renderAtlas's `plans`), that hex's layout, else undefined.
  * - `ground(colour, { relief })`: a flat-top hex ground in a map ramp colour, top at y = 0. It is subdivided, bumped
  *   by up to `relief` metres (default 0.012, edges kept flat so neighbours meet) and toned, so the fill paints in
  *   light, base and shade. Texture it with `kit.texture`.
@@ -25,7 +26,7 @@ const RINGS = 3;
  *   default 0.3) off its edges and apart, for decor. Props aren't clipped to the hex: a lower inset lets tree canopies
  *   and roofs overhang the neighbours, as on the reference map.
  */
-function tileHelpers(kit, radius, variant) {
+function tileHelpers(kit, radius, variant, plan) {
   function ground(colour, { relief = 0.012 } = {}) {
     const hex = corners(radius);
     const at = (i, a, b) => {
@@ -60,7 +61,7 @@ function tileHelpers(kit, radius, variant) {
     }
     return found;
   }
-  return { radius, variant, ground, spots };
+  return { radius, variant, plan, ground, spots };
 }
 
 const Meta = z.object({
@@ -104,12 +105,13 @@ export async function loadTiles(dir, seed) {
 }
 
 /**
- * Builds variant `variant` of `tile` with a kit seeded from the map's seed, the tile id and the variant, so a hex
+ * Builds variant `variant` of `tile` (from `plan`, for a hex's own piece) with a kit seeded from the map's seed, the
+ * tile id and the variant, so a hex
  * always looks the same. `Math.random` is that kit's generator while it builds.
  */
-export async function buildTile(tile, variant, kitStyle, radius) {
+export async function buildTile(tile, variant, kitStyle, radius, plan) {
   const kit = createKit(kitStyle, hashString(`${kitStyle.seed}:${tile.meta.id}:${variant}`));
-  const object = await withSeededRandom(kit.random, () => tile.build({ THREE, kit, tile: tileHelpers(kit, radius, variant) }));
+  const object = await withSeededRandom(kit.random, () => tile.build({ THREE, kit, tile: tileHelpers(kit, radius, variant, plan) }));
   if (!object?.isObject3D) throw new Error(`${tile.meta.id}: build() must return a THREE.Group`);
   return object;
 }

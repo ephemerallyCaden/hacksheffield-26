@@ -32,13 +32,44 @@ export type TownHex = {
   green: number;
 };
 
+const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
+const OPPOSITE: Record<Side, Side> = { n: "s", ne: "sw", se: "nw", s: "n", sw: "ne", nw: "se" };
+// A lane's width, and a broad street's where both hexes average BUSY metres of street; the odds a street crosses a side
+// between two town hexes run from QUIET to SURE as their street metres reach FULL.
+const [LANE, BROAD, BUSY] = [0.042, 0.058, 2400];
+const [QUIET, SURE, FULL] = [0.3, 0.9, 2600];
+const GARDEN = ["woodland-canopy", "shrub", "flower"];
+
+/** FNV-1a and mulberry32, as tools/creatures/seed.mjs, so a hex always gets the same layout. */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+function seeded(seed: number): () => number {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
  * How many houses each town hex gets, from its density (any measure; higher is denser), by rank: 1–3 for the sparser
  * half, 4–6 for the next third or so, and 7–10 only for the densest few.
  */
 export function houseCounts(density: readonly number[]): number[] {
-  void density;
-  throw new Error("not implemented");
+  const counts: number[] = new Array(density.length);
+  const order = density.map((value, i) => [value, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  order.forEach(([, i], rank) => {
+    const p = order.length > 1 ? rank / (order.length - 1) : 0;
+    if (p < 0.5) counts[i] = 1 + Math.min(2, Math.floor((p / 0.5) * 3));
+    else if (p < 0.85) counts[i] = 4 + Math.min(2, Math.floor(((p - 0.5) / 0.35) * 3));
+    else counts[i] = 7 + Math.min(3, Math.floor(((p - 0.85) / 0.15) * 4));
+  });
+  return counts;
 }
 
 /**
@@ -51,11 +82,43 @@ export function streetSides(
   streets: ReadonlyMap<string, number>,
   seed: number,
 ): Map<string, Street[]> {
-  void hexes;
-  void streets;
-  void seed;
-  throw new Error("not implemented");
+  const town = new Map(hexes.filter((hex) => hex.terrain === "town").map((hex) => [hex.h3, hex]));
+  const sides = new Map([...town.keys()].map((h3): [string, Street[]] => [h3, []]));
+  const metres = (a: string, b: string) => ((streets.get(a) ?? 0) + (streets.get(b) ?? 0)) / 2;
+  const link = (a: string, side: Side, b: string) => {
+    const width = metres(a, b) >= BUSY ? BROAD : LANE;
+    sides.get(a)!.push({ side, width });
+    sides.get(b)!.push({ side: OPPOSITE[side], width });
+  };
+  for (const hex of town.values()) {
+    for (const side of SIDES) {
+      const next = hex.neighbours[side];
+      if (!next || !town.has(next) || next < hex.h3) continue;
+      const odds = Math.min(SURE, Math.max(QUIET, metres(hex.h3, next) / FULL));
+      if (hash(`${seed}:street:${hex.h3}:${next}`) / 4294967296 < odds) link(hex.h3, side, next);
+    }
+  }
+  for (const hex of town.values()) {
+    if (sides.get(hex.h3)!.length) continue;
+    const options = SIDES.filter((side) => town.has(hex.neighbours[side] ?? ""));
+    const best = options.sort((a, b) => (streets.get(hex.neighbours[b]!) ?? 0) - (streets.get(hex.neighbours[a]!) ?? 0))[0];
+    if (best) link(hex.h3, best, hex.neighbours[best]!);
+  }
+  for (const list of sides.values()) list.sort((a, b) => SIDES.indexOf(a.side) - SIDES.indexOf(b.side));
+  return sides;
 }
+
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function fromSegment(p: Point, a: Point, b: Point): number {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return distance(p, [a[0] + t * dx, a[1] + t * dz]);
+}
+/** A house's turn to line up with a street running at `angle`, kept within an eighth of a turn of facing south. */
+const alongStreet = (angle: number) => {
+  const turn = -angle;
+  return turn - Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
+};
 
 /**
  * The layout of a town hex of circumradius `radius` metres, seeded by its id: its streets run in from the middle of
@@ -63,8 +126,100 @@ export function streetSides(
  * rows, by its kind), and gardens, hedges and trees fill the gaps.
  */
 export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
-  void hex;
-  void radius;
-  void seed;
-  throw new Error("not implemented");
+  const random = seeded(hash(`${seed}:${hex.h3}`));
+  const jitter = (size: number) => (random() - 0.5) * size;
+  const apothem = (radius * Math.sqrt(3)) / 2;
+  const out = (side: Side): Point => {
+    const k = SIDES.indexOf(side);
+    return [Math.sin((k * Math.PI) / 3), -Math.cos((k * Math.PI) / 3)];
+  };
+  /** How far `p` lies inside the hex, in metres (negative outside). */
+  const inside = (p: Point) => Math.min(...SIDES.map((side) => apothem - (p[0] * out(side)[0] + p[1] * out(side)[1])));
+
+  const hub: Point = [jitter(0.06), jitter(0.05)];
+  const plaza = hex.kind === "square" ? { at: hub, x: 0.075, z: 0.058 } : undefined;
+  const church = hex.church ? { at: [hub[0] - 0.02, hub[1] - 0.075] as Point, turn: 0.25 } : undefined;
+  const paths = hex.streets.map(({ side, width }) => {
+    const [nx, nz] = out(side);
+    const bend: Point = [nx * apothem * 0.35 + hub[0] * 0.5 + jitter(0.04), nz * apothem * 0.35 + hub[1] * 0.5 + jitter(0.04)];
+    const points: Point[] = [[nx * apothem * 1.02, nz * apothem * 1.02], [nx * apothem * 0.7, nz * apothem * 0.7], bend, hub];
+    return { points, width };
+  });
+  /** How far `p` is from the nearest street's edge. */
+  const offStreet = (p: Point) =>
+    Math.min(Infinity, ...paths.flatMap(({ points, width }) => points.slice(1).map((b, k) => fromSegment(p, points[k], b) - width / 2)));
+  const onPlaza = (p: Point, margin: number) => plaza !== undefined && Math.abs(p[0] - plaza.at[0]) < plaza.x + margin && Math.abs(p[1] - plaza.at[1]) < plaza.z + margin;
+  const nearChurch = (p: Point, margin: number) => church !== undefined && distance(p, church.at) < margin;
+
+  // Where houses may go, best first: along the streets from the edge inwards, round the square, or anywhere.
+  const style = hex.kind === "sparse" ? "scatter" : hex.kind === "square" ? "court" : hex.kind === "dense" || hex.kind === "street" ? "rows" : ["rows", "rows", "scatter", "court"][Math.floor(random() * 4)];
+  const gap = style === "rows" ? 0.06 : 0.08;
+  const spots: { at: Point; turn: number }[] = [];
+  for (const { points, width } of style === "scatter" ? [] : paths) {
+    for (let k = 0; k + 1 < points.length; k++) {
+      const [a, b] = [points[k], points[k + 1]];
+      const length = distance(a, b);
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const across: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+      for (let t = k === 0 ? 0.03 : gap / 2; t < length; t += gap) {
+        for (const hand of [1, -1]) {
+          const reach = width / 2 + 0.042 + random() * 0.012;
+          const at: Point = [a[0] + ((b[0] - a[0]) * t) / length + hand * across[0] * reach, a[1] + ((b[1] - a[1]) * t) / length + hand * across[1] * reach];
+          spots.push({ at, turn: alongStreet(angle) + 0.15 + jitter(0.2) });
+        }
+      }
+    }
+  }
+  if (style === "court") {
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * 2 * Math.PI + random() * 0.3;
+      spots.push({ at: [hub[0] + Math.cos(angle) * 0.115, hub[1] + Math.sin(angle) * 0.1], turn: 0.1 + random() * 0.3 });
+    }
+  }
+  for (let i = 0; i < 300; i++) {
+    const [angle, far] = [random() * 2 * Math.PI, apothem * Math.sqrt(random())];
+    spots.push({ at: [Math.cos(angle) * far, Math.sin(angle) * far], turn: 0.05 + random() * 0.4 });
+  }
+
+  const houses: TownPlan["houses"] = [];
+  const storeys = () => (hex.kind === "sparse" ? 1 + (random() < 0.5 ? 1 : 0) : 2 + (random() < (hex.kind === "dense" || hex.kind === "street" ? 0.45 : 0.2) ? 1 : 0));
+  for (const { at, turn } of spots) {
+    if (houses.length >= hex.houses) break;
+    if (inside(at) < 0.034 || offStreet(at) < 0.03 || onPlaza(at, 0.02) || nearChurch(at, 0.11)) continue;
+    if (houses.some((house) => distance(house.at, at) < 0.058)) continue;
+    houses.push({ at, turn, storeys: storeys() });
+  }
+
+  // Trees towards the edges, more where it's green and sparse; gardens and hedges by the quieter houses.
+  const trees: TownPlan["trees"] = [];
+  const wanted = Math.min(7, (hex.kind === "sparse" ? 3 : hex.kind === "dense" ? 0 : 1) + Math.round(hex.green * (hex.kind === "dense" ? 4 : 6)));
+  for (let i = 0; i < 200 && trees.length < wanted; i++) {
+    const [angle, far] = [random() * 2 * Math.PI, apothem * (0.45 + 0.55 * random())];
+    const at: Point = [Math.cos(angle) * far, Math.sin(angle) * far];
+    if (inside(at) < 0.012 || offStreet(at) < 0.03 || onPlaza(at, 0.01) || nearChurch(at, 0.1)) continue;
+    if (houses.some((house) => distance(house.at, at) < 0.055) || trees.some((tree) => distance(tree.at, at) < 0.06)) continue;
+    trees.push({ at, size: 0.024 + random() * 0.012 });
+  }
+  if (plaza) for (const hand of [-1, 1]) trees.push({ at: [plaza.at[0] + hand * plaza.x * 0.7, plaza.at[1] - plaza.z * 0.6], size: 0.026 });
+
+  const bushes: TownPlan["bushes"] = [];
+  const hedges: TownPlan["hedges"] = [];
+  const clear = (p: Point, room: number) => inside(p) >= 0.01 && offStreet(p) >= room && !onPlaza(p, 0) && !nearChurch(p, 0.08);
+  for (const house of hex.kind === "dense" ? [] : houses) {
+    for (let i = 0; i < 1 + Math.floor(random() * 2); i++) {
+      const angle = random() * 2 * Math.PI;
+      const at: Point = [house.at[0] + Math.cos(angle) * 0.045, house.at[1] + Math.sin(angle) * 0.04];
+      if (!clear(at, 0.012) || houses.some((other) => distance(other.at, at) < 0.034) || bushes.some((bush) => distance(bush.at, at) < 0.02)) continue;
+      bushes.push({ at, colour: GARDEN[Math.floor(random() * GARDEN.length)], size: 0.011 + random() * 0.004 });
+    }
+    if (random() < (hex.kind === "sparse" ? 0.6 : 0.3)) {
+      const [c, s] = [Math.cos(-house.turn), Math.sin(-house.turn)];
+      const centre: Point = [house.at[0] - s * 0.05, house.at[1] + c * 0.05];
+      const half = 0.025 + random() * 0.012;
+      const [from, to]: Point[] = [[centre[0] - c * half, centre[1] - s * half], [centre[0] + c * half, centre[1] + s * half]];
+      const crowded = [from, to, centre].some((p) => !clear(p, 0.015) || houses.some((other) => distance(other.at, p) < 0.035));
+      if (!crowded) hedges.push({ from, to });
+    }
+  }
+  return { paths, ...(plaza ? { plaza, fountain: hub } : {}), ...(church ? { church } : {}), houses, trees, bushes, hedges };
 }

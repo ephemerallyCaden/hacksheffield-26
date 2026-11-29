@@ -26,6 +26,8 @@ export type LayoutOptions = {
   seed: number;
   /** Each hex's ground cover, which picks its tile (see `tileKind`). */
   cover?: readonly HexCover[];
+  /** The variant made for a particular hex, by its id, which it shows instead of picking one. */
+  pieces?: Readonly<Record<string, number>>;
 };
 
 // Ground cover thresholds (shares of a hex; `busy` in metres of street), set against the demo area's OSM data
@@ -125,8 +127,11 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   );
   const heights = levels.map((level) => level - Math.min(...levels));
 
-  // A landmark's variant where the board shows it; else, seeded, one of the variants of the hex's kind, or of any kind.
+  // A hex's own piece; a landmark's variant where the board shows it; else, seeded, one of the variants of the hex's
+  // kind, or of any kind.
   const variants = pack.map(({ h3, landmark }, n) => {
+    const own = options.pieces?.[h3];
+    if (own !== undefined) return own;
     const { terrain, kind } = shown[n];
     const tile = options.tiles[terrain];
     const marked = landmark && options.landmarks.includes(h3) ? tile.landmarks?.[landmark] : undefined;

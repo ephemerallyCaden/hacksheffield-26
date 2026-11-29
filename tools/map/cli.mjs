@@ -17,14 +17,24 @@ const paths = {
 };
 const relative = (file) => path.relative(root, file).split(path.sep).join("/");
 
-/** The style, the tiles and their atlas; prints each tile's palette problems, which fail the command. */
-async function atlas() {
+/** The map style and the tile modules. */
+async function load() {
   if (!existsSync(paths.style)) throw new Error(`no ${relative(paths.style)}: the map palette (see design/map/README.md)`);
   const style = loadMapStyle(relative(paths.style));
-  const tiles = await loadTiles(paths.src, style.map.seed);
+  return { style, tiles: await loadTiles(paths.src, style.map.seed) };
+}
+
+/** Prints each tile's palette problems, which fail the command; true if there are none. */
+function report(problems) {
+  for (const [id, found] of problems) console.log(`palette  ${id}: ${found.join("; ")}`);
+  return problems.size === 0;
+}
+
+/** The style, the tiles and their atlas; prints each tile's palette problems, which fail the command. */
+async function atlas() {
+  const { style, tiles } = await load();
   const rendered = await renderAtlas(tiles, style);
-  for (const [id, problems] of rendered.problems) console.log(`palette  ${id}: ${problems.join("; ")}`);
-  return { style, tiles, rendered, ok: rendered.problems.size === 0 };
+  return { style, tiles, rendered, ok: report(rendered.problems) };
 }
 
 function write(file, bytes, dir = paths.out) {
@@ -59,17 +69,17 @@ const COMMANDS = {
     return ok;
   },
   /**
-   * mobile/assets/map/: the atlas with the map's overlays (tiles.png and tiles.json), the demo area's board laid out
+   * mobile/assets/map/: the atlas with the map's overlays and a piece for each town hex (tiles.png and tiles.json), the
+   * demo area's board laid out
    * from its real H3 cells (demo-board.json), and that board fully revealed with the Diamond glowing (demo-board.png),
    * for review. The board logic is the app's, in TypeScript, so this command needs Node's type stripping.
    */
   async demo() {
     const { demoPack } = await import("./demo.mjs");
-    const built = await atlas();
-    const { board, files } = demoPack(built, root);
+    const { board, files, problems } = await demoPack(await load(), root);
     for (const [file, bytes] of Object.entries(files)) write(file, bytes, paths.app);
     console.log(`${board.hexes.length} hexes on a ${board.size.join(" × ")} px board`);
-    return built.ok;
+    return report(problems);
   },
 };
 

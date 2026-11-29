@@ -221,6 +221,15 @@ function fountain(THREE, kit) {
   return group;
 }
 
+/** A clipped garden hedge from [x, z] `from` to `to`: a low rounded bank of green. */
+function hedge(THREE, kit, from, to) {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const bank = stack(THREE, kit, [{ y: 0, x: length / 2, z: 0.009 }, { y: 0.018, x: length / 2, z: 0.009 }, { y: 0.024, x: length / 2 - 0.004, z: 0.005 }], "woodland-canopy", 0.6);
+  const holder = new THREE.Group().add(bank);
+  holder.rotation.y = -Math.atan2(to[1] - from[1], to[0] - from[0]);
+  return holder;
+}
+
 const GREEN = "woodland-canopy";
 const ORANGE = "shrub";
 const PINK = "flower";
@@ -423,12 +432,18 @@ const LAYOUTS = [
   },
 ];
 
+/**
+ * Builds variant `tile.variant` from LAYOUTS, or, for a hex of its own, `tile.plan`: the same fields, with `paths`
+ * ({ points, width } each) for its streets, a `turn` on each house, and `hedges` ({ from, to }).
+ */
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();
   const ground = tile.ground("town", { relief: 0.004 });
   kit.texture(ground, "patches", { colour: "grass", size: 0.08, density: 0.35 });
   root.add(ground);
-  const { terraces = [], path: lane, width, plaza: square, fountain: spout, houses, bushes, trees = [], church: landmark } = LAYOUTS[tile.variant];
+  const layout = tile.plan ?? LAYOUTS[tile.variant];
+  const { terraces = [], plaza: square, fountain: spout, houses, bushes, trees = [], hedges = [], church: landmark } = layout;
+  const lanes = layout.paths ?? (layout.path ? [{ points: layout.path, width: layout.width }] : []);
   const tops = terraces.map(({ height }) => height + TERRACE_CAP);
   const add = (piece, [x, z], { y = 0, turn = 0, tone } = {}) => {
     const holder = place(new THREE.Group().add(piece), x, y, z);
@@ -440,14 +455,15 @@ export default function build({ THREE, kit, tile }) {
     root.add(holder);
   };
   if (square) root.add(plaza(THREE, kit, square));
-  if (lane) root.add(path(THREE, kit, lane, width));
+  for (const { points, width } of lanes) root.add(path(THREE, kit, points, width));
   if (spout) add(fountain(THREE, kit), spout, { tone: WALL_TONE });
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
-  for (const { at, level, storeys } of houses) {
-    const turn = 0.2 + kit.random() * 0.2;
+  for (const { at, level, storeys, turn: given } of houses) {
+    const turn = given ?? 0.2 + kit.random() * 0.2;
     add(house(THREE, kit, { storeys }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
   }
+  for (const { from, to } of hedges) add(hedge(THREE, kit, from, to), [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
   for (const { at, size } of trees) add(tree(THREE, kit, size), at);
   for (const { at, colour, size } of bushes) add(bush(THREE, kit, colour, size), at);
   return root;
