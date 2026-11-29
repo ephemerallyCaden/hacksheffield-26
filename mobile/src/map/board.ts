@@ -9,7 +9,7 @@ import { HEX_RESOLUTION } from "./reveal";
 export type Bounds = [west: number, south: number, east: number, north: number];
 
 /** The demo area's bounding box (design/map/DEMO-AREA.md → Bounding box). */
-export const DEMO_BOUNDS: Bounds = [-1.49498, 53.37967, -1.46667, 53.38516];
+export const DEMO_BOUNDS: Bounds = [-1.504, 53.3725, -1.456, 53.3945];
 
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
 export type Side = "n" | "ne" | "se" | "s" | "sw" | "nw";

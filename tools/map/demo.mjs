@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { latLngToCell } from "h3-js";
+import { gridDisk, latLngToCell, polygonToCellsExperimental, POLYGON_TO_CELLS_FLAGS } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
 import { hexPaths, mainWays, streetCrossings, streetMask } from "../../mobile/src/map/fog.ts";
@@ -31,6 +31,10 @@ const DEMO = {
   terrace: 25,
   // Sheffield Cathedral, a listed church.
   landmarks: ["8919420c973ffff"],
+  // The heart of the board (DEMO-AREA.md's first bbox, the walk's 43 cells and round them): only its hexes get pieces
+  // of their own (real streets, swaying trees). The rest of the bigger board (#399) is drawn from the shared variants,
+  // its real streets in the fog only, so the atlas stays within the memory budget after the AR out-of-memory (#365).
+  heart: [53.37967, -1.49498, 53.38516, -1.46667],
   // The demo walk ends in the Diamond's hex, which the preview highlights.
   diamond: "8919420cbb7ffff",
 };
@@ -220,6 +224,13 @@ function drawPreview(board, { json, sheet }, view) {
 // Lays a board out for its tiles and neighbours only, before the atlas (and so its frame) exists.
 const LATTICE = { frame: [0, 0], anchor: [0, 0], board: { column: 1, row: 1, rise: 0 } };
 
+/** The cells overlapping DEMO.heart, and round them. */
+const HEART = (() => {
+  const [s, w, n, e] = DEMO.heart;
+  const overlapping = polygonToCellsExperimental([[s, w], [s, e], [n, e], [n, w], [s, w]], 9, POLYGON_TO_CELLS_FLAGS.containmentOverlapping);
+  return new Set(overlapping.flatMap((cell) => gridDisk(cell, 1)));
+})();
+
 // Land tiles that lay their plan's paths (tile.paths), and how far above their ground they lay them (metres).
 const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, moor: 0.018 };
 
@@ -230,7 +241,7 @@ const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, m
  * its own. Returns the pieces.
  */
 function boardPieces(lattice, cover, route, town, radius, seed, paths) {
-  const hexes = lattice.hexes.filter((hex) => hex.terrain === "town");
+  const hexes = lattice.hexes.filter((hex) => hex.terrain === "town" && HEART.has(hex.h3));
   const townCells = new Set(hexes.map((hex) => hex.h3));
   const covers = new Map(cover.map((hex) => [hex.h3, hex]));
   const counts = houseCounts(hexes.map((hex) => covers.get(hex.h3).buildings));
@@ -252,7 +263,7 @@ function boardPieces(lattice, cover, route, town, radius, seed, paths) {
     return { h3: hex.h3, tile: "town", plan, streets: [] };
   });
   const land = lattice.hexes
-    .filter((hex) => !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
+    .filter((hex) => HEART.has(hex.h3) && !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
     .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: paths.has(hex.h3) ? { paths: paths.get(hex.h3) } : pathPlan(hex.h3, [], radius, seed), streets: [] }));
   return [...planned, ...land];
 }
