@@ -19,6 +19,8 @@ type SaveDeps = Omit<DevelopDeps, "submit"> & {
   client: ApiClient;
   /** Opens the snapshot's URI as a file Expo's fetch can upload. */
   snapshotFile: (uri: string) => SnapshotFile;
+  /** Called once NetInfo says there's internet, just before the first upload: the develop step starts (#443). */
+  onDevelop?: () => void;
 };
 
 const UNDEVELOPED: Undeveloped = { screen: "undeveloped" };
