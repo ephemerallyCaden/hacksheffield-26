@@ -1,11 +1,12 @@
 import Storage from "expo-sqlite/kv-store";
+import type { SkImage } from "@shopify/react-native-skia";
 import React, { useEffect, useReducer, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
-import { fetchPlayer } from "../api/social";
 import type { Navigate } from "../route";
 import { ExploredMap } from "../social/ExploredMap";
-import { initialPlayer, playerReducer, type PlayerView } from "../social/player";
+import { initialPlayer, loadPlayer, playerReducer, type PlayerView } from "../social/player";
+import { PlayerAvatar, useAvatarArt } from "../social/PlayerAvatar";
 import { StatusStamp } from "../social/StatusStamp";
 import { AppBar } from "../ui/AppBar";
 import { Rule } from "../ui/Ink";
@@ -27,17 +28,24 @@ const client: ApiClient = {
   store: Storage,
 };
 
-/** A player's public profile (#371): level, title, XP, local status, the areas of Sheffield they've explored, their Locals and badges. */
+/** The room for the player's bust (#439) in the header, in dp. */
+const AVATAR_SIZE = 96;
+
+/**
+ * A player's public profile (#371): their bust (#439), level, title, XP, local status, the areas of Sheffield they've
+ * explored, their Locals and badges.
+ */
 export function PlayerScreen({ navigate, playerId }: Props) {
   const [state, dispatch] = useReducer(playerReducer, initialPlayer);
+  const art = useAvatarArt();
   const backToLeaderboard = () => navigate({ type: "backToLeaderboard" });
   const { bottom } = useInsets();
 
   useEffect(() => {
     if (state.status !== "loading") return;
     let active = true;
-    void fetchPlayer(client, playerId).then((player) => {
-      if (active) dispatch({ type: "loaded", player });
+    void loadPlayer(client, playerId).then((action) => {
+      if (active) dispatch(action);
     });
     return () => {
       active = false;
@@ -54,7 +62,7 @@ export function PlayerScreen({ navigate, playerId }: Props) {
 
       {player && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          <Profile player={player} />
+          <Profile player={player} art={art} />
         </ScrollView>
       )}
 
@@ -71,14 +79,17 @@ export function PlayerScreen({ navigate, playerId }: Props) {
   );
 }
 
-function Profile({ player }: { player: PlayerView }) {
+function Profile({ player, art }: { player: PlayerView; art: SkImage | null }) {
   const named = player.areas.flatMap((area) => (area.name ? [area.name] : []));
   const mapLabel = `Map of Sheffield: ${player.explored}${named.length > 0 ? `, including ${named.join(" and ")}` : ""}`;
   return (
     <>
-      <View style={styles.head}>
-        <UiText variant="headline">{player.title}</UiText>
-        <StatusStamp label={player.localStatus} standing={player.standing} />
+      <View style={styles.header}>
+        <PlayerAvatar art={art} avatar={player.avatar} size={AVATAR_SIZE} />
+        <View style={styles.head}>
+          <UiText variant="headline">{player.title}</UiText>
+          <StatusStamp label={player.localStatus} standing={player.standing} />
+        </View>
       </View>
 
       <View style={styles.level} accessible accessibilityRole="text" accessibilityLabel={`Level ${player.level}, ${player.xp}`}>
@@ -154,7 +165,8 @@ function Rows({ title, rows }: { title: string; rows: { key: string; label: stri
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingHorizontal: layout.margin },
-  head: { gap: space.md, marginTop: space.md, alignItems: "flex-start" },
+  header: { flexDirection: "row", alignItems: "center", gap: space.lg, marginTop: space.md },
+  head: { flex: 1, gap: space.md, alignItems: "flex-start" },
   level: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   measure: { marginLeft: "auto" },

@@ -4,7 +4,9 @@ import progressionJson from "../../../fixtures/progression/default.v1.json";
 import type { ApiClient } from "../api/client";
 import { cachedProfile } from "../api/profile-cache";
 import type { ApiError } from "../api/request";
+import type { Equipped } from "../api/shop";
 import { fetchLeaderboard, type LeaderboardFetch } from "../api/social";
+import { avatarOf, type AvatarSpec } from "./avatar";
 
 /** A player as the leaderboard lists them. */
 export type LeaderboardRow = {
@@ -21,6 +23,8 @@ export type LeaderboardRow = {
   standing: number;
   /** The player using this phone. */
   you: boolean;
+  /** Their bust (#439): their own look, or for the phone's player, what they're wearing. */
+  avatar: AvatarSpec;
   /** Everything the row says, for accessibility. */
   label: string;
 };
@@ -31,14 +35,17 @@ export type LeaderboardState =
   | { status: "error"; message: string }
   | { status: "ready"; rows: LeaderboardRow[]; refreshing: boolean };
 
-/** `me` is the phone's player (`PlayerProfile.id`), or null when the profile couldn't be had. */
-export type LeaderboardAction = { type: "loaded"; board: LeaderboardFetch; me: string | null } | { type: "retry" };
+/**
+ * `me` is the phone's player (`PlayerProfile.id`), or null when the profile couldn't be had, and `equipped` what that
+ * profile says they're wearing, when it says.
+ */
+export type LeaderboardAction = { type: "loaded"; board: LeaderboardFetch; me: string | null; equipped?: Equipped } | { type: "retry" };
 
 /** With nothing kept, the screen opens loading. */
 export const initialLeaderboard: LeaderboardState = { status: "loading" };
 
-/** The last good board and the phone's player then, kept while the app runs (#413). */
-export type LeaderboardCache = { kept: { entries: LeaderboardEntry[]; me: string | null } | null };
+/** The last good board and the phone's player then (and what they wore), kept while the app runs (#413). */
+export type LeaderboardCache = { kept: { entries: LeaderboardEntry[]; me: string | null; equipped?: Equipped } | null };
 
 /** The app's cache: the screen unmounts on the way to a profile, and this keeps its list for the way back. */
 export const leaderboardCache: LeaderboardCache = { kept: null };
@@ -66,8 +73,8 @@ function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
-/** The entries as rows, in the server's order (most XP first), with the phone's player marked. */
-function rowsOf(entries: readonly LeaderboardEntry[], me: string | null): LeaderboardRow[] {
+/** The entries as rows, in the server's order (most XP first), with the phone's player marked and dressed in `equipped`. */
+function rowsOf(entries: readonly LeaderboardEntry[], me: string | null, equipped?: Equipped): LeaderboardRow[] {
   return entries.map((entry, i) => {
     const rank = i + 1;
     const you = entry.playerId === me;
@@ -83,6 +90,7 @@ function rowsOf(entries: readonly LeaderboardEntry[], me: string | null): Leader
       localStatus: entry.localStatus,
       standing: standingOf(entry.localStatus),
       you,
+      avatar: avatarOf(entry.playerId, me, equipped),
       label: `${ordinal(rank)}, ${name}, level ${entry.level} ${entry.title}, ${xp}, ${entry.localStatus}`,
     };
   });
@@ -93,8 +101,8 @@ export function leaderboardReducer(state: LeaderboardState, action: LeaderboardA
     case "retry":
       return { status: "loading" };
     case "loaded": {
-      const { board, me } = action;
-      if (board.kind === "leaderboard") return { status: "ready", rows: rowsOf(board.entries, me), refreshing: false };
+      const { board, me, equipped } = action;
+      if (board.kind === "leaderboard") return { status: "ready", rows: rowsOf(board.entries, me, equipped), refreshing: false };
       if (state.status === "ready") return { ...state, refreshing: false };
       return { status: "error", message: ERROR_MESSAGES[board.kind] };
     }
@@ -106,18 +114,19 @@ export function leaderboardReducer(state: LeaderboardState, action: LeaderboardA
 /** The state the screen opens in: the kept list at once, refreshing in the background, or loading when none is kept. */
 export function openLeaderboard(cache: LeaderboardCache): LeaderboardState {
   if (!cache.kept) return initialLeaderboard;
-  return { status: "ready", rows: rowsOf(cache.kept.entries, cache.kept.me), refreshing: true };
+  return { status: "ready", rows: rowsOf(cache.kept.entries, cache.kept.me, cache.kept.equipped), refreshing: true };
 }
 
 /**
  * Fetches the board and keeps a good one in `cache` for the next visit. The phone's player is the profile the map saved
- * from `GET /api/me`; without one, no row is "you". A failed refresh leaves the kept list on screen, with a log line
- * (C2). Never throws.
+ * from `GET /api/me`, which also says what they're wearing; without one, no row is "you". A failed refresh leaves the
+ * kept list on screen, with a log line (C2). Never throws.
  */
 export async function refreshLeaderboard(cache: LeaderboardCache, client: ApiClient): Promise<LeaderboardAction> {
   const [board, profile] = await Promise.all([fetchLeaderboard(client), cachedProfile(client.store)]);
   const me = profile?.id ?? null;
-  if (board.kind === "leaderboard") cache.kept = { entries: board.entries, me };
+  const equipped = profile?.equipped;
+  if (board.kind === "leaderboard") cache.kept = { entries: board.entries, me, equipped };
   else if (cache.kept) console.warn(`leaderboard: refresh failed (${board.kind}); showing the kept list`);
-  return { type: "loaded", board, me };
+  return { type: "loaded", board, me, equipped };
 }

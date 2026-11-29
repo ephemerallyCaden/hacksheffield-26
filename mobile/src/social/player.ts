@@ -1,8 +1,12 @@
 import type { PublicArea, PublicBadge, PublicProfile } from "../../../contracts/public-profile";
 import type { Tier } from "../../../contracts/tier";
+import type { ApiClient } from "../api/client";
+import { cachedProfile } from "../api/profile-cache";
 import type { ApiError } from "../api/request";
-import type { PlayerFetch } from "../api/social";
+import type { Equipped } from "../api/shop";
+import { fetchPlayer, type PlayerFetch } from "../api/social";
 import { tier as tierTokens } from "../ui/theme";
+import { avatarOf, type AvatarSpec } from "./avatar";
 import { standingOf } from "./leaderboard";
 
 /** A Local the player has met, as their profile lists it. */
@@ -32,6 +36,8 @@ export type PlayerView = {
   areas: PublicArea[];
   /** "8 areas · 15 finds". */
   explored: string;
+  /** Their bust (#439), dressed as on the leaderboard. */
+  avatar: AvatarSpec;
 };
 
 /** What the player screen shows. */
@@ -41,7 +47,8 @@ export type PlayerState =
   | { status: "missing"; message: string }
   | { status: "ready"; player: PlayerView };
 
-export type PlayerAction = { type: "loaded"; player: PlayerFetch } | { type: "retry" };
+/** `me` and `equipped` are the phone's own player and what they're wearing, as `LeaderboardAction`'s. */
+export type PlayerAction = { type: "loaded"; player: PlayerFetch; me?: string; equipped?: Equipped } | { type: "retry" };
 
 /** The screen opens loading. */
 export const initialPlayer: PlayerState = { status: "loading" };
@@ -58,7 +65,7 @@ const ERROR_MESSAGES: Record<ApiError["kind"], string> = {
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-function viewOf(profile: PublicProfile): PlayerView {
+function viewOf(profile: PublicProfile, me?: string, equipped?: Equipped): PlayerView {
   const finds = profile.areas.reduce((sum, area) => sum + area.finds, 0);
   return {
     playerId: profile.playerId,
@@ -78,6 +85,7 @@ function viewOf(profile: PublicProfile): PlayerView {
     badges: profile.badges,
     areas: profile.areas,
     explored: `${plural(profile.areas.length, "area")} · ${plural(finds, "find")}`,
+    avatar: avatarOf(profile.playerId, me, equipped),
   };
 }
 
@@ -86,12 +94,21 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     case "retry":
       return { status: "loading" };
     case "loaded": {
-      const { player } = action;
+      const { player, me, equipped } = action;
       if (player.kind === "missing") return { status: "missing", message: MISSING_MESSAGE };
       if (player.kind !== "player") return { status: "error", message: ERROR_MESSAGES[player.kind] };
-      return { status: "ready", player: viewOf(player.profile) };
+      return { status: "ready", player: viewOf(player.profile, me, equipped) };
     }
     default:
       return state;
   }
+}
+
+/**
+ * Fetches `playerId`'s public profile, with the phone's own player from the profile the map saved (`GET /api/me`), so
+ * their own profile shows what they're wearing. Never throws.
+ */
+export async function loadPlayer(client: ApiClient, playerId: string): Promise<PlayerAction> {
+  const [player, profile] = await Promise.all([fetchPlayer(client, playerId), cachedProfile(client.store)]);
+  return { type: "loaded", player, me: profile?.id, equipped: profile?.equipped };
 }
