@@ -16,7 +16,7 @@ const ROOT = path.join(import.meta.dirname, "..", "..");
 const read = (relativePath: string): unknown => JSON.parse(readFileSync(path.join(ROOT, relativePath), "utf8"));
 const catalogue = parseCatalogue(read("fixtures/local-catalogue/demo.v1.json"));
 
-// Contract fixtures stand in for the real shop content until #232 lands.
+// The contract fixtures, so these handler tests don't depend on the shipped shop content (catalogue/economy.v1.json, #232).
 const WESTON = District.parse(read("fixtures/district/weston-park.v1.json"));
 const BOBBLE_HAT = Cosmetic.parse(read("fixtures/cosmetic/weston-park-bobble-hat.v1.json"));
 const PURCHASE = PurchaseRequest.parse(read("fixtures/purchase-request/bobble-hat.v1.json"));

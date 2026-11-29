@@ -20,8 +20,11 @@ type MarkerSceneState = {
 
 export const MarkerSceneContext = createContext<MarkerSceneState>({ markers: [], markersVisible: true, locals: [], sceneRef: { current: null } });
 
+/** The "!"'s colour, which its box shares (#306). */
+export const BANG_COLOR = "#FFD23F";
+
 ViroMaterials.createMaterials({
-  markerBang: { diffuseColor: "#FFD23F", lightingModel: "Constant" },
+  markerBang: { diffuseColor: BANG_COLOR, lightingModel: "Constant" },
 });
 
 /** A plain "!" about 5.5 cm tall, centred on its node; its look is #39's. */

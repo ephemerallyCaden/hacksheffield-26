@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
+import { feel } from "../feel/device";
 import { dropLines, type PoppedLocal } from "./drop";
 
 type Props = {
@@ -14,12 +15,18 @@ type Props = {
 const { ink, ramps } = mapPalette;
 const paper = ramps.render.light;
 
-/** One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5). */
-function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
+/**
+ * One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5).
+ * A `plink` line (a badge or Waypoints token) plinks as it lands (#288).
+ */
+function Rise({ delay, plink, children }: { delay: number; plink?: boolean; children: React.ReactNode }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 400, delay, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
-  }, [delay, t]);
+    const easing = Easing.bezier(0.2, 0.8, 0.2, 1);
+    Animated.timing(t, { toValue: 1, duration: 400, delay, easing, useNativeDriver: true }).start(({ finished }) => {
+      if (finished && plink) feel.play("loot");
+    });
+  }, [delay, plink, t]);
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [24, 0] });
   return <Animated.View style={{ opacity: t, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
@@ -37,7 +44,7 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
       {open && (
         <View style={styles.card}>
           {lines.map((line, i) => (
-            <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150}>
+            <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150} plink={line.kind !== "met"}>
               <Text style={styles.line}>
                 {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
                 {line.text}
