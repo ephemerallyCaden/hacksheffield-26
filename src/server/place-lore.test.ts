@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { GeminiInteraction } from "../../contracts/ai-response";
 import { FindResult } from "../../contracts/find-result";
 import { HexInfoSample } from "../../contracts/hex-info";
 import { classifySnapshot, type ProviderCall } from "@/server/ai/classify";
@@ -25,8 +24,6 @@ const SECRET = "test-shared-secret";
 const DEMO = { DEMO_MODE: "fixtures", __NEXT_PRIVATE_ORIGIN: "http://127.0.0.1:3000" };
 const snapshot = { base64: "AAAA", mimeType: "image/jpeg" as const };
 const SNAPSHOT = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x18, 0xff, 0xd9]);
-const recordedLore = (): string =>
-  JSON.parse(GeminiInteraction.parse(read("fixtures/ai/gemini/traffic-cone-place-lore.json")).output_text).placeLore;
 
 /** A Gemini provider that keeps the text it was sent and answers with a recorded response. */
 function recording(fixture: string): { call: ProviderCall; sent: () => string } {
@@ -118,6 +115,6 @@ describe("place lore (#72)", () => {
   test("POST /api/finds returns placeLore on a new Local", async () => {
     const result = await find(DIAMOND.h3);
     expect(result.status).toBe("local");
-    expect(result.local?.placeLore).toBe(recordedLore());
+    expect(result.local?.placeLore).toBe(DIAMOND.placeFacts![0]!.text);
   });
 });
