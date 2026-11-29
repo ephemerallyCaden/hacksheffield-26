@@ -9,6 +9,37 @@ export const NO_HINTS: MapLayers = { hints: [], deadZones: [] };
 const HINTS_KEY = "map.hints";
 const HINTS_TIMEOUT_MS = 5_000;
 
+/** `GET /api/map` refuses a box over 5 km across; ask in pieces of at most this. */
+const MAX_PIECE_KM = 4.8;
+const KM_PER_DEGREE = 111.32;
+
+/** `bounds` cut into a grid of boxes each at most MAX_PIECE_KM across, together covering it. */
+function pieces([west, south, east, north]: Bounds): Bounds[] {
+  const km = Math.cos((((south + north) / 2) * Math.PI) / 180) * KM_PER_DEGREE;
+  const columns = Math.max(1, Math.ceil(((east - west) * km) / MAX_PIECE_KM));
+  const rows = Math.max(1, Math.ceil(((north - south) * KM_PER_DEGREE) / MAX_PIECE_KM));
+  const out: Bounds[] = [];
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      out.push([
+        column === 0 ? west : west + ((east - west) * column) / columns,
+        row === 0 ? south : south + ((north - south) * row) / rows,
+        column === columns - 1 ? east : west + ((east - west) * (column + 1)) / columns,
+        row === rows - 1 ? north : south + ((north - south) * (row + 1)) / rows,
+      ]);
+    }
+  }
+  return out;
+}
+
+async function fetchAll(client: ApiClient, bounds: Bounds): Promise<MapLayers> {
+  const answers = await Promise.all(pieces(bounds).map((piece) => fetchHints(client, piece)));
+  return {
+    hints: [...new Set(answers.flatMap((answer) => answer.hints))],
+    deadZones: [...new Set(answers.flatMap((answer) => answer.deadZones))],
+  };
+}
+
 async function fetchHints(client: ApiClient, bounds: Bounds): Promise<MapLayers> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +83,7 @@ export async function cachedHints(store: KeyValueStore): Promise<MapLayers | nul
 export async function loadHints(client: ApiClient, bounds: Bounds): Promise<MapLayers> {
   let layers: MapLayers;
   try {
-    layers = await fetchHints(client, bounds);
+    layers = await fetchAll(client, bounds);
   } catch (error) {
     const cause = error instanceof Error ? error.message : String(error);
     const cached = await cachedHints(client.store);

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
+import { RevealBeats, useReveal } from "../reveal/RevealBeats";
 import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
 import { WaypointsText } from "../ui/WaypointsText";
 import { dropLines, type PoppedLocal } from "./drop";
@@ -38,18 +39,25 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
 
 /**
  * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (the star, "✦ +5"), or
- * "Met ×N" on a repeat. The card is bordered in its tier's colour.
+ * "Met ×N" on a repeat. The card is bordered in its tier's colour. Once the reward burst has landed, the reveal's
+ * beats (#69) show under the name, and the HUD ends on any new level and title.
  */
 export function LootDrop({ local, open, onDone, onCollection, origin }: Props) {
   const lines = dropLines(local);
+  const [burstDone, setBurstDone] = useState(false);
+  const onBurstDone = useCallback(() => setBurstDone(true), []);
+  const { plan, revealed } = useReveal(local, burstDone);
   return (
     <View style={styles.drop} pointerEvents="box-none">
-      <RewardBurst local={local} origin={origin} />
-      <Rise delay={0}>
-        <Text style={styles.name} accessibilityRole="header">
-          {local.name}
-        </Text>
-      </Rise>
+      <RewardBurst local={local} origin={origin} onDone={onBurstDone} revealed={revealed} />
+      <View pointerEvents="box-none">
+        <Rise delay={0}>
+          <Text style={styles.name} accessibilityRole="header">
+            {local.name}
+          </Text>
+        </Rise>
+        <RevealBeats plan={plan} shown={revealed.beats.length} />
+      </View>
       {open && (
         <View style={[styles.card, { borderColor: tierLook(local.tier).border }]}>
           {lines.map((line, i) => (

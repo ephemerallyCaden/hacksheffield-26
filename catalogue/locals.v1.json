@@ -262,11 +262,11 @@
   {
     "id": "cat",
     "kind": "species",
-    "name": "Mochi",
+    "name": "Pibbles",
     "family": "wildlife",
     "model": "cat",
     "sprite": "cat",
-    "lore": "Mochi is a chunky ginger cat who naps on the warmest wall in the street. It is far too shy to be stroked, but follows you three doors down to check you get home.",
+    "lore": "Pibbles is a chunky ginger cat who naps on the warmest wall in the street. It is far too shy to be stroked, but follows you three doors down to check you get home.",
     "matchHint": "a cat: a pet, street or garden cat"
   },
   {
