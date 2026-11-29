@@ -225,3 +225,6 @@ The app draws the ID layer as it draws the board, with the same sprites, order a
 
 p counts from 1 in draw order (behind, the grass behind, the player, the grass in front, front), and a run of edge
 pieces (one hex's cliff sides and the steps stacked under them) shares one p, so a cliff inks only round its outline.
+`MapBoard` records it as a picture for `PixelInk`'s `ids`: the board's part once per change in board pixels, the
+camera's translate and zoom round it as the camera moves, and the grass again only once a clump's tip has moved half an
+art pixel.

@@ -122,5 +122,6 @@ export function sway({ phase }: { phase: number }, time: number): number {
 
 /** Whether any clump's angle in `after` is more than `tolerance` radians from `before` (upright where it had none). */
 export function leanMoved(before: ReadonlyMap<GrassClump, number>, after: ReadonlyMap<GrassClump, number>, tolerance: number): boolean {
-  throw new Error(`not implemented: leanMoved over ${before.size} and ${after.size} clumps, within ${tolerance}`);
+  for (const [clump, angle] of after) if (Math.abs(angle - (before.get(clump) ?? 0)) > tolerance) return true;
+  return false;
 }
