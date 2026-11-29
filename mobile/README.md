@@ -21,3 +21,17 @@ npx expo start --dev-client --localhost
 Open the installed dev client and select **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
 
 Select **Check device permissions** to request camera and location access. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.
+
+## Release APK
+
+A release build embeds the JS bundle, so it needs no Metro server. Prebuild copies the detector model from `android-assets/` into the APK (`plugins/with-android-assets.js`).
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+npx expo prebuild -p android --clean
+(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb reverse tcp:3000 tcp:3000
+```
+
+The phone may ask to confirm the USB install (Play Protect). On launch, logcat shows `ONNX Runtime inference provider registered`.

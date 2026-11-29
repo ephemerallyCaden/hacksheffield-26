@@ -1,9 +1,13 @@
 import React, { useState } from "react";
 import { registerRootComponent } from "expo";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
+import { ViroONNX } from "@reactvision/react-viro-onnx";
 import { Button, Linking, PermissionsAndroid, ScrollView, StyleSheet, Text } from "react-native";
 import { ItemCategory } from "../../contracts/item-category";
 import { describePermissions } from "./permissions";
+
+// Constructs the lazily created native module, which registers ViroObjectDetector's ONNX provider (#173).
+ViroONNX.getVersion();
 
 const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
