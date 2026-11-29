@@ -1,0 +1,84 @@
+import NetInfo from "@react-native-community/netinfo";
+import { Directory, File, Paths } from "expo-file-system";
+import Storage from "expo-sqlite/kv-store";
+import { AppState } from "react-native";
+import type { ApiClient } from "../api/client";
+import { createQueue, scheduleFlush, type Clock, type QueuedSnapshot, type SnapshotQueue } from "./queue";
+import { createCardStore } from "./store";
+import { flushTriggers, type NetState } from "./triggers";
+
+/** The API client finds go through, from Interact and from the queue. */
+export const apiClient: ApiClient = {
+  baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000",
+  fetch: fetch.bind(globalThis),
+  store: Storage,
+};
+
+/** Expo's fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's File. */
+export const snapshotFile = (uri: string) => new File(uri);
+
+/** Queued snapshots live in the document directory: Android may clear the cache directory the grab is saved in. */
+const SAVED_SNAPSHOTS = new Directory(Paths.document, "saved-snapshots");
+
+/** Copies a snapshot being queued into the document directory; if that fails it stays where it is, with a log line (C2). */
+async function keepSnapshot(snapshot: QueuedSnapshot): Promise<QueuedSnapshot> {
+  try {
+    SAVED_SNAPSHOTS.create({ idempotent: true });
+    const source = new File(snapshot.snapshotUri);
+    const kept = new File(SAVED_SNAPSHOTS, source.name);
+    await source.copy(kept);
+    return { ...snapshot, snapshotUri: kept.uri };
+  } catch (error) {
+    console.warn(`queue: could not copy the snapshot for find ${snapshot.clientId} out of the cache (${String(error)}); keeping it there`);
+    return snapshot;
+  }
+}
+
+const triggers = flushTriggers({
+  netInfo: (listener) => NetInfo.addEventListener(listener),
+  resume: (listener) => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") listener();
+    });
+    return () => subscription.remove();
+  },
+});
+
+const clock: Clock = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+/**
+ * The offline queue (#60), once for the app: its cards live in expo-sqlite's kv-store and its snapshots in the document
+ * directory, so a snapshot saved with no signal survives a restart. Module scope, like `mapSession`: AR mode and the
+ * journal both read it. Saving a snapshot flushes at once, which starts the 3 s retries while it waits; one whose file
+ * is gone is marked failed.
+ */
+export const savedCards = createCardStore(Storage);
+const queue = createQueue({
+  store: savedCards,
+  client: apiClient,
+  snapshotFile: (uri) => {
+    const file = snapshotFile(uri);
+    return file.exists ? file : null;
+  },
+});
+export const offlineQueue: SnapshotQueue = {
+  ...queue,
+  async add(snapshot) {
+    await queue.add(await keepSnapshot(snapshot));
+    triggers.developNow();
+  },
+};
+
+/** NetInfo's connectivity state now. */
+export const netState = (): Promise<NetState> => NetInfo.fetch();
+
+/** The journal's Develop now: flushes the queue at once. */
+export const flushNow = () => triggers.developNow();
+
+/** Flushes on start, when NetInfo regains internet, on resume, every 3 s while cards wait, and on `flushNow`. Returns its stop. */
+export function startFlushing(): () => void {
+  return scheduleFlush({ queue: offlineQueue, clock, events: triggers });
+}

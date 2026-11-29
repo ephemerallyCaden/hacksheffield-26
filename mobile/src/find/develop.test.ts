@@ -15,7 +15,7 @@ const input: FindInput = {
 const DEVELOPING: FindScreen = { screen: "developing" };
 const popout: FindScreen = { screen: "popout", local: localCone.local as Extract<FindScreen, { screen: "popout" }>["local"] };
 
-/** A `submitFind` stand-in that answers with `answers` in turn, repeating the last one. */
+/** A `sendFind` stand-in that answers with `answers` in turn, repeating the last one. */
 function answering(...answers: FindScreen[]) {
   let call = 0;
   return vi.fn(async (sent: FindInput) => {
