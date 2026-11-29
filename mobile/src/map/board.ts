@@ -8,8 +8,11 @@ import { HEX_RESOLUTION } from "./reveal";
 /** A box as [west, south, east, north], the order of `GET /api/map`'s `bbox`. */
 export type Bounds = [west: number, south: number, east: number, north: number];
 
-/** The demo area's bounding box (design/map/DEMO-AREA.md → Bounding box). */
-export const DEMO_BOUNDS: Bounds = [-1.49498, 53.37967, -1.46667, 53.38516];
+/**
+ * The demo board's bounding box (#399): every hex centre of its 150 cells and a little round them, so `GET /api/map`
+ * serves every hex's hints and dead zones, and under the API's 5 km a side (4.2 × 3.5 km).
+ */
+export const DEMO_BOUNDS: Bounds = [-1.5112, 53.3676, -1.4486, 53.3993];
 
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
 export type Side = "n" | "ne" | "se" | "s" | "sw" | "nw";
