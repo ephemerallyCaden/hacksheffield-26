@@ -145,7 +145,7 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
   - `@shopify/react-native-skia` 2.14.0 draws the hex map (#16).
   - `react-native-auth0` 6.2.1 (P4; an Expo plugin, New Architecture only, so it needs a dev client). It calls `authorize({audience, scope: "openid profile email offline_access"})`, and `offline_access` lets queued uploads refresh the token when signal returns.
   - `@reactvision/react-viro-onnx` 1.1.0 (ONNX Runtime on the NNAPI accelerator at FP16, with a CPU fallback; R8 rules ship since 1.0.3). The YOLOE model is exported with `scripts/export_text_model.py` (from the package; needs `pip install ultralytics` and torch). ML Kit and `react-native-fast-tflite` were rejected: both need a separate frame source and neither is verified on Expo 58.
-  - Snapshots come from Viro's `takeScreenshot` inside the AR scene. There's no camera library, image picker or camera intent: `expo-camera` and `expo-image-picker` aren't used (P2). `expo-image-manipulator` 58.0.16 resizes them (and its re-encode drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (a hint only; the ping decides), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
+  - Snapshots come from Viro's `takeScreenshot` inside the AR scene. There's no camera library, image picker or camera intent: `expo-camera` and `expo-image-picker` aren't used (P2). `expo-image-manipulator` 58.0.16 resizes them (and its re-encode drops EXIF), `expo-sqlite` 58.0.18 (the queue), `expo-file-system` 58.0.15, `@react-native-community/netinfo` 12.0.1 (Interact's online check, #60), and `h3-js` 4.5.0 (asm.js; expected to run on Hermes).
   - Fallback stack: `io.github.sceneview:arsceneview` 4.76.0 (needs compileSdk 37, AGP 9.4 and Kotlin 2.3; the dev machine has only android-36 installed), `org.maplibre.gl:android-sdk` 13.8.0, `com.uber:h3` 4.5.1, Auth0.Android 4.3.1 and CameraX 1.7.0.
 
 **Map rendering:**
@@ -159,7 +159,7 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
 - Scoring: each input is log-normalised against its p99. The score is smoothed over neighbouring hexes, then percentile-ranked within Kontur population terciles.
 - Footfall (P4): counts as one more documentation source (weight 0.2, k = 3), and can lower a hex by at most one tier.
 - Hidden gems: rarity ≥ 90, at least 50 m of walkable way, not water, spaced ~1 km apart. The hint is an offset disk, so it never centres on the gem.
-- Dead-zone hints: hexes far from any OpenCellID mast, plus 10–20 hand-picked valley hexes. They are hints only; offline is decided by the live ping.
+- Dead-zone hints: hexes far from any OpenCellID mast, plus 10–20 hand-picked valley hexes. They are hints only; the phone decides offline (Offline mechanics).
 - Place names (P2) and place facts (P3): up to 3 short facts per hex with their source. Uniques were to be attached to their hexes here (cut, #66, #72).
 - Scope: the demo area (~300 hexes) first, then Sheffield. Any other hex gets a default rarity and no facts.
 
@@ -171,8 +171,8 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
 The species (and from P3, Unique; cut, #66) enums are built per request with `"none"` listed first, and the model must give a short `evidence` string. Expect false positives (picking a species when none is right). The Gemini free tier may use snapshots to improve Google's products, but no find from the app reaches it any more (#307, #19), so there's no notice before the first Interact. Keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, both server-only.
 
 **Offline mechanics (P2):**
-- Every snapshot is saved to the on-device queue first: a 1024 px JPEG with EXIF stripped, with its offline flag.
-- Online check: the `/api/ping` probe, with a 3–4 s timeout. The OS's connectivity flag alone is unreliable.
+- A snapshot that can't be sent is saved to the on-device queue: a 1024 px JPEG with EXIF stripped, with its offline flag.
+- Online check: since #60 (PR #423), Interact asks NetInfo first. With no internet the snapshot is queued at once; otherwise it's uploaded, and no answer within 20 s queues it too. It's `offline: true` only if no attempt reached the server. The queue checks the `/api/ping` probe (4 s timeout) before each flush.
 - Uploads are tried on app start, on a connectivity change, on app resume, every 3 s while the queue isn't empty, and from the "Develop now" button. The client generates each find's id, which makes retries idempotent.
 - **The demo build is a release APK with the JS, the map and the models bundled in.** A debug dev client loads its JS from Metro, so it dies in airplane mode. Release builds on Expo 58 turn on R8 shrinking, so test the release build early.
 - The P2+ demo runs on the phone's **mobile data with Wi-Fi off**, against the deployed server. `adb reverse` over USB would keep working in airplane mode and break the offline beat.
@@ -248,7 +248,7 @@ Each issue is a vertical slice of ≤ 45 agent-minutes, except the interactive s
 | 16 | 2 | factory | **Tier rolls** | A seeded roll from the rarity-band odds, the category nudge and offline +1, capped at legendary. Locals and badges get tiers, and finds get a place badge. A fixed seed gives a fixed tier. | `src/server/progression*`, `src/server/finds*` | 14 |
 | 17 | 2 | factory | **`GET /api/map`** | Returns `MapLayers` for a bbox. No response ever contains rarity, items, Uniques or gem flags. | `src/app/api/map/**`, `src/server/hexes*` | 14, 15 |
 | 18 | 2 | interactive | **Tiers + hints on the phone** | Hidden-gem and dead-zone hints on the map. The tier colour and glow show on the Local in AR, in the pop-out and in the collection. | `mobile/**` | 16, 17 |
-| 19 | 2 | interactive | **Offline capture + develop on return** | `/api/ping` returns the exact JSON and is never cached. Snapshots save to the on-device queue before any network call. With no signal the card stays undeveloped, and it develops on start, connectivity change, resume, every 3 s and "Develop now". "!" markers still show offline. | `src/app/api/ping/**`, `mobile/**/queue*`, `mobile/**/develop*` | 12, 14 |
+| 19 | 2 | interactive | **Offline capture + develop on return** | `/api/ping` returns the exact JSON and is never cached. A snapshot with no internet (NetInfo) or no answer in 20 s saves to the on-device queue (#60). With no signal the card stays undeveloped, and it develops on start, connectivity change, resume, every 3 s and "Develop now". "!" markers still show offline. | `src/app/api/ping/**`, `mobile/**/queue*`, `mobile/**/develop*` | 12, 14 |
 | 20 | 2 | interactive | **Release APK + offline-ready** | A release APK (R8 on) with the JS, map and models bundled. It cold-starts in airplane mode to a working map, AR and camera. The offline-ready badge shows only when all of these are present. | `mobile/**` | 19 |
 | 21 | 2 | interactive | **Credits + safety notices** | Credits list every source from `ATTRIBUTION.md` and the tier odds. A one-time safety notice on one screen before the first walk (#291) and a stronger warning near hidden-gem or dead-zone hints; the Gemini notice was removed with tap-to-place (#19). | `mobile/**/credits*` | 15 |
 | 22 | 2 | human | **Deploy** (`/secure` first) | Vultr VM, Caddy HTTPS on the .tech domain, `.env` on the box (Rand adds her AI keys to it herself), `DEMO_MODE` refused. The release APK points at it, and the demo runs on mobile data with Wi-Fi off. | — | 9, 20 |

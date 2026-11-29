@@ -20,10 +20,10 @@ const waiting: Card = { ...snapshot("7a1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e", "duc
 
 describe("failed cards in the collection", () => {
   it("a `failed` card is shown in the collection with an error state", () => {
-    const { cards } = collectionCards([waiting, failed]);
+    const { saved } = collectionCards([waiting, failed]);
 
-    expect(cards.find((card) => card.clientId === failed.clientId)).toMatchObject({ state: "failed", error: true });
-    expect(cards.find((card) => card.clientId === waiting.clientId)).toMatchObject({ error: false });
+    expect(saved.find((print) => print.clientId === failed.clientId)).toMatchObject({ title: "Couldn't develop", error: true });
+    expect(saved.find((print) => print.clientId === waiting.clientId)).toMatchObject({ error: false });
   });
 
   it("size() and the undeveloped count don't include failed cards", async () => {

@@ -15,7 +15,7 @@ import { encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { loadStyle } from "../creatures/style.mjs";
 import { loadMapStyle } from "../map/style.mjs";
 import { cardSprite, opaqueBounds } from "./cards.mjs";
-import { COSMETICS, drawCosmetic } from "./cosmetics.mjs";
+import { ANCHOR, COSMETICS, drawCosmetic } from "./cosmetics.mjs";
 import { DESIGNS } from "./designs.mjs";
 import { lonePixels } from "./pixels.mjs";
 
@@ -151,6 +151,9 @@ function buildCosmetics(economy, style) {
     "",
     "/** The side of the player sprite's square frame, in px, which every cosmetic sprite shares. */",
     `export const COSMETIC_FRAME = ${size};`,
+    "",
+    "/** The pixel of every cosmetic sprite that stands on the player's point (the idle frame's anchor, before packing). */",
+    `export const COSMETIC_ANCHOR = [${ANCHOR.join(", ")}];`,
     "",
     "export const cosmeticSprites: Partial<Record<string, CosmeticSprite>> = {",
     ...entries,

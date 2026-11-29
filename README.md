@@ -11,7 +11,7 @@ Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the
 ## How it plays
 - **Explore.** The map is a hand-drawn hex board of the real streets (H3 resolution 9, about 200 m a side). A hex you enter for the first time says "Something stirs here".
 - **Spot.** In AR mode, an on-device detector puts a "!" over each object it recognises. It works with no signal.
-- **Interact.** The app grabs the AR view in place (never the camera app). The Local comes from what the phone's detector saw: a **species** (a traffic cone becomes a Conekin) or one of **22 families** (any tree is an Oakley, any old mill a Chimley). No cloud AI is involved, so a find works with no signal.
+- **Interact.** The app grabs the AR view in place (never the camera app). The detector has already named the object, so the server just looks up its Local: a **species** (a traffic cone is a Conekin) or one of **22 families** (Sheffield Cathedral is a church, so a Gargle). Anything else is a miss. No cloud AI is involved, so a find works with no signal.
 - **Collect.** Each new Local pays Waypoints (double if you were offline) and drops a family badge for your first of each family and a place badge for your first Local in a named place. Its tier (common, uncommon, rare, legendary) is rolled from how undocumented the hex is, plus one tier if you were offline.
 - **Hear about the place.** The Local says one true thing about where it was found: a sourced fact from Wikipedia, quoted as written. In a place nobody has written about, it says so: *"Nobody has written about this place yet."*
 - **Level up.** XP, levels and an explorer title from your two strongest roles (Architect, Artist, Naturalist, Engineer, Wanderer).
@@ -25,7 +25,7 @@ Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the
 | **Open data** (`pipeline/`) | Each demo hex is scored by how documented it is: Geograph photos (through their Wikimedia Commons copies), geotagged Wikipedia articles and named OpenStreetMap features. Terrain comes from ESA WorldCover, Copernicus DEM and Overture Maps. Place facts come from Wikipedia. Sources and licences are in [`ATTRIBUTION.md`](ATTRIBUTION.md). |
 | **Creatures** (`tools/creatures/`) | Low-poly Local models with outlines, rigs and animation clips, built in code and checked in a gallery. |
 
-**Privacy.** The phone only ever sends H3 cell ids, never a latitude, a longitude or a trail. Other players would only see a find's res-7 area (about 1.2 km).
+**Privacy.** The phone only ever sends H3 cell ids, never a latitude, a longitude or a trail. Other players only ever see a find's res-7 area (about 1.4 km a side), on the finder's profile.
 
 ## Run it
 You need Node 22.13 or later.

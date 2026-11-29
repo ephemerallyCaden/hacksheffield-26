@@ -12,6 +12,8 @@ import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { cachedProfile, loadProfile } from "../api/profile-cache";
+import { useWorn } from "../character/useWorn";
+import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
@@ -34,7 +36,7 @@ import { artPixelSize, snapToArtPixel } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
 import { useShopHere } from "../shop/useShopHere";
-import { CHIP_HEIGHT, Chip } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
 import { useInsets } from "../ui/insets";
@@ -130,7 +132,7 @@ const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
  * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
-  const { player: walker, revealed, stirring, walking, realLocation, locationError } = useSyncExternalStore(
+  const { player: walker, revealed, stirring, walking, realLocation, locationError, demoRoute } = useSyncExternalStore(
     session.subscribe,
     session.state,
   );
@@ -189,6 +191,7 @@ export function MapScreen({ navigate }: Props) {
   useEffect(() => {
     let active = true;
     const show = (profile: PlayerProfile) => {
+      wear(profile.equipped);
       lastHud = hudModel(profile, levelThresholds);
       setHud(lastHud);
       setServer("ok");
@@ -300,6 +303,7 @@ export function MapScreen({ navigate }: Props) {
   // doesn't shimmer as it runs.
   const onGrid = (value: number) => snapToArtPixel(value * zoom, pixelSize, ratio) / zoom;
   const player = { rect: frame.rect, x: onGrid(at.x - frame.anchor[0] * scale), y: onGrid(at.y - frame.anchor[1] * scale), scale };
+  const worn = useWorn(player, frame);
 
   // The camera follows the adventurer, plus however far the board has been dragged, kept over the board, in whole
   // art pixels.
@@ -448,6 +452,7 @@ export function MapScreen({ navigate }: Props) {
               figure={figure}
               layers={sprites}
               player={player}
+              worn={worn}
               walker={at}
               revealed={revealed}
               background={BACKGROUND}
@@ -513,14 +518,11 @@ export function MapScreen({ navigate }: Props) {
 
       {hud && <Hud hud={hud} onLayout={({ nativeEvent: { layout: box } }) => boxed("hud", box.y + box.height)} />}
       {chrome.offGrid && (
-        <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={chipBox}>
-          <Chip label="Off-grid ready" icon="offlineReady" />
+        <View style={[styles.offGrid, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={chipBox}>
+          <Key icon="offlineReady" float status accessibilityLabel="Off-grid ready" accessibilityHint="This map works with no signal" />
         </View>
       )}
-      <View
-        style={[styles.keys, { top: insets.top + layout.hudHeight + space.xxl + (chrome.offGrid ? CHIP_HEIGHT + space.sm : 0) }]}
-        onLayout={keysBox}
-      >
+      <View style={[styles.keys, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={keysBox}>
         {mapKeys(shopHere).map((key) => (
           <Key
             key={key.id}
@@ -562,6 +564,10 @@ export function MapScreen({ navigate }: Props) {
               realLocation={realLocation}
               locationError={locationError}
               onRealLocation={(on) => void session.setRealLocation(on)}
+              route={demoRoute}
+              onRoute={(id) => void session.chooseRoute(id)}
+              onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
+              walking={walking}
             />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
@@ -579,7 +585,7 @@ export function MapScreen({ navigate }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
   status: { margin: space.xl, marginTop: 96, textAlign: "center" },
-  chip: { position: "absolute", right: layout.margin },
+  offGrid: { position: "absolute", left: layout.margin - space.xs },
   keys: { position: "absolute", right: layout.margin - space.xs, flexDirection: "row", gap: space.sm },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },

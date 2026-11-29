@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hex, parseStyle, readJson } from "../creatures/style.mjs";
 import { EDGE_RAMPS } from "./edges.mjs";
 
-// `alpha` is an overlay's fill opacity (highlight, hint, deadzone); toning ignores it.
+// `alpha` is an overlay's fill opacity (highlight, deadzone); toning ignores it.
 const ramp = z.object({ light: hex, base: hex, shade: hex, alpha: z.number().min(0).max(1).optional() });
 // Ramp names are lower-case words joined by hyphens ("water-foam"), but never end like the kit's tone names do.
 const RAMP_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;

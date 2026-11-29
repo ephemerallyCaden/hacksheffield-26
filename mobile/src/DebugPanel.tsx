@@ -3,6 +3,7 @@ import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Switch, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
+import { DEMO_ROUTES } from "./map/demo-routes";
 import { describePermissions } from "./permissions";
 import { KitPreview } from "./ui/KitPreview";
 
@@ -16,18 +17,26 @@ type Props = {
   /** Why real location could not start, such as access refused. */
   locationError: string | null;
   onRealLocation: (on: boolean) => void;
+  /** The demo route "Simulate walk" follows (#435), by id; null for the default walk. */
+  route: string | null;
+  onRoute: (id: string | null) => void;
+  /** "Go to the Cathedral": the player onto that route's destination, and AR opens there. */
+  onGoTo: (id: string) => void;
+  /** While a walk runs, the walk can't change and the player can't be moved. */
+  walking: boolean;
 };
 
 /**
- * The scaffold's server, permission and ARCore checks (#9), the UI kit preview (#39), and the "Use real location" toggle
- * (#326), shown on the map screen.
+ * The scaffold's server, permission and ARCore checks (#9), the UI kit preview (#39), the "Use real location" toggle
+ * (#326) and the demo routes (#435), shown on the map screen.
  */
-export function DebugPanel({ realLocation, locationError, onRealLocation }: Props) {
+export function DebugPanel({ realLocation, locationError, onRealLocation, route, onRoute, onGoTo, walking }: Props) {
   const [connection, setConnection] = useState("Server connection has not been checked.");
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
   const [ar, setAr] = useState("ARCore availability has not been checked.");
   const [kitPreview, setKitPreview] = useState(false);
+  const chosen = DEMO_ROUTES.find(({ id }) => id === route);
 
   async function checkServer() {
     setChecking(true);
@@ -75,6 +84,16 @@ export function DebugPanel({ realLocation, locationError, onRealLocation }: Prop
         <Switch value={realLocation} onValueChange={onRealLocation} accessibilityLabel="Use real location" />
       </View>
       {locationError !== null && <Text accessibilityLiveRegion="polite">{locationError}</Text>}
+      <Text accessibilityLiveRegion="polite">
+        Simulate walk: {chosen ? `to ${chosen.name}` : "the default walk"}
+      </Text>
+      <Button title="Default walk" onPress={() => onRoute(null)} disabled={walking} />
+      {DEMO_ROUTES.map(({ id, name }) => (
+        <React.Fragment key={id}>
+          <Button title={`Walk to ${name}`} onPress={() => onRoute(id)} disabled={walking} />
+          <Button title={`Go to ${name}`} onPress={() => onGoTo(id)} disabled={walking} />
+        </React.Fragment>
+      ))}
       <Button title="Check server" onPress={checkServer} disabled={checking} />
       <Text accessibilityLiveRegion="polite">{connection}</Text>
       <Button title="Check device permissions" onPress={requestPermissions} />

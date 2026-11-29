@@ -229,7 +229,10 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
 /** Develop now: a ready print opens its develop step (#443); one still waiting for the server uploads the queue at once (#60). */
 const developNow = (print: SavedPrint) => (print.ready ? reconnect.develop(print.clientId) : flushNow());
 
-/** Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now. */
+/**
+ * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now. A failed one shows
+ * why in the kit's error snackbar instead (#255).
+ */
 function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: (print: SavedPrint) => void }) {
   return (
     <>
@@ -244,8 +247,14 @@ function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; 
             </Print>
           </View>
           <View style={styles.entryText}>
-            <UiText variant="title">{print.title}</UiText>
-            <UiText variant="body">{print.line}</UiText>
+            {print.error ? (
+              <Snackbar title={print.title} detail={print.line} />
+            ) : (
+              <>
+                <UiText variant="title">{print.title}</UiText>
+                <UiText variant="body">{print.line}</UiText>
+              </>
+            )}
             {print.developNow && (
               <View style={styles.developNow}>
                 <TextButton

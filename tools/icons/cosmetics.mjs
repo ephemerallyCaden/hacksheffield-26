@@ -6,6 +6,12 @@ import { createIcon, ellipse, hex, intersect, minus, poly, rect, rotate, stroke,
 // Coordinates are that frame's pixels. Like the player's frames (#241) they're smooth, with no baked ink: drawn
 // `supersample`× larger and averaged down. Ramps are style.json's, and the map's as `map-<ramp>`.
 
+/**
+ * The pixel of a cosmetic's frame that stands on the player's point: the idle frame's anchor in the frame as rendered,
+ * before the sheet is packed (#365), so the map lays a cosmetic over any packed frame by its anchor (#235).
+ */
+export const ANCHOR = [64, 104];
+
 /** The player's head (hair and face) in the idle frame, which an outfit leaves uncovered. */
 const HEAD = union(
   ellipse(63.5, 52, 26.5, 22),

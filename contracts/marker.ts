@@ -1,5 +1,5 @@
 import { z } from "zod";
-import catalogue from "../catalogue/locals.v1.json";
+import catalogue from "../catalogue/locals.v1.json" with { type: "json" };
 
 /**
  * A catalogue id in kebab-case (`traffic-cone`). Raw detector class names (`traffic cone`) never cross the API.
