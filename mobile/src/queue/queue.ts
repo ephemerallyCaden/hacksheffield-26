@@ -11,7 +11,7 @@ export type QueuedSnapshot = Omit<FindInput, "snapshot"> & { snapshotUri: string
 /**
  * A card in the collection: `undeveloped` until the server answers with anything but `developing`,
  * or `failed` once the server refuses the snapshot (400/413) or its file is gone, and it will never be uploaded again.
- * A developed card's Local pops out once, on its "!" in AR mode (#60), and is then `poppedOut`.
+ * A developed card comes up to develop back on the grid; its Local is revealed once, and it is then `poppedOut` (#443).
  */
 export type Card =
   | (QueuedSnapshot & { state: "undeveloped" })

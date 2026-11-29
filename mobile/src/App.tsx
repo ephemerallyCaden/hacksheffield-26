@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer } from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
+import { BackOnTheGrid } from "./find/BackOnTheGrid";
 import { startFlushing } from "./queue/current";
 import { initialRoute, routeReducer, type Navigate, type Route } from "./route";
 import { ArScreen } from "./screens/ArScreen";
@@ -34,7 +35,8 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
 
 /**
  * The app shell: one screen at a time, switched by `routeReducer`, on paper and in the UI font once it loads, with the
- * system bars' real insets for the chrome. The offline queue flushes for as long as the app runs (#60).
+ * system bars' real insets for the chrome. The offline queue flushes for as long as the app runs (#60), and the saved
+ * prints it brings back come up to develop over whichever screen is open (#443).
  */
 export function App() {
   const [route, dispatch] = useReducer(routeReducer, initialRoute);
@@ -46,6 +48,7 @@ export function App() {
         <StatusBar barStyle="dark-content" />
         <View style={styles.app}>
           <Screen route={route} navigate={dispatch} />
+          <BackOnTheGrid navigate={dispatch} />
         </View>
       </FontsProvider>
     </SafeAreaProvider>

@@ -36,11 +36,12 @@ describe("failed cards in the collection", () => {
 });
 
 describe("undeveloped cards in the journal (#60)", () => {
-  it("each undeveloped card shows as a saved print with Develop now; a failed one shows without it, and a developed one isn't listed", () => {
+  it("each undeveloped card shows as a saved print with Develop now; a failed one shows without it, and a revealed one isn't listed", () => {
     const developed: Card = {
       ...snapshot("c4d5e6f7-0a1b-4c2d-9e3f-4a5b6c7d8e9f", "potted-plant"),
       state: "developed",
       result: { status: "miss" },
+      poppedOut: true,
     };
 
     const { saved } = collectionCards([waiting, developed, failed]);
