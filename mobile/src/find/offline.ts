@@ -30,8 +30,9 @@ const NOT_SAVED: Extract<DevelopedScreen, { screen: "unreachable" }> = { screen:
  * (+1 tier) until anything reaches the server, the ping included. NetInfo is only a hint: when it says there's no
  * internet, the queue's `ping` decides (#464). With neither, the develop step never starts and the print shows
  * undeveloped (#443). With internet `onDevelop` starts it, and a find the server answers develops as #20's does: its
- * card is marked developed, and revealed unless AR mode closed first. Anything else leaves the card undeveloped: the
- * queue uploads it once signal returns, and the reconnect sheet brings it up to develop.
+ * card is marked developed. A miss shows at once, so it's revealed then; a Local is revealed when AR mode pops it out
+ * (the queue's `reveal`). If AR mode closes first, the reconnect sheet brings either up. A refusal (4xx) drops the card.
+ * Anything else leaves it undeveloped: the queue uploads it once signal returns, and the reconnect sheet brings it up.
  */
 export async function developOrSave(
   snapshot: Omit<QueuedSnapshot, "offline">,
@@ -71,20 +72,27 @@ export async function developOrSave(
       await reach();
     }
 
+    /** The server answered a 400, 401 or 413, which never succeeds on a retry. */
+    let refused = false;
     const submit = async (input: FindInput) => {
       const screen = await sendFind(input, deps.client);
-      if (screen.screen !== "offline") await reach();
+      if (screen.screen === "error") refused = true;
+      else if (screen.screen !== "offline") await reach();
       return screen;
     };
     deps.onDevelop?.();
     const developed = await developFind({ ...fields, snapshot: deps.snapshotFile(snapshotUri) }, { ...deps, submit });
-    if (developed.screen === "unreachable") {
+    if (developed.screen === "unreachable" && refused) {
+      console.warn(`offline: the server refused find ${id}; dropping its card`);
+      await held?.drop().catch((error: unknown) => console.warn(`offline: could not drop find ${id} (${String(error)})`));
+    } else if (developed.screen === "unreachable") {
       console.warn(`offline: find ${id} didn't develop live${held ? "; it stays saved undeveloped for the queue" : ""}`);
     } else if (developed.screen !== "offline" && held) {
-      // The answer `sendFind` turned into this screen. AR mode pops the Local out if it's still open; else the sheet does (#443).
+      // The answer `sendFind` turned into this screen.
       const result: FindResult = developed.screen === "popout" ? { status: "local", local: developed.local } : { status: "miss" };
-      const poppedOut = !deps.signal?.aborted;
-      if (!poppedOut) console.log(`offline: find ${id} developed after AR mode closed; the reconnect sheet brings it up`);
+      const open = !deps.signal?.aborted;
+      if (!open) console.log(`offline: find ${id} developed after AR mode closed; the reconnect sheet brings it up`);
+      const poppedOut = open && developed.screen === "miss";
       await held.save({ ...held.snapshot, offline: false, state: "developed", result, poppedOut }).catch((error: unknown) => {
         console.warn(`offline: could not mark find ${id} developed (${String(error)}); it may come up to develop again`);
       });

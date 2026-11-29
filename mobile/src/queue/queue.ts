@@ -18,10 +18,14 @@ export type Card =
   | (QueuedSnapshot & { state: "developed"; result: FindResult; poppedOut?: boolean })
   | (QueuedSnapshot & { state: "failed" });
 
-/** The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`. */
+/**
+ * The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`, and
+ * `remove` deletes it.
+ */
 export type QueueStore = {
   save(card: Card): Promise<void>;
   list(): Promise<Card[]>;
+  remove(clientId: string): Promise<void>;
 };
 
 /**
@@ -36,6 +40,8 @@ export type HeldCard = {
   snapshot: QueuedSnapshot;
   /** Saves the card's new state; it stays held. */
   save(card: Card): Promise<void>;
+  /** Removes the card: the server refused it (4xx), so it never develops and doesn't come up again. */
+  drop(): Promise<void>;
   /** Ends the hold: from now on a flush uploads the card while it's undeveloped. */
   release(): void;
 };
@@ -53,6 +59,11 @@ export type SnapshotQueue = {
   flush(): Promise<FlushOutcome>;
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
+  /**
+   * Marks a developed card revealed once AR mode starts popping its Local out (#481), so the reconnect sheet never
+   * brings it up. A failed save is logged, and the card may then come up to develop again.
+   */
+  reveal(clientId: string): Promise<void>;
 };
 
 const PING_TIMEOUT_MS = 4_000;
@@ -148,7 +159,12 @@ export function createQueue(deps: {
       inFlight.add(clientId);
       try {
         const kept = await saveUndeveloped(snapshot);
-        return { snapshot: kept, save: (card) => store.save(card), release: () => void inFlight.delete(clientId) };
+        return {
+          snapshot: kept,
+          save: (card) => store.save(card),
+          drop: () => store.remove(clientId),
+          release: () => void inFlight.delete(clientId),
+        };
       } catch (error) {
         inFlight.delete(clientId);
         throw error;
@@ -180,6 +196,16 @@ export function createQueue(deps: {
 
     async size() {
       return (await store.list()).filter((card) => card.state === "undeveloped").length;
+    },
+
+    async reveal(clientId) {
+      try {
+        const card = (await store.list()).find((saved) => saved.clientId === clientId);
+        if (card?.state !== "developed" || card.poppedOut) return;
+        await store.save({ ...card, poppedOut: true });
+      } catch (error) {
+        console.warn(`queue: could not mark find ${clientId} revealed (${String(error)}); it may come up to develop again`);
+      }
     },
   };
 }

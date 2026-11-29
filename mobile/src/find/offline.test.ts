@@ -49,6 +49,7 @@ function memoryQueue() {
       cards.set(card.clientId, card);
     },
     list: async () => [...cards.values()],
+    remove: async (clientId) => void cards.delete(clientId),
   };
   return { store, ...createQueue({ store, client: clientWith(noSignal).client, snapshotFile: jpegFile }) };
 }
@@ -204,7 +205,7 @@ describe("Interact with no signal (#60)", () => {
 
     expect(screen).toMatchObject({ screen: "popout", local: { localId: "traffic-cone", name: "Conekin" } });
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(collectionCards(await queue.store.list()).saved, "nothing waits in the queue").toEqual([]);
+    expect(await queue.size(), "nothing waits in the queue").toBe(0);
   });
 });
 
@@ -296,7 +297,7 @@ describe("NetInfo is only a hint at Interact (#464)", () => {
     const posts = findPosts(fetch);
     expect(posts).toHaveLength(1);
     expect((posts[0]?.[1]?.body as FormData).get("offline")).not.toBe("true");
-    expect(collectionCards(await queue.store.list()).saved, "nothing saved off the grid").toEqual([]);
+    expect(await queue.size(), "nothing saved off the grid").toBe(0);
   });
 
   it("given NetInfo reports no internet and the ping gets no answer, Interact saves the find off the grid with offline: true after 4 s", async () => {
@@ -499,6 +500,8 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     });
 
     expect(screen).toMatchObject({ screen: "popout", local: { name: "Conekin" } });
+    // The print develops on screen and the Local pops out: ArScreen's popOut marks the card revealed.
+    await app.queue.reveal(CONE_ID);
     expect(await app.store.list(), "the card is marked revealed").toEqual([
       expect.objectContaining({ clientId: CONE_ID, state: "developed", poppedOut: true }),
     ]);
@@ -511,5 +514,49 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     expect(restarted.reconnect.view(), "after a restart").toEqual({ show: "none" });
     expect(collectionCards(await restarted.store.list()).saved).toEqual([]);
     expect(findPosts(fetch), "and it's never uploaded again").toHaveLength(1);
+  });
+
+  it("given a live find the server answers with a Local, when the player leaves AR or the app is killed before the Local pops out, its card comes up on the reconnect sheet", async () => {
+    const kv = memoryKv();
+    const files = phoneFiles();
+    const { client } = clientWith(server);
+    const app = await startApp(kv, client, files);
+    const leaving = new AbortController();
+    app.reconnect.setBusy(true);
+
+    const screen = await developOrSave(grabbed({ clientId: CONE_ID, marker: "traffic-cone" }), {
+      netState: async () => ONLINE,
+      queue: app.queue,
+      client,
+      snapshotFile: jpegFile,
+      wait: noWait,
+      signal: leaving.signal,
+    });
+    expect(screen).toMatchObject({ screen: "popout", local: { name: "Conekin" } });
+    expect(app.reconnect.view(), "the sheet waits while AR mode runs the find").toEqual({ show: "none" });
+
+    // The print is still developing on screen, so the Local hasn't popped out, when AR mode closes.
+    leaving.abort();
+    app.reconnect.setBusy(false);
+    const sheet = { show: "sheet", title: "1 print ready to develop", prints: [{ clientId: CONE_ID }] };
+    expect(app.reconnect.view()).toMatchObject(sheet);
+
+    const restarted = await startApp(kv, client, files);
+    expect(restarted.reconnect.view(), "or the app is killed and relaunched").toMatchObject(sheet);
+  });
+
+  it.each([400, 413])('given the server refuses a find live (%i), its card is dropped: it never shows on the reconnect sheet or in "Saved off the grid", and the queue doesn\'t upload it again', async (status) => {
+    const { client, fetch } = clientWith(async (url) =>
+      isPing(url) ? Response.json({ ok: "pong" }) : Response.json({ error: "snapshot refused" }, { status }),
+    );
+    const app = await startApp(memoryKv(), client, phoneFiles());
+
+    const screen = await developOrSave(grabbed(), { netState: async () => ONLINE, queue: app.queue, client, snapshotFile: jpegFile, wait: noWait });
+    expect(screen).toMatchObject({ screen: "unreachable" });
+
+    await app.queue.flush();
+    expect(findPosts(fetch), "only the live upload").toHaveLength(1);
+    expect(collectionCards(await app.store.list()).saved).toEqual([]);
+    expect(app.reconnect.view()).toEqual({ show: "none" });
   });
 });

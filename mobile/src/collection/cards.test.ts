@@ -32,7 +32,7 @@ describe("failed cards in the collection", () => {
   it("size() and the undeveloped count don't include failed cards", async () => {
     expect(collectionCards([waiting, failed]).undevelopedCount).toBe(1);
 
-    const store: QueueStore = { save: async () => {}, list: async () => [waiting, failed] };
+    const store: QueueStore = { save: async () => {}, list: async () => [waiting, failed], remove: async () => {} };
     const client = { baseUrl: "http://127.0.0.1:3000" } as ApiClient;
     expect(await createQueue({ store, client, snapshotFile: () => new Blob() }).size()).toBe(1);
   });
