@@ -1,9 +1,11 @@
 import { readModel } from "../creatures/model.mjs";
-import { decodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
+import { decodePng, encodeRgbaPng } from "../creatures/png.mjs";
 import { renderHero } from "../creatures/render.mjs";
 
 // A card sprite is the creature's hero shot (the same camera and lighting as `creatures:build`), cut out onto a
-// clear background, cropped to the creature, scaled to fit the card and ringed with the house ink outline.
+// clear background, cropped to the creature and scaled to fit the card, smooth and with no ink: the app pixelates and
+// inks it live, in its post-process (#241). The GLB's AR look stays out of it (STYLE.md rule 13): its unlit materials
+// are lit like the map's sprite frames, and `style.outline` draws no ink edge.
 
 const HERO = 1024; // rendered at twice the hero size, then scaled down, for clean edges
 
@@ -65,40 +67,28 @@ function shrink(src, stride, x0, y0, w, h, scale) {
 
 /**
  * The card sprite for the GLB `glb`, as PNG bytes: `size` px square, the creature `fill` of the card at its larger
- * side, centred across, standing `base` of the card above the bottom edge, with an `outline` px ink ring.
+ * side, centred across, standing `base` of the card above the bottom edge, its edges antialiased.
  */
-export async function cardSprite(glb, style, { size = 256, fill = 0.86, base = 0.06, outline = 3 } = {}) {
-  const model = await readModel(glb);
-  const hero = cutOut(model, style);
+export async function cardSprite(glb, style, { size = 256, fill = 0.86, base = 0.06 } = {}) {
+  const model = { ...(await readModel(glb)), unlit: [] };
+  const hero = cutOut(model, { ...style, outline: { ...style.outline, enabled: false } });
   const b = opaqueBounds(hero, HERO, HERO);
   const [w, h] = [b.x1 - b.x0, b.y1 - b.y0];
-  const scale = (size * fill - 2 * outline) / Math.max(w, h);
+  const scale = (size * fill) / Math.max(w, h);
   const small = shrink(hero, HERO, b.x0, b.y0, w, h, scale);
   const left = Math.round((size - small.width) / 2);
-  const top = Math.round(size * (1 - base) - outline - small.height);
+  const top = Math.round(size * (1 - base) - small.height);
 
   const card = new Float32Array(size * size * 4);
   for (let y = 0; y < small.height; y++) {
     for (let x = 0; x < small.width; x++) card.set(small.rgba.subarray((y * small.width + x) * 4, (y * small.width + x) * 4 + 4), ((top + y) * size + left + x) * 4);
   }
-  const solid = (x, y) => x >= 0 && y >= 0 && x < size && y < size && card[(y * size + x) * 4 + 3] >= 0.25;
-  const ink = hexBytes(style.palette[style.outline.color]).map((c) => c / 255);
   const bytes = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (y * size + x) * 4;
-      let ringed = false;
-      for (let dy = -outline; dy <= outline && !ringed; dy++) {
-        for (let dx = -outline; dx <= outline && !ringed; dx++) if (dx * dx + dy * dy <= outline * outline + 1 && solid(x + dx, y + dy)) ringed = true;
-      }
-      const a = card[at + 3];
-      // The creature over its ink ring: premultiplied "over".
-      const under = ringed ? 1 - a : 0;
-      const alpha = a + under;
-      if (alpha <= 0) continue;
-      for (let c = 0; c < 3; c++) bytes[at + c] = Math.round((255 * (card[at + c] + under * ink[c])) / alpha);
-      bytes[at + 3] = Math.round(255 * alpha);
-    }
+  for (let at = 0; at < size * size * 4; at += 4) {
+    const alpha = card[at + 3];
+    if (alpha <= 0) continue;
+    for (let c = 0; c < 3; c++) bytes[at + c] = Math.round((255 * card[at + c]) / alpha);
+    bytes[at + 3] = Math.round(255 * alpha);
   }
   return encodeRgbaPng(size, size, bytes);
 }

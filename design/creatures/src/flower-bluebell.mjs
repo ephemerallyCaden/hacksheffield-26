@@ -6,6 +6,9 @@ export const meta = {
   notes: "Shy and nodding: a chubby violet bell for a head, its hem curled up into six scalloped tips, peeking down; its stem sprouts from a green calyx on the bell's crown and arches over to one side, dangling three smaller bells and a bud like a real woodland bluebell. Leaf hands clasped in front, pigeon-toed leaf feet.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { pivot: [0, 0.452, 0.004], nod: 0.12, roll: 0.06, segments: 30 };
 /**
  * The head bell's outline, [radius, y below the crown]: out from the hollow mouth's ceiling, down its inner wall,

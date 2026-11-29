@@ -5,12 +5,12 @@ For every coding agent, the reviewer, and the humans. The reviewer checks every 
 Keep this file short. Prose is the weakest kind of rule. Agents follow a failing check's error message far more reliably than a paragraph, so the rules that matter most are enforced by types, lint, the gate or tests, and this file says where. A rule earns its place by preventing a mistake we have actually seen. New ones arrive as `rule-proposal` issues for a check (see V5). The format for new rules is at the bottom.
 
 ## What we're building
-A pixel-art RPG of the real world for anyone who only knows the popular paths. Walk somewhere you've never been and the place wakes up: in AR, "!" markers float over real objects that have a **Local** living in them. Press **Interact** on one (an in-app grab of the AR view, never the camera app; see P2) and it develops into a creature that pops out of the object, dropping badges and items. The rarest Locals hide where the internet barely documents a place, and interactions made with no signal earn an "Off the Grid" bonus and develop once you're back online. It's an Android-only native app (Expo + ViroReact, in `mobile/`) with the Next.js app as its API backend. The build runs in feature-complete phases; details, phases and the issue list are in `SPEC.md`.
+A pixel-art RPG of the real world for anyone who only knows the popular paths. Walk somewhere you've never been and the place wakes up: in AR, "!" markers float over real objects that have a **Local** living in them. Press **Interact** on one (an in-app grab of the AR view, never the camera app; see P2) and it develops into a creature that pops out of the object, dropping a badge and (from phase 3) Waypoints, the currency you spend on cosmetics in district shops. The rarest Locals hide where the internet barely documents a place, and interactions made with no signal earn an "Off the Grid" bonus and develop once you're back online. It's an Android-only native app (Expo + ViroReact, in `mobile/`) with the Next.js app as its API backend. The build runs in feature-complete phases; details, phases and the issue list are in `SPEC.md`.
 
 Demo path: the latest complete phase in `SPEC.md` → Build phases, played on the demo Android phone. Phase 1:
 1. A pixel map of the demo area. Tap "Simulate walk" and the character walks into a new hex.
 2. "Something stirs here" → AR mode: "!" markers float over the traffic cone, the duck and the plant on the table.
-3. Point at the cone and press **Interact**: the snapshot develops, the creature pops out of the cone, and loot drops. The collection shows it.
+3. Point at the cone and press **Interact**: the snapshot develops, the creature pops out of the cone, and its badge drops. The collection shows it.
 
 ## Commands
 Stack commands live in `factory.config` (filled at kickoff). The one you need:
@@ -193,7 +193,7 @@ It is the only way tests run. How the queue works: `docs/factory.md`.
 - **Applies to:** `mobile/`, especially AR mode and the find flow.
 - **Rule:** The **Interact** button (or a tap on a "!") calls Viro's `takeScreenshot` inside the running AR scene while the player keeps moving the phone around. Don't add `expo-camera`, `expo-image-picker`, `react-native-vision-camera` or an `ACTION_IMAGE_CAPTURE` intent, and don't build a shutter or a camera screen. Wherever `SPEC.md` says "snapshot", it means this AR-view grab.
 - **Why:** the find happens inside AR. Leaving the AR session to take a photo breaks the loop, and a second camera library fights ARCore for the camera.
-- **Checked by:** reviewer; a follow-up `no-restricted-imports` lint rule in `mobile/` for those packages (V5).
+- **Checked by:** the `no-restricted-imports` rule in `mobile/eslint.config.mjs` (packages listed in `mobile/src/no-camera.ts`) and `mobile/src/no-camera.test.ts`; reviewer for intents and camera screens.
 
 ### P3: Vibrant, hue-shifted art; cartoon textures, never dirt
 *Creature and map art never uses grey or black for shading or texture: shadows shift hue, and textures decorate.*

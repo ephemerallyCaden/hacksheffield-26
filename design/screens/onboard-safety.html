@@ -2,56 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
+    <meta name="viewport" content="width=412" />
     <title>Before you head out · Off the Grid</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="map-screens.css" />
-    <style>
-      .guide { position: absolute; right: 18px; bottom: 512px; z-index: 3; width: 132px; height: 170px; }
-      .guide .plate { position: absolute; left: 8px; bottom: 0; width: 116px; }
-      .guide .who { position: absolute; left: 2px; bottom: 26px; width: 128px; }
-      .guide .bubble { position: absolute; right: 128px; top: 52px; width: max-content; }
-      .safety { bottom: 24px; }
-    </style>
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone">
-    <main class="world" style="--cx: 619; --cy: 417.4; --sx: 110; --sy: 200" aria-hidden="true">
-      <img class="board" src="map-assets/board.png" alt="" />
-      <img class="layer" src="map-assets/fog-rest.png" alt="" />
-      <img class="here" src="map-assets/here.png" style="--hx: 619; --hy: 417.4" alt="" />
-      <img class="who" src="map-assets/player-idle-s.png" style="--hx: 619; --hy: 417.4" alt="" />
-    </main>
-    <div class="scrim" style="background: rgba(52, 30, 90, 0.66)"></div>
+  <body class="phone" data-time="10:40">
+    <div class="map" data-focus="cbab" data-y="330" data-scale="1.15" data-here="cbab" data-player="idle" data-revealed="cbab"></div>
+    <div class="feed-scrim" style="background: rgba(30, 27, 23, 0.4)"></div>
 
-    <div class="guide">
-      <img class="px plate" src="../ui/kit/assets/plate-town-56.png" alt="" />
-      <img class="px who" src="../ui/kit/assets/creature-street-furniture-64.png" alt="Bolly, a bollard Local" />
-      <span class="bubble t-body-lg">Eyes up out there!</span>
-    </div>
-
-    <section class="dock safety" role="dialog" aria-labelledby="safety-title">
-      <div class="panel">
-        <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-pin.png" alt="" style="width: 32px" /><span class="t-label">Before you head out</span></div>
-        <p class="t-title" id="safety-title">Walk safe, look up</p>
-        <div style="margin-top: 14px">
-          <div class="rule">
-            <span class="toast__icon"><img class="px" src="../ui/kit/assets/icon-walk.png" alt="" /></span>
-            <p class="t-body">Watch the path, not the phone. AR only opens when you tap.</p>
-          </div>
-          <div class="rule">
-            <span class="toast__icon" style="background: var(--offline); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--offline-l), inset 0 calc(-1 * var(--u)) 0 0 var(--offline-s)"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></span>
-            <p class="t-body">Some places have no signal. Finds still save and develop later.</p>
-          </div>
-          <div class="rule">
-            <span class="toast__icon" style="background: var(--alert-l); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--paper-l), inset 0 calc(-1 * var(--u)) 0 0 var(--alert)"><img class="px" src="../ui/kit/assets/icon-pin.png" alt="" /></span>
-            <p class="t-body">Tell someone where you're going. No road or fence is worth a "!".</p>
-          </div>
-        </div>
-        <div class="panel__actions">
-          <button class="btn">I'll be careful</button>
-        </div>
-        <p class="t-tag t-soft" style="margin-top: 12px; text-align: center">Shown once · read it again in Credits</p>
-      </div>
+    <section class="sheet rise" aria-labelledby="safety-title" style="padding-top: 28px">
+      <img class="local local--96" src="assets/locals/street-furniture.png" alt="Kerbkin, a street-furniture Local" style="position: absolute; right: 26px; top: -78px" />
+      <span class="bubble" style="left: 250px; top: -26px; transform: translate(-100%, -100%)">Eyes up out there!</span>
+      <h1 id="safety-title" class="t-headline">Before you head out</h1>
+      <ul class="rows" style="margin-top: 10px">
+        <li class="row" style="align-items: flex-start"><i class="icon" data-icon="eyeUp"></i><span class="row__label">Watch the path, not the phone. AR only opens when you tap.</span></li>
+        <li class="row" style="align-items: flex-start"><i class="icon" data-icon="noSignal"></i><span class="row__label">Some places have no signal. Finds still save and develop later.</span></li>
+        <li class="row" style="align-items: flex-start"><i class="icon" data-icon="tell"></i><span class="row__label">Tell someone where you’re going. No road or fence is worth a “!”.</span></li>
+      </ul>
+      <button class="pill pill--primary pill--wide" style="margin-top: 22px" data-go="map-rest">I’ll be careful</button>
+      <p class="t-caption soft" style="text-align: center; margin-top: 12px">Shown once · read it again in Credits</p>
     </section>
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

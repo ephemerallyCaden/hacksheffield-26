@@ -23,6 +23,8 @@ export interface MapSession {
   answerStir(): void;
   /** Debug: forgets every revealed hex and puts the player back at the track's start, so the walk reveals again. */
   forgetRevealed(): Promise<void>;
+  /** Debug: reveals every cell given (the board) without walking or stirring, so a district can show charted. */
+  revealBoard(cells: Iterable<string>): Promise<void>;
 }
 
 export interface MapSessionOptions {
@@ -101,6 +103,13 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
       await load();
       revealer = createRevealer();
       update({ player: start, revealed: new Set(), stirring: null });
+      await save();
+    },
+    async revealBoard(cells) {
+      if (state.walking) return;
+      await load();
+      revealer = createRevealer({ revealed: [...revealer.revealed(), ...cells] });
+      update({ revealed: new Set(revealer.revealed()) });
       await save();
     },
   };

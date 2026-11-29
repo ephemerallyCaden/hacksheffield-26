@@ -6,6 +6,9 @@ export const meta = {
   notes: "Graceful and curious: a tall, gently nodding spire of pink tubular bells that get smaller towards a tip of closed buds, the bigger bells' dark throats holding two big pale dots. Foxy peeks out of the biggest bell at the bottom, face tipped up, one leaf arm reaching up beside it, on a short thick stem that splits into two leaf feet.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The hips, which the body leans from. */
 const LEG_TOP = 0.095;
 const LEAN = 0.05;

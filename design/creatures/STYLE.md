@@ -21,7 +21,11 @@ Decided with the art owner in the `/creatures` rounds (2026-11-28; v2 after the 
 11. **Painted, hue-shifted shading:** shadows shift hue (towards cool or red-purple) instead of going darker or grey, and highlights shift warm. The `style.json` ramps already do this, so never introduce grey or black shading.
     **Toning:** every main part is toned with `kit.tone`, so top and front facets take `<hue>-light`, sides take `<hue>` and undersides and backs take `<hue>-shade`. Flat single-tone parts are only for tiny details.
 12. **Vibrant palette:** only `style.json` colours, which are saturated 3-tone ramps (`orange`, `orange-light`, `orange-shade`, …). At most 4 hues per creature, plus ink and glow. A new hue is added as a full ramp, saturated and warm.
-13. **Surface:** matte, with optional small glossy highlight spots (a few facets in `<hue>-light` or `white-light`, like a yolk's shine). No vertex colours. An **ink outline** (a black rim) is added to every creature by the pipeline at bake time (an inverted hull in the GLB, an edge pass in the renders), so modules don't build outlines themselves. It's style only, never colour, and it matches the map (`design/map/MAP-STYLE.md`).
+13. **Surface:** matte, with optional small glossy highlight spots (a few facets in `<hue>-light` or `white-light`, like a yolk's shine). No vertex colours. An **ink outline** (a black rim) is never built by modules:
+    - **3D (AR):** the GLB's only baked ink is the pipeline's inverted-hull outline (with `style.outline.enabled`), until research shows ViroReact can run the app's post-process (#241).
+    - **2D (the map's player and Locals frames, and the card sprites):** frames are captured **smooth** (antialiased, no nearest-neighbour pixels) with **no baked ink**. The app's live post-process (#241) pixelates them to the art-pixel grid and draws the ink from colour and alpha edges, the same pass as the map, so the outline matches it (`design/map/MAP-STYLE.md`).
+
+    It's style only, never colour.
 14. **Cartoon texture pass:** every creature gets a light `kit.texture` pass for **decoration, never wear**:
     - soft painterly grain or dots in a lighter or warmer tone of the part's own hue;
     - stylised sparkle highlights in `<hue>-light`;
