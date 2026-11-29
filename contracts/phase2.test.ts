@@ -86,10 +86,11 @@ describe("phase-2 contracts", () => {
       }
     }
 
-    const loot = Loot.safeParse({ kind: "item", id: "hi-vis-sash", name: "Hi-Vis Sash", tier: "rare" });
+    const badge = { kind: "badge", id: "street-furniture-badge", name: "Kerbkin Badge" };
+    const loot = Loot.safeParse({ ...badge, tier: "rare" });
     expect(loot.success ? [] : loot.error.issues, "Loot with a tier").toEqual([]);
     expect(loot.data).toMatchObject({ tier: "rare" });
-    expect(Loot.safeParse({ kind: "item", id: "hi-vis-sash", name: "Hi-Vis Sash", tier: "epic" }).success, "Loot tier is a Tier").toBe(false);
+    expect(Loot.safeParse({ ...badge, tier: "epic" }).success, "Loot tier is a Tier").toBe(false);
 
     const findResult = readJson(path.join(FIXTURES_DIR, "find-result", "local-cone.v1.json")) as {
       status: string;

@@ -35,5 +35,9 @@ export const Progression = z.strictObject({
     .min(2)
     .refine((xp) => xp[0] === 0, "level 1 starts at 0 XP")
     .refine((xp) => xp.every((value, i) => i === 0 || value > xp[i - 1]!), "thresholds ascend"),
+  /** Phase 3: Waypoints a new Local earns, by tier. */
+  waypointsPerTier: z.record(Tier, z.number().int().positive()),
+  /** Phase 3: the multiplier on Waypoints for an Off the Grid find. */
+  offGridMultiplier: z.number().int().min(1),
 });
 export type Progression = z.infer<typeof Progression>;

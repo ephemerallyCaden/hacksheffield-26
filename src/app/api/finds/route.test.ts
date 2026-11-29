@@ -329,4 +329,33 @@ describe("A retried find never overwrites its first result (#175)", () => {
     expect(FindResult.parse(await res.json())).toEqual(first);
     expect(await rowsOf(body.clientId)).toEqual(before);
   });
+
+  describe("Re-classifying a stale unfinished find never adds loot rows a second time (#198)", () => {
+    test("Given a find row older than 30 s with no result but with loot rows already stored, when its clientId is posted again and classifies as local, then the loot rows for that find equal the returned local.loot, with no duplicates", async () => {
+      const deviceId = uuid();
+      const body = fields();
+
+      const first = FindResult.parse(await (await retry(deviceId, body)).json());
+      expect(first.status).toBe("local");
+      expect(first.local?.loot.length).toBeGreaterThan(0);
+      await db.query(
+        "update finds set local_id = null, tier = null, xp = 0, result = null, created_at = $1 where client_id = $2",
+        [new Date(NOW.getTime() - 60_000).toISOString(), body.clientId],
+      );
+      expect((await rowsOf(body.clientId)).lootRows).toHaveLength(first.local?.loot.length ?? -1);
+
+      const res = await retry(deviceId, body);
+      expect(res.status).toBe(200);
+      const result = FindResult.parse(await res.json());
+      expect(result.status).toBe("local");
+
+      const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+      const { lootRows } = await rowsOf(body.clientId);
+      const stored = (lootRows as { kind: string; loot_id: string; name: string; tier: string }[])
+        .map((row) => ({ kind: row.kind, id: row.loot_id, name: row.name, tier: row.tier }))
+        .sort(byId);
+      const returned = (result.local?.loot ?? []).map(({ kind, id, name, tier }) => ({ kind, id, name, tier })).sort(byId);
+      expect(stored).toEqual(returned);
+    });
+  });
 });

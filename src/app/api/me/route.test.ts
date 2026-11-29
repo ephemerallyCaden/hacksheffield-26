@@ -104,11 +104,10 @@ describe("GET /api/me", () => {
     const duck = profile.locals.find((local) => local.localId === "rubber-duck");
     expect(duck).toMatchObject({ name: "Quackle", family: "oddity" });
 
+    // Item rows stored before #230 are left out: loot is badges only.
     expect(profile.loot.map((item) => `${item.kind}:${item.id}`).sort()).toEqual([
       "badge:oddity-badge",
       "badge:street-furniture-badge",
-      "item:hi-vis-sash",
-      "item:lost-button",
     ]);
   });
 });
