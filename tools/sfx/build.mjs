@@ -124,7 +124,14 @@ function plink() {
   });
 }
 
-const SOUNDS = { tick, click, thump, squeak, bump, plink };
+/** An XP orb or Waypoint coin lands in the HUD (#409): a short, soft blip on E6 with a quick upward chirp; the app
+ * plays it a little faster, so higher, for each landing in a row. */
+function collect() {
+  const phase = oscillator((t) => 1_319 * (1 + 0.12 * Math.min(1, t / 0.015)));
+  return render(0.09, 0.42, (t) => (Math.sin(phase(t)) + 0.25 * Math.sin(2 * phase(t))) * strike(t, 0.001, 0.028));
+}
+
+const SOUNDS = { tick, click, thump, squeak, bump, plink, collect };
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, make] of Object.entries(SOUNDS)) {

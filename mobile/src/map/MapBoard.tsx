@@ -31,7 +31,7 @@ import type { Atlas as TileAtlas, Board } from "./board";
 import { drawIds, type IdDraw, type Sprite } from "./draw";
 import { fogField } from "./fog";
 import { createParticles, stepParticles, type AmbientScene, type Particle } from "./particles";
-import { leanMoved, leanTarget, springStep, sway, type GrassClump, type Spring } from "./grass";
+import { leanMoved, leanTarget, springStep, sway, windAngle, type GrassClump, type Spring } from "./grass";
 
 // The board is drawn smooth; the app's post-process pixelates and inks it (#241, MAP-STYLE.md rule 9).
 const SMOOTH = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
@@ -59,12 +59,14 @@ const SQUASH = atlas.board.row / (Math.sqrt(3) * (atlasJson.hex.width / 2));
 const CLUMP_HEIGHT = 0.1;
 const SETTLE = atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex / 2 / (CLUMP_HEIGHT * atlasJson.pixelsPerMetre);
 
-/** Frames of `image` in one draw call. */
-function Sprites({ image, sprites }: { image: SkImage; sprites: Sprite[] }) {
-  const { rects, transforms } = useMemo(
-    () => ({ rects: sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), transforms: sprites.map(({ x, y, scale = 1 }) => Skia.RSXform(scale, 0, x, y)) }),
-    [sprites],
-  );
+/** A sprite's place: a tree (#403) leans in the wind `time` seconds in about its base, unless `still`. */
+const placeOf = ({ x, y, scale = 1, sway: swaying }: Sprite, time: number, still: boolean): SkRSXform =>
+  swaying ? Skia.RSXformFromRadians(scale, windAngle(swaying, time, still), swaying.x, swaying.y, PIVOT_X, PIVOT_Y) : Skia.RSXform(scale, 0, x, y);
+
+/** Frames of `image` in one draw call, the trees among them swaying at `time`. */
+function Sprites({ image, sprites, time = 0, still = true }: { image: SkImage; sprites: Sprite[]; time?: number; still?: boolean }) {
+  const rects = useMemo(() => sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), [sprites]);
+  const transforms = useMemo(() => sprites.map((sprite) => placeOf(sprite, time, still)), [sprites, time, still]);
   return <Atlas image={image} sprites={rects} transforms={transforms} sampling={SMOOTH} />;
 }
 
@@ -236,11 +238,11 @@ function drawRuns(canvas: SkCanvas, runs: IdRun[]) {
   }
 }
 
-const spriteEntry = (image: SkImage, draw: IdDraw, { rect: r, x, y, scale = 1 }: Sprite): [SkImage, IdDraw, SkRect, SkRSXform] => [
+const spriteEntry = (image: SkImage, draw: IdDraw, sprite: Sprite, time = 0, still = true): [SkImage, IdDraw, SkRect, SkRSXform] => [
   image,
   draw,
-  rect(r.x, r.y, r.w, r.h),
-  Skia.RSXform(scale, 0, x, y),
+  rect(sprite.rect.x, sprite.rect.y, sprite.rect.w, sprite.rect.h),
+  placeOf(sprite, time, still),
 ];
 
 /**
@@ -254,16 +256,19 @@ function useIdLayer(
   player: Sprite,
   angles: ReadonlyMap<GrassClump, number>,
   camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
+  wind: { time: number; still: boolean },
 ): SkPicture | null {
   const { tiles, figure, ids } = images;
+  const { time, still } = wind;
   const plan = useMemo(() => drawIds(atlas, layers), [layers]);
   const board = useMemo(() => {
     if (!ids) return null;
     const from = (draw: IdDraw) => (draw?.source === "ids" ? ids : tiles);
-    const behind = idRuns(layers.behind.map((sprite, i) => spriteEntry(from(plan.behind[i]), plan.behind[i], sprite)));
-    const front = idRuns(layers.front.map((sprite, i) => spriteEntry(from(plan.front[i]), plan.front[i], sprite)));
+    // The trees lean as the colour layer's do: at the fog's clock, so the two match (#403).
+    const behind = idRuns(layers.behind.map((sprite, i) => spriteEntry(from(plan.behind[i]), plan.behind[i], sprite, time, still)));
+    const front = idRuns(layers.front.map((sprite, i) => spriteEntry(from(plan.front[i]), plan.front[i], sprite, time, still)));
     return { behind, front };
-  }, [ids, tiles, layers, plan]);
+  }, [ids, tiles, layers, plan, time, still]);
   const world = useMemo(() => {
     if (!board) return null;
     const clumps = (list: GrassClump[], draws: IdDraw[]) =>
@@ -421,23 +426,24 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   useEffect(() => {
     Object.assign(scene.current, sources, { view: { x: -offset.x / zoom, y: -offset.y / zoom, width: size.width / zoom, height: size.height / zoom } });
   }, [sources, offset.x, offset.y, zoom, size.width, size.height]);
-  const { angles, settled, particles, time } = useWorldMotion(walker, useReduceMotion(), scene);
+  const still = useReduceMotion();
+  const { angles, settled, particles, time } = useWorldMotion(walker, still, scene);
   const tileIds = useImage(require("../../assets/map/tiles-ids.png"), () =>
     console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
   );
-  const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size });
+  const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size }, { time, still });
   // The map's own images and pictures go when it does (#369), so AR has the memory.
   useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
   return (
-    <Canvas style={style} opaque accessibilityLabel="Map of the demo area">
+    <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
       <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink} ids={ids} fog={fog} time={time}>
         <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
-          <Sprites image={tiles} sprites={layers.behind} />
+          <Sprites image={tiles} sprites={layers.behind} time={time} still={still} />
           <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
           <Sprites image={figure} sprites={[player]} />
           <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
-          <Sprites image={tiles} sprites={layers.front} />
+          <Sprites image={tiles} sprites={layers.front} time={time} still={still} />
           <Particles pool={particles} />
         </Group>
       </PixelInk>
