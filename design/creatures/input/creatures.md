@@ -114,3 +114,14 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Must have: reads instantly as a cute cat from every side; tabby stripes and curled tail
 - Avoid: noise, a flat cutout, realistic fur
 - Notes: Redesigned from scratch (blind to the earlier attempts). Open question: it has pink blush cheeks, against STYLE rule 13.
+
+## street-piano
+- Kind: family
+- Object: a public street piano: a painted upright, like the ones in Sheffield station
+- Family: street piano
+- Name: Plinkle
+- Personality: playful, show-off, a bit out of tune
+- Look: A stubby, rounded upright piano with a solid sky-blue body (the `sky` ramp, toned), community-painted with a few big bold yellow daisies with cream centres on the front panels, sides, back and lid, and a few soft cream blobs (cartoon decoration only, P3: a few large shapes, no specks, no polka dots). A small dot face with a U smile on the upper panel above the keys, at the standard kit.face size and spacing, like the other Locals (STYLE rules 8 and 9). The keyboard is just a keyboard: cream keys and dark `wire` keys across the front. The lid is tipped up like a little hat on a brass barrel hinge sunk into the top (no floating gap, STYLE rule 1), and it stands on stubby cream boots with brass pedals for toes. Reads as a piano from every side.
+- Must have: sky blue, which no other Local is; big painted yellow daisies; a real keyboard; the lid tipped up like a hat, seated on its hinge
+- Avoid: realistic wood grain, a grand-piano shape, thin legs, lettering or brand marks, polka dots, the keyboard as a mouth
+- Notes: Art owner decisions (2026-11-29) replace the first brief's purple, polka dots and keyboard grin. Motion: in `idle` it bounces as if humming and a few keys dip in sequence, as if it's playing to itself (the keys are `extra-*` parts); in `happy` it does a little two-hop flourish.

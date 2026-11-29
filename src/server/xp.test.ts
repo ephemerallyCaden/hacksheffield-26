@@ -38,6 +38,19 @@ describe("xp", () => {
     }
   });
 
+  test("xpFor reads both bonuses from progression", () => {
+    const tuned = { ...progression, xpPerTier: { ...progression.xpPerTier, common: 10 }, newFamilyBonus: 2, newAreaBonus: 0.5 } as Progression;
+    const at = (isNewFamily: boolean, isNewArea: boolean) =>
+      xpFor({ ...base, progression: tuned, tier: "common", isNewFamily, isNewArea });
+    expect(at(false, false), "no bonus").toBe(10);
+    expect(at(true, false), "newFamilyBonus 2").toBe(30);
+    expect(at(false, true), "newAreaBonus 0.5").toBe(15);
+    expect(at(true, true), "both").toBe(35);
+
+    const none = { ...tuned, newFamilyBonus: 0, newAreaBonus: 0 } as Progression;
+    expect(xpFor({ ...base, progression: none, tier: "common", isNewFamily: true, isNewArea: true }), "zero bonuses").toBe(10);
+  });
+
   test("levelFor(totalXp) uses the thresholds, and levelUp is true exactly when a find crosses one", () => {
     const level = (totalXp: number) => levelFor({ progression, totalXp, xpGained: 0 }).level;
     expect(level(0)).toBe(1);
