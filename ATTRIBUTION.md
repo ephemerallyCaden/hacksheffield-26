@@ -10,6 +10,7 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [Overture Maps](https://overturemaps.org/) release 2026-11-18.0: `base/land_use`, `base/water`, `buildings/building`, `transportation/segment` | parks, farmland and woods; water; building cover; footways and paths | ODbL. © Overture Maps Foundation, including © OpenStreetMap contributors and the other sources listed in [Overture's attribution](https://docs.overturemaps.org/attribution/) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | landmarks (places of worship, memorials, viewpoints, peaks, historic sites) | ODbL. © OpenStreetMap contributors |
 | [Kontur Population](https://data.humdata.org/organization/kontur) (Great Britain, 2023-11-01, `kontur_population_GB_20231101`) | population density per hex | CC BY 4.0. © Kontur |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-cover.mjs`, #16) | the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length | ODbL. © OpenStreetMap contributors |
 
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.

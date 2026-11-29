@@ -10,10 +10,12 @@ import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
 import { SIDES, side } from "./hex.mjs";
 
-/** The demo area (design/map/DEMO-AREA.md): its terrain pack, its height steps and the landmarks the board shows. */
+/** The demo area (design/map/DEMO-AREA.md): its terrain and cover packs, its height steps and the landmarks it shows. */
 const DEMO = {
   name: "Demo area: Weston Park → the Diamond → Sheffield Cathedral",
   terrain: "fixtures/terrain/sample.v1.json",
+  // Each hex's ground cover from OpenStreetMap (pipeline/map-cover.mjs), which picks its tile.
+  cover: "fixtures/cover/demo.v1.json",
   // DEMO-AREA.md → Terrain per place: 25 m terraces.
   terrace: 25,
   // Sheffield Cathedral, a listed church.
@@ -135,9 +137,10 @@ function drawPreview(board, { json, sheet }, view) {
  */
 export function demoPack({ style, tiles, rendered }, root) {
   const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), style.map.render.background);
-  const pack = JSON.parse(readFileSync(path.join(root, DEMO.terrain), "utf8"));
+  const [pack, cover] = [DEMO.terrain, DEMO.cover].map((file) => JSON.parse(readFileSync(path.join(root, file), "utf8")));
   const info = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta]));
-  const board = layoutBoard(pack, packed.json, { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed: style.map.seed });
+  const options = { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed: style.map.seed, cover };
+  const board = layoutBoard(pack, packed.json, options);
   const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
   return {
     board,

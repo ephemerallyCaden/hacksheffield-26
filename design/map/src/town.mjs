@@ -1,9 +1,18 @@
 // Town: a dense storybook village. Six to eleven tall, narrow houses with cream walls and big overhanging hat roofs are
 // packed together at varied heights and depths, some up on terraces, their roofs overlapping, with bushes and orange
-// shrubs in the narrow gaps and a path winding through; one variant has a church with a tower and spire. The houses
+// shrubs in the narrow gaps and a path winding through; one variant has a church with a tower and spire. Sparser
+// variants set a few cottages among gardens and round trees, round a leafy square, or along a straight high street,
+// so a board can follow how built-up each hex really is. The houses
 // are cosy background props: one builder, seeded in size, height and roof, a few large shapes each with small dark
 // window and door slots. Every building faces south (+Z), towards the camera, and rises above the tile.
-export const meta = { id: "town", name: "Town", variants: 4, landmarks: { church: 3 } };
+export const meta = {
+  id: "town",
+  name: "Town",
+  variants: 8,
+  landmarks: { church: 3 },
+  // What each variant is, for a map to pick by a hex's ground cover (design/map/README.md → A tile module).
+  kinds: ["dense", "mid", "mid", "church", "sparse", "square", "street", "sparse"],
+};
 
 /** A mesh from `triangles` (arrays of three [x, y, z] corners) of a convex solid, each wound to face outwards. */
 function convex(THREE, kit, triangles, colour) {
@@ -183,8 +192,38 @@ function path(THREE, kit, points, width = 0.042) {
   return place(ground, 0, 0.0055, 0);
 }
 
+/** A round garden tree, `size` its crown's radius: a short trunk under two or three canopy balls. */
+function tree(THREE, kit, size) {
+  const group = new THREE.Group();
+  group.add(place(kit.cylinder(size * 0.22, size * 0.3, size * 1.3, "cliff", { segments: 5 }), 0, size * 0.65, 0));
+  for (let crown = 0; crown < 3; crown++) {
+    const angle = (crown * 2 * Math.PI) / 3 + kit.random();
+    const ball = kit.sphere(size * (0.75 + kit.random() * 0.25), "woodland-canopy");
+    group.add(place(ball, Math.cos(angle) * size * 0.45, size * (1.7 + crown * 0.35), Math.sin(angle) * size * 0.45));
+  }
+  return group;
+}
+
+/** A paved square of half-sizes `x` and `z`, a rounded slab of path stone laid on the ground layer, as a path is. */
+function plaza(THREE, kit, { at: [px, pz], x, z }) {
+  const slab = stack(THREE, kit, [{ y: 0, x, z }, { y: 0.0055, x, z }], "path-light", 0.5);
+  const ground = new THREE.Group().add(slab);
+  ground.name = "ground";
+  return place(ground, px, 0, pz);
+}
+
+/** A round stone fountain: a cream basin of water with a spout in the middle. */
+function fountain(THREE, kit) {
+  const group = new THREE.Group();
+  group.add(stack(THREE, kit, [{ y: 0, x: 0.03, z: 0.03 }, { y: 0.016, x: 0.03, z: 0.03 }], "render", 0.45));
+  group.add(stack(THREE, kit, [{ y: 0.016, x: 0.023, z: 0.023 }, { y: 0.0175, x: 0.023, z: 0.023 }], "water-shallow", 0.45));
+  group.add(place(kit.cylinder(0.005, 0.007, 0.03, "render", { segments: 6 }), 0, 0.03, 0));
+  return group;
+}
+
 const GREEN = "woodland-canopy";
 const ORANGE = "shrub";
+const PINK = "flower";
 
 // Walls: the front, towards the key light, takes the light tone, the east side the base and the west side the pale
 // blue shade. Roofs: the slopes facing the light take the light tone, the far and west ones the shade.
@@ -200,8 +239,9 @@ const CAP_TONE = { light: 0.84, shade: 0.74 };
  * - `terraces`: { at, x, z, height }, from the back;
  * - `houses`: { at, level, storeys }, seeded in everything else and turned 0.2-0.4 radians, so their pale blue west
  *   sides show;
- * - `bushes`: { at, colour, size };
- * - `path`: the points it winds through;
+ * - `bushes`: { at, colour, size }, and `trees`: { at, size };
+ * - `path`: the points it winds through, `width` wide (a lane's, if not given);
+ * - `plaza`: { at, x, z }, a paved square, and `fountain`: where one stands on it;
  * - `church`: { at, turn }.
  * Every house centre stays within about half the apothem of the middle, clear of any bank.
  */
@@ -296,6 +336,91 @@ const LAYOUTS = [
       { at: [-0.14, -0.065], colour: GREEN, size: 0.014 },
     ],
   },
+  // Cottages: a few two-storey houses among gardens and round trees, along a lane up to the north-east.
+  {
+    path: [[-0.03, 0.14], [-0.012, 0.06], [0.03, -0.02], [0.085, -0.1], [0.11, -0.135]],
+    houses: [
+      { at: [-0.09, -0.075], storeys: 2 },
+      { at: [0.07, 0.045], storeys: 2 },
+      { at: [-0.08, 0.075], storeys: 2 },
+    ],
+    trees: [
+      { at: [0.11, -0.04], size: 0.034 },
+      { at: [-0.135, 0.0], size: 0.03 },
+      { at: [0.0, -0.115], size: 0.032 },
+      { at: [0.125, 0.1], size: 0.026 },
+    ],
+    bushes: [
+      { at: [-0.035, -0.06], colour: PINK, size: 0.012 },
+      { at: [0.04, 0.1], colour: ORANGE, size: 0.013 },
+      { at: [-0.125, 0.105], colour: PINK, size: 0.012 },
+      { at: [0.105, 0.02], colour: GREEN, size: 0.014 },
+      { at: [-0.045, 0.12], colour: GREEN, size: 0.013 },
+    ],
+  },
+  // A leafy square: a broad paved square with a fountain, two trees at its back, and houses round its back and sides,
+  // open to the south.
+  {
+    plaza: { at: [0.0, 0.04], x: 0.1, z: 0.075 },
+    fountain: [0.005, 0.05],
+    houses: [
+      { at: [-0.085, -0.12], storeys: 3 },
+      { at: [-0.01, -0.13], storeys: 3 },
+      { at: [0.07, -0.115], storeys: 3 },
+      { at: [-0.14, -0.04], storeys: 2 },
+      { at: [0.14, -0.045], storeys: 2 },
+    ],
+    trees: [
+      { at: [-0.07, -0.025], size: 0.028 },
+      { at: [0.075, -0.02], size: 0.026 },
+    ],
+    bushes: [
+      { at: [-0.12, 0.1], colour: GREEN, size: 0.013 },
+      { at: [0.12, 0.095], colour: PINK, size: 0.011 },
+    ],
+  },
+  // A high street: a broad straight street west to east across the front, tall houses lined along its north side and
+  // a lower row behind them.
+  {
+    path: [[-0.175, 0.07], [0.0, 0.058], [0.175, 0.046]],
+    width: 0.062,
+    houses: [
+      { at: [-0.12, 0.0], storeys: 3 },
+      { at: [-0.062, -0.006], storeys: 3 },
+      { at: [-0.004, -0.012], storeys: 3 },
+      { at: [0.054, -0.018], storeys: 3 },
+      { at: [0.11, -0.024], storeys: 3 },
+      { at: [-0.09, -0.1], storeys: 2 },
+      { at: [0.0, -0.11], storeys: 2 },
+      { at: [0.085, -0.115], storeys: 2 },
+    ],
+    bushes: [
+      { at: [-0.1, 0.12], colour: GREEN, size: 0.012 },
+      { at: [0.02, 0.115], colour: ORANGE, size: 0.011 },
+      { at: [0.12, 0.1], colour: PINK, size: 0.011 },
+    ],
+  },
+  // Cottages round a green: houses with gardens set back round an open lawn, trees at its far side.
+  {
+    path: [[0.05, 0.14], [0.02, 0.07], [-0.03, 0.01], [-0.09, -0.06], [-0.12, -0.12]],
+    houses: [
+      { at: [0.085, -0.085], storeys: 2 },
+      { at: [-0.07, 0.06], storeys: 2 },
+      { at: [0.11, 0.055], storeys: 2 },
+    ],
+    trees: [
+      { at: [-0.12, -0.02], size: 0.032 },
+      { at: [0.0, -0.11], size: 0.034 },
+      { at: [-0.13, 0.095], size: 0.026 },
+      { at: [0.14, -0.02], size: 0.028 },
+    ],
+    bushes: [
+      { at: [0.045, -0.05], colour: PINK, size: 0.012 },
+      { at: [0.07, 0.1], colour: GREEN, size: 0.014 },
+      { at: [-0.03, 0.1], colour: ORANGE, size: 0.012 },
+      { at: [0.13, 0.1], colour: PINK, size: 0.011 },
+    ],
+  },
 ];
 
 export default function build({ THREE, kit, tile }) {
@@ -303,7 +428,7 @@ export default function build({ THREE, kit, tile }) {
   const ground = tile.ground("town", { relief: 0.004 });
   kit.texture(ground, "patches", { colour: "grass", size: 0.08, density: 0.35 });
   root.add(ground);
-  const { terraces = [], path: lane, houses, bushes, church: landmark } = LAYOUTS[tile.variant];
+  const { terraces = [], path: lane, width, plaza: square, fountain: spout, houses, bushes, trees = [], church: landmark } = LAYOUTS[tile.variant];
   const tops = terraces.map(({ height }) => height + TERRACE_CAP);
   const add = (piece, [x, z], { y = 0, turn = 0, tone } = {}) => {
     const holder = place(new THREE.Group().add(piece), x, y, z);
@@ -314,13 +439,16 @@ export default function build({ THREE, kit, tile }) {
     holder.traverse((node) => node.name === "window" && kit.tone(node, SLOT_TONE));
     root.add(holder);
   };
-  if (lane) root.add(path(THREE, kit, lane));
+  if (square) root.add(plaza(THREE, kit, square));
+  if (lane) root.add(path(THREE, kit, lane, width));
+  if (spout) add(fountain(THREE, kit), spout, { tone: WALL_TONE });
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
   for (const { at, level, storeys } of houses) {
     const turn = 0.2 + kit.random() * 0.2;
     add(house(THREE, kit, { storeys }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
   }
+  for (const { at, size } of trees) add(tree(THREE, kit, size), at);
   for (const { at, colour, size } of bushes) add(bush(THREE, kit, colour, size), at);
   return root;
 }

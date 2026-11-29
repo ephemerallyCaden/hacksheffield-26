@@ -28,15 +28,26 @@ export type LayoutOptions = {
   cover?: readonly HexCover[];
 };
 
+// Ground cover thresholds (shares of a hex; `busy` in metres of street), set against the demo area's OSM data
+// (fixtures/cover/demo.v1.json): woods and parks with few buildings; the densest sixth of town; squares and car parks;
+// sparse or leafy streets; and busy ones.
+const COVER = { woods: 0.2, park: 0.45, open: 0.25, dense: 0.47, paved: 0.11, sparse: 0.25, leafy: 0.2, busy: 2500 };
+
 /**
  * The tile a hex shows from its terrain and its ground cover: a green town hex becomes `grass`, or `woodland` under
  * trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as it is.
  */
 export function tileKind(terrain: string, cover: HexCover | undefined): { terrain: string; kind?: string } {
-  void terrain;
-  void cover;
-  throw new Error("not implemented");
+  if (terrain !== "town" || !cover) return { terrain };
+  if (cover.trees >= COVER.woods && cover.buildings < COVER.woods) return { terrain: "woodland" };
+  if (cover.green >= COVER.park && cover.buildings < COVER.open) return { terrain: "grass" };
+  if (cover.buildings >= COVER.dense) return { terrain, kind: "dense" };
+  if (cover.paved >= COVER.paved) return { terrain, kind: "square" };
+  if (cover.buildings < COVER.sparse || cover.green >= COVER.leafy) return { terrain, kind: "sparse" };
+  if (cover.streets >= COVER.busy) return { terrain, kind: "street" };
+  return { terrain, kind: "mid" };
 }
+
 
 const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
 /** The neighbour across each side, in board steps: columns east and half-rows south. */
@@ -102,22 +113,28 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
       return next === undefined ? [] : [[side, next] as const];
     }),
   );
-  // Heights in whole terraces from the lowest hex; water sits a step below the land round it.
+  // Each hex's tile from its ground cover. Heights in whole terraces from the lowest hex; water sits a step below the
+  // land round it.
+  const covers = new Map((options.cover ?? []).map((cover) => [cover.h3, cover]));
+  const shown = pack.map(({ h3, terrain }) => tileKind(terrain, covers.get(h3)));
   const lowest = Math.min(...pack.map((hex) => hex.elevation));
   const terraces = pack.map((hex) => Math.floor((hex.elevation - lowest) / options.terrace));
-  const wet = (n: number) => pack[n].terrain === WATER;
+  const wet = (n: number) => shown[n].terrain === WATER;
   const levels = terraces.map((height, n) =>
     wet(n) ? Math.min(height, ...neighbours[n].filter(([, m]) => !wet(m)).map(([, m]) => terraces[m] - 1)) : height,
   );
   const heights = levels.map((level) => level - Math.min(...levels));
 
-  const variants = pack.map(({ h3, terrain, landmark }) => {
+  // A landmark's variant where the board shows it; else, seeded, one of the variants of the hex's kind, or of any kind.
+  const variants = pack.map(({ h3, landmark }, n) => {
+    const { terrain, kind } = shown[n];
     const tile = options.tiles[terrain];
-    const shown = landmark && options.landmarks.includes(h3) ? tile.landmarks?.[landmark] : undefined;
-    if (shown !== undefined) return shown;
+    const marked = landmark && options.landmarks.includes(h3) ? tile.landmarks?.[landmark] : undefined;
+    if (marked !== undefined) return marked;
     const reserved = new Set(Object.values(tile.landmarks ?? {}));
     const free = Array.from({ length: tile.variants }, (_, v) => v).filter((v) => !reserved.has(v));
-    const choices = free.length ? free : [0];
+    const kinded = free.filter((v) => tile.kinds?.[v] === kind);
+    const choices = kinded.length ? kinded : free.length ? free : [0];
     return choices[hash(`${options.seed}:${h3}`) % choices.length];
   });
 
@@ -125,7 +142,8 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   const ox = Math.ceil(atlas.anchor[0] - Math.min(...raw.map(({ x }) => x)));
   // A pixel spare at the top, as `y` is rounded twice (from the rounded `base`).
   const oy = Math.ceil(atlas.anchor[1] - Math.min(...raw.map(({ base }, n) => base - heights[n] * rise))) + 1;
-  const hexes: BoardHex[] = pack.map(({ h3, terrain, landmark }, n) => {
+  const hexes: BoardHex[] = pack.map(({ h3, landmark }, n) => {
+    const { terrain } = shown[n];
     const height = heights[n];
     const base = Math.round(raw[n].base + oy);
     const edges: BoardEdge[] = [];

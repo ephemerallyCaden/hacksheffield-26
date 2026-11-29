@@ -24,7 +24,7 @@ Run these from the repo root.
 | `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
 | `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
-| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below), repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`) from their H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
+| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below), repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets), from their H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
 
 All three are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
@@ -92,7 +92,9 @@ export default function build({ THREE, kit, tile }) {
   water it slopes down instead (see the edge pieces below). The tile with id `water` is the water. `landmarks`
   (optional) names the variant that shows a landmark, by its type in `contracts/terrain.ts` (town: `{ church: 3 }`):
   a board shows it only in the hexes it lists as landmarks (the demo lists Sheffield Cathedral) and picks every other
-  hex's variant from the rest.
+  hex's variant from the rest. `kinds` (optional, one per variant) says what each variant is, such as town's
+  `dense`, `mid`, `sparse`, `square` and `street`: a board picks a hex's kind from its ground cover (`tileKind` in
+  `mobile/src/map/layout.ts`), then one of that kind's variants.
 - **Seeding:** each variant builds with a kit seeded from `seed`, the id and the variant, so a hex always looks the
   same. `Math.random` is seeded too, while the module loads and while it builds.
 - **Coordinates:** the hex centre is at the origin, its top at y = 0, north towards −Z and south (towards the camera)

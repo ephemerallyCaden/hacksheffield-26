@@ -9,7 +9,7 @@
     {
       "h3": "8919420c91bffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 7,
       "height": 0,
       "landmark": "church",
       "x": 745,
@@ -25,7 +25,7 @@
     {
       "h3": "8919420c957ffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 6,
       "height": 0,
       "landmark": "church",
       "x": 649,
@@ -42,7 +42,7 @@
     {
       "h3": "8919420c903ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 2,
       "height": 0,
       "landmark": "viewpoint",
       "x": 841,
@@ -59,7 +59,7 @@
     {
       "h3": "8919420c943ffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 6,
       "height": 0,
       "landmark": "heritage",
       "x": 553,
@@ -76,7 +76,7 @@
     {
       "h3": "8919420c90bffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 5,
       "height": 0,
       "x": 745,
       "y": 132,
@@ -94,7 +94,7 @@
     {
       "h3": "8919420c907ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 7,
       "height": 0,
       "landmark": "memorial",
       "x": 937,
@@ -110,7 +110,7 @@
     {
       "h3": "8919420c94bffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 4,
       "height": 0,
       "x": 457,
       "y": 164,
@@ -126,7 +126,7 @@
     {
       "h3": "8919420c947ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 5,
       "height": 0,
       "x": 649,
       "y": 164,
@@ -144,7 +144,7 @@
     {
       "h3": "8919420c90fffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 0,
       "height": 0,
       "landmark": "church",
       "x": 841,
@@ -186,7 +186,7 @@
     {
       "h3": "8919420c94fffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 1,
       "height": 1,
       "landmark": "church",
       "x": 553,
@@ -256,7 +256,7 @@
     {
       "h3": "8919420c93bffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 5,
       "height": 0,
       "x": 937,
       "y": 196,
@@ -294,7 +294,7 @@
     {
       "h3": "8919420cbb3ffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 4,
       "height": 1,
       "x": 457,
       "y": 212,
@@ -318,7 +318,7 @@
     {
       "h3": "8919420c97bffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 0,
       "height": 1,
       "x": 649,
       "y": 212,
@@ -342,7 +342,7 @@
     {
       "h3": "8919420c977ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 0,
       "height": 1,
       "landmark": "church",
       "x": 841,
@@ -408,7 +408,7 @@
     },
     {
       "h3": "8919420cbbbffff",
-      "terrain": "town",
+      "terrain": "woodland",
       "variant": 1,
       "height": 2,
       "x": 361,
@@ -424,12 +424,12 @@
       },
       "edges": [
         {
-          "style": "cliff",
+          "style": "log",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "cliff",
+          "style": "log",
           "side": "ne",
           "drop": 1
         }
@@ -508,7 +508,7 @@
     {
       "h3": "8919420c92bffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 1,
       "height": 0,
       "landmark": "memorial",
       "x": 937,
@@ -579,7 +579,7 @@
     {
       "h3": "8919420cba3ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 7,
       "height": 2,
       "landmark": "memorial",
       "x": 457,
@@ -609,7 +609,7 @@
     {
       "h3": "8919420c96bffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 5,
       "height": 1,
       "landmark": "memorial",
       "x": 649,
@@ -628,7 +628,7 @@
     {
       "h3": "8919420c967ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 0,
       "height": 0,
       "landmark": "memorial",
       "x": 841,
@@ -645,7 +645,7 @@
     {
       "h3": "8919420cb03ffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 4,
       "height": 4,
       "x": 169,
       "y": 263,
@@ -709,7 +709,7 @@
     {
       "h3": "8919420cba7ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 6,
       "height": 1,
       "landmark": "memorial",
       "x": 553,
@@ -728,7 +728,7 @@
     {
       "h3": "8919420c96fffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 0,
       "height": 1,
       "landmark": "memorial",
       "x": 745,
@@ -751,7 +751,7 @@
     {
       "h3": "8919420cb0bffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 2,
       "height": 5,
       "x": 73,
       "y": 280,
@@ -777,7 +777,7 @@
     {
       "h3": "8919420cb07ffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 4,
       "height": 3,
       "x": 265,
       "y": 310,
@@ -795,7 +795,7 @@
     {
       "h3": "8919420cbafffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 1,
       "height": 2,
       "landmark": "church",
       "x": 457,
@@ -825,7 +825,7 @@
     {
       "h3": "891942396d3ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 5,
       "height": 1,
       "landmark": "church",
       "x": 649,
@@ -842,7 +842,7 @@
     {
       "h3": "8919420cb0fffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 7,
       "height": 4,
       "x": 169,
       "y": 326,
@@ -865,7 +865,7 @@
     {
       "h3": "8919420cb33ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 2,
       "height": 3,
       "x": 361,
       "y": 341,
@@ -894,7 +894,7 @@
     {
       "h3": "891942396dbffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 4,
       "height": 1,
       "landmark": "church",
       "x": 553,
@@ -911,7 +911,7 @@
     {
       "h3": "8919420cb3bffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 1,
       "height": 4,
       "landmark": "church",
       "x": 265,
@@ -973,7 +973,7 @@
     {
       "h3": "8919420cb77ffff",
       "terrain": "town",
-      "variant": 0,
+      "variant": 2,
       "height": 4,
       "x": 169,
       "y": 390,
@@ -994,7 +994,7 @@
     {
       "h3": "8919420cb23ffff",
       "terrain": "town",
-      "variant": 1,
+      "variant": 4,
       "height": 3,
       "x": 361,
       "y": 405,
@@ -1016,7 +1016,7 @@
     {
       "h3": "8919420cb2bffff",
       "terrain": "town",
-      "variant": 2,
+      "variant": 7,
       "height": 3,
       "x": 265,
       "y": 437,

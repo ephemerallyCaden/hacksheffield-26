@@ -74,10 +74,14 @@ const Meta = z.object({
   // The variant that shows a landmark (contracts/terrain.ts → LandmarkType), by type: a map shows it only in the
   // hexes it names, and picks the other hexes' variants from the rest.
   landmarks: z.record(z.string(), z.number().int().min(0)).optional(),
-}).refine((meta) => Object.values(meta.landmarks ?? {}).every((variant) => variant < meta.variants), {
-  message: "a landmark's variant must be one of the tile's variants",
-  path: ["landmarks"],
-});
+  // Each variant's kind ("dense", "sparse", …), which a map picks per hex from its ground cover (mobile/src/map/layout.ts).
+  kinds: z.array(z.string().min(1)).optional(),
+})
+  .refine((meta) => Object.values(meta.landmarks ?? {}).every((variant) => variant < meta.variants), {
+    message: "a landmark's variant must be one of the tile's variants",
+    path: ["landmarks"],
+  })
+  .refine((meta) => !meta.kinds || meta.kinds.length === meta.variants, { message: "kinds needs one kind per variant", path: ["kinds"] });
 
 /**
  * Every tile module in `dir`, sorted: { meta, build }. Each is imported with `Math.random` seeded from `seed` and its
