@@ -11,12 +11,14 @@ import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
+import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
 
@@ -39,6 +41,20 @@ const SHEET_HEX = 128;
 const COLUMNS = 5;
 /** How long the adventurer takes to run to the walk's next position: the track's step. */
 const STEP_MS = 2000;
+
+/** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
+const BOARD_CELLS = board.hexes.map((hex) => hex.h3);
+
+/** Each district with the board point its label stands on; a district with no board cells gets no label. */
+const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
+  const centre = districtCentre(district.cell, BOARD_CELLS);
+  if (!centre) return [];
+  const [lng, lat] = centre;
+  const { x, y } = locate(board, { lat, lng });
+  return [{ ...district, x, y }];
+});
+/** A district label's box, centred on its point; a longer name wraps. */
+const LABEL_WIDTH = 200;
 
 /** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
 const session = createMapSession({
@@ -69,11 +85,16 @@ function poseAt(glide: Glide, now: number) {
 /**
  * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed
  * over it, and the adventurer on the glowing hex it stands in. The player pans the board; "Simulate walk" walks the
- * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR).
+ * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR). Each
+ * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
   const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
+  const districts = useMemo(
+    () => DISTRICT_LABELS.map((district) => ({ ...district, ...districtCompletion(revealed, district.cell, BOARD_CELLS) })),
+    [revealed],
+  );
   const [layers, setLayers] = useState(lastHints);
   const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
   const [failed, setFailed] = useState(false);
@@ -182,20 +203,39 @@ export function MapScreen({ navigate }: Props) {
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
         {tiles && figure && viewport.width > 0 ? (
-          <MapBoard
-            style={StyleSheet.absoluteFill}
-            tiles={tiles}
-            figure={figure}
-            layers={sprites}
-            player={player}
-            walker={at}
-            background={BACKGROUND}
-            zoom={zoom}
-            offset={offset}
-            size={viewport}
-            pixelSize={pixelSize}
-            ink={ink}
-          />
+          <>
+            <MapBoard
+              style={StyleSheet.absoluteFill}
+              tiles={tiles}
+              figure={figure}
+              layers={sprites}
+              player={player}
+              walker={at}
+              background={BACKGROUND}
+              zoom={zoom}
+              offset={offset}
+              size={viewport}
+              pixelSize={pixelSize}
+              ink={ink}
+            />
+            {districts.map(({ cell, name, x, y, percent, charted }) => (
+              <View
+                key={cell}
+                style={[styles.district, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) }]}
+                accessible
+              >
+                {charted && (
+                  <View style={styles.flag}>
+                    <View style={styles.flagCloth} />
+                  </View>
+                )}
+                <View style={styles.districtLabel}>
+                  <Text style={styles.districtName}>{name}</Text>
+                  <Text style={styles.districtPercent}>{charted ? "Charted" : `${percent}% explored`}</Text>
+                </View>
+              </View>
+            ))}
+          </>
         ) : (
           <Text style={styles.status} accessibilityLiveRegion="polite">
             {failed ? "The map could not be loaded." : "Loading the map…"}
@@ -215,6 +255,8 @@ export function MapScreen({ navigate }: Props) {
           <DebugPanel />
           <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
           <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+          <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
+          <Button title="Credits" onPress={() => navigate({ type: "openCredits" })} />
         </ScrollView>
       )}
 
@@ -223,6 +265,8 @@ export function MapScreen({ navigate }: Props) {
         <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
         <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
       </View>
+
+      <MapNotices cell={at.cell} {...hinted} />
     </View>
   );
 }
@@ -243,6 +287,20 @@ const styles = StyleSheet.create({
     backgroundColor: ramps.render.light,
   },
   stirText: { fontSize: 20, fontWeight: "bold", color: ink, textAlign: "center" },
+  district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
+  flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
+  flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
+  districtLabel: {
+    alignItems: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 6,
+    backgroundColor: ramps.render.light,
+  },
+  districtName: { fontSize: 12, fontWeight: "bold", color: ink },
+  districtPercent: { fontSize: 11, color: ink },
   debug: {
     position: "absolute",
     top: 48,
