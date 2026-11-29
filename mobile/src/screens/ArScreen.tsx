@@ -13,7 +13,7 @@ import {
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
-import { Button, PixelRatio, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import { Linking, PixelRatio, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
@@ -44,7 +44,9 @@ import { currentHex } from "../map/current";
 import { modelSource } from "../models";
 import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
+import { ArChrome, ArGate } from "../ui/ArChrome";
 import { localSprite } from "../ui/sprites";
+import { GentleMiss } from "../ui/states";
 
 type Props = { navigate: Navigate };
 
@@ -116,6 +118,8 @@ const spriteFor = (localId: string) => localSprite(entryFor(localId)?.sprite ?? 
 /** AR mode: asks for the camera, then runs the detector and places a "!" over each object with a Local in it. */
 export function ArScreen({ navigate }: Props) {
   const [gate, setGate] = useState<Gate>("checking");
+  /** Bumped by the no-camera sheet's Allow, to ask again; a second refusal opens the app's settings. */
+  const [asks, setAsks] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -126,6 +130,7 @@ export function ArScreen({ navigate }: Props) {
     requestRequiredPermissions(["camera"]).then(
       (result) => {
         console.log(`AR-MARKERS camera ${result.camera === false ? "denied" : "granted"}`);
+        if (result.camera === false && asks > 0) void Linking.openSettings();
         if (live) setGate(result.camera === false ? "no-camera" : "ready");
       },
       (error: unknown) => {
@@ -136,22 +141,22 @@ export function ArScreen({ navigate }: Props) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [asks]);
 
   return (
     <View style={styles.screen}>
       {gate === "ready" ? (
         <MarkerAr navigate={navigate} />
       ) : (
-        <View style={styles.center}>
-          <Text style={styles.message} accessibilityLiveRegion="polite">
-            {gate === "checking" ? "Starting AR…" : "AR mode needs camera access."}
-          </Text>
-        </View>
+        <ArGate
+          camera={gate === "checking" ? "checking" : "denied"}
+          onClose={() => navigate({ type: "backToMap" })}
+          onAllowCamera={() => {
+            setGate("checking");
+            setAsks((n) => n + 1);
+          }}
+        />
       )}
-      <View style={styles.actions}>
-        <Button title="Back to map" onPress={() => navigate({ type: "backToMap" })} />
-      </View>
     </View>
   );
 }
@@ -424,7 +429,7 @@ function MarkerAr({ navigate }: Props) {
   );
 
   return (
-    <View style={styles.screen}>
+    <>
       <View
         style={styles.screen}
         onTouchStart={(e) => {
@@ -459,36 +464,39 @@ function MarkerAr({ navigate }: Props) {
         />
       </View>
 
-      {find.step === "idle" && (
-        <View style={styles.interact}>
-          <Button title="Interact" onPress={() => void onInteract()} disabled={!inView && !noSurface} />
-        </View>
-      )}
-      {find.step === "develop" && (
-        <DevelopPrint
-          uri={find.uri}
-          caption={find.still ? "Still developing…" : "Developing…"}
-          resolved={find.local !== undefined}
-          onResolved={popOut}
-        />
-      )}
-      {find.step === "popout" && find.target.anchor === null && (
-        <FlatPopout sprite={spriteFor(find.local.localId)} at={find.target.at} onSettled={settle} />
-      )}
-      {find.step === "popout" && find.stage !== "popping" && (
-        <LootDrop local={find.local} open={find.stage === "open"} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
-      )}
-      {find.step === "notice" && <FindNotice text={find.text} autoDismissMs={find.autoDismissMs} onDone={finish} />}
+      <ArChrome
+        markers={markers.length}
+        interactEnabled={find.step === "idle" && (inView || noSurface)}
+        onInteract={() => void onInteract()}
+        onClose={() => navigate({ type: "backToMap" })}
+        onJournal={() => navigate({ type: "openCollection" })}
+      >
+        {find.step === "idle" ? null : find.step === "grab" ? (
+          <View />
+        ) : find.step === "develop" ? (
+          <DevelopPrint
+            uri={find.uri}
+            caption={find.still ? "Still developing…" : "Developing…"}
+            resolved={find.local !== undefined}
+            onResolved={popOut}
+          />
+        ) : find.step === "popout" ? (
+          <>
+            {find.target.anchor === null && <FlatPopout sprite={spriteFor(find.local.localId)} at={find.target.at} onSettled={settle} />}
+            {find.stage !== "popping" && (
+              <LootDrop local={find.local} open={find.stage === "open"} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
+            )}
+          </>
+        ) : (
+          <FindNotice text={find.text} autoDismissMs={find.autoDismissMs} onDone={finish} />
+        )}
+      </ArChrome>
       {notice}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  message: { fontSize: 18, textAlign: "center" },
-  actions: { position: "absolute", left: 24, right: 24, bottom: 48 },
-  interact: { position: "absolute", left: 24, right: 24, bottom: 112 },
   detector: { position: "absolute", width: 0, height: 0 },
 });

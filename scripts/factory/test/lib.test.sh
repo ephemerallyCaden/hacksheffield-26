@@ -76,11 +76,13 @@ test_agent_env_is_an_allowlist_plus_claude_prefixes_and_no_settings_are_read() {
   echo '{"env": {"SECRET_FROM_SETTINGS": "x"}, "permissions": {"allow": ["Bash(*)"]}, "hooks": {"Stop": []}}' >"$HOME/.claude/settings.json"
   t_lib
   local out s="$T/s.json"
-  out=$(export ANTHROPIC_API_KEY=k1 CLAUDE_CODE_SOMETHING=1 FACTORY_X=2 AWS_PROFILE=dev SSH_AUTH_SOCK=/tmp/agent GH_TOKEN=t GITHUB_TOKEN=t RANDOM_VAR=r; factory_agent_env env)
+  out=$(export USERPROFILE=/c/profile APPDATA=/c/profile/AppData/Roaming ANTHROPIC_API_KEY=k1 CLAUDE_CODE_SOMETHING=1 FACTORY_X=2 AWS_PROFILE=dev SSH_AUTH_SOCK=/tmp/agent GH_TOKEN=t GITHUB_TOKEN=t RANDOM_VAR=r; factory_agent_env env)
   t_contains "$out" "ANTHROPIC_API_KEY=k1" "ANTHROPIC_* passes by prefix"
   t_contains "$out" "CLAUDE_CODE_SOMETHING=1" "CLAUDE_CODE_* passes by prefix"
   t_contains "$out" "FACTORY_X=2" "FACTORY_* passes"
   t_contains "$out" "PATH=" "PATH passes"
+  t_contains "$out" "USERPROFILE=/c/profile" "USERPROFILE passes: on Windows claude finds its login there (#183)"
+  t_contains "$out" "APPDATA=/c/profile/AppData/Roaming" "APPDATA passes"
   t_not_contains "$out" "AWS_PROFILE" "other provider vars don't pass"
   t_not_contains "$out" "SSH_AUTH_SOCK" "no ssh agent"
   t_not_contains "$out" "RANDOM_VAR" "unlisted vars don't pass"

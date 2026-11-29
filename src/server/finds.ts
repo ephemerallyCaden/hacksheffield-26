@@ -54,8 +54,21 @@ function snapshotDir(env: EnvSource): string {
   return path.resolve(loadEnv(env).SNAPSHOT_DIR ?? DEFAULT_SNAPSHOT_DIR);
 }
 
+/** Results stored before #230 list `item` loot, which Waypoints replaced; those entries are dropped, anything else still has to match. */
+function withoutLegacyItems(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null) return raw;
+  const local = (raw as { local?: unknown }).local;
+  if (typeof local !== "object" || local === null) return raw;
+  const loot = (local as { loot?: unknown }).loot;
+  if (!Array.isArray(loot)) return raw;
+  const kept = loot.filter(
+    (entry: unknown) => !(typeof entry === "object" && entry !== null && (entry as { kind?: unknown }).kind === "item"),
+  );
+  return { ...raw, local: { ...local, loot: kept } };
+}
+
 function parseResult(value: FindResult | string): FindResult {
-  return FindResult.parse(typeof value === "string" ? JSON.parse(value) : value);
+  return FindResult.parse(withoutLegacyItems(typeof value === "string" ? JSON.parse(value) : value));
 }
 
 /** A stable loot seed per find, so a retried find could never roll different loot. */

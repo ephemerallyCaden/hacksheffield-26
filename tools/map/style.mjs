@@ -30,6 +30,8 @@ const MapStyle = z
         supersample: z.number().int().min(1).max(8).default(4),
         step: z.number().positive().default(0.08),
         background: hex.default("#efe6cf"),
+        // Antialiased frames with no ink, for the app's pixel and ink post-process (#241).
+        smooth: z.boolean().default(false),
       })
       .prefault({}),
   })

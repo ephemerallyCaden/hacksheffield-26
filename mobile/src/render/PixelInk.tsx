@@ -1,0 +1,83 @@
+import { Group, Skia, type SkPicture, type SkRuntimeEffect } from "@shopify/react-native-skia";
+import React, { useMemo, type ReactNode } from "react";
+import { PixelRatio } from "react-native";
+import { gridOrigin, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
+import { PIXEL_INK } from "./shader";
+
+function compile(): SkRuntimeEffect | null {
+  let problem = "";
+  try {
+    const effect = Skia.RuntimeEffect.Make(PIXEL_INK);
+    if (effect) return effect;
+  } catch (error) {
+    problem = `: ${String(error)}`;
+  }
+  console.warn(`The world post-process didn't compile, so the world is drawn without it${problem}`);
+  return null;
+}
+
+const EFFECT = compile();
+
+type PixelInkProps = Pick<PostParams, "pixelSize" | "ink"> &
+  Partial<Pick<PostParams, "outlineWidth" | "edgeThreshold">> & {
+    /** The canvas, in dp. */
+    size: { width: number; height: number };
+    /** A point of the world on screen, in dp (the board's origin), which the art-pixel grid moves with. */
+    anchor: { x: number; y: number };
+    /**
+     * The ID layer: the same world in the children's coordinates (dp), each object in its ID colour (post.ts →
+     * `idColour`), the ground left empty. Without it, the ink follows the world's colours and coverage.
+     */
+    ids?: SkPicture | null;
+    children: ReactNode;
+  };
+
+/**
+ * Its children, the world layer, drawn smooth into one layer and then pixelated and inked in a single pass (shader.ts).
+ * The layer is in device pixels, so the art pixel is a whole number of them. Its paint is made again only when a
+ * parameter or the ID layer changes, and with the anchor on whole art pixels (`snapToArtPixel`) panning doesn't
+ * change one.
+ */
+export function PixelInk({
+  size: { width, height },
+  anchor,
+  pixelSize,
+  ink,
+  outlineWidth = POST_DEFAULTS.outlineWidth,
+  edgeThreshold = POST_DEFAULTS.edgeThreshold,
+  ids,
+  children,
+}: PixelInkProps) {
+  const ratio = PixelRatio.get();
+  const [ox, oy] = gridOrigin(anchor, pixelSize, ratio);
+  const layer = useMemo(() => {
+    if (!EFFECT) return null;
+    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids));
+    const builder = Skia.RuntimeShaderBuilder(EFFECT);
+    for (const [name, value] of Object.entries(uniforms)) builder.setUniform(name, value);
+    // How far from a pixel the shader reads: the centre of a block up to two blocks away.
+    const reach = 3 * uniforms.pixelSize[0];
+    const paint = Skia.Paint();
+    paint.setImageFilter(Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, reach, ["world", "ids"], [null, ids ? idFilter(ids, width, height, ratio) : null]));
+    return paint;
+  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids]);
+
+  if (!layer) return <>{children}</>;
+  // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp.
+  return (
+    <Group transform={[{ scale: 1 / ratio }]}>
+      <Group layer={layer} transform={[{ scale: ratio }]}>
+        {children}
+      </Group>
+    </Group>
+  );
+}
+
+/** The ID layer `ids` (in dp) as the filter's input, in the layer's device pixels. */
+function idFilter(ids: SkPicture, width: number, height: number, ratio: number) {
+  const recorder = Skia.PictureRecorder();
+  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width * ratio, height * ratio));
+  canvas.scale(ratio, ratio);
+  canvas.drawPicture(ids);
+  return Skia.ImageFilter.MakePicture(recorder.finishRecordingAsPicture());
+}

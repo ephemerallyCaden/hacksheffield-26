@@ -452,5 +452,70 @@
         ]
       }
     ]
+  },
+  {
+    "heading": "UI font",
+    "blocks": [
+      {
+        "kind": "table",
+        "columns": [
+          "Font",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "Atkinson Hyperlegible Next",
+                "url": "https://github.com/googlefonts/atkinson-hyperlegible-next"
+              },
+              {
+                "text": ", by the Braille Institute of America with Applied Design Works"
+              }
+            ],
+            [
+              {
+                "text": "every word in the app (Regular, SemiBold, ExtraBold and Italic)"
+              }
+            ],
+            [
+              {
+                "text": "SIL Open Font License 1.1, mobile/assets/fonts/AtkinsonHyperlegibleNext-OFL.txt. Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "Atkinson Hyperlegible Mono",
+                "url": "https://github.com/googlefonts/atkinson-hyperlegible-next-mono"
+              },
+              {
+                "text": ", by the Braille Institute of America with Applied Design Works"
+              }
+            ],
+            [
+              {
+                "text": "every figure (Medium)"
+              }
+            ],
+            [
+              {
+                "text": "SIL Open Font License 1.1, mobile/assets/fonts/AtkinsonHyperlegibleMono-OFL.txt. Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "The files are static instances cut from the variable fonts in the Google Fonts repository; design/ui/ATTRIBUTION.md records how and their hashes."
+          }
+        ]
+      }
+    ]
   }
 ]
