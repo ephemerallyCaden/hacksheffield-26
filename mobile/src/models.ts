@@ -13,6 +13,7 @@ const MODELS = new Map<string, number>([
   ["flower-foxglove", require("../assets/models/flower-foxglove.glb")],
   ["flower-plant", require("../assets/models/flower-plant.glb")],
   ["flower-poppy", require("../assets/models/flower-poppy.glb")],
+  ["grindylow", require("../assets/models/grindylow.glb")],
   ["oddity", require("../assets/models/oddity.glb")],
   ["potted-plant", require("../assets/models/potted-plant.glb")],
   ["rubber-duck", require("../assets/models/rubber-duck.glb")],
