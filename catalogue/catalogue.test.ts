@@ -19,4 +19,22 @@ describe("shipped catalogue", () => {
     expect(species.length).toBeGreaterThan(0);
     for (const entry of species) expect(families, `${entry.id} names family ${entry.family}`).toContain(entry.family);
   });
+
+  test("each family entry's model and sprite are its own id (the family id), not a shared family-fallback", () => {
+    const families = parseCatalogue(raw).filter((entry) => entry.kind === "family");
+    expect(families.map((entry) => entry.family).sort()).toEqual(["flower-plant", "oddity", "street-furniture"]);
+    for (const entry of families) {
+      expect(entry.id, `${entry.id} id`).toBe(entry.family);
+      expect(entry.model, `${entry.id} model`).toBe(entry.id);
+      expect(entry.sprite, `${entry.id} sprite`).toBe(entry.id);
+    }
+  });
+
+  test("no two family entries share a model", () => {
+    const models = parseCatalogue(raw)
+      .filter((entry) => entry.kind === "family")
+      .map((entry) => entry.model);
+    expect(models.length).toBeGreaterThan(1);
+    expect(new Set(models).size, `family models: ${models.join(", ")}`).toBe(models.length);
+  });
 });
