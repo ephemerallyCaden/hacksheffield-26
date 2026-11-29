@@ -1,14 +1,17 @@
 import { useImage } from "@shopify/react-native-skia";
 import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button, PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { MapLayers } from "../../../contracts/map-layers";
+import { Progression } from "../../../contracts/progression";
 import mapPalette from "../../../design/map/map-style.json";
+import progressionJson from "../../../fixtures/progression/default.v1.json";
 import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
+import { fetchProfile } from "../api/me";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
@@ -22,10 +25,24 @@ import { createMapSession } from "../map/session";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
+import { Chip } from "../ui/Chip";
+import { Hud } from "../ui/HudBar";
+import { hudModel, type Hud as HudModel } from "../ui/hud";
+import { useInsets } from "../ui/insets";
+import { Loading } from "../ui/Loading";
+import { mapChrome } from "../ui/map-chrome";
+import { Paper } from "../ui/Paper";
+import { Pill } from "../ui/Pill";
+import { MapSheet, ServerUnreachable, StirsSheet } from "../ui/states";
+import { UiText } from "../ui/Text";
+import { layout, space } from "../ui/theme";
 
 type Props = { navigate: Navigate };
 
 const { ink, ramps } = mapPalette;
+
+/** The level thresholds the server levels players with (`src/server/progression.ts`), for the HUD's XP rule. */
+const { levelThresholds } = Progression.parse(progressionJson);
 
 const API: ApiClient = { baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000", fetch, store: Storage };
 
@@ -73,6 +90,9 @@ void session.load();
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
 
+/** The HUD last drawn, so coming back from AR or the journal shows it at once while the profile reloads. */
+let lastHud: HudModel | undefined;
+
 /** The adventurer gliding from one position to the next. */
 type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
 
@@ -97,6 +117,10 @@ function poseAt(glide: Glide, now: number) {
 export function MapScreen({ navigate }: Props) {
   const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
+  const insets = useInsets();
+  const [hud, setHud] = useState(lastHud);
+  const [server, setServer] = useState<"loading" | "ok" | "unreachable">(lastHud ? "ok" : "loading");
+  const [attempt, setAttempt] = useState(0);
   const districts = useMemo(
     () => DISTRICT_LABELS.map((district) => ({ ...district, ...districtCompletion(revealed, district.cell, BOARD_CELLS) })),
     [revealed],
@@ -130,7 +154,26 @@ export function MapScreen({ navigate }: Props) {
       if (cached && lastHints === NO_HINTS) show(cached);
     });
     void loadHints(API, DEMO_BOUNDS).then(show);
-  }, []);
+  }, [attempt]);
+
+  // The HUD's level, title and XP come from the player's profile; failing that, the map says it can't reach the server.
+  useEffect(() => {
+    let active = true;
+    void fetchProfile(API).then((result) => {
+      if (!active) return;
+      if (result.kind !== "profile") {
+        console.warn(`map: could not load the profile for the HUD (${result.kind})`);
+        setServer("unreachable");
+        return;
+      }
+      lastHud = hudModel(result.profile, levelThresholds);
+      setHud(lastHud);
+      setServer("ok");
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
   useEffect(() => {
@@ -223,6 +266,17 @@ export function MapScreen({ navigate }: Props) {
     navigate({ type: "openAr" });
   }
 
+  function retry() {
+    setServer("loading");
+    setAttempt((n) => n + 1);
+  }
+
+  // The map works with no signal once its art has loaded and a hint layer is saved on the phone (#61 adds AR's models).
+  const offlineReady = tiles !== null && figure !== null && layers !== NO_HINTS;
+  const chrome = mapChrome({ walking, stirring: stirring !== null, server, offlineReady });
+  const notice = chrome.unreachable ? <ServerUnreachable onRetry={retry} retrying={false} /> : undefined;
+  const openJournal = () => navigate({ type: "openCollection" });
+
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
@@ -279,35 +333,46 @@ export function MapScreen({ navigate }: Props) {
               </View>
             ))}
           </>
+        ) : failed ? (
+          <UiText variant="body" style={styles.status} accessibilityLiveRegion="polite">
+            The map could not be loaded.
+          </UiText>
         ) : (
-          <Text style={styles.status} accessibilityLiveRegion="polite">
-            {failed ? "The map could not be loaded." : "Loading the map…"}
-          </Text>
+          <Loading label="Loading the map…" />
         )}
       </View>
 
-      {stirring !== null && (
-        <View style={styles.stir}>
-          <Text style={styles.stirText} accessibilityLiveRegion="polite">Something stirs here</Text>
-          <Button title="Open AR" onPress={openAr} />
+      {hud && <Hud hud={hud} />}
+      {chrome.offGrid && (
+        <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl }]}>
+          <Chip label="Off-grid ready" icon="offlineReady" />
         </View>
       )}
 
-      {debug && (
-        <ScrollView style={styles.debug} contentContainerStyle={styles.debugContent}>
-          <DebugPanel />
-          <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
-          <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
-          <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
-          <Button title="Credits" onPress={() => navigate({ type: "openCredits" })} />
-        </ScrollView>
+      {chrome.sheet === "stirs" ? (
+        <StirsSheet onOpenAr={openAr} onJournal={openJournal} onNotNow={() => session.answerStir()} notice={notice} />
+      ) : (
+        <MapSheet
+          onJournal={openJournal}
+          onWalk={walk}
+          onAr={() => navigate({ type: "openAr" })}
+          walking={chrome.sheet === "walking"}
+          onDebug={() => setDebug(true)}
+          notice={notice}
+        />
       )}
 
-      <View style={styles.actions}>
-        <Button title="Simulate walk" onPress={walk} disabled={walking} />
-        <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
-        <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
-      </View>
+      {debug && (
+        <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
+          <ScrollView contentContainerStyle={styles.debugContent}>
+            <DebugPanel />
+            <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+            <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
+            <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
+            <Pill wide label="Close debug" onPress={() => setDebug(false)} />
+          </ScrollView>
+        </Paper>
+      )}
 
       <MapNotices cell={at.cell} {...hinted} />
     </View>
@@ -316,20 +381,8 @@ export function MapScreen({ navigate }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
-  status: { margin: 24, marginTop: 96, textAlign: "center", color: ink },
-  stir: {
-    position: "absolute",
-    top: 56,
-    left: 16,
-    right: 16,
-    gap: 12,
-    padding: 16,
-    borderWidth: 2,
-    borderColor: ink,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  stirText: { fontSize: 20, fontWeight: "bold", color: ink, textAlign: "center" },
+  status: { margin: space.xl, marginTop: 96, textAlign: "center" },
+  chip: { position: "absolute", right: layout.margin },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
   flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
@@ -357,15 +410,6 @@ const styles = StyleSheet.create({
     backgroundColor: ramps.render.light,
     transform: [{ rotate: "45deg" }],
   },
-  debug: {
-    position: "absolute",
-    top: 48,
-    left: 8,
-    right: 8,
-    bottom: 96,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  debugContent: { gap: 12, padding: 8 },
-  actions: { position: "absolute", left: 16, right: 16, bottom: 32, flexDirection: "row", justifyContent: "space-between" },
+  debug: { position: "absolute", left: space.sm, right: space.sm, borderRadius: space.lg, overflow: "hidden" },
+  debugContent: { gap: space.md, padding: space.lg },
 });

@@ -19,7 +19,11 @@ export type MapChrome = {
   offGrid: boolean;
 };
 
-export function mapChrome(input: MapChromeInput): MapChrome {
-  void input;
-  throw new Error("not implemented");
+/** Something stirring outranks the walk that found it: the sheet asks the player to open AR even mid-walk. */
+export function mapChrome({ walking, stirring, server, offlineReady }: MapChromeInput): MapChrome {
+  return {
+    sheet: stirring ? "stirs" : walking ? "walking" : "rest",
+    unreachable: server === "unreachable",
+    offGrid: offlineReady,
+  };
 }

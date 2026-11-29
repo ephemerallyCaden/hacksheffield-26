@@ -15,27 +15,48 @@ import { color, layout, space } from "./theme";
 /** How far below the status bar a find's print hangs. */
 const PRINT_DROP = 64;
 
-type MapSheetProps = { onJournal: () => void; onWalk: () => void; onAr: () => void; walking?: boolean };
+type MapSheetProps = {
+  onJournal: () => void;
+  onWalk: () => void;
+  onAr: () => void;
+  walking?: boolean;
+  /** At rest, the line over the keys: the city's % explored (#298) once it is known, else an invitation to walk. */
+  caption?: string;
+  /** A long press on the Walk disc: the map's debug panel, kept out of the chrome. */
+  onDebug?: () => void;
+  /** A notice just above the sheet, such as `ServerUnreachable`. */
+  notice?: React.ReactNode;
+};
 
 /** The map's sheet at rest: Journal, the Walk disc ("Walking" while the walk runs), and AR (#16). */
-export function MapSheet({ onJournal, onWalk, onAr, walking = false }: MapSheetProps) {
+export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, onDebug, notice }: MapSheetProps) {
   return (
-    <Sheet>
+    <Sheet above={notice}>
+      <UiText variant="body" style={styles.prompt} accessibilityLiveRegion="polite">
+        {walking ? "Walking to a new hex…" : (caption ?? "Walk somewhere you’ve never been.")}
+      </UiText>
       <BottomBar
         onJournal={onJournal}
-        primary={{ icon: "walk", label: walking ? "Walking" : "Walk", busy: walking, onPress: onWalk, accessibilityHint: "Simulates a walk" }}
+        primary={{
+          icon: "walk",
+          label: walking ? "Walking" : "Walk",
+          busy: walking,
+          onPress: onWalk,
+          onLongPress: onDebug,
+          accessibilityHint: "Simulates a walk",
+        }}
         end={{ icon: "look", label: "AR", onPress: onAr }}
       />
     </Sheet>
   );
 }
 
-type StirsProps = { onOpenAr: () => void; onJournal: () => void; onNotNow: () => void };
+type StirsProps = { onOpenAr: () => void; onJournal: () => void; onNotNow: () => void; notice?: React.ReactNode };
 
 /** "Something stirs here": arriving in a new hex. Open AR becomes the awake primary; Walk steps aside as "Not now" (#16). */
-export function StirsSheet({ onOpenAr, onJournal, onNotNow }: StirsProps) {
+export function StirsSheet({ onOpenAr, onJournal, onNotNow, notice }: StirsProps) {
   return (
-    <Sheet title="Something stirs here" body="Locals live in the things around you. Hold your phone up to look." centred>
+    <Sheet title="Something stirs here" body="Locals live in the things around you. Hold your phone up to look." centred above={notice}>
       <View style={styles.bar}>
         <BottomBar
           onJournal={onJournal}
@@ -182,6 +203,7 @@ export function NoCamera({ onNotNow, onAllow }: { onNotNow: () => void; onAllow:
 
 const styles = StyleSheet.create({
   bar: { marginTop: space.xl },
+  prompt: { textAlign: "center", marginBottom: space.md + 2 },
   scrim: { backgroundColor: color.scrim },
   chip: { position: "absolute", right: layout.margin },
   print: { alignItems: "center" },
