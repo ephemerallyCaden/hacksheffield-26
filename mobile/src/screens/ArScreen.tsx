@@ -19,7 +19,7 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
-import { createMarkerTracker, hitTestPoint, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
+import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
   addMarker,
@@ -27,6 +27,7 @@ import {
   createPlacementQueue,
   flatTarget,
   interactMarker,
+  interactTarget,
   isTap,
   markerPosition,
   tapTarget,
@@ -338,16 +339,19 @@ function MarkerAr({ navigate }: Props) {
   );
 
   /**
-   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre, else the nearest by its detected
-   * box (a projection gap); with no surface, the "!" candidate detected nearest the centre, popped out flat.
+   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the "!"
+   * candidate detected nearest the centre, popped out flat. With neither it does nothing.
    */
   const onInteract = useCallback(async () => {
-    const marker = interactMarker(await project(), screenRef.current, PixelRatio.get()) ?? selectMarker(markersRef.current, screenRef.current);
-    if (marker) {
-      void interact({ label: marker.label, anchor: marker.anchor });
+    const target = interactTarget(await project(), screenRef.current, PixelRatio.get(), noSurface);
+    if (target === null) {
+      console.log('AR-FIND interact: no "!" on screen now, so nothing to grab');
       return;
     }
-    if (!noSurface) return;
+    if (target !== "flat") {
+      void interact({ label: target.marker.label, anchor: target.marker.anchor });
+      return;
+    }
     const flat = flatTarget(latestDetection.current, screenRef.current);
     if (!flat) {
       console.log("AR-FIND no surface and nothing detected: Interact has nothing to act on");
@@ -423,6 +427,8 @@ function MarkerAr({ navigate }: Props) {
   }, [awaitingLoot]);
 
   const markersVisible = find.step === "idle";
+  /** Interact and the hint wake together: a "!" on screen, or with no surface a candidate to pop out flat (held through 1 s gaps). */
+  const interactEnabled = markersVisible && awake;
   useEffect(() => {
     if (markersVisible) return;
     markersHidden.current?.();
@@ -476,9 +482,9 @@ function MarkerAr({ navigate }: Props) {
 
       <ArChrome
         markers={markers.length}
-        interactEnabled={find.step === "idle" && awake}
+        interactEnabled={interactEnabled}
         onInteract={() => void onInteract()}
-        onHint={find.step === "idle" && (markers.length > 0 || awake) ? () => void onInteract() : undefined}
+        onHint={interactEnabled ? () => void onInteract() : undefined}
         notice={missed ? <GentleMiss /> : undefined}
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}

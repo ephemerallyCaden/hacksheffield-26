@@ -32,14 +32,12 @@ export type FindScreen =
   | { screen: "popout"; local: NonNullable<FindResult["local"]> }
   | { screen: "developing" }
   | { screen: "miss"; text: string }
-  | { screen: "duplicate"; text: string }
   | { screen: "error" };
 
 /** The server's worst case is ~16 s. */
 const FIND_TIMEOUT_MS = 20_000;
 
 const MISS_TEXT = "Nothing stirs here… try something stranger.";
-const DUPLICATE_TEXT = "You've already met this one here";
 
 const DEVELOPING: FindUpload = { kind: "developing" };
 const REJECTED: FindUpload = { kind: "error", reason: "rejected" };
@@ -80,8 +78,6 @@ function screenFor(result: FindResult): FindScreen {
       return result.local ? { screen: "popout", local: result.local } : { screen: "developing" };
     case "miss":
       return { screen: "miss", text: MISS_TEXT };
-    case "duplicate":
-      return { screen: "duplicate", text: DUPLICATE_TEXT };
     case "developing":
       return { screen: "developing" };
   }

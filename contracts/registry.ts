@@ -4,6 +4,7 @@ import { City } from "./city";
 import { ClassifyResult } from "./classify-result";
 import { Cosmetic } from "./cosmetic";
 import { CoverPack } from "./cover";
+import { StreetPack } from "./streets";
 import { DetectionRecording } from "./detection";
 import { District } from "./district";
 import { FindRequest } from "./find-request";
@@ -48,6 +49,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "terrain", schema: TerrainPack },
   { dir: "cover", schema: CoverPack },
   { dir: "city", schema: City },
+  { dir: "streets", schema: StreetPack },
   { dir: "tracks", schema: DemoTrack },
   { dir: "ai/gemini", schema: GeminiInteraction },
   { dir: "ai/groq", schema: GroqChatCompletion },

@@ -134,6 +134,22 @@ export function flatTarget(event: ViroDetectionEvent | null, screen: ScreenSize)
   return { label, at: { x: box.x + box.width / 2, y: box.y + box.height } };
 }
 
+/**
+ * What a press of Interact or a tap on the hint acts on now: the "!" that projects nearest the screen centre, else
+ * (with no surface found) the flat pop-out, else nothing. A "!" off screen is never chosen: its first-detection box
+ * says nothing about where the phone points now, so the grab would show the wrong view.
+ */
+export function interactTarget<M extends Pick<Marker, "confidence">>(
+  projected: { marker: M; projection: unknown }[],
+  screen: ScreenSize,
+  pixelRatio: number,
+  noSurface: boolean,
+): { marker: M } | "flat" | null {
+  const marker = interactMarker(projected, screen, pixelRatio);
+  if (marker) return { marker };
+  return noSurface ? "flat" : null;
+}
+
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */
 export function isTap(start: TouchPoint, end: TouchPoint): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= TAP_SLOP && end.time - start.time <= TAP_MAX_MS;

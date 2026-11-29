@@ -190,7 +190,7 @@ export default function build({ THREE, kit }) {
     size: FACE.size,
   });
   face.rotation.z = FACE.roll;
-  for (const eye of face.children.slice(0, 2)) eye.scale.y = FACE.droop;
+  for (const eye of face.getObjectByName("eyes").children) eye.scale.y = FACE.droop;
   lean.add(face);
 
   kit.tone(root, { light: 0.6 });
@@ -242,7 +242,7 @@ export const clips = {
       "extra-leaf-4": sway(0.05, 16 / IDLE),
       "arm-l": sway(-0.03, 6 / IDLE),
       "arm-r": sway(0.03, 6 / IDLE),
-      face: [
+      eyes: [
         { at: 0.55, scale: [1, 1, 1] },
         { at: 0.62, scale: [1, 0.2, 1] },
         { at: 0.72, scale: [1, 0.2, 1] },
