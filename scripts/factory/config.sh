@@ -8,6 +8,7 @@
 #   FACTORY_STATE    <git-common-dir>/factory: locks, logs, per-call results (outside every worktree)
 #   FACTORY_DIR      scripts/factory inside FACTORY_ROOT
 #   every FACTORY_* key from docs/factory.md, with defaults applied
+#   factory_manifest_fingerprint, factory_install_stamp: the gate's install stamp, shared with the runner
 
 FACTORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
   echo "factory: not inside a git repository" >&2
@@ -71,4 +72,26 @@ fi
 # Paths agents may never change (docs/factory.md → Agent sessions). ERE, matched against repo-relative paths.
 FACTORY_PROTECTED='^(\.claude/|\.github/|\.entire/|scripts/factory/|factory\.config$|AGENTS\.md$|docs/factory\.md$|docs/entire\.md$)'
 
-mkdir -p "$FACTORY_STATE/logs" "$FACTORY_STATE/locks" "$FACTORY_STATE/calls"
+# ---- install stamp: the gate skips an install when a worktree's manifests match its last one (#252) ----------
+# Shared so the runner records the install it does in a new sandbox, and the first gate doesn't repeat it (#283).
+FACTORY_MANIFEST_RE='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|Cargo\.(toml|lock)|go\.(mod|sum)|Gemfile(\.lock)?|composer\.(json|lock))$'
+
+# factory_manifest_fingerprint <worktree>: every tracked manifest/lockfile, each with its content hash. All of them,
+# not only those that differ from the merge-base: a merge from the base can bring a new dependency while leaving
+# none different (#252).
+factory_manifest_fingerprint() {
+  local f
+  git -C "$1" -c core.quotePath=false ls-files | grep -E "$FACTORY_MANIFEST_RE" | while IFS= read -r f; do
+    if [ -f "$1/$f" ]; then printf '%s %s\n' "$f" "$(git -C "$1" hash-object -- "$f")"; else printf '%s deleted\n' "$f"; fi
+  done
+}
+
+# factory_install_stamp <worktree>: the file holding the fingerprint of the worktree's last successful install,
+# keyed by its top level as the gate's FACTORY_ROOT sees it.
+factory_install_stamp() {
+  local top
+  top=$(git -C "$1" rev-parse --show-toplevel) || return 1
+  printf '%s\n' "$FACTORY_STATE/install-stamps/$(printf '%s' "$top" | git hash-object --stdin)"
+}
+
+mkdir -p "$FACTORY_STATE/logs" "$FACTORY_STATE/locks" "$FACTORY_STATE/calls" "$FACTORY_STATE/install-stamps"
