@@ -59,6 +59,16 @@
       "base": "#96603f",
       "shade": "#6d3f4d"
     },
+    "slate": {
+      "light": "#7485b1",
+      "base": "#57608e",
+      "shade": "#4b3f6c"
+    },
+    "moss": {
+      "light": "#9a9f4c",
+      "base": "#6e843d",
+      "shade": "#2f6b4f"
+    },
     "terracotta": {
       "light": "#e7a06a",
       "base": "#c76a40",

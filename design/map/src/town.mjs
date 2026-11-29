@@ -73,6 +73,32 @@ function hat(THREE, kit, { width, depth, height, roofing, overhang = 0.019, rise
 
 
 /**
+ * A pitched roof over walls `width` × `depth` and `height` tall: two slopes up to a ridge along the width, `rise` above
+ * the eaves, overhanging the walls by `overhang`, with gable ends.
+ */
+function gable(THREE, kit, { width, depth, height, roofing, overhang = 0.016, rise = 0.03 }) {
+  const [x, z, top] = [width / 2 + overhang * 0.6, depth / 2 + overhang, height + rise * 1.15];
+  const eave = height - 0.004;
+  const corners = { a: [-x, eave, z], b: [x, eave, z], c: [x, eave, -z], d: [-x, eave, -z], e: [-x, top, 0], f: [x, top, 0] };
+  const { a, b, c, d, e, f } = corners;
+  const roof = convex(THREE, kit, [[a, b, f], [a, f, e], [d, e, f], [d, f, c], [a, e, d], [b, c, f], [a, d, c], [a, c, b]], roofing);
+  roof.name = "roof";
+  return roof;
+}
+
+/** A hipped roof: four slopes rising from eaves overhanging by `overhang` to a short ridge `rise` above them. */
+function hip(THREE, kit, { width, depth, height, roofing, overhang = 0.016, rise = 0.03 }) {
+  const [x, z] = [width / 2 + overhang * 0.8, depth / 2 + overhang * 0.8];
+  const roof = stack(THREE, kit, [
+    { y: height - 0.005, x, z },
+    { y: height + 0.002, x, z },
+    { y: height + rise * 1.05, x: x * 0.4, z: 0.003 },
+  ], roofing, 0.08);
+  roof.name = "roof";
+  return roof;
+}
+
+/**
  * A small dark slot (a window or a door) `w` × `h`, centred at `y`, `along` the wall at `wall`: a flat pane just
  * proud of the front (`axis` "z") or the west side ("x").
  */
@@ -90,16 +116,17 @@ const STOREY = 0.038;
  * brown, sometimes terracotta), chimney and which hand its door is on: cream walls under a big hat roof, a door slot
  * and a window or two a storey on the front, and one window high up the shaded west side.
  */
-function house(THREE, kit, { storeys = kit.random() < 0.35 ? 3 : 2 }) {
-  const width = 0.042 + kit.random() * 0.012;
+function house(THREE, kit, { storeys = kit.random() < 0.35 ? 3 : 2, width: given, roof, shape = "hat" }) {
+  const width = given ?? 0.042 + kit.random() * 0.012;
   const depth = 0.04 + kit.random() * 0.008;
-  const roofing = kit.random() < 0.3 ? "terracotta" : "town-roof";
+  const roofing = roof ?? (kit.random() < 0.3 ? "terracotta" : "town-roof");
   const hand = kit.random() < 0.5 ? -1 : 1;
   const chimney = kit.random() < 0.3;
   const group = new THREE.Group();
   const height = 0.01 + storeys * STOREY;
   group.add(place(kit.box(width, height, depth, "render"), 0, height / 2, 0));
-  group.add(hat(THREE, kit, { width, depth, height, roofing, overhang: 0.016, rise: 0.03 }));
+  const ROOF = { hat, gable, hip };
+  group.add(ROOF[shape](THREE, kit, { width, depth, height, roofing, overhang: 0.016, rise: 0.03 }));
   const front = depth / 2 + 0.0008;
   group.add(slot(THREE, kit, { w: 0.011, h: 0.02, y: 0.01, along: hand * width * 0.2, wall: front }));
   for (let storey = 1; storey < storeys; storey++) {
@@ -166,31 +193,6 @@ function church(THREE, kit) {
   return group;
 }
 
-/**
- * A path along `points` ([x, z], smoothed into a curve), `width` wide: a strip of path earth just above the bumps of
- * the ground, laid on the ground layer, so it takes no ink and houses and terraces stand over it.
- */
-function path(THREE, kit, points, width = 0.042) {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-  const spine = curve.getSpacedPoints(24);
-  const edges = spine.map((point, i) => {
-    const tangent = curve.getTangentAt(i / (spine.length - 1));
-    const across = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width / 2);
-    return [point.clone().add(across), point.clone().sub(across)];
-  });
-  const positions = [];
-  for (let i = 0; i + 1 < edges.length; i++) {
-    const [[a, b], [d, c]] = [edges[i], edges[i + 1]];
-    for (const triangle of [[a, b, c], [a, c, d]]) {
-      const up = new THREE.Vector3().subVectors(triangle[1], triangle[0]).cross(new THREE.Vector3().subVectors(triangle[2], triangle[0])).y > 0;
-      positions.push(...(up ? triangle : [triangle[0], triangle[2], triangle[1]]).flatMap((v) => v.toArray()));
-    }
-  }
-  const strip = kit.mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3)), "path-light");
-  const ground = new THREE.Group().add(strip);
-  ground.name = "ground";
-  return place(ground, 0, 0.0055, 0);
-}
 
 /** A round garden tree, `size` its crown's radius: a short trunk under two or three canopy balls. */
 function tree(THREE, kit, size) {
@@ -210,6 +212,17 @@ function plaza(THREE, kit, { at: [px, pz], x, z }) {
   const ground = new THREE.Group().add(slab);
   ground.name = "ground";
   return place(ground, px, 0, pz);
+}
+
+/** A village well: a round stone kerb under a little terracotta roof on two posts. */
+function well(THREE, kit) {
+  const group = new THREE.Group();
+  group.add(stack(THREE, kit, [{ y: 0, x: 0.022, z: 0.022 }, { y: 0.02, x: 0.022, z: 0.022 }], "render", 0.45));
+  group.add(stack(THREE, kit, [{ y: 0.02, x: 0.016, z: 0.016 }, { y: 0.021, x: 0.016, z: 0.016 }], "water-shallow", 0.45));
+  for (const x of [-0.018, 0.018]) group.add(place(kit.box(0.005, 0.04, 0.005, "cliff"), x, 0.04, 0));
+  const roof = stack(THREE, kit, [{ y: 0.058, x: 0.03, z: 0.02 }, { y: 0.062, x: 0.03, z: 0.02 }, { y: 0.078, x: 0.012, z: 0.004 }], "terracotta", 0.2);
+  roof.name = "roof";
+  return group.add(roof);
 }
 
 /** A round stone fountain: a cream basin of water with a spout in the middle. */
@@ -434,7 +447,8 @@ const LAYOUTS = [
 
 /**
  * Builds variant `tile.variant` from LAYOUTS, or, for a hex of its own, `tile.plan`: the same fields, with `paths`
- * ({ points, width } each) for its streets, a `turn` on each house, and `hedges` ({ from, to }).
+ * ({ points, width } each) for its streets, each house's `turn`, `width`, `roof` ramp and roof `shape` (hat, gable or
+ * hip), `hedges` ({ from, to }) and a square's `centre` ({ at, kind }: a fountain, a well or a tree).
  */
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();
@@ -442,7 +456,7 @@ export default function build({ THREE, kit, tile }) {
   kit.texture(ground, "patches", { colour: "grass", size: 0.08, density: 0.35 });
   root.add(ground);
   const layout = tile.plan ?? LAYOUTS[tile.variant];
-  const { terraces = [], plaza: square, fountain: spout, houses, bushes, trees = [], hedges = [], church: landmark } = layout;
+  const { terraces = [], plaza: square, fountain: spout, centre, houses, bushes, trees = [], hedges = [], church: landmark } = layout;
   const lanes = layout.paths ?? (layout.path ? [{ points: layout.path, width: layout.width }] : []);
   const tops = terraces.map(({ height }) => height + TERRACE_CAP);
   const add = (piece, [x, z], { y = 0, turn = 0, tone } = {}) => {
@@ -455,13 +469,16 @@ export default function build({ THREE, kit, tile }) {
     root.add(holder);
   };
   if (square) root.add(plaza(THREE, kit, square));
-  for (const { points, width } of lanes) root.add(path(THREE, kit, points, width));
+  for (const { points, width } of lanes) root.add(tile.path(points, width));
   if (spout) add(fountain(THREE, kit), spout, { tone: WALL_TONE });
+  if (centre?.kind === "fountain") add(fountain(THREE, kit), centre.at, { tone: WALL_TONE });
+  if (centre?.kind === "well") add(well(THREE, kit), centre.at, { tone: WALL_TONE });
+  if (centre?.kind === "tree") add(tree(THREE, kit, 0.04), centre.at);
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
-  for (const { at, level, storeys, turn: given } of houses) {
+  for (const { at, level, storeys, turn: given, width, roof, shape } of houses) {
     const turn = given ?? 0.2 + kit.random() * 0.2;
-    add(house(THREE, kit, { storeys }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
+    add(house(THREE, kit, { storeys, width, roof, shape }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
   }
   for (const { from, to } of hedges) add(hedge(THREE, kit, from, to), [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
   for (const { at, size } of trees) add(tree(THREE, kit, size), at);

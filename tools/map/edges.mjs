@@ -50,6 +50,35 @@ const EDGES = {
     },
   },
   /**
+   * A town's stone retaining wall: two staggered courses of cut stone hanging from the rim, `step` deep, under a coping
+   * of the town's own ground, in `rock` and `town` if the map has them, else `cliff`.
+   */
+  wall: {
+    height: true,
+    ramps: [],
+    build(kit, edge, radius, step, palette) {
+      return retainingWall(kit, edge, radius, step, palette, 0);
+    },
+  },
+  /** The retaining wall with a flight of three steps down its middle, where a street crosses it. */
+  steps: {
+    height: true,
+    ramps: [],
+    build(kit, edge, radius, step, palette) {
+      const group = retainingWall(kit, edge, radius, step, palette, 0.034);
+      const stone = palette.rock ? "rock" : "cliff";
+      const tread = radius * 0.05;
+      for (let i = 0; i < 3; i++) {
+        const tall = (step * (3 - i)) / 3;
+        const block = kit.box(0.062, tall, tread, stone);
+        block.position.copy(edge.middle).addScaledVector(edge.normal, (i + 0.5) * tread);
+        block.position.y = -step + tall / 2;
+        group.add(kit.tone(alongSide(block, edge.tangent)));
+      }
+      return group;
+    },
+  },
+  /**
    * A shoreline on a water hex's side where it meets land: a ring of shallow water with a wobbly inner edge in
    * `water-shallow` if the map has it, else `water-foam`, with a big patch or two of lapping foam on it (both ground,
    * so no ink rim), and an inked foam line along the waterline.
@@ -84,6 +113,37 @@ const EDGES = {
     },
   },
 };
+
+/**
+ * A retaining wall along `edge`: two courses of stone blocks, staggered, `step` deep just outside the side, with a gap
+ * `gap` wide either side of its middle (for steps), and a coping along its top.
+ */
+function retainingWall(kit, { middle, normal, tangent }, radius, step, palette, gap) {
+  const group = new THREE.Group();
+  const [stone, coping] = [palette.rock ? "rock" : "cliff", palette.town ? "town" : "cliff"];
+  const depth = radius * 0.06;
+  const course = step / 2;
+  for (let row = 0; row < 2; row++) {
+    const count = 5 + row;
+    const length = (radius * 0.98) / count;
+    for (let b = 0; b < count; b++) {
+      const along = (b + 0.5) * length - radius * 0.49;
+      if (Math.abs(along) < gap + length * 0.3) continue;
+      const block = kit.box(length * 0.94, course * 0.94, depth, stone);
+      block.position.copy(middle).addScaledVector(normal, depth / 2).addScaledVector(tangent, along);
+      block.position.y = -course * (row + 0.5);
+      group.add(kit.tone(alongSide(block, tangent)));
+    }
+  }
+  for (const hand of gap ? [-1, 1] : [0]) {
+    const span = gap ? radius * 0.49 - gap : radius * 0.98;
+    const cap = kit.box(span, step * 0.12, depth * 1.25, coping);
+    cap.position.copy(middle).addScaledVector(normal, depth / 2).addScaledVector(tangent, hand * (gap + span / 2));
+    cap.position.y = -step * 0.06;
+    group.add(kit.tone(alongSide(cap, tangent)));
+  }
+  return group;
+}
 
 /** The edge piece styles every map has, in atlas order. */
 export const EDGE_STYLES = Object.keys(EDGES);

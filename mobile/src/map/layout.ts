@@ -33,9 +33,10 @@ export type LayoutOptions = {
 };
 
 // Ground cover thresholds (shares of a hex; `busy` in metres of street), set against the demo area's OSM data
-// (fixtures/cover/demo.v1.json): woods and parks with few buildings; the densest sixth of town; squares and car parks;
+// (fixtures/cover/demo.v1.json): woods and parks with few buildings; the densest sixth of town; the most paved few, as
+// squares;
 // sparse or leafy streets; and busy ones.
-const COVER = { woods: 0.2, park: 0.45, open: 0.25, dense: 0.47, paved: 0.11, sparse: 0.25, leafy: 0.2, busy: 2500 };
+const COVER = { woods: 0.2, park: 0.45, open: 0.25, dense: 0.47, paved: 0.13, sparse: 0.25, leafy: 0.2, busy: 2500 };
 
 /**
  * The tile a hex shows from its terrain and its ground cover: a green town hex becomes `grass`, or `woodland` under
@@ -131,7 +132,13 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
 
   // A hex's own piece; a landmark's variant where the board shows it; else, seeded, one of the variants of the hex's
   // kind, or of any kind.
-  const variants = pack.map(({ h3, landmark }, n) => {
+  // No hex shows the same variant as a neighbour of the same terrain picked before it, where its choices allow.
+  const variants: number[] = [];
+  pack.forEach(({ h3, landmark }, n) => {
+    const used = new Set(neighbours[n].filter(([, m]) => m < n && shown[m].terrain === shown[n].terrain).map(([, m]) => variants[m]));
+    variants[n] = variantOf(h3, landmark, n, used);
+  });
+  function variantOf(h3: string, landmark: string | undefined, n: number, used: ReadonlySet<number>): number {
     const own = options.pieces?.[h3];
     if (own !== undefined) return own;
     const { terrain, kind } = shown[n];
@@ -142,13 +149,21 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
     const free = Array.from({ length: tile.variants }, (_, v) => v).filter((v) => !reserved.has(v));
     const kinded = free.filter((v) => tile.kinds?.[v] === kind);
     const choices = kinded.length ? kinded : free.length ? free : [0];
-    return choices[hash(`${options.seed}:${h3}`) % choices.length];
-  });
+    const fresh = choices.filter((v) => !used.has(v));
+    const pool = fresh.length ? fresh : choices;
+    return pool[hash(`${options.seed}:${h3}`) % pool.length];
+  }
 
   const raw = cells.map(({ q, half }) => ({ x: q * column, base: (half / 2) * row }));
   const ox = Math.ceil(atlas.anchor[0] - Math.min(...raw.map(({ x }) => x)));
   // A pixel spare at the top, as `y` is rounded twice (from the rounded `base`).
   const oy = Math.ceil(atlas.anchor[1] - Math.min(...raw.map(({ base }, n) => base - heights[n] * rise))) + 1;
+  // With the board's streets known, town steps down to town on a stone retaining wall, with steps where a street
+  // crosses; other land uses its tile's edge.
+  const heightEdge = (n: number, m: number, side: Side) => {
+    if (!options.streets || shown[n].terrain !== "town" || shown[m].terrain !== "town") return options.tiles[shown[n].terrain].edge;
+    return options.streets?.get(pack[n].h3)?.includes(side) ? "steps" : "wall";
+  };
   const hexes: BoardHex[] = pack.map(({ h3, landmark }, n) => {
     const { terrain } = shown[n];
     const height = heights[n];
@@ -157,7 +172,7 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
     for (const [side, m] of neighbours[n]) {
       if (wet(n) && !wet(m)) edges.push({ style: "shore", side, drop: 1 });
       else if (!wet(n) && wet(m)) edges.push({ style: `bank-${terrain}-${variants[n]}`, side, drop: 1 });
-      else if (!wet(n) && heights[m] < height) edges.push({ style: options.tiles[terrain].edge, side, drop: height - heights[m] });
+      else if (!wet(n) && heights[m] < height) edges.push({ style: heightEdge(n, m, side), side, drop: height - heights[m] });
     }
     return {
       h3,

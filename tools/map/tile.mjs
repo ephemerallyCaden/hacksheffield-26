@@ -22,9 +22,14 @@ const RINGS = 3;
  * - `ground(colour, { relief })`: a flat-top hex ground in a map ramp colour, top at y = 0. It is subdivided, bumped
  *   by up to `relief` metres (default 0.012, edges kept flat so neighbours meet) and toned, so the fill paints in
  *   light, base and shade. Texture it with `kit.texture`.
- * - `spots(count, { inset })`: up to `count` seeded [x, z] spots inside the hex, kept `inset` (a share of the apothem,
- *   default 0.3) off its edges and apart, for decor. Props aren't clipped to the hex: a lower inset lets tree canopies
- *   and roofs overhang the neighbours, as on the reference map.
+ * - `spots(count, { inset, clear })`: up to `count` seeded [x, z] spots inside the hex, kept `inset` (a share of the
+ *   apothem, default 0.3) off its edges, `clear` metres (default 0.07) off the plan's paths, and apart, for decor.
+ *   Props aren't clipped to the hex: a lower inset lets tree canopies and roofs overhang the neighbours, as on the
+ *   reference map.
+ * - `path(points, width, { lift })`: a strip of `path-light` earth along `points` ([x, z], smoothed into a curve),
+ *   `width` wide (default 0.042), `lift` metres up (default 0.0055, above a town ground's bumps), laid on the ground
+ *   layer, so it takes no ink.
+ * - `paths({ lift })`: the plan's paths, each laid by `path` (none without a plan).
  */
 function tileHelpers(kit, radius, variant, plan) {
   function ground(colour, { relief = 0.012 } = {}) {
@@ -51,17 +56,58 @@ function tileHelpers(kit, radius, variant, plan) {
     mesh.name = GROUND;
     return kit.tone(mesh, GROUND_TONE);
   }
-  function spots(count, { inset = 0.3 } = {}) {
+  function spots(count, { inset = 0.3, clear = 0.07 } = {}) {
     const found = [];
     for (let tries = 0; found.length < count && tries < count * 20; tries++) {
       const [x, z] = [(kit.random() * 2 - 1) * radius, (kit.random() * 2 - 1) * radius];
-      if (!insideHex(x, z, radius, inset)) continue;
+      if (!insideHex(x, z, radius, inset) || offPaths(x, z) < clear) continue;
       if (found.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < radius * 0.3)) continue;
       found.push([x, z]);
     }
     return found;
   }
-  return { radius, variant, plan, ground, spots };
+  /** How far (x, z) is from the nearest of the plan's paths (any distance, with none). */
+  function offPaths(x, z) {
+    let nearest = Infinity;
+    for (const { points } of plan?.paths ?? []) {
+      for (let k = 0; k + 1 < points.length; k++) {
+        const [[ax, az], [bx, bz]] = [points[k], points[k + 1]];
+        const [dx, dz] = [bx - ax, bz - az];
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        nearest = Math.min(nearest, Math.hypot(x - ax - t * dx, z - az - t * dz));
+      }
+    }
+    return nearest;
+  }
+  function path(points, width = 0.042, { lift = 0.0055 } = {}) {
+    const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+    const spine = curve.getSpacedPoints(24);
+    const edges = spine.map((point, i) => {
+      const tangent = curve.getTangentAt(i / (spine.length - 1));
+      const across = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width / 2);
+      return [point.clone().add(across), point.clone().sub(across)];
+    });
+    const positions = [];
+    for (let i = 0; i + 1 < edges.length; i++) {
+      const [[a, b], [d, c]] = [edges[i], edges[i + 1]];
+      for (const triangle of [[a, b, c], [a, c, d]]) {
+        const up = new THREE.Vector3().subVectors(triangle[1], triangle[0]).cross(new THREE.Vector3().subVectors(triangle[2], triangle[0])).y > 0;
+        positions.push(...(up ? triangle : [triangle[0], triangle[2], triangle[1]]).flatMap((v) => v.toArray()));
+      }
+    }
+    const strip = kit.mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3)), "path-light");
+    const ground = new THREE.Group().add(strip);
+    ground.name = GROUND;
+    ground.position.set(0, lift, 0);
+    return ground;
+  }
+  /** The plan's paths, each laid by `path`. */
+  const paths = (options) => {
+    const group = new THREE.Group();
+    for (const { points, width } of plan?.paths ?? []) group.add(path(points, width, options));
+    return group;
+  };
+  return { radius, variant, plan, ground, spots, path, paths };
 }
 
 const Meta = z.object({
