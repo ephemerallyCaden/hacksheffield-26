@@ -59,3 +59,8 @@ export function createNoticeScreen(notices: readonly OnceNotice[]): NoticeScreen
     },
   };
 }
+
+/** The map's notice screen before the first walk (#291). */
+export function createFirstScreen(_store: KeyValueStore): NoticeScreen {
+  throw new Error("not implemented");
+}

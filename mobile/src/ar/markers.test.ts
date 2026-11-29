@@ -5,7 +5,7 @@ import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-
 import { describe, expect, it } from "vitest";
 import { DetectionRecording } from "../../../contracts/detection";
 import { Marker } from "../../../contracts/marker";
-import { createMarkerTracker, hitTestPoint, labelForTap, MARKER_CANDIDATES, selectMarker, speciesIdForClass } from "./markers";
+import { createMarkerTracker, hitTestPoint, MARKER_CANDIDATES, selectMarker, speciesIdForClass } from "./markers";
 
 const DETECT_DIR = path.join(import.meta.dirname, "..", "..", "..", "fixtures", "detect");
 const recordings = readdirSync(DETECT_DIR)
@@ -102,23 +102,6 @@ describe("deciding when a detected object gets a '!' (#44)", () => {
     const right = marker("rubber-duck", { x: 220, y: 380, width: 40, height: 40 }, 0.9); // centre (240, 400)
     expect(selectMarker([left, right], { width: 400, height: 800 })).toBe(right);
     expect(selectMarker([right, left], { width: 400, height: 800 })).toBe(right);
-  });
-
-  it("labelForTap returns the species id whose most recent box contains the tap, else unknown", () => {
-    const recent: ViroDetectionEvent[] = [
-      { detections: [detection("rubber duck", { x: 170, y: 380, width: 60, height: 50 }), detection("person", { x: 0, y: 0, width: 400, height: 800 })] },
-    ];
-    expect(labelForTap({ x: 200, y: 400 }, recent)).toBe("rubber-duck");
-    expect(labelForTap({ x: 20, y: 20 }, recent)).toBe("unknown");
-  });
-
-  it("labelForTap ignores where an object used to be once a newer box has moved away", () => {
-    const recent: ViroDetectionEvent[] = [
-      { detections: [detection("traffic cone", { x: 40, y: 500, width: 80, height: 120 })] },
-      { detections: [detection("traffic cone", { x: 250, y: 100, width: 80, height: 120 })] },
-    ];
-    expect(labelForTap({ x: 80, y: 560 }, recent)).toBe("unknown");
-    expect(labelForTap({ x: 290, y: 160 }, recent)).toBe("traffic-cone");
   });
 });
 

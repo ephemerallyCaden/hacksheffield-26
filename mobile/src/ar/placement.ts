@@ -129,6 +129,16 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   return selectMarker(inView, screen)?.marker ?? null;
 }
 
+/** What a tap acts on: the marker whose "!" projects within `MARKER_TAP_RADIUS` dp of it, from `project()` results (px), or `null`. */
+export function tapTarget<M>(_tap: Point, _projected: { marker: M; projection: unknown }[], _pixelRatio: number): M | null {
+  throw new Error("not implemented");
+}
+
+/** With no surface, what Interact acts on: the "!" candidate in `event` nearest the screen centre, at its box's bottom-centre (dp), or `null`. */
+export function flatTarget(_event: ViroDetectionEvent | null, _screen: ScreenSize): { label: string; at: Point } | null {
+  throw new Error("not implemented");
+}
+
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */
 export function isTap(start: TouchPoint, end: TouchPoint): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= TAP_SLOP && end.time - start.time <= TAP_MAX_MS;
