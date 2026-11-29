@@ -34,3 +34,16 @@ export function createOnceNotice(store: KeyValueStore, id: NoticeId): OnceNotice
     },
   };
 }
+
+/** Several show-once notices on one screen with one OK (#291). */
+export interface NoticeScreen {
+  /** The notices still to show, in order; empty once each has had its OK. */
+  pending(): Promise<NoticeId[]>;
+  /** The screen's one OK: acknowledges every notice on it. */
+  acknowledge(): Promise<void>;
+}
+
+export function createNoticeScreen(notices: readonly OnceNotice[]): NoticeScreen {
+  void notices;
+  throw new Error("not implemented");
+}
