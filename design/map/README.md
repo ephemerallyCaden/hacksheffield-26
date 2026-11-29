@@ -179,7 +179,7 @@ The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlay
   "Uncharted?" or "No signal" speech bubble over it.
 
 **Edge pieces** go over a tile, along one side:
-- `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.
+- `cliff`, `log` and `rise` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water. `rise` is a soft grass bank, for park and open country (grass, field, woodland; #378), not a fence. A height edge draws by where it lies: one on a hex's back sides behind anything standing in the hex, one on its front sides in front.
 - `wall` and `steps` do the same on a board that knows its streets (`map:demo`): `wall` wherever town is on either
   side, a bank of town earth sloping down from the rim to a low stone retaining wall at its foot; `steps` wherever a
   street or path crosses the side, the same with a flight of four cobbled steps down its middle.

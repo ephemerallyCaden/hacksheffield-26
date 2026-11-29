@@ -90,7 +90,8 @@ describe("the map's revealed-hex overlay (#16)", () => {
   });
 
   it("draws the props and fog of hexes in front of the player after it, and the rest before it", () => {
-    const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
+    // The player between A's front rim (13) and B (16).
+    const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 14 } });
     expect(behind).toEqual([
       at(ATLAS.layers.ground.town[0], a),
       at(ATLAS.overlays.highlight[0], a),
@@ -113,7 +114,7 @@ describe("the map's revealed-hex overlay (#16)", () => {
       hexes: [hex("a", 10, 2, { s: "b" }, [{ style: "cliff", side: "s", drop: 2 }]), ...BOARD.hexes.slice(1)],
       grass: [clump("a", 9), clump("b", 15)],
     };
-    const layers = drawBoard(board, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
+    const layers = drawBoard(board, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 14 } });
     const piece = (p: number) => ({ source: "ids", colour: p * 256 + 255, colorBlend: "modulate" });
     const one = (p: number) => ({ source: "image", colour: p * 256 + 1, colorBlend: "dstIn" });
     // Grounds and the glow take no ID; A's two cliff steps share one; the fog clears the IDs under it, its edge none.
@@ -123,5 +124,17 @@ describe("the map's revealed-hex overlay (#16)", () => {
       player: one(4),
       front: [piece(6), { source: "image", blend: "dstOut" }, null],
     });
+  });
+
+  it("draws a raised hex's north height edge behind the player standing in it, and its south edge in front (#378)", () => {
+    // B a step up, with a cliff on its north side and one on its south; the player in B, as MapScreen passes it.
+    const raised: BoardHex = { ...b, height: 1, y: b.base - ATLAS.board.rise, edges: [{ style: "cliff", side: "n", drop: 1 }, { style: "cliff", side: "s", drop: 1 }] };
+    const board: Board = { ...BOARD, hexes: [a, raised, c] };
+    const { behind, front } = drawBoard(board, ATLAS, { revealed: new Set(["a", "b", "c"]), player: { base: b.base - 0.5 } });
+    const [north, south] = [at(ATLAS.edges.cliff[0], raised), at(ATLAS.edges.cliff[3], raised)];
+    expect(behind).toContainEqual(north);
+    expect(front).not.toContainEqual(north);
+    expect(front).toContainEqual(south);
+    expect(front).toContainEqual(at(ATLAS.layers.props.town[0], raised));
   });
 });

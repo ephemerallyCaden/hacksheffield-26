@@ -21,7 +21,7 @@ function laterBriefs(markdown: string): Map<string, Record<string, string>> {
   const later = markdown.split(/^# Later creatures.*$/m)[1] ?? "";
   const briefs = new Map<string, Record<string, string>>();
   for (const section of later.split(/^## /m).slice(1)) {
-    const [heading = "", ...lines] = section.split("\n");
+    const [heading = "", ...lines] = section.split(/\r?\n/);
     const fields: Record<string, string> = {};
     for (const line of lines) {
       const match = /^- ([^:]+):\s*(.*)$/.exec(line);

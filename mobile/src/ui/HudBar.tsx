@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { clamp01, type Hud as HudModel } from "./hud";
 import { useInsets } from "./insets";
 import { Figures, UiText } from "./Text";
@@ -13,14 +13,17 @@ type Props = {
   hud: HudModel;
   /** Opens the profile (#69); without it the HUD is read-only. */
   onPress?: () => void;
+  /** Where the HUD lands on screen, for keeping map labels clear of it. */
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /** The one quiet line over the map: the level, the title, the XP over the Waypoints, the XP rule under it. It fades into the map. */
-export function Hud({ hud, onPress }: Props) {
+export function Hud({ hud, onPress, onLayout }: Props) {
   const { top } = useInsets();
   return (
     <Pressable
       onPress={onPress}
+      onLayout={onLayout}
       disabled={!onPress}
       accessible
       accessibilityRole={onPress ? "button" : "summary"}

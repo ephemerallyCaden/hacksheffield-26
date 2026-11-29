@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Easing, Image, StyleSheet, Text, View, type FilterFunction } from "react-native";
+import type { EventSubscription } from "expo";
+import { Accelerometer } from "expo-sensors";
 import mapPalette from "../../../design/map/map-style.json";
+import { feel } from "../feel/device";
+import { answer, DEVELOP_START, isDeveloped, progress, READING_MS, sense, type Develop } from "./shake";
 
 type Props = {
   /** The resized snapshot. */
   uri: string;
   caption: string;
-  /** The find developed into a Local: the print runs up to colour, then calls `onResolved`. */
+  /** The find developed into a Local: once the print is shaken full, or has filled by itself, it runs up to colour and calls `onResolved`. */
   resolved: boolean;
   onResolved: () => void;
 };
@@ -19,6 +23,8 @@ const BREATH_MS = 2_400;
 const BREATH_TOP = 0.6;
 /** Resolving runs `p` from wherever it is to colour (1). */
 const RESOLVE_MS = 600;
+/** The print follows its develop progress this smoothly, so a shake's step doesn't jump (chrome never moves in held steps). */
+const FOLLOW_MS = 150;
 
 type Look = { grayscale: number; contrast: number; brightness: number; opacity: number };
 const LATENT: Look = { grayscale: 1, contrast: 0.35, brightness: 1.55, opacity: 0.35 };
@@ -38,18 +44,69 @@ function look(p: number): FilterFunction[] {
 
 const easeInOut = Easing.inOut(Easing.quad);
 
-/** The develop (motion.md §2): the grabbed AR view on a paper print, coming up out of the paper while the find develops. */
+/**
+ * The develop (motion.md §2): the grabbed AR view on a paper print, coming up out of the paper while the find develops.
+ * Each shake of the phone (#289) brings it further up with a haptic tick; the breathing rides on top of that progress.
+ */
 export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
   const [p, setP] = useState(0);
+  const [done, setDone] = useState(false);
   const current = useRef(0);
+  const develop = useRef<Develop>(DEVELOP_START);
+  /** When the print started its run up to colour, and from where. */
+  const finish = useRef<{ at: number; from: number } | null>(null);
+
+  useEffect(() => {
+    if (resolved) develop.current = answer(develop.current, Date.now());
+  }, [resolved]);
+
+  useEffect(() => {
+    let mounted = true;
+    let subscription: EventSubscription | undefined;
+    const selfDevelop = (why: string) => console.log(`AR-FIND develop: ${why}, so the print develops by itself after the answer`);
+    Accelerometer.isAvailableAsync().then(
+      (available) => {
+        if (!mounted) return;
+        if (!available) {
+          selfDevelop("no accelerometer");
+          return;
+        }
+        Accelerometer.setUpdateInterval(READING_MS);
+        subscription = Accelerometer.addListener((reading) => {
+          const now = Date.now();
+          const next = sense(develop.current, reading, now);
+          if (next === develop.current) return;
+          develop.current = next;
+          feel.tick(progress(next, now));
+          if (next.shaken < 1) return;
+          subscription?.remove();
+          subscription = undefined;
+        });
+      },
+      (error: unknown) => selfDevelop(`the accelerometer failed (${String(error)})`),
+    );
+    return () => {
+      mounted = false;
+      subscription?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     const start = Date.now();
-    const from = current.current;
+    let last = start;
+    let shown = progress(develop.current, start);
     let frame = requestAnimationFrame(function tick() {
-      const t = Date.now() - start;
-      if (resolved) {
-        const k = Math.min(1, t / RESOLVE_MS);
+      const now = Date.now();
+      const d = develop.current;
+      if (!finish.current && isDeveloped(d, now)) {
+        finish.current = { at: now, from: current.current };
+        feel.play("resolve");
+        setDone(true);
+        console.log(`AR-FIND develop done ${now - d.answeredAt!} ms after the answer, ${Math.round(d.shaken * 100)}% by shaking`);
+      }
+      if (finish.current) {
+        const { at, from } = finish.current;
+        const k = Math.min(1, (now - at) / RESOLVE_MS);
         current.current = from + (1 - from) * easeInOut(k);
         setP(current.current);
         if (k === 1) {
@@ -57,14 +114,16 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
           return;
         }
       } else {
-        const phase = (t % (2 * BREATH_MS)) / BREATH_MS;
-        current.current = BREATH_TOP * easeInOut(phase <= 1 ? phase : 2 - phase);
+        shown += (progress(d, now) - shown) * Math.min(1, (now - last) / FOLLOW_MS);
+        const phase = ((now - start) % (2 * BREATH_MS)) / BREATH_MS;
+        current.current = shown + (1 - shown) * BREATH_TOP * easeInOut(phase <= 1 ? phase : 2 - phase);
         setP(current.current);
       }
+      last = now;
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [onResolved, resolved]);
+  }, [onResolved]);
 
   return (
     <View style={styles.scrim} pointerEvents="none">
@@ -79,6 +138,7 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
           {caption}
         </Text>
       </View>
+      {!done && <Text style={styles.hint}>Shake to develop</Text>}
     </View>
   );
 }
@@ -90,4 +150,5 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: "100%" },
   caption: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 8 },
   captionText: { fontSize: 18, color: paper },
+  hint: { marginTop: 8, fontSize: 16, color: paper },
 });

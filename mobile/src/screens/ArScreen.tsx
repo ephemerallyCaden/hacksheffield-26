@@ -170,8 +170,9 @@ export function ArScreen({ navigate }: Props) {
 }
 
 /**
- * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit.
- * Interact (or a tap on a "!") grabs the AR view in place, develops it and pops the object's Local out at its anchor.
+ * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit,
+ * removed once its species goes unseen for 2 s (#310). Interact (or a tap on a "!") grabs the AR view in place,
+ * develops it and pops the object's Local out at its anchor.
  */
 function MarkerAr({ navigate }: Props) {
   const navigatorRef = useRef<ViroARSceneNavigator>(null);
@@ -191,6 +192,11 @@ function MarkerAr({ navigate }: Props) {
   const [missed, setMissed] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
+  /**
+   * The label whose "!" the find in progress keeps from expiring, released when the find ends; `null` once its Local
+   * has popped out at the anchor, which keeps it held for good, so no new "!" appears over the Local.
+   */
+  const held = useRef<string | null>(null);
   /** Resolves the grab's wait once React has committed the hidden markers. */
   const markersHidden = useRef<(() => void) | null>(null);
   /** Aborted when AR mode closes, so a find still developing stops retrying. */
@@ -237,20 +243,32 @@ function MarkerAr({ navigate }: Props) {
     [surface],
   );
 
+  /** Hit-tests a candidate and shows its "!"; a label that expired while it waited for a surface leaves the queue instead. */
   const place = useCallback(
     async (candidate: DetectedMarker) => {
       const anchor = await hitTest(hitTestPoint(candidate.box, PixelRatio.get()), candidate.label);
-      if (anchor) show({ ...candidate, anchor });
+      if (!tracker.has(candidate.label)) queue.settle(candidate.label, true);
+      else if (anchor) show({ ...candidate, anchor });
       else queue.settle(candidate.label, false);
     },
-    [hitTest, queue, show],
+    [hitTest, queue, show, tracker],
   );
 
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       latestDetection.current = event;
       boxes.current?.see(event);
-      for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
+      const created = tracker.push(event);
+      const kept = markersRef.current.filter((m) => {
+        const live = tracker.has(m.label);
+        if (!live) console.log(`AR-MARKERS expired ${m.label}`);
+        return live;
+      });
+      if (kept.length < markersRef.current.length) {
+        markersRef.current = kept;
+        setMarkers(kept);
+      }
+      for (const candidate of queue.next(event, created)) void place(candidate);
     },
     [place, queue, tracker],
   );
@@ -269,13 +287,17 @@ function MarkerAr({ navigate }: Props) {
 
   const finish = useCallback(() => {
     busy.current = false;
+    if (held.current !== null) tracker.release(held.current);
+    held.current = null;
     setFind(IDLE);
-  }, []);
+  }, [tracker]);
 
   /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    held.current = target.label;
+    tracker.hold(target.label);
     feel.play("interact");
     setMissed(false);
     const id = randomUUID();
@@ -309,7 +331,6 @@ function MarkerAr({ navigate }: Props) {
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
     if (developed.screen === "popout") {
-      feel.play("resolve");
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
     } else if (developed.screen === "miss") {
@@ -318,7 +339,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       setFind({ step: "notice", text: developed.text });
     }
-  }, [finish]);
+  }, [finish, tracker]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -344,6 +365,7 @@ function MarkerAr({ navigate }: Props) {
       // warning names this as its replacement (components/AR/ViroARScene.tsx in https://github.com/ReactVision/viro).
       const camera = cameraPosition(await sceneRef.current?.getCameraOrientationAsync().catch(() => null));
       if (findRef.current !== f) return;
+      held.current = null;
       const spot = camera ? popoutSpot(anchor, camera, standing.current, LOCAL_SIZE) : anchor;
       if (camera) {
         const away = distance(spot, camera).toFixed(2);
@@ -358,7 +380,7 @@ function MarkerAr({ navigate }: Props) {
         settle();
         if (camera) void logRest(local.localId, restCentre(spot, camera));
       };
-      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor: spot, model: modelFor(local.localId), onSettled }]);
+      setLocals((ls) => [...ls, { key: id, localId: local.localId, tier: local.tier, anchor: spot, model: modelFor(local.localId), onSettled }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
@@ -506,7 +528,7 @@ function MarkerAr({ navigate }: Props) {
           <ViroARSceneNavigator
             ref={navigatorRef}
             autofocus
-            depthEnabled
+            depthEnabled={false}
             initialScene={INITIAL_SCENE}
             onTrackingUpdated={onTrackingUpdated}
             style={styles.screen}
