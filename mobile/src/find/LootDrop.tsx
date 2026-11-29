@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
-import { Icon } from "../ui/Icon";
 import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
+import { WaypointsText } from "../ui/WaypointsText";
 import { dropLines, type PoppedLocal } from "./drop";
 import { RewardBurst } from "./RewardBurst";
 
@@ -37,7 +37,7 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
 }
 
 /**
- * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (beside their icon), or
+ * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (the star, "✦ +5"), or
  * "Met ×N" on a repeat. The card is bordered in its tier's colour.
  */
 export function LootDrop({ local, open, onDone, onCollection, origin }: Props) {
@@ -55,10 +55,9 @@ export function LootDrop({ local, open, onDone, onCollection, origin }: Props) {
           {lines.map((line, i) => (
             <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150} plink={line.kind !== "met"}>
               {line.kind === "waypoints" ? (
-                <View style={styles.waypoints}>
-                  <Icon name="waypoints" color={ink} />
-                  <Text style={styles.line}>{line.text}</Text>
-                </View>
+                <WaypointsText textStyle={styles.line} iconSize={24} iconColor={ink} accessible>
+                  {line.text}
+                </WaypointsText>
               ) : (
                 <Text style={styles.line}>
                   {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
@@ -84,7 +83,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 32, fontWeight: "bold", color: paper, textAlign: "center", textShadowColor: ink, textShadowRadius: 6 },
   card: { gap: 12, padding: 16, borderWidth: TIER_BORDER_WIDTH, backgroundColor: paper },
   line: { fontSize: 20, color: ink },
-  waypoints: { flexDirection: "row", alignItems: "center", gap: 8 },
   tag: { color: ramps.highlight.shade, fontWeight: "bold" },
   actions: { flexDirection: "row", justifyContent: "space-between" },
 });

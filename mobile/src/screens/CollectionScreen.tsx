@@ -25,6 +25,7 @@ import { TextButton } from "../ui/TextButton";
 import { Texture } from "../ui/Texture";
 import { color, layout, size, space, tier as tiers } from "../ui/theme";
 import { tierLook } from "../ui/tier";
+import { WaypointsText } from "../ui/WaypointsText";
 
 type Props = { navigate: Navigate };
 
@@ -140,9 +141,9 @@ const JournalPages = React.memo(function JournalPages({ journal, badges, onBadge
       {journal.waypoints !== undefined && (
         <View style={styles.row} accessible accessibilityRole="text" accessibilityLabel={`${journal.waypoints} Waypoints`}>
           <UiText variant="bodyStrong">Waypoints</UiText>
-          <UiText variant="figure" style={styles.measure}>
-            {journal.waypoints}
-          </UiText>
+          <WaypointsText variant="figure" style={styles.balance}>
+            {`${journal.waypoints} Waypoints`}
+          </WaypointsText>
         </View>
       )}
       {journal.families.map((family) => (
@@ -330,6 +331,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   measure: { marginLeft: "auto" },
+  balance: { marginLeft: "auto", alignSelf: "center" },
   entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
   entryText: { flex: 1, gap: space.xs },
   entryHead: { flexDirection: "row", alignItems: "baseline", gap: space.md },
