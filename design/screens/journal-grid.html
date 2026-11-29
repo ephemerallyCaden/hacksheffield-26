@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Off the Grid · Field journal</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="journal-assets/screen.css" />
+    <script>if (location.hash === "#full") document.documentElement.classList.add("is-full");</script>
+    <style>
+      .jh { display: flex; align-items: flex-end; justify-content: space-between; }
+      .jh__title { display: flex; align-items: center; gap: 10px; }
+      .jh__count { display: grid; justify-items: end; gap: 4px; }
+      .jh__count .n { font: 24px/24px var(--font-label); letter-spacing: 1px; }
+      .jh__count .n b { font-weight: 400; color: var(--ink-soft); }
+      .jh__row { display: flex; align-items: center; margin-top: 8px; }
+      .jbody { padding: 18px 16px 24px; }
+      .grp + .grp { margin-top: 18px; }
+      .grp .board { margin-left: 0; }
+    </style>
+  </head>
+  <body class="phone">
+    <div class="screen">
+      <div class="status"><span class="t-tag">23:58</span><span class="t-tag">Sheffield · S1</span></div>
+
+      <header class="top">
+        <div class="jh">
+          <div class="jh__title">
+            <img class="px" src="../ui/kit/assets/icon-journal.png" width="32" height="32" alt="" />
+            <h1 class="t-title">Field journal</h1>
+          </div>
+          <div class="jh__count"><span class="t-tag t-soft">Locals met</span><span class="n">10<b>/15</b></span></div>
+        </div>
+        <div class="jh__row">
+          <div class="pips" aria-label="10 of 15 Locals met">
+            <img class="px" src="journal-assets/pip-uncommon.png" alt="" /><img class="px" src="journal-assets/pip-rare.png" alt="" /><img class="px" src="journal-assets/pip-common.png" alt="" /><img class="px" src="journal-assets/pip-common.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-common.png" alt="" /><img class="px" src="journal-assets/pip-uncommon.png" alt="" /><img class="px" src="journal-assets/pip-rare.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-uncommon.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-common.png" alt="" /><img class="px" src="journal-assets/pip-legendary.png" alt="" />
+          </div>
+        </div>
+      </header>
+
+      <main class="jbody">
+        <!-- Groups follow the player's title: their strongest role first. -->
+        <section class="grp role-naturalist">
+          <div class="sec-head">
+            <span class="role-chip"><img class="px" src="journal-assets/gem-naturalist.png" alt="" />Naturalist</span>
+            <span class="t-tag t-soft">Plants · wildlife</span>
+            <span class="sec-head__count">5<b>/8</b></span>
+          </div>
+          <div class="board">
+            <div class="jslot jt-common"><span class="tag jslot__new">New</span><img class="px plate" src="../ui/kit/assets/plate-field-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-potted-plant-48.png" alt="" /><span class="jslot__name"><b>003</b> Pottle</span></div>
+            <div class="jslot jt-common"><img class="px plate" src="../ui/kit/assets/plate-grass-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-plant-48.png" alt="" /><span class="jslot__name"><b>006</b> Sprigling</span></div>
+            <div class="jslot jt-uncommon"><img class="px plate" src="../ui/kit/assets/plate-moor-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-daffodil-48.png" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-uncommon-sm.png" alt="Uncommon" /><b>007</b> Daffy</span></div>
+            <div class="jslot jt-rare"><img class="px plate" src="../ui/kit/assets/plate-woodland-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-bluebell-48.png" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="left: 6px; top: 22px" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="right: 4px; top: 60px" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-rare-sm.png" alt="Rare" /><b>008</b> Belle</span></div>
+            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-poppy-48-silhouette.png" alt="" /><span class="jslot__name"><b>009</b> ???</span></div>
+            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-dandelion-48-silhouette.png" alt="" /><span class="jslot__name"><b>010</b> ???</span></div>
+            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-flower-foxglove-48-silhouette.png" alt="" /><span class="jslot__name"><b>011</b> ???</span></div>
+            <div class="jslot jt-uncommon"><img class="px plate" src="../ui/kit/assets/plate-woodland-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-cat-48.png" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-uncommon-sm.png" alt="Uncommon" /><b>012</b> Mochi</span></div>
+          </div>
+        </section>
+
+        <section class="grp role-architect">
+          <div class="sec-head">
+            <span class="role-chip"><img class="px" src="journal-assets/gem-architect.png" alt="" />Architect</span>
+            <span class="t-tag t-soft">Church · monument</span>
+            <span class="sec-head__count">2<b>/2</b></span>
+          </div>
+          <div class="board">
+            <div class="jslot jt-common"><img class="px plate" src="../ui/kit/assets/plate-town-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-cathedral-golem-48.png" alt="" /><span class="jslot__name"><b>014</b> Gargle</span></div>
+            <div class="jslot jt-legendary"><img class="px plate" src="../ui/kit/assets/plate-moor-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-cathedral-angel-48.png" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-legendary.png" style="left: 4px; top: 14px" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-legendary.png" style="right: 2px; top: 4px" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-legendary.png" style="right: 0; top: 66px" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-legendary.png" style="left: 14px; top: 76px" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-legendary-sm.png" alt="Legendary" /><b>015</b> Seraphine</span></div>
+          </div>
+        </section>
+
+        <section class="grp role-engineer">
+          <div class="sec-head">
+            <span class="role-chip"><img class="px" src="journal-assets/gem-engineer.png" alt="" />Engineer</span>
+            <span class="t-tag t-soft">Street furniture</span>
+            <span class="sec-head__count">2<b>/3</b></span>
+          </div>
+          <div class="board">
+            <div class="jslot jt-uncommon"><img class="px plate" src="../ui/kit/assets/plate-path-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-traffic-cone-48.png" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-uncommon-sm.png" alt="Uncommon" /><b>001</b> Conekin</span></div>
+            <div class="jslot jt-common"><img class="px plate" src="../ui/kit/assets/plate-town-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-street-furniture-48.png" alt="" /><span class="jslot__name"><b>004</b> Kerbkin</span></div>
+            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-christmas-lights-48-silhouette.png" alt="" /><span class="jslot__name"><b>013</b> ???</span></div>
+          </div>
+        </section>
+
+        <section class="grp role-wanderer">
+          <div class="sec-head">
+            <span class="role-chip"><img class="px" src="journal-assets/gem-wanderer.png" alt="" />Wanderer</span>
+            <span class="t-tag t-soft">Oddities</span>
+            <span class="sec-head__count">1<b>/2</b></span>
+          </div>
+          <div class="board">
+            <div class="jslot jt-rare"><img class="px plate" src="../ui/kit/assets/plate-grass-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-rubber-duck-48.png" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="left: 4px; top: 20px" alt="" /><img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="right: 2px; top: 58px" alt="" /><span class="jslot__name has-pip"><img class="px jslot__pip" src="../ui/kit/assets/gem-rare-sm.png" alt="Rare" /><b>002</b> Quackle</span></div>
+            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-oddity-48-silhouette.png" alt="" /><span class="jslot__name"><b>005</b> ???</span></div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="hud">
+        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-map.png" alt="" /></button><span class="t-tag">Map</span></div>
+        <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
+        <div class="hud__key"><button class="btn btn--icon is-pressed" aria-current="page"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
+      </nav>
+    </div>
+  </body>
+</html>
