@@ -16,7 +16,7 @@ import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { FindScreen } from "../api/finds";
-import { demoMarker, withDemoMarker } from "../ar/demo-marker";
+import { demoBang, demoMarker, demoTarget, forDemoMarker } from "../ar/demo-marker";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
@@ -202,6 +202,8 @@ function MarkerAr({ navigate }: Props) {
   const findRef = useRef(find);
   const screen = useWindowDimensions();
   const screenRef = useRef(screen);
+  /** Debug's demo marker "!" (#493), on the centre of the view while it's on; Debug can't change it while AR is open. */
+  const demo = useMemo(() => demoBang(demoMarker.current(), screen), [screen]);
   useEffect(() => {
     findRef.current = find;
     screenRef.current = screen;
@@ -260,7 +262,7 @@ function MarkerAr({ navigate }: Props) {
 
   const onDetection = useCallback(
     (detected: ViroDetectionEvent) => {
-      const event = withDemoMarker(detected, demoMarker.current(), screenRef.current);
+      const event = forDemoMarker(detected, demoMarker.current());
       latestDetection.current = event;
       boxes.current?.see(event);
       const created = tracker.push(event);
@@ -419,9 +421,14 @@ function MarkerAr({ navigate }: Props) {
 
   /**
    * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the "!"
-   * candidate detected nearest the centre, popped out flat. With neither it does nothing.
+   * candidate detected nearest the centre, popped out flat. With neither it does nothing. While Debug's demo marker is
+   * on, always its "!" (#493), popping out on the surface under its box, or flat with none.
    */
   const onInteract = useCallback(async () => {
+    if (demo) {
+      void interact(demoTarget(demo, await hitTest(hitTestPoint(demo.box, PixelRatio.get()), demo.label)));
+      return;
+    }
     const target = interactTarget(await project(), screenRef.current, PixelRatio.get(), noSurface);
     if (target === null) {
       console.log('AR-FIND interact: no "!" on screen now, so nothing to grab');
@@ -437,7 +444,7 @@ function MarkerAr({ navigate }: Props) {
       return;
     }
     void interact({ ...flat, anchor: null });
-  }, [interact, noSurface, project]);
+  }, [demo, hitTest, interact, noSurface, project]);
 
   // Every POLL_MS while idle: is a "!" in view (Interact wakes)? Until the surface question is decided, also hit-test
   // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, where a detected
@@ -471,6 +478,7 @@ function MarkerAr({ navigate }: Props) {
             surface.found();
           }
           const target =
+            demo !== null ||
             interactMarker(projected, screenRef.current, ratio) !== null ||
             (flat && flatTarget(latestDetection.current, screenRef.current) !== null);
           const now = wake.update(target, Date.now());
@@ -489,7 +497,7 @@ function MarkerAr({ navigate }: Props) {
       })();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [project, surface, wake]);
+  }, [demo, project, surface, wake]);
 
   // The gentle miss, or "Saved off the grid", shows over the chrome for 2.5 s, with the markers back.
   useEffect(() => {
@@ -560,7 +568,7 @@ function MarkerAr({ navigate }: Props) {
           onDetection={onDetection}
         />
       </View>
-      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} />
+      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} demo={demo} />
 
       <ArChrome
         markers={markers.length}
