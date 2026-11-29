@@ -12,6 +12,7 @@ import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
+import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
@@ -58,6 +59,9 @@ const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
 });
 /** A district label's box, centred on its point; a longer name wraps. */
 const LABEL_WIDTH = 200;
+/** About how tall a district label stands (two lines in a bordered box), and its flag once charted. */
+const LABEL_HEIGHT = 40;
+const FLAG_HEIGHT = 26;
 /** How far a hint's speech bubble stands above its hex, its tail included. */
 const BUBBLE_TAIL = 6;
 
@@ -188,6 +192,14 @@ export function MapScreen({ navigate }: Props) {
     y: snapToArtPixel(viewport.height / 2 - camera.y * zoom, pixelSize, ratio),
   };
 
+  // The adventurer's sprite on screen, in dp, for keeping labels off it.
+  const playerBox = {
+    left: offset.x + player.x * zoom,
+    top: offset.y + player.y * zoom,
+    right: offset.x + (player.x + frame.rect.w * scale) * zoom,
+    bottom: offset.y + (player.y + frame.rect.h * scale) * zoom,
+  };
+
   const dragged = useRef(drag);
   dragged.current = drag;
   const pan = useMemo(() => {
@@ -234,10 +246,16 @@ export function MapScreen({ navigate }: Props) {
               pixelSize={pixelSize}
               ink={ink}
             />
-            {districts.map(({ cell, name, x, y, percent, charted }) => (
+            {districts.map(({ cell, name, x, y, percent, charted }) => {
+              // The label moves up out of the way when the adventurer walks behind it, so the player always sees itself.
+              const left = offset.x + x * zoom - LABEL_WIDTH / 2;
+              const bottom = offset.y + y * zoom;
+              const label = { left, right: left + LABEL_WIDTH, top: bottom - LABEL_HEIGHT - (charted ? FLAG_HEIGHT : 0), bottom };
+              const lift = clearOfPlayer(label, playerBox);
+              return (
               <View
                 key={cell}
-                style={[styles.district, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) }]}
+                style={[styles.district, { left, bottom: viewport.height - (bottom + lift) }]}
                 accessible
               >
                 {charted && (
@@ -250,7 +268,8 @@ export function MapScreen({ navigate }: Props) {
                   <Text style={styles.districtPercent}>{charted ? "Charted" : `${percent}% explored`}</Text>
                 </View>
               </View>
-            ))}
+              );
+            })}
             {bubbles.map(({ h3, label, x, y }) => (
               <View
                 key={h3}
