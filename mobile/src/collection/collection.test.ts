@@ -28,22 +28,19 @@ describe("collectionView", () => {
     ]);
   });
 
-  it("lists every badge and every item, a repeated drop once with its count, in the order they first dropped", () => {
+  it("lists every badge, a repeated drop once with its count, in the order they first dropped", () => {
     const profile = PlayerProfile.parse({
       ...demoProfile,
       loot: [
-        { kind: "item", id: "hi-vis-sash", name: "Hi-Vis Sash" },
+        { kind: "badge", id: "oddity-badge", name: "Oddling Badge" },
         { kind: "badge", id: "street-furniture-badge", name: "Kerbkin Badge" },
-        { kind: "item", id: "lamp-oil", name: "Lamp Oil" },
-        { kind: "item", id: "hi-vis-sash", name: "Hi-Vis Sash" },
+        { kind: "badge", id: "oddity-badge", name: "Oddling Badge" },
       ],
     });
 
-    const view = collectionView(profile);
-    expect(view.badges).toMatchObject([{ name: "Kerbkin Badge", count: 1 }]);
-    expect(view.items).toMatchObject([
-      { name: "Hi-Vis Sash", count: 2 },
-      { name: "Lamp Oil", count: 1 },
+    expect(collectionView(profile).badges).toMatchObject([
+      { name: "Oddling Badge", count: 2 },
+      { name: "Kerbkin Badge", count: 1 },
     ]);
   });
 });
@@ -56,7 +53,6 @@ describe("collectionReducer", () => {
       view: {
         locals: [{ name: "Conekin", family: "Kerbkin", stamp: "28 Nov 2026 · SK 35 87" }],
         badges: [{ name: "Kerbkin Badge", count: 1 }],
-        items: [{ name: "Hi-Vis Sash", count: 1 }],
       },
     });
   });
