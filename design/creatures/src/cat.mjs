@@ -40,6 +40,53 @@ const TAIL = {
   ],
 };
 const COAT_TEXTURE = { colour: "orange-light", size: 0.032, density: 0.03, strength: 0.3 };
+/** The head's pivot, in the cat's space: low in the skull, where the head meets the body. */
+const NECK = [0, HEAD.y - 0.1, HEAD.z - 0.01];
+
+/** Shy, curious and cuddly: light and a little quick, with soft moves. */
+export const motion = { amplitude: 0.8, tempo: 1.1, weight: 0.8 };
+
+const IDLE = 60;
+/** The face's blink: its height squeezed to 0.1 for 2 frames from clip time `at`. */
+const blink = (at) => [0, 1, 2, 3].map((k) => ({ at: at + k / IDLE, scale: [1, k === 1 || k === 2 ? 0.1 : 1, 1], ease: "linear" }));
+/** An ear's twitch at clip time `at`: a quick flick back and out (`sign` = outwards), a small rebound, and still. */
+const twitch = (at, sign) => [
+  { at: 0, rotation: [0, 0, 0] },
+  { at, rotation: [0, 0, 0], ease: "out" },
+  { at: at + 2 / IDLE, rotation: [-0.14, 0, sign * 0.28], ease: "in" },
+  { at: at + 5 / IDLE, rotation: [0.03, 0, -sign * 0.06] },
+  { at: at + 9 / IDLE, rotation: [0, 0, 0] },
+  { at: 1, rotation: [0, 0, 0] },
+];
+
+/**
+ * Mochi's idle replaces the library's: a soft breath, a shy head tilt that peeks to one side and settles back, a
+ * blink, a quick twitch of each ear in turn, and a lazy curl of the tail.
+ */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.04 }, { at: 1, squash: 1 }],
+      head: {
+        offset: 4 / IDLE,
+        keys: [
+          { at: 0, rotation: [0, 0, 0] },
+          { at: 0.3, rotation: [0.03, 0.1, 0.07] },
+          { at: 0.55, rotation: [0.03, 0.1, 0.07] },
+          { at: 0.8, rotation: [-0.01, -0.03, -0.02] },
+          { at: 1, rotation: [0, 0, 0] },
+        ],
+      },
+      face: blink(0.62),
+      "ear-l": twitch(0.36, -1),
+      "ear-r": twitch(0.78, 1),
+      "extra-tail": { offset: 6 / IDLE, keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0.12, 0.06] }, { at: 1, rotation: [0, 0, 0] }] },
+    },
+  },
+};
 
 /** The head, from a point on the unit icosphere: chubby cheeks low down and a flat face plate at the front. */
 function headShape(v) {
@@ -70,6 +117,21 @@ function ground(THREE, object) {
   for (const p of points) if (p.y <= low + 0.004) footprint.expandByPoint(p);
   const centre = footprint.getCenter(new THREE.Vector3());
   object.position.set(object.position.x - centre.x, object.position.y - low, object.position.z - centre.z);
+}
+
+/**
+ * A rig part (design/ANIMATION.md): a group named `name` in `parent`, pivoting at `pivot` (root space), that takes
+ * in `children` where they already are. It is never rotated at rest, because the pipeline tones each part's faces in
+ * the part's own space.
+ */
+function part(THREE, parent, name, pivot, children) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.add(group);
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(pivot.clone()));
+  for (const child of children) group.attach(child);
+  return group;
 }
 
 export default function build({ THREE, kit }) {
@@ -207,5 +269,14 @@ export default function build({ THREE, kit }) {
   for (const part of [skull, parts.orange, haunches, tail]) kit.texture(part, "specks", COAT_TEXTURE);
 
   ground(THREE, cat);
+
+  cat.updateWorldMatrix(true, true);
+  const at = (object, point = [0, 0, 0]) => object.localToWorld(new THREE.Vector3(...point));
+  const rig = part(THREE, root, "body", new THREE.Vector3(), [cat]);
+  part(THREE, rig, "extra-tail", at(torso, TAIL.points[0]), [tail, tip]);
+  const neck = part(THREE, rig, "head", at(cat, NECK), [head]);
+  const [right, left] = ears.children;
+  part(THREE, neck, "ear-l", at(left), [left]);
+  part(THREE, neck, "ear-r", at(right), [right]);
   return root;
 }

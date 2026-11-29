@@ -23,6 +23,8 @@ const HOOD = { offset: 0.024, tube: 0.01 };
 /** The tracery ring in the arch head, its round pane the window-eye's glint. */
 const ROSE = { radius: 0.021, tube: 0.005, y: 0.05 };
 const SMILE = { size: 0.038, drop: 0.042, z: 0.082 };
+/** The face pivots on the window's sill, so a blink shuts the window-eye down onto it. */
+const LID = { y: WINDOW.sill, z: WINDOW.z };
 const PINNACLE = { x: 0.146, shaft: 0.05, spire: 0.058, finial: 0.011 };
 const MOSS = [
   [-0.002, 0.401, 0.01, 0.036],
@@ -35,6 +37,54 @@ const RUBBLE = [
   [0.2, 0.014, 0.03, 0.02],
   [-0.04, 0.01, 0.1, 0.014],
 ];
+/** The moss cushions (by index in MOSS) that jiggle as extras, each about its own centre; the one on the ground stays put. */
+const JIGGLE = { 0: "extra-moss-crown", 1: "extra-moss-ledge", 3: "extra-moss-base" };
+
+/** Gentle, slow and protective: heavy and slow, with a small squash. */
+export const motion = { amplitude: 0.6, tempo: 0.7, weight: 1.5 };
+
+const HAPPY = 42;
+/** A swing about z by `angles` at the clip times `times`. */
+const swing = (times, angles) => times.map((at, i) => ({ at, rotation: [0, 0, angles[i]] }));
+const TOP_SWAY = [[0, 0.14, 0.32, 0.46, 0.56, 0.68, 0.8, 1], [0, -0.02, 0.04, -0.02, 0.07, -0.03, 0.012, 0]];
+const lag = (frames) => frames / (HAPPY - 1);
+
+/**
+ * Gargle's happy replaces the library's two hops with one heavy stomp-hop: a deep crouch, a low hop, a stomp that
+ * squashes the wall and shakes it, and the pinnacles and moss whipping after it and settling. The block arms stay
+ * part of the wall: they hang 5 mm off its sides, too close to swing.
+ */
+export const clips = {
+  happy: {
+    fps: 30,
+    frames: HAPPY,
+    loop: false,
+    jumps: [[0.14, 0.46]],
+    tracks: {
+      body: {
+        offset: 0,
+        arc: false,
+        keys: [
+          { at: 0, squash: 1, position: [0, 0, 0], rotation: [0, 0, 0] },
+          { at: 0.14, squash: 0.9, position: [0, 0, 0], ease: "out" },
+          { at: 0.26, squash: 1.06 },
+          { at: 0.32, position: [0, 0.026, 0], ease: "in" },
+          { at: 0.46, squash: 0.86, position: [0, 0, 0], rotation: [0, 0, 0] },
+          { at: 0.52, rotation: [0, 0, 0.01] },
+          { at: 0.56, squash: 1.04 },
+          { at: 0.6, rotation: [0, 0, -0.007] },
+          { at: 0.66, squash: 0.97 },
+          { at: 0.7, rotation: [0, 0, 0.003] },
+          { at: 0.78, squash: 1.01, rotation: [0, 0, 0] },
+          { at: 1, squash: 1, position: [0, 0, 0] },
+        ],
+      },
+      "extra-pinnacle-l": { offset: lag(4), keys: swing(...TOP_SWAY) },
+      "extra-pinnacle-r": { offset: lag(4), keys: swing(...TOP_SWAY) },
+      ...Object.fromEntries(Object.values(JIGGLE).map((name) => [name, { offset: lag(5), keys: swing(TOP_SWAY[0], TOP_SWAY[1].map((a) => a * 1.5)) }])),
+    },
+  },
+};
 
 /** A pointed (equilateral) arch with `rise` of straight jamb below its springing line at y = 0, `w` either side. */
 function archShape(THREE, w, rise) {
@@ -44,6 +94,21 @@ function archShape(THREE, w, rise) {
   for (const t of [0, 1, 2, 3]) shape.lineTo(-w + 2 * w * Math.cos((t * Math.PI) / 9), 2 * w * Math.sin((t * Math.PI) / 9));
   for (const t of [7, 8, 9]) shape.lineTo(w + 2 * w * Math.cos((t * Math.PI) / 9), 2 * w * Math.sin((t * Math.PI) / 9));
   return shape;
+}
+
+/**
+ * A rig part (design/ANIMATION.md): a group named `name` in `parent`, pivoting at `pivot` (root space), that takes
+ * in `children` where they already are. It is never rotated at rest, because the pipeline tones each part's faces in
+ * the part's own space.
+ */
+function part(THREE, parent, name, pivot, children) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.add(group);
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(pivot.clone()));
+  for (const child of children) group.attach(child);
+  return group;
 }
 
 export default function build({ THREE, kit }) {
@@ -92,6 +157,7 @@ export default function build({ THREE, kit }) {
   });
   for (const [x0, x1, h] of TOP.blocks) block(x0, x1, TOP.y, h);
 
+  const pinnacles = [];
   for (const side of [-1, 1]) {
     const shaft = kit.box(PINNACLE.shaft, PINNACLE.shaft, PINNACLE.shaft, "stone");
     const base = TOP.y + 0.05 - WALL.joint;
@@ -142,6 +208,7 @@ export default function build({ THREE, kit }) {
     foot.position.set(side * 0.088, 0.025, 0.016);
     foot.rotation.y = side * 0.08;
     stone.add(leg, foot);
+    pinnacles.push({ side, parts: [shaft, spire, finial], base: new THREE.Vector3(side * PINNACLE.x, base, 0) });
   }
   const transom = kit.box(2 * w, 0.014, 0.014, "stone");
   transom.position.set(0, spring, WINDOW.z + 0.005);
@@ -157,12 +224,13 @@ export default function build({ THREE, kit }) {
     chunk.position.set(x, y, z);
     stone.add(chunk);
   }
-  for (const [x, y, z, r] of MOSS) {
+  const cushions = MOSS.map(([x, y, z, r]) => {
     const cushion = kit.sphere(r, "moss", { detail: 0 });
     cushion.scale.y = 0.42;
     cushion.position.set(x, y, z);
     moss.add(cushion);
-  }
+    return cushion;
+  });
   kit.jitter(stone);
   kit.jitter(moss);
 
@@ -188,5 +256,14 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root);
   kit.texture(stone, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
+
+  root.updateWorldMatrix(true, true);
+  const rig = part(THREE, root, "body", new THREE.Vector3(), [stone, moss]);
+  const lid = new THREE.Vector3(0, LID.y, LID.z);
+  for (const child of face.children) child.position.sub(lid);
+  face.position.copy(lid);
+  rig.attach(face);
+  for (const { side, parts, base } of pinnacles) part(THREE, rig, `extra-pinnacle-${side > 0 ? "l" : "r"}`, base, parts);
+  for (const [index, name] of Object.entries(JIGGLE)) part(THREE, rig, name, cushions[index].getWorldPosition(new THREE.Vector3()), [cushions[index]]);
   return root;
 }

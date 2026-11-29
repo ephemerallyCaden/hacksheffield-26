@@ -94,6 +94,63 @@ const ROWS = [
  * `scallop` is how deep a feather tip is against its half-width.
  */
 const WING = { root: [0.074, 0.16, -0.097], sweep: 0.38, lift: 0.1, tilt: -0.1, depth: 0.012, taper: 0.45, scallop: 0.65 };
+/** The head's pivot: the nape, just above the collar. The wings pivot together, at the spine between their roots. */
+const NAPE = [0, 0.29, 0];
+const SPINE = [0, WING.root[1], WING.root[2]];
+
+/** Serene, kind and dozy: slow, soft and a little heavy, as stone should be. */
+export const motion = { amplitude: 0.7, tempo: 0.7, weight: 1.1 };
+
+const IDLE = 90;
+/**
+ * Seraphine's idle replaces the library's: a slow 3 s breath, the head swaying and nodding off as she dozes, eyes
+ * closing for longer as it dips, and the wings and halo drifting after it with a gentle lag.
+ */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.025 }, { at: 1, squash: 1 }],
+      head: {
+        offset: 6 / IDLE,
+        keys: [
+          { at: 0, rotation: [0, 0, 0] },
+          { at: 0.25, rotation: [0.04, 0, 0.05] },
+          { at: 0.5, rotation: [0.08, 0, 0] },
+          { at: 0.75, rotation: [0.03, 0, -0.05] },
+          { at: 1, rotation: [0, 0, 0] },
+        ],
+      },
+      face: [
+        { at: 0.5, scale: [1, 1, 1] },
+        { at: 0.53, scale: [1, 0.1, 1] },
+        { at: 0.6, scale: [1, 0.1, 1] },
+        { at: 0.64, scale: [1, 1, 1] },
+      ],
+      "extra-wings": {
+        offset: 10 / IDLE,
+        keys: [
+          { at: 0, rotation: [0, 0, 0] },
+          { at: 0.25, rotation: [0, 0, 0.03] },
+          { at: 0.75, rotation: [0, 0, -0.03] },
+          { at: 1, rotation: [0, 0, 0] },
+        ],
+      },
+      "extra-halo": {
+        offset: 12 / IDLE,
+        keys: [
+          { at: 0, rotation: [0, 0, 0], position: [0, 0, 0] },
+          { at: 0.25, rotation: [0, 0, 0.07], position: [0, 0.003, 0] },
+          { at: 0.5, position: [0, 0, 0] },
+          { at: 0.75, rotation: [0, 0, -0.07], position: [0, 0.003, 0] },
+          { at: 1, rotation: [0, 0, 0], position: [0, 0, 0] },
+        ],
+      },
+    },
+  },
+};
 
 /** A feather row's outline: a softly arched top from the root, a rounded outer end, and `scallops` rounded feather tips below. */
 function rowShape(THREE, { width, height, scallops }) {
@@ -138,6 +195,21 @@ function sweptTube(THREE, rings, sides) {
     }
   }
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+}
+
+/**
+ * A rig part (design/ANIMATION.md): a group named `name` in `parent`, pivoting at `pivot` (root space), that takes
+ * in `children` where they already are. It is never rotated at rest, because the pipeline tones each part's faces in
+ * the part's own space.
+ */
+function part(THREE, parent, name, pivot, children) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.add(group);
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(pivot.clone()));
+  for (const child of children) group.attach(child);
+  return group;
 }
 
 /** One sleeve's rings: a buried closed start, the path with a radius growing towards the cuff, then the cuff. */
@@ -256,5 +328,11 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root);
   kit.texture(body, "specks", { colour: "cream-shade", size: 0.04, density: 0.06, strength: 0.3 });
+
+  root.updateWorldMatrix(true, true);
+  const rig = part(THREE, root, "body", new THREE.Vector3(), [stone, wings]);
+  part(THREE, rig, "extra-wings", new THREE.Vector3(...SPINE), [wings]);
+  const neck = part(THREE, rig, "head", new THREE.Vector3(...NAPE), [head]);
+  part(THREE, neck, "extra-halo", halo.getWorldPosition(new THREE.Vector3()), [halo]);
   return root;
 }
