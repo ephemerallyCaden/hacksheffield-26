@@ -18,6 +18,15 @@ export interface MarkerTracker {
 const HITS = 3;
 const WINDOW = 5;
 
+/**
+ * Which detections can become a "!" (#228): each species' confidence floor (a species not listed never gets one
+ * from the detector), and the band the box centre's x, normalised to the camera frame, must lie in.
+ */
+export const MARKER_CANDIDATES: { floors: Readonly<Record<string, number>>; band: readonly [number, number] } = {
+  floors: { "traffic-cone": 0.25, "potted-plant": 0.25 },
+  band: [0.2, 0.8],
+};
+
 const SPECIES_IDS: ReadonlySet<string> = new Set(
   (catalogue as ReadonlyArray<{ id: string; kind: string }>).filter((e) => e.kind === "species").map((e) => e.id),
 );
