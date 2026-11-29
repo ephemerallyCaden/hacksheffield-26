@@ -90,7 +90,7 @@ def main():
         ids_by_species = {}
         for i, n in names.items():
             ids_by_species.setdefault(species(n), set()).add(i)
-        targets = {species(name) for name in objects}
+        target_ids = {i for name in objects for i in ids_by_species.get(species(name), ())}
         print(f"\n### {os.path.basename(model)} ({len(names)} classes), {len(frames)} frames {frames if holdout else ''}"
               f"{' [native NMS]' if agnostic else ''}{f' [band {band}]' if band else ''}")
         fp = {}
@@ -112,7 +112,7 @@ def main():
                 cx = (out[:, 0] + out[:, 2]) / 2 / 640
                 out = out[(cx >= band) & (cx <= 1 - band)]
             for name, boxes in objects.items():
-                cids = sorted(ids_by_species.get(species(name), ()))
+                cids = list(ids_by_species.get(species(name), ()))
                 gt = boxes.get(n)
                 rows = out[np.isin(out[:, 5].astype(int), cids)]
                 on = [float(r[4]) for r in rows if gt and iou(r[:4], gt) >= 0.3]
@@ -132,7 +132,7 @@ def main():
                         stats[name]["decision"].append(f"{'ok' if ok else 'WRONG'}:{top[4]:.2f}")
             for r in out:
                 n_ = names[int(r[5])]
-                if species(n_) not in targets:
+                if int(r[5]) not in target_ids:
                     fp[n_] = max(fp.get(n_, 0.0), float(r[4]))
             if draw:
                 im = Image.fromarray(hwc)

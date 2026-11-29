@@ -1,5 +1,6 @@
 import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
 import catalogue from "../../../catalogue/locals.v1.json";
+import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 
 /** A "!" the tracker has decided to place; #19 adds `anchor` from `performARHitTestWithPoint`. */
@@ -14,7 +15,7 @@ export interface MarkerTracker {
   push(event: ViroDetectionEvent): DetectedMarker[];
   /** Whether a label has a "!" now: created, and not expired since. */
   has(label: string): boolean;
-  /** Keeps a label's "!" from expiring until `release`: while its find is in progress, and for good once its Local has popped out. */
+  /** Keeps a label's "!" from expiring until `release`. */
   hold(label: string): void;
   /** Lets a held label's "!" expire again; its misses count from here. */
   release(label: string): void;
@@ -37,16 +38,13 @@ export const MARKER_CANDIDATES: { floors: Readonly<Record<string, number>>; band
   band: [0.2, 0.8],
 };
 
-const ENTRIES = catalogue as readonly { id: string; kind: string }[];
-
-const SPECIES_IDS: ReadonlySet<string> = new Set(ENTRIES.filter((e) => e.kind === "species").map((e) => e.id));
-
-/** The ids a "!" may carry: a species, or a family through `CLASS_ALIASES`; never a unique, whose place is server-only. */
-const MARKER_IDS: ReadonlySet<string> = new Set(ENTRIES.filter((e) => e.kind === "species" || e.kind === "family").map((e) => e.id));
+const SPECIES_IDS: ReadonlySet<string> = new Set(
+  (catalogue as readonly CatalogueEntry[]).filter((e) => e.kind === "species").map((e) => e.id),
+);
 
 /**
- * Detector classes whose Local isn't the species of the same name (#327). The Cathedral scores higher as
- * `heritage building` than as `church`, so both are the church family's (Gargle).
+ * Detector classes whose Local isn't the species of the same name (#327), each a catalogue species or family id. The
+ * Cathedral scores higher as `heritage building` than as `church`, so both are the church family's (Gargle).
  */
 const CLASS_ALIASES: ReadonlyMap<string, string> = new Map([
   ["church", "church-chapel"],
@@ -56,13 +54,12 @@ const CLASS_ALIASES: ReadonlyMap<string, string> = new Map([
 
 /**
  * Maps a detector class name to the catalogue id of the Local living in it, or `null` when none does: its alias's
- * species or family, else the species of the same name in kebab-case. Same-named classes (a visual and a text
- * prompt) map to the same id.
+ * species or family, else the species of the same name in kebab-case.
  */
 export function speciesIdForClass(className: string): string | null {
   const name = className.trim().toLowerCase();
   const alias = CLASS_ALIASES.get(name);
-  if (alias !== undefined) return MARKER_IDS.has(alias) ? alias : null;
+  if (alias !== undefined) return alias;
   const id = name.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return SPECIES_IDS.has(id) ? id : null;
 }

@@ -248,16 +248,18 @@ function MarkerAr({ navigate }: Props) {
     [hitTest, queue, show, tracker],
   );
 
-  /** Counts the event toward each species' "!", removes each detected "!" whose species has expired, and places new ones. */
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
       const created = tracker.push(event);
-      const expired = markersRef.current.filter((m) => m.source === "detected" && !tracker.has(m.label));
-      if (expired.length > 0) {
-        markersRef.current = markersRef.current.filter((m) => !expired.includes(m));
-        setMarkers(markersRef.current);
-        for (const m of expired) console.log(`AR-MARKERS expired ${m.label}`);
+      const kept = markersRef.current.filter((m) => {
+        const live = m.source !== "detected" || tracker.has(m.label);
+        if (!live) console.log(`AR-MARKERS expired ${m.label}`);
+        return live;
+      });
+      if (kept.length < markersRef.current.length) {
+        markersRef.current = kept;
+        setMarkers(kept);
       }
       for (const candidate of queue.next(event, created)) void place(candidate);
     },
