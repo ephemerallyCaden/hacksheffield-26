@@ -1,9 +1,8 @@
 // The demo device's past finds (#398): the demo phone's player starts mid-game, with a level, a title, a journal of
 // Locals, their badges and Waypoints, while every other device starts fresh. `npm run db:seed-demo -- --device <id>`
 // (tools/db/seed-demo.mjs) writes them to Postgres; under DEMO_MODE=fixtures with DEMO_DEVICE_ID set, the in-memory
-// database gets them at startup (src/server/db/index.ts). Debug → Reset to demo start (#510, src/server/demo-reset.ts)
-// and `npm run demo:reset` (tools/db/demo-reset.mjs) put the phone back at that start. Plain JavaScript so the npm
-// scripts can run it with Node alone; types in demo-seed.d.mts.
+// database gets them at startup (src/server/db/index.ts). Plain JavaScript so the npm script can run it with Node
+// alone; types in demo-seed.d.mts.
 //
 // The history leaves the live demo something new: none of its Locals is the cone, the duck or the plant or of their
 // families, and none of its hexes is in a res-7 area of the demo board (Weston Park and the Diamond, the Cathedral,
@@ -112,74 +111,39 @@ async function removeHistory(tx, playerId) {
   return row.finds;
 }
 
-function checkDeviceId(deviceId) {
-  if (!DEVICE_ID.test(deviceId)) throw new Error("The demo device id must be the phone's X-Device-Id, a UUID");
-}
-
-/** The player of a real device id, created if new; its row stays locked until `tx` ends, as a find's does (#465). */
-async function playerOf(tx, deviceId) {
-  const [player] = await tx.query(
-    `insert into players (device_id) values ($1)
-     on conflict (device_id) do update set device_id = excluded.device_id
-     returning id`,
-    [deviceId],
-  );
-  return player;
-}
-
-/** Gives a player the demo device's past finds and the badges they dropped, and adds their Waypoints to its balance. */
-async function seedHistory(tx, playerId) {
-  const rows = historyRows();
-  await tx.query(
-    `insert into finds (id, player_id, client_id, h3, local_id, taken_at, created_at, tier, xp, waypoints, demo)
-     select id, $2, client_id, h3, local_id, taken_at, taken_at, tier, xp, waypoints, true
-       from jsonb_to_recordset($1::text::jsonb)
-         as t(id uuid, client_id uuid, h3 text, local_id text, taken_at timestamptz, tier text, xp integer,
-              waypoints integer)`,
-    [JSON.stringify(rows.finds), playerId],
-  );
-  await tx.query(
-    `insert into loot (player_id, find_id, kind, loot_id, name, tier, created_at)
-     select $2, find_id, 'badge', loot_id, name, tier, created_at
-       from jsonb_to_recordset($1::text::jsonb)
-         as t(find_id uuid, loot_id text, name text, tier text, created_at timestamptz)`,
-    [JSON.stringify(rows.badges), playerId],
-  );
-  const waypoints = rows.finds.reduce((sum, find) => sum + find.waypoints, 0);
-  await tx.query("update players set waypoints = waypoints + $2 where id = $1", [playerId, waypoints]);
-  return { finds: rows.finds.length, badges: rows.badges.length, waypoints };
-}
-
 /**
  * Gives the player of a real device id (created if new) the demo device's past finds, replacing any it was seeded
  * before, and adds their Waypoints to its balance.
  */
 export async function seedDemoDevice(db, deviceId) {
-  checkDeviceId(deviceId);
+  if (!DEVICE_ID.test(deviceId)) throw new Error("The demo device id must be the phone's X-Device-Id, a UUID");
   return db.transaction(async (tx) => {
-    const player = await playerOf(tx, deviceId);
+    const [player] = await tx.query(
+      `insert into players (device_id) values ($1)
+       on conflict (device_id) do update set device_id = excluded.device_id
+       returning id`,
+      [deviceId],
+    );
     await removeHistory(tx, player.id);
-    return seedHistory(tx, player.id);
-  });
-}
-
-/**
- * Puts the player of a real device id (created if new) back at the demo start (#510): deletes every find it has,
- * seeded or its own, their badges, the cosmetics it owns and wears, its purchases and its Waypoints, then gives it the
- * demo device's past finds again. Every statement is scoped to that one player, so no other player's rows change.
- */
-export async function resetDemoDevice(db, deviceId) {
-  checkDeviceId(deviceId);
-  return db.transaction(async (tx) => {
-    const player = await playerOf(tx, deviceId);
-    const own = [player.id];
-    await tx.query("delete from equipped_cosmetics where player_id = $1", own);
-    await tx.query("delete from player_cosmetics where player_id = $1", own);
-    await tx.query("delete from purchases where player_id = $1", own);
-    await tx.query("delete from loot where player_id = $1", own);
-    await tx.query("delete from finds where player_id = $1", own);
-    await tx.query("update players set waypoints = 0 where id = $1", own);
-    return seedHistory(tx, player.id);
+    const rows = historyRows();
+    await tx.query(
+      `insert into finds (id, player_id, client_id, h3, local_id, taken_at, created_at, tier, xp, waypoints, demo)
+       select id, $2, client_id, h3, local_id, taken_at, taken_at, tier, xp, waypoints, true
+         from jsonb_to_recordset($1::text::jsonb)
+           as t(id uuid, client_id uuid, h3 text, local_id text, taken_at timestamptz, tier text, xp integer,
+                waypoints integer)`,
+      [JSON.stringify(rows.finds), player.id],
+    );
+    await tx.query(
+      `insert into loot (player_id, find_id, kind, loot_id, name, tier, created_at)
+       select $2, find_id, 'badge', loot_id, name, tier, created_at
+         from jsonb_to_recordset($1::text::jsonb)
+           as t(find_id uuid, loot_id text, name text, tier text, created_at timestamptz)`,
+      [JSON.stringify(rows.badges), player.id],
+    );
+    const waypoints = rows.finds.reduce((sum, find) => sum + find.waypoints, 0);
+    await tx.query("update players set waypoints = waypoints + $2 where id = $1", [player.id, waypoints]);
+    return { finds: rows.finds.length, badges: rows.badges.length, waypoints };
   });
 }
 
