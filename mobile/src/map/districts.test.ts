@@ -12,17 +12,17 @@ const WALKED = new Set(demoWalk.map(({ lat, lng }) => latLngToCell(lat, lng, 9))
 
 describe("district completion (#236)", () => {
   test("A district with none of its board cells revealed is 0% explored and not charted", () => {
-    expect(districtCompletion(WALKED, CATHEDRAL, BOARD)).toEqual({ revealed: 0, total: 19, percent: 0, charted: false });
+    expect(districtCompletion(WALKED, CATHEDRAL, BOARD)).toEqual({ revealed: 0, total: 47, percent: 0, charted: false });
   });
 
   test("A partly explored district shows the share of its board cells revealed, and is not charted", () => {
-    expect(districtCompletion(WALKED, WESTON_PARK, BOARD)).toEqual({ revealed: 4, total: 22, percent: 18, charted: false });
+    expect(districtCompletion(WALKED, WESTON_PARK, BOARD)).toEqual({ revealed: 4, total: 46, percent: 8, charted: false });
   });
 
   test("A district with every board cell revealed is 100% and charted", () => {
     const revealed = new Set(BOARD.filter((cell) => cellToParent(cell, 7) === WESTON_PARK));
 
-    expect(districtCompletion(revealed, WESTON_PARK, BOARD)).toEqual({ revealed: 22, total: 22, percent: 100, charted: true });
+    expect(districtCompletion(revealed, WESTON_PARK, BOARD)).toEqual({ revealed: 46, total: 46, percent: 100, charted: true });
   });
 
   test("A district with no cells on the board is 0% and never charted", () => {

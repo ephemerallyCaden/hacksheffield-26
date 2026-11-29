@@ -3,8 +3,15 @@ import { createIcon, ellipse, hex, intersect, minus, poly, rect, rotate, stroke,
 // Placeholder cosmetics (#237), drawn in code until the art owner draws them. Each one is drawn on the player sprite's
 // idle frame facing the camera (direction `s`, frame 0 of mobile/assets/sprites/player-sprites.json), at its size and
 // with its anchor, so laid over the player a hat sits on the head, an outfit on the body and an accessory at the chest.
-// Coordinates are that frame's pixels. Like the player's frames (#241) they're smooth, with no baked ink: drawn
+// Coordinates are that frame's pixels. Drawn by itself (`worn: false`, the shop's item icons, #440), an outfit closes
+// the gaps the player's head and body leave in it. Like the player's frames (#241) they're smooth, with no baked ink: drawn
 // `supersample`× larger and averaged down. Ramps are style.json's, and the map's as `map-<ramp>`.
+
+/**
+ * The pixel of a cosmetic's frame that stands on the player's point: the idle frame's anchor in the frame as rendered,
+ * before the sheet is packed (#365), so the map lays a cosmetic over any packed frame by its anchor (#235).
+ */
+export const ANCHOR = [64, 104];
 
 /** The player's head (hair and face) in the idle frame, which an outfit leaves uncovered. */
 const HEAD = union(
@@ -63,19 +70,23 @@ export const COSMETICS = {
   },
 
   // A long white lab coat over the body and arms, open at the neck, with a sky button and an aqua diamond on its pocket.
-  "diamond-lab-coat"({ fill, form }) {
+  // By itself its neck opens in a V from the collar.
+  "diamond-lab-coat"({ fill, form, worn }) {
     const torso = poly([[44, 72], [84, 72], [89, 100.5], [39, 100.5]]);
     const sleeves = union(stroke([[45, 74], [42, 79.5]], 4.6), stroke([[83, 74], [85.5, 79.5]], 4.6));
-    const coat = minus(union(torso, sleeves), HEAD, HANDS, poly([[56.5, 84], [72, 84], [64.5, 92]]));
+    const neck = worn ? [HEAD, HANDS, poly([[56.5, 84], [72, 84], [64.5, 92]])] : [poly([[56, 72], [73, 72], [64.5, 86]])];
+    const coat = minus(union(torso, sleeves), ...neck);
     fill(intersect(coat, rect(0, 0, 64.5, 128)), "white", { form: form({ light: 2, shade: 2.5 }) });
     fill(intersect(coat, rect(64.5, 0, 128, 128)), "white", { form: form({ light: 2, shade: 2.5 }) });
     fill(ellipse(67, 95, 1.6), "sky", { form: form({ shading: "sphere" }) });
     fill(poly([[53.5, 85.5], [57, 89], [53.5, 92.5], [50, 89]]), "aqua", { form: form({ light: 1, shade: 1 }) });
   },
 
-  // A cape of stained-glass panes over the shoulders, open at the front, fastened by a gold chain and clasp.
-  "stained-glass-cape"({ fill, form }) {
-    const cape = minus(poly([[42, 68], [86, 68], [97.5, 101], [30.5, 101]]), HEAD, poly([[53, 84], [76, 84], [78.5, 101], [49.5, 101]]));
+  // A cape of stained-glass panes over the shoulders, open at the front, fastened by a gold chain and clasp. By itself
+  // it lies flat, every pane showing, round its neck hole.
+  "stained-glass-cape"({ fill, form, worn }) {
+    const gaps = worn ? [HEAD, poly([[53, 84], [76, 84], [78.5, 101], [49.5, 101]])] : [ellipse(64, 68, 10, 6)];
+    const cape = minus(poly([[42, 68], [86, 68], [97.5, 101], [30.5, 101]]), ...gaps);
     const panes = [
       [poly([[0, 0], [64, 0], [64, 79], [0, 83]]), "red"],
       [poly([[0, 83], [64, 79], [64, 128], [0, 128]]), "sky"],
@@ -135,14 +146,21 @@ function downsample(rgba, size, k) {
   return pixels;
 }
 
+/** The player's frame as it is: its top left at the sprite's, one sprite pixel a frame pixel. */
+const FRAME = { x: 0, y: 0, scale: 1 };
+
 /**
- * A cosmetic's `size` × `size` RGBA sprite: `design({ fill, form })` paints it in frame pixels with the icon canvas's
- * `fill` and `form` (rim depths in frame pixels too), drawn `supersample`× larger with no ink and averaged down.
+ * A cosmetic's `size` × `size` RGBA sprite: `design({ fill, form, worn })` paints it in frame pixels with the icon
+ * canvas's `fill` and `form` (rim depths in frame pixels too), drawn `supersample`× larger with no ink and averaged
+ * down. `view` frames it: frame point (`x`, `y`) is the sprite's top left, and a frame pixel spans `scale` sprite
+ * pixels. `worn: false` draws the cosmetic by itself.
  */
-export function drawCosmetic(palette, design, { size, supersample: k }) {
+export function drawCosmetic(palette, design, { size, supersample: k, view = FRAME, worn = true }) {
+  const unit = k * view.scale;
   const icon = createIcon(palette, size * k, { ink: false });
-  const form = ({ light = 1, shade = 1, ...rest } = {}) => icon.form({ ...rest, light: light * k, shade: shade * k });
-  const fill = (shape, ramp, { form: id = form(), ...rest } = {}) => icon.fill((x, y) => shape(x / k, y / k), ramp, { form: id, ...rest });
-  design({ fill, form });
+  const form = ({ light = 1, shade = 1, ...rest } = {}) => icon.form({ ...rest, light: light * unit, shade: shade * unit });
+  const fill = (shape, ramp, { form: id = form(), ...rest } = {}) =>
+    icon.fill((x, y) => shape(view.x + x / unit, view.y + y / unit), ramp, { form: id, ...rest });
+  design({ fill, form, worn });
   return downsample(icon.render(), size * k, k);
 }

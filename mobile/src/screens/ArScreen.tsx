@@ -45,15 +45,15 @@ import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
 import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
-import { developOrSave, nextPopout } from "../find/offline";
+import { developOrSave } from "../find/offline";
+import { LOOT_DELAY_MS } from "../find/popout";
 import { mapSession } from "../map/current";
 import { modelSource } from "../models";
-import { apiClient, netState, offlineQueue, savedCards, snapshotFile } from "../queue/current";
-import type { Card } from "../queue/queue";
+import { apiClient, netState, offlineQueue, reconnect, snapshotFile } from "../queue/current";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
-import { localSprite } from "../ui/sprites";
-import { GentleMiss, StillDeveloping } from "../ui/states";
+import { spriteForLocal } from "../ui/sprites";
+import { GentleMiss, NOTICE_MS, SavedOffGrid } from "../ui/states";
 
 type Props = { navigate: Navigate };
 
@@ -61,12 +61,6 @@ type Gate = "checking" | "ready" | "no-camera";
 
 /** How often AR checks which "!" is in view (for Interact) and hit-tests the centre for a surface (for the fallback). */
 const POLL_MS = 250;
-
-/** How long after the settle the loot drops in by itself (motion.md §3, "Name"); a tap drops it at once. */
-const LOOT_DELAY_MS = 1_400;
-
-/** The gentle miss stays this long, then the markers come back (motion.md §2). */
-const MISS_MS = 2_500;
 
 /**
  * How long the grab waits after the hidden "!"s are committed: Viro draws on its own GL thread, and `takeScreenshot`
@@ -85,12 +79,14 @@ type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 /** What Interact acts on: a marker's label and anchor, or (with no surface) a detection's label and screen position. */
 type Target = { label: string; anchor: Marker["anchor"] } | { label: string; anchor: null; at: Point };
 
-/** The find flow: grab (markers hidden) → develop → pop-out and loot, or saved undeveloped with no signal (#60), or a notice. */
+/**
+ * The find flow: grab (markers hidden) → develop → pop-out and loot, or a notice. With no signal it ends at the grab:
+ * the snapshot is saved undeveloped (#60, #443).
+ */
 type Find =
   | { step: "idle" }
   | { step: "grab" }
   | { step: "develop"; id: string; target: Target; uri: string; still: boolean; local?: Local }
-  | { step: "saved"; uri: string }
   /** `popping` until the settle, then `settled` (the name shows), then `open` (the loot drops in). */
   | { step: "popout"; target: Target; local: Local; stage: "popping" | "settled" | "open" }
   | { step: "notice"; text: string };
@@ -114,8 +110,6 @@ function modelFor(localId: string): number | undefined {
   if (source === undefined) console.log(`AR-FIND no bundled model for ${localId} (${model}); using a stand-in shape`);
   return source;
 }
-
-const spriteFor = (localId: string) => localSprite(entryFor(localId)?.sprite ?? localId);
 
 /** AR mode: asks for the camera, then runs the detector and places a "!" over each object with a Local in it. */
 export function ArScreen({ navigate }: Props) {
@@ -181,12 +175,9 @@ function MarkerAr({ navigate }: Props) {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [locals, setLocals] = useState<PoppedLocal[]>([]);
   const [find, setFind] = useState<Find>(IDLE);
-  /** The snapshots saved off the grid (#60), for the ones that have developed since, and how many still wait. */
-  const savedRef = useRef<Card[]>([]);
-  const [queued, setQueued] = useState(0);
   const [wake] = useState(createInteractWake);
   const [awake, setAwake] = useState(false);
-  const [missed, setMissed] = useState(false);
+  const [notice, setNotice] = useState<"miss" | "undeveloped" | null>(null);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
   /**
@@ -201,7 +192,10 @@ function MarkerAr({ navigate }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     leaving.current = controller;
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      reconnect.setBusy(false);
+    };
   }, []);
   const findRef = useRef(find);
   const screen = useWindowDimensions();
@@ -211,34 +205,16 @@ function MarkerAr({ navigate }: Props) {
     screenRef.current = screen;
   }, [find, screen]);
 
-  /** Starts a find on `label`: AR is busy, and its "!" is kept from expiring until `finish`. */
+  /** Starts a find on `label`: AR is busy (the saved prints' sheet waits, #443), and its "!" is kept from expiring until `finish`. */
   const claim = useCallback(
     (label: string) => {
       busy.current = true;
+      reconnect.setBusy(true);
       held.current = label;
       tracker.hold(label);
     },
     [tracker],
   );
-
-  /**
-   * A snapshot saved off the grid that has developed since pops out on its "!" while AR is free (#60): its print
-   * develops from the saved snapshot, then the Local pops out at the anchor with the tier it developed with. Checked
-   * when a card is saved, a "!" is placed, and a find ends.
-   */
-  const popSaved = useCallback(() => {
-    if (busy.current) return;
-    const next = nextPopout(savedRef.current, markersRef.current.map((m) => m.label));
-    const marker = next && markersRef.current.find((m) => m.label === next.card.marker);
-    if (!next || !marker) return;
-    const { card, local } = next;
-    claim(card.marker);
-    console.log(`AR-FIND ${card.clientId} developed off the grid into ${local.localId} (${local.tier ?? "no tier"}): popping it out on its "!"`);
-    savedCards
-      .save({ ...card, poppedOut: true })
-      .catch((error: unknown) => console.warn(`AR-FIND could not mark ${card.clientId} popped out: ${String(error)}`));
-    setFind({ step: "develop", id: card.clientId, target: { label: marker.label, anchor: marker.anchor }, uri: card.snapshotUri, still: false, local });
-  }, [claim]);
 
   /** Once a label has a "!", the queue stops hit-testing it. */
   const show = useCallback(
@@ -249,9 +225,8 @@ function MarkerAr({ navigate }: Props) {
       markersRef.current = next;
       setMarkers(next);
       console.log(`AR-MARKERS marker ${marker.label} ${marker.source}`);
-      popSaved();
     },
-    [popSaved, queue],
+    [queue],
   );
 
   /** Hit-tests a point in integer physical px (from `hitTestPoint`), resolving to the anchor or `null`. */
@@ -314,18 +289,18 @@ function MarkerAr({ navigate }: Props) {
 
   const finish = useCallback(() => {
     busy.current = false;
+    reconnect.setBusy(false);
     if (held.current !== null) tracker.release(held.current);
     held.current = null;
     setFind(IDLE);
-    popSaved();
-  }, [popSaved, tracker]);
+  }, [tracker]);
 
-  /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
+  /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen, or with no signal saves it. */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     claim(target.label);
     feel.play("interact");
-    setMissed(false);
+    setNotice(null);
     const id = randomUUID();
     const { h3, simulated } = mapSession.place();
     const takenAt = new Date().toISOString();
@@ -343,7 +318,6 @@ function MarkerAr({ navigate }: Props) {
       setFind({ step: "notice", text: GRAB_FAILED_TEXT });
       return;
     }
-    setFind({ step: "develop", id, target, uri, still: false });
     const developed = await developOrSave(
       { clientId: id, snapshotUri: uri, marker: target.label, h3, takenAt, simulated },
       {
@@ -351,6 +325,7 @@ function MarkerAr({ navigate }: Props) {
         queue: offlineQueue,
         client: apiClient,
         snapshotFile,
+        onDevelop: () => setFind({ step: "develop", id, target, uri, still: false }),
         wait,
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
         signal: leaving.current?.signal,
@@ -360,11 +335,9 @@ function MarkerAr({ navigate }: Props) {
     if (developed.screen === "popout") {
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
-    } else if (developed.screen === "miss") {
-      setMissed(true);
+    } else if (developed.screen === "miss" || developed.screen === "undeveloped") {
+      setNotice(developed.screen);
       finish();
-    } else if (developed.screen === "undeveloped") {
-      setFind({ step: "saved", uri });
     } else {
       setFind({ step: "notice", text: developed.text });
     }
@@ -510,12 +483,12 @@ function MarkerAr({ navigate }: Props) {
     return () => clearInterval(timer);
   }, [project, surface, wake]);
 
-  // The gentle miss shows over the chrome for 2.5 s, with the markers back.
+  // The gentle miss, or "Saved off the grid", shows over the chrome for 2.5 s, with the markers back.
   useEffect(() => {
-    if (!missed) return;
-    const timer = setTimeout(() => setMissed(false), MISS_MS);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [missed]);
+  }, [notice]);
 
   // After the settle, the loot drops in by itself (a tap drops it sooner).
   const awaitingLoot = find.step === "popout" && find.stage === "settled";
@@ -525,18 +498,8 @@ function MarkerAr({ navigate }: Props) {
     return () => clearTimeout(timer);
   }, [awaitingLoot]);
 
-  useEffect(
-    () =>
-      savedCards.watch((cards) => {
-        savedRef.current = cards;
-        setQueued(cards.filter((card) => card.state === "undeveloped").length);
-        popSaved();
-      }),
-    [popSaved],
-  );
-
-  /** The "!" markers stay up while a snapshot is saved undeveloped: detection runs on the phone, signal or not. */
-  const markersVisible = find.step === "idle" || find.step === "saved";
+  /** The "!" markers are up whenever no find is running, signal or not: detection runs on the phone. */
+  const markersVisible = find.step === "idle";
   /** Interact and the hint wake together: a "!" on screen, or with no surface a candidate to pop out flat (held through 1 s gaps). */
   const interactEnabled = markersVisible && awake;
   useEffect(() => {
@@ -596,7 +559,7 @@ function MarkerAr({ navigate }: Props) {
         interactEnabled={interactEnabled}
         onInteract={() => void onInteract()}
         onHint={interactEnabled ? () => void onInteract() : undefined}
-        notice={missed ? <GentleMiss /> : undefined}
+        notice={notice === "miss" ? <GentleMiss /> : notice && <SavedOffGrid />}
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}
       >
@@ -610,16 +573,9 @@ function MarkerAr({ navigate }: Props) {
             tier={find.local?.tier}
             onResolved={popOut}
           />
-        ) : find.step === "saved" ? (
-          <StillDeveloping
-            snapshot={{ uri: find.uri }}
-            queued={queued}
-            onJournal={() => navigate({ type: "openCollection" })}
-            onDone={finish}
-          />
         ) : find.step === "popout" ? (
           <>
-            {find.target.anchor === null && <FlatPopout sprite={spriteFor(find.local.localId)} tier={find.local.tier} at={find.target.at} onSettled={settle} />}
+            {find.target.anchor === null && <FlatPopout sprite={spriteForLocal(find.local.localId)} tier={find.local.tier} at={find.target.at} onSettled={settle} />}
             {find.stage !== "popping" && (
               <LootDrop
                 local={find.local}
