@@ -62,6 +62,12 @@ const LOOT_DELAY_MS = 1_400;
 /** The gentle miss stays this long, then the markers come back (motion.md §2). */
 const MISS_MS = 2_500;
 
+/**
+ * How long the grab waits after the hidden "!"s are committed: Viro draws on its own GL thread, and `takeScreenshot`
+ * copies whatever frame it last drew. On the demo phone two animation frames weren't enough; the "!" was in the grab.
+ */
+const GRAB_DELAY_MS = 250;
+
 const GRAB_FAILED_TEXT = "Couldn't grab the view. Try again.";
 
 const API: ApiClient = {
@@ -95,7 +101,7 @@ const INITIAL_SCENE = { scene: MarkerScene };
 
 const touchPoint = (e: GestureResponderEvent): TouchPoint => ({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, time: e.nativeEvent.timestamp });
 
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The Local's bundled GLB (#37); a Local without one pops out as a stand-in shape, logged (C2). */
 function modelFor(localId: string): number | undefined {
@@ -169,6 +175,8 @@ function MarkerAr({ navigate }: Props) {
   const [inView, setInView] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
+  /** Resolves the grab's wait once React has committed the hidden markers. */
+  const markersHidden = useRef<(() => void) | null>(null);
   /** Aborted when AR mode closes, so a find still developing stops retrying. */
   const leaving = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -260,9 +268,12 @@ function MarkerAr({ navigate }: Props) {
     const h3 = currentHex();
     const takenAt = new Date().toISOString();
     console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${h3} (simulated position)`);
+    const hidden = new Promise<void>((resolve) => {
+      markersHidden.current = resolve;
+    });
     setFind({ step: "grab" });
-    await nextFrame();
-    await nextFrame();
+    await hidden;
+    await wait(GRAB_DELAY_MS);
     const navigator = navigatorRef.current?.arSceneNavigator;
     const uri = navigator ? await grabSnapshot(navigator, `find-${id}`) : null;
     if (!uri) {
@@ -276,7 +287,7 @@ function MarkerAr({ navigate }: Props) {
       { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated: true },
       {
         submit: (input) => submitFind(input, API),
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        wait,
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
         signal: leaving.current?.signal,
       },
@@ -397,6 +408,11 @@ function MarkerAr({ navigate }: Props) {
   }, [awaitingLoot]);
 
   const markersVisible = find.step === "idle";
+  useEffect(() => {
+    if (markersVisible) return;
+    markersHidden.current?.();
+    markersHidden.current = null;
+  }, [markersVisible]);
   const scene = useMemo(() => ({ markers, markersVisible, locals, sceneRef }), [markers, markersVisible, locals]);
 
   const onTrackingUpdated = useCallback(
