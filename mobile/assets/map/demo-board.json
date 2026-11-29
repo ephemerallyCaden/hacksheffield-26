@@ -3286,7 +3286,7 @@
     {
       "h3": "8919420cb27ffff",
       "terrain": "woodland",
-      "variant": 2,
+      "variant": 0,
       "height": 2,
       "x": 756,
       "y": 726,
@@ -3422,7 +3422,7 @@
     {
       "h3": "8919420cb2fffff",
       "terrain": "woodland",
-      "variant": 1,
+      "variant": 2,
       "height": 2,
       "x": 660,
       "y": 758,
