@@ -277,6 +277,34 @@ assert_eq 2 "$RC" "exit code"
 assert_contains "$OUT" "FACTORY_DEP_DIRS" "message points at dep dirs"
 t_end
 
+t_begin "install runs after the branch merges a main that added a dependency, though its manifests now match main's (#252)"
+mk_repo merge-dep
+mkdir -p mobile && echo '{"name":"app"}' >mobile/package.json
+git add mobile/package.json && git commit -qm "chore: app manifest"
+git checkout -q -b human/252-x && tests_commit 252 feature-252 && implement 252 feature-252
+MLOG="$TMP/merge-dep.log"
+export FACTORY_INSTALL_CMD="mkdir -p deps && echo install >>'$MLOG'" FACTORY_DEP_DIRS=deps
+gate
+assert_contains "$OUT" "PASS install" "first run installs at the older main"
+git checkout -q main
+echo '{"name":"app","dependencies":{"@shopify/react-native-skia":"2.0.0"}}' >mobile/package.json
+git commit -qam "feat: main adds a dependency"
+git checkout -q human/252-x && git merge -q --no-edit main
+gate
+assert_eq 0 "$RC" "exit code"
+assert_contains "$OUT" "PASS install" "manifests changed since the last install → install"
+assert_not_contains "$OUT" "SKIP install" "no stale 'deps up to date'"
+t_end
+
+t_begin "a second run with no manifest change still skips the install (#252)"
+installs=$(wc -l <"$MLOG" | tr -d ' ')
+gate
+assert_eq 0 "$RC" "exit code"
+assert_contains "$OUT" "SKIP install" "same manifests already installed → skip"
+assert_eq "$installs" "$(wc -l <"$MLOG" | tr -d ' ')" "install count unchanged"
+unset FACTORY_INSTALL_CMD FACTORY_DEP_DIRS
+t_end
+
 # hyg_case <exit code> <path> <content> <what>: hyg_repo in a fresh repo, then the gate must exit <exit code>.
 HYG_N=0
 hyg_case() {
