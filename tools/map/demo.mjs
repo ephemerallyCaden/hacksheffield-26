@@ -224,6 +224,41 @@ function drawPreview(board, { json, sheet }, view) {
 // Lays a board out for its tiles and neighbours only, before the atlas (and so its frame) exists.
 const LATTICE = { frame: [0, 0], anchor: [0, 0], board: { column: 1, row: 1, rise: 0 } };
 
+// The outer town's shared pieces (#399): their kinds (a town tile's `kinds`, as tileKind picks them) and street width.
+const GENERIC_KINDS = ["dense", "mid", "mid", "sparse", "sparse", "street", "mid", "sparse", "dense", "square"];
+const GENERIC_STREET = 0.016;
+
+/** GENERIC_KINDS planned with townPlan, each with seeded streets in at two to four of its sides' midpoints. */
+function genericTown(radius, seed) {
+  const random = seededRandom(hashString(`${seed}:generic-town`));
+  return GENERIC_KINDS.map((kind, k) => {
+    const sides = SIDES.filter(() => random() < 0.5);
+    const streets = (sides.length >= 2 ? sides : ["n", "s"]).slice(0, 4).map((side) => ({ side, width: GENERIC_STREET }));
+    const houses = { dense: 8, mid: 5, street: 6, sparse: 3, square: 5 }[kind];
+    const plan = townPlan({ h3: `generic-${k}`, kind, church: false, houses, streets, green: kind === "sparse" ? 0.3 : 0.12, town: [...SIDES] }, radius, seed);
+    return { h3: `generic-${k}`, tile: "town", plan, streets, kind };
+  });
+}
+
+/**
+ * The outer town hexes' variants (#399): each takes a shared piece of its own kind (`generic`, { variant, kind } each),
+ * seeded per hex, and never the same as a neighbour's.
+ */
+function outerTown(lattice, town, generic, seed) {
+  const chosen = {};
+  for (const hex of lattice.hexes) {
+    if (hex.terrain !== "town" || HEART.has(hex.h3)) continue;
+    const kind = town.kinds?.[hex.variant];
+    const fitting = generic.filter((piece) => piece.kind === kind);
+    const pool = fitting.length ? fitting : generic;
+    const taken = new Set(Object.values(hex.neighbours).map((h3) => chosen[h3]));
+    const start = hashString(`${seed}:outer:${hex.h3}`) % pool.length;
+    const pick = [...pool.slice(start), ...pool.slice(0, start), ...generic].find((piece) => !taken.has(piece.variant));
+    chosen[hex.h3] = pick.variant;
+  }
+  return chosen;
+}
+
 /** The cells overlapping DEMO.heart, and round them. */
 const HEART = (() => {
   const [s, w, n, e] = DEMO.heart;
@@ -296,11 +331,17 @@ export async function demoPack({ style, tiles }, root) {
   // An art pixel in board px (post.ts: 128 art px a hex). The fog's masks are drawn at a pixel an art pixel.
   const artPixel = render.hexWidth / 128;
   const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm, artPixel };
-  const pieces = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed, hexPaths(draft, shown));
+  const lattice = layoutBoard(pack, LATTICE, options);
+  const pieces = boardPieces(lattice, cover, route, info.town, radius, seed, hexPaths(draft, shown));
+  // The rest of the board's town (#399): a few shared pieces planned as the heart's are (its clusters, house forms and
+  // roofs), with generic streets in at their sides' midpoints, so revealing past the heart looks like the same town.
+  const generic = genericTown(radius, seed);
+  const heartPieces = pieces.length;
+  pieces.push(...generic);
   // Trees that sway (#403): a town hex's trees with no house just in front of them come out of its piece, to be drawn on
   // their own after it; the rest stay in it, so none is drawn over a house.
   const loose = new Map();
-  for (const piece of pieces.filter(({ tile }) => tile === "town")) {
+  for (const piece of pieces.slice(0, heartPieces).filter(({ tile }) => tile === "town")) {
     const free = ({ at }) => !piece.plan.houses.some((house) => house.at[1] > at[1] && house.at[1] - at[1] < 0.09 && Math.abs(house.at[0] - at[0]) < 0.05);
     loose.set(piece.h3, piece.plan.trees.filter(free));
     piece.plan.trees = piece.plan.trees.filter((tree) => !free(tree));
@@ -318,6 +359,7 @@ export async function demoPack({ style, tiles }, root) {
   drawGrid(rendered, style.map, pieces, variants);
   const next = { ...variants };
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
+  Object.assign(own, outerTown(lattice, info.town, generic.map(({ h3, kind }) => ({ variant: own[h3], kind })), seed));
   // Terrace steps wherever a shown street crosses a hex's side.
   const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: streetCrossings(draft, shown) });
   const { REFERENCE } = await import(pathToFileURL(path.join(root, PROPS, "tree.mjs")).href);
