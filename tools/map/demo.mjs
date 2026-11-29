@@ -3,6 +3,7 @@
 // through Node's type stripping.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
@@ -285,6 +286,14 @@ export async function demoPack({ style, tiles }, root) {
   const artPixel = render.hexWidth / 128;
   const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm, artPixel };
   const pieces = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed, hexPaths(draft, shown));
+  // Trees that sway (#403): a town hex's trees with no house just in front of them come out of its piece, to be drawn on
+  // their own after it; the rest stay in it, so none is drawn over a house.
+  const loose = new Map();
+  for (const piece of pieces.filter(({ tile }) => tile === "town")) {
+    const free = ({ at }) => !piece.plan.houses.some((house) => house.at[1] > at[1] && house.at[1] - at[1] < 0.09 && Math.abs(house.at[0] - at[0]) < 0.05);
+    loose.set(piece.h3, piece.plan.trees.filter(free));
+    piece.plan.trees = piece.plan.trees.filter((tree) => !free(tree));
+  }
   const props = await loadTiles(path.join(root, PROPS), seed);
   const sprites = [];
   for (const prop of props) {
@@ -300,6 +309,20 @@ export async function demoPack({ style, tiles }, root) {
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
   // Terrace steps wherever a shown street crosses a hex's side.
   const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: streetCrossings(draft, shown) });
+  const { REFERENCE } = await import(pathToFileURL(path.join(root, PROPS, "tree.mjs")).href);
+  const treeVariants = props.find(({ meta }) => meta.id === "tree").meta.variants;
+  const cells = new Map(board.hexes.map((hex) => [hex.h3, hex]));
+  const random = seededRandom(hashString(`${seed}:trees`));
+  const tenth = (value) => Math.round(value * 10) / 10;
+  board.plants = [...loose]
+    .flatMap(([h3, list]) => {
+      const hex = cells.get(h3);
+      return list.map(({ at, size }) => {
+        const down = at[1] * ppm * -up.z;
+        return { h3, x: tenth(hex.x + at[0] * ppm), y: tenth(hex.y + down), base: tenth(hex.base + down), variant: Math.floor(random() * treeVariants), scale: Math.round((size / REFERENCE) * 100) / 100, phase: Math.round(random() * 2 * Math.PI * 100) / 100 };
+      });
+    })
+    .sort((a, b) => a.base - b.base || a.x - b.x);
   board.grass = grassField(board, {
     radius,
     pixelsPerMetre: render.pixelsPerMetre,

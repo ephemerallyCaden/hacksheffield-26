@@ -60,6 +60,9 @@ export type BoardHex = {
   edges: BoardEdge[];
 };
 
+/** A tree on the board (#403): its base (its pivot) at (`x`, `y`) in board px, its `variant` of the atlas's `tree` sprites, drawn `scale` times, and its wind phase. */
+export type Plant = { h3: string; x: number; y: number; base: number; variant: number; scale: number; phase: number };
+
 /** `mobile/assets/map/demo-board.json`: the demo area's hexes, laid out on a board of `size` pixels. */
 export type Board = {
   name: string;
@@ -72,6 +75,8 @@ export type Board = {
   geo: { origin: [number, number]; matrix: [[number, number], [number, number]]; offset: [number, number] };
   /** Clumps of tall grass that part round the player (#241), back to front. */
   grass?: GrassClump[];
+  /** Trees drawn on their own so they sway in the wind (#403): each its hex's, drawn after the hex's props. */
+  plants?: Plant[];
 };
 
 /**

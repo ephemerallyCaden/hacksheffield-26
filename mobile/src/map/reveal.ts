@@ -46,10 +46,17 @@ export async function saveRevealed(store: KeyValueStore, cells: Iterable<string>
   await store.setItem(REVEALED_KEY, JSON.stringify([...cells]));
 }
 
-/** A missing or unreadable saved set loads as empty. */
-export async function loadRevealed(store: KeyValueStore): Promise<Set<string>> {
+/**
+ * A missing saved set (a fresh install) loads as `seed`, none by default, with a log line; an unreadable one loads as
+ * empty. A saved set is never re-seeded, even an empty one.
+ */
+export async function loadRevealed(store: KeyValueStore, seed: Iterable<string> = []): Promise<Set<string>> {
   const raw = await store.getItem(REVEALED_KEY);
-  if (raw === null) return new Set();
+  if (raw === null) {
+    const seeded = new Set(seed);
+    if (seeded.size > 0) console.log(`map: seeded ${seeded.size} explored hexes`);
+    return seeded;
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();

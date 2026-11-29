@@ -2,7 +2,14 @@ import type { Atlas, Board, BoardHex, Rect, Side } from "./board";
 import type { GrassClump } from "./grass";
 
 /** One atlas frame drawn on the board: `rect` in the atlas, its top-left at (`x`, `y`) in board pixels, `scale` times its size. */
-export type Sprite = { rect: Rect; x: number; y: number; scale?: number };
+export type Sprite = {
+  rect: Rect;
+  x: number;
+  y: number;
+  scale?: number;
+  /** A plant that sways in the wind (#403): its base on the board (its pivot) and its phase. */
+  sway?: { x: number; y: number; base: number; phase: number };
+};
 
 export type BoardView = {
   revealed: ReadonlySet<string>;
@@ -34,6 +41,10 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
   const sideOf = (side: Side) => atlas.sides.indexOf(side);
   const byCell = new Map(board.hexes.map((hex) => [hex.h3, hex]));
   const neighbours = (hex: BoardHex) => Object.entries(hex.neighbours).map(([side, h3]) => [side as Side, byCell.get(h3)!] as const);
+  // Each hex's trees (#403), drawn right after its props, swaying about their base.
+  const trees = atlas.sprites?.tree;
+  const plantsOf = new Map<string, NonNullable<Board["plants"]>>();
+  for (const plant of trees ? (board.plants ?? []) : []) plantsOf.set(plant.h3, [...(plantsOf.get(plant.h3) ?? []), plant]);
   const behind: Sprite[] = [];
   const front: Sprite[] = [];
 
@@ -64,6 +75,9 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
         for (let step = 0; step < edge.drop; step++) side.push(at(atlas.edges[edge.style][sideOf(edge.side)], hex.x, Math.round(hex.y + step * board.rise)));
       }
       into.push(at(atlas.layers.props[hex.terrain][hex.variant], hex.x, hex.y));
+      for (const { x, y, base, variant, scale, phase } of plantsOf.get(hex.h3) ?? []) {
+        into.push({ rect: trees![variant], x: x - ax * scale, y: y - ay * scale, scale, sway: { x, y, base, phase } });
+      }
       continue;
     }
     // Fog fills down to the lowest hex in front, so a raised fogged hex shows no gap under it.
@@ -114,7 +128,12 @@ export function drawIds(
     return p;
   };
   const one = (): IdDraw => ({ source: "image", colour: next() * 256 + 1, colorBlend: "dstIn" });
-  const sprite = ({ rect }: Sprite): IdDraw => {
+  const sprite = ({ rect, sway }: Sprite): IdDraw => {
+    // A tree (#403) is one object of its own.
+    if (sway) {
+      edgeRun = false;
+      return { source: "image", colour: next() * 256 + 1, colorBlend: "dstIn" };
+    }
     const edge = edges.has(key(rect));
     const shared = edge && edgeRun;
     edgeRun = edge;

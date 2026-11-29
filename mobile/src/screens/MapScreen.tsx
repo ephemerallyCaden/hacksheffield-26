@@ -42,6 +42,8 @@ import { useMotion } from "../ui/useMotion";
 import { Loading } from "../ui/Loading";
 import { mapChrome } from "../ui/map-chrome";
 import { Paper } from "../ui/Paper";
+import { Key } from "../ui/Key";
+import { mapKeys } from "../ui/map-keys";
 import { Pill } from "../ui/Pill";
 import { MapSheet, ServerUnreachable, StirsSheet } from "../ui/states";
 import { UiText } from "../ui/Text";
@@ -160,7 +162,13 @@ export function MapScreen({ navigate }: Props) {
   // The zoom a pinch has chosen; until then, about six hexes across, centred on the player (#344).
   const [pinched, setPinched] = useState<number | null>(null);
   // Where the chrome sits, so labels on the map keep clear of it (#344).
-  const [chromeBoxes, setChromeBoxes] = useState({ hud: 0, sheet: Infinity, above: 0, chip: null as ScreenBox | null });
+  const [chromeBoxes, setChromeBoxes] = useState({
+    hud: 0,
+    sheet: Infinity,
+    above: 0,
+    chip: null as ScreenBox | null,
+    keys: null as ScreenBox | null,
+  });
   const boxed = (key: "hud" | "sheet" | "above", value: number) =>
     setChromeBoxes((boxes) => (boxes[key] === value ? boxes : { ...boxes, [key]: value }));
   const glide = useRef<Glide>({ from: walker, to: walker, start: 0, ms: 1, direction: "s" });
@@ -414,6 +422,7 @@ export function MapScreen({ navigate }: Props) {
     { left: 0, right: viewport.width, top: -Infinity, bottom: chromeBoxes.hud },
     { left: 0, right: viewport.width, top: chromeBoxes.sheet - space.md - chromeBoxes.above, bottom: Infinity },
     ...(chrome.offGrid && chromeBoxes.chip ? [chromeBoxes.chip] : []),
+    ...(chromeBoxes.keys ? [chromeBoxes.keys] : []),
     playerBox,
   ];
   const placeables: Placeable[] = [
@@ -421,10 +430,12 @@ export function MapScreen({ navigate }: Props) {
     ...shownBubbles.map(({ id, rect }) => ({ id, rect, priority: PRIORITY.bubble })),
   ];
   const shifts = declutter(placeables, chromeInTheWay, viewport.width);
-  const chipBox = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+  const placed = (key: "chip" | "keys") => ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     const box = { left: layout.x, top: layout.y, right: layout.x + layout.width, bottom: layout.y + layout.height };
-    setChromeBoxes((boxes) => (JSON.stringify(boxes.chip) === JSON.stringify(box) ? boxes : { ...boxes, chip: box }));
+    setChromeBoxes((boxes) => (JSON.stringify(boxes[key]) === JSON.stringify(box) ? boxes : { ...boxes, [key]: box }));
   };
+  const chipBox = placed("chip");
+  const keysBox = placed("keys");
 
   return (
     <View style={styles.screen}>
@@ -506,14 +517,21 @@ export function MapScreen({ navigate }: Props) {
           <Chip label="Off-grid ready" icon="offlineReady" />
         </View>
       )}
-      <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl + (chrome.offGrid ? CHIP_HEIGHT + space.sm : 0) }]}>
-        <Pill variant="paper" label="Leaderboard" onPress={() => navigate({ type: "openLeaderboard" })} />
+      <View
+        style={[styles.keys, { top: insets.top + layout.hudHeight + space.xxl + (chrome.offGrid ? CHIP_HEIGHT + space.sm : 0) }]}
+        onLayout={keysBox}
+      >
+        {mapKeys(shopHere).map((key) => (
+          <Key
+            key={key.id}
+            icon={key.icon}
+            float
+            accessibilityLabel={key.label}
+            accessibilityHint={key.hint}
+            onPress={() => navigate(key.id === "shop" ? { type: "openShop", h3: at.cell } : { type: "openLeaderboard" })}
+          />
+        ))}
       </View>
-      {shopHere && (
-        <View style={[styles.shop, { top: insets.top + layout.hudHeight + space.xxl }]}>
-          <Pill variant="paper" label="Shop" onPress={() => navigate({ type: "openShop", h3: at.cell })} />
-        </View>
-      )}
 
       {chrome.sheet === "stirs" ? (
         <StirsSheet
@@ -562,7 +580,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
   status: { margin: space.xl, marginTop: 96, textAlign: "center" },
   chip: { position: "absolute", right: layout.margin },
-  shop: { position: "absolute", left: layout.margin },
+  keys: { position: "absolute", right: layout.margin - space.xs, flexDirection: "row", gap: space.sm },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
   flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
