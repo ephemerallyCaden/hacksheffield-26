@@ -6,6 +6,11 @@ import { type EnvSource, isDemoMode } from "@/server/env";
 
 const FIXTURES_DIR = path.join(process.cwd(), "fixtures");
 
+/** The log label for a path relative to `fixtures/`, with `/` on every OS. */
+export function fixtureLabel(relative: string, sep: string = path.sep): string {
+  throw new Error("not implemented");
+}
+
 /**
  * Loads `fixtures/<relativePath>` and validates it against its contract, when `DEMO_MODE=fixtures`.
  * Returns null when demo mode is off, so callers fall through to the real service. Logs every use (AGENTS.md C2).
