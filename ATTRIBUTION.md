@@ -59,6 +59,7 @@ The files are static instances cut from the variable fonts in the Google Fonts r
 |---|---|---|
 | `tick.wav`, `click.wav`, `thump.wav`, `squeak.wav`, `bump.wav`, `plink.wav`, `collect.wav` | the beats of a find: a "!" waking, Interact, the print resolving, the Local popping out and landing, each badge or Waypoints token, and the XP collect | Sound effects generated with ElevenLabs (Sound Effects API, `eleven_text_to_sound_v2`, 2026-11-29), then trimmed and peak-normalised. They replace the synthesized set from `tools/sfx/build.mjs`; running `npm run sfx:build` again overwrites them |
 | `footstep-grass.wav`, `footstep-cobble.wav`, `reveal.wav`, `stirs.wav`, `rustle.wav` | footsteps on grass and on cobbles, a hex revealing, "Something stirs here", and walking through tall grass | Sound effects generated with ElevenLabs, as above |
+| `marker-appear.wav`, `tracking-lost.wav`, `miss.wav`, `already-met.wav` | AR mode: a "!" appearing, tracking lost, a miss ("nothing here"), and a Local you've already met saying hello | Sound effects generated with ElevenLabs (Sound Effects API, `eleven_text_to_sound_v3`, 2026-11-29), then trimmed and peak-normalised. `already-met.wav` is one generated kalimba pluck played as two notes |
 
 Their use falls under the [ElevenLabs Terms of Service](https://elevenlabs.io/terms-of-use) for the paid API plan they were generated on.
 
