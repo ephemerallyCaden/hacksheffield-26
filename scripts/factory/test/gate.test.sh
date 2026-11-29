@@ -306,6 +306,33 @@ unset FACTORY_INSTALL_CMD FACTORY_DEP_DIRS
 t_end
 
 # hyg_case <exit code> <path> <content> <what>: hyg_repo in a fresh repo, then the gate must exit <exit code>.
+t_begin "a matching install stamp cannot hide a missing locked npm package after a base merge (#313)"
+feature_repo stamp-missing-package 313
+git checkout -q main
+printf '%s\n' '{"name":"app","dependencies":{"canvaskit-wasm":"1.0.0"}}' >package.json
+cat >package-lock.json <<'EOF'
+{"lockfileVersion":3,"packages":{"":{},"node_modules/canvaskit-wasm":{"version":"1.0.0"},"node_modules/platform-optional":{"version":"1.0.0","optional":true}}}
+EOF
+git add package.json package-lock.json && git commit -qm "feat: main adds a locked dependency"
+git checkout -q agent/313-thing && git merge -q --no-edit main
+mkdir -p node_modules/canvaskit-wasm
+printf '%s\n' '{"name":"canvaskit-wasm","version":"1.0.0"}' >node_modules/canvaskit-wasm/package.json
+INSTALL313="$TMP/install-313.log"
+export FACTORY_DEP_DIRS=node_modules
+export FACTORY_INSTALL_CMD="mkdir -p node_modules/canvaskit-wasm && echo '{}' >node_modules/canvaskit-wasm/package.json && echo install >>'$INSTALL313'"
+gate
+assert_eq 0 "$RC" "first gate records a matching stamp"
+rm -f node_modules/canvaskit-wasm/package.json
+gate
+assert_eq 0 "$RC" "re-run after the merge succeeds"
+assert_contains "$OUT" "PASS install" "the missing locked package triggers reinstall despite the stamp"
+assert_contains "$OUT" "node_modules/canvaskit-wasm" "the gate identifies the missing package"
+gate
+assert_contains "$OUT" "SKIP install" "after repair, the missing optional package does not trigger install"
+assert_eq 2 "$(wc -l <"$INSTALL313" | tr -d ' ')" "only the initial install and repair run"
+unset FACTORY_INSTALL_CMD FACTORY_DEP_DIRS
+t_end
+
 HYG_N=0
 hyg_case() {
   HYG_N=$((HYG_N + 1))

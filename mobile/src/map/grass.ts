@@ -115,6 +115,24 @@ export function springStep({ angle, velocity }: Spring, target: number, dt: numb
   return { angle, velocity };
 }
 
+/** The furthest a tree leans in the wind, in radians (#403). */
+export const MAX_SWAY = 0.12;
+// The wind: a sway every WIND_PERIOD seconds, and a gust every GUST_PERIOD seconds rolling east at GUST_SPEED board px a second.
+const [WIND_PERIOD, GUST_PERIOD, GUST_SPEED] = [5, 11, 60];
+
+/** How strong the gust passing `x` (board px) is `time` seconds in, 0 to 1: gusts roll across the board west to east. */
+export function gust(x: number, time: number): number {
+  const wave = 0.5 + 0.5 * Math.sin((2 * Math.PI * (time - x / GUST_SPEED)) / GUST_PERIOD);
+  return wave ** 4;
+}
+
+/** A tree's lean in the wind `time` seconds in, in radians: a slow sway on its own phase, stronger in a gust; none when `still`. */
+export function windAngle(tree: { x: number; base: number; phase: number }, time: number, still: boolean): number {
+  if (still) return 0;
+  const strength = gust(tree.x, time);
+  return MAX_SWAY * (0.6 * Math.sin((2 * Math.PI * time) / WIND_PERIOD + tree.phase) * (0.55 + 0.45 * strength) + 0.4 * strength);
+}
+
 /** A clump's gentle idle sway `time` milliseconds in, in radians. */
 export function sway({ phase }: { phase: number }, time: number): number {
   return SWAY * Math.sin((2 * Math.PI * time) / SWAY_MS + phase);

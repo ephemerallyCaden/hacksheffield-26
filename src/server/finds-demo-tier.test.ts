@@ -89,6 +89,19 @@ describe("POST /api/finds with DEMO_FORCE_TIER (#329)", () => {
     }
   });
 
+  test("the shipped Grindylow is a legendary find with DEMO_FORCE_TIER=grindylow=legendary (#334)", async () => {
+    const seed = SEEDS.find((seed) =>
+      rollTier({ progression, seed, rarity: NAMED.rarity, category: "water", offline: false }) !== "legendary",
+    )!;
+    const baseline = await find(DEMO, seed, "grindylow");
+    expect(baseline.status).toBe("local");
+    expect(baseline.local?.tier).not.toBe("legendary");
+
+    const result = await find({ ...DEMO, DEMO_FORCE_TIER: "grindylow=legendary" }, seed, "grindylow");
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: "grindylow", tier: "legendary" });
+  });
+
   test("Every forced roll writes a server log line, e.g. [demo] tier forced: grindylow → legendary", async () => {
     for (const seed of [1, 2, 3]) await find({ ...DEMO, DEMO_FORCE_TIER: "traffic-cone=legendary" }, seed);
     expect(logs.filter((line) => FORCED_LINE.test(line)).length).toBeGreaterThanOrEqual(3);

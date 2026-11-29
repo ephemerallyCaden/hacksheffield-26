@@ -307,6 +307,32 @@ missing_dep_dir() {
   return 1
 }
 
+# The stamp describes the manifests, so check the required npm packages are still on disk.
+missing_npm_package() {
+  local d project lock entries entry
+  for d in $FACTORY_DEP_DIRS; do
+    case $d in node_modules|*/node_modules) ;; *) continue ;; esac
+    project="${d%node_modules}"
+    lock="$FACTORY_ROOT/${project}npm-shrinkwrap.json"
+    [ -f "$lock" ] || lock="$FACTORY_ROOT/${project}package-lock.json"
+    [ -f "$lock" ] || continue
+    entries=$(jq -r '.packages // {} | to_entries[] | select((.key | startswith("node_modules/")) and (.value.optional != true)) | .key' "$lock") || {
+      printf 'could not inspect %s\n' "${lock#"$FACTORY_ROOT/"}"
+      return 0
+    }
+    while IFS= read -r entry; do
+      [ -n "$entry" ] || continue
+      if [ ! -f "$FACTORY_ROOT/$project$entry/package.json" ]; then
+        printf '%s is missing\n' "$project$entry"
+        return 0
+      fi
+    done <<EOF
+$entries
+EOF
+  done
+  return 1
+}
+
 install_step() {
   local reason= missing fp stamp
   begin_step install "$FACTORY_INSTALL_CMD"
@@ -320,6 +346,7 @@ install_step() {
     if [ -f "$stamp" ]; then reason="manifests changed since the last install"
     else reason="no install recorded for this worktree"; fi
   fi
+  if [ -z "$reason" ]; then reason=$(missing_npm_package) || reason=; fi
   if [ -z "$reason" ]; then step_line SKIP "deps up to date"; return 0; fi
   log "install: $reason"
   run_logged install "$FACTORY_ROOT" "$FACTORY_INSTALL_CMD"

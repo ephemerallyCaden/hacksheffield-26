@@ -27,7 +27,8 @@ function cutOut(model, style) {
   return rgba;
 }
 
-function opaqueBounds(rgba, width, height) {
+/** The box round `rgba`'s pixels that aren't fully transparent: (x0, y0) inclusive, (x1, y1) exclusive. */
+export function opaqueBounds(rgba, width, height) {
   const b = { x0: width, y0: height, x1: 0, y1: 0 };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
