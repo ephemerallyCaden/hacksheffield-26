@@ -2,97 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
-    <title>Off the Grid · Profile</title>
+    <meta name="viewport" content="width=412" />
+    <title>Profile · Off the Grid</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="journal-assets/screen.css" />
-    <style>
-      .top.profile { display: grid; grid-template-columns: 52px 1fr; gap: 10px 14px; align-items: center; }
-      .top.profile .level { grid-row: span 2; }
-      .xp-cap { grid-column: 2; display: flex; justify-content: space-between; margin-top: -4px; }
-      .body { padding: 24px 16px 0; }
-      .me { display: grid; grid-template-columns: 164px 1fr; gap: 12px; align-items: end; }
-      .me__stage { position: relative; height: 172px; }
-      .me__stage .plate { position: absolute; left: 0; bottom: 0; width: 164px; height: 90px; }
-      .me__stage .who { position: absolute; left: 2px; bottom: 34px; width: 160px; height: 160px; }
-      .me__info { display: grid; gap: 4px; padding-bottom: 6px; }
-      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-      .stat { display: grid; gap: 2px; padding: 6px 8px 8px; background: var(--paper-l); box-shadow: var(--rim), inset 0 calc(-1 * var(--u)) 0 0 var(--fog-s), 0 calc(2 * var(--u)) 0 0 var(--shadow-map); }
-      .stat b { font: 24px/24px var(--font-label); font-weight: 400; letter-spacing: 1px; }
-      .stat.is-offline { background: var(--offline-l); box-shadow: var(--rim), inset 0 calc(-1 * var(--u)) 0 0 var(--offline), 0 calc(2 * var(--u)) 0 0 var(--shadow-map); }
-      .sec-head { margin: 30px 0 12px; padding-bottom: 8px; }
-      .sec-head .t-label { color: var(--ink); }
-      .roles { display: grid; gap: 8px; }
-      .rrow { display: grid; grid-template-columns: 22px 112px 1fr 28px; align-items: center; gap: 10px; height: 36px; padding: 0 8px; }
-      .rrow img.px { width: 22px; height: 26px; }
-      .rrow.is-title { background: var(--paper-l); box-shadow: var(--rim), inset 0 calc(-1 * var(--u)) 0 0 var(--fog-s); }
-      .rrow .count { font: 16px/1 var(--font-label); letter-spacing: 1px; justify-self: end; }
-      .rrow.is-none { color: var(--ink-soft); }
-      .rrow.is-none img.px { opacity: 0.45; }
-      .cells { display: flex; gap: 4px; }
-      .cells i { flex: 1; height: 14px; background: var(--fog-s); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--paper-s); }
-      .cells i.on { background: var(--r); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--r-l), inset 0 calc(-1 * var(--u)) 0 0 var(--r-s); }
-      .cells.is-dashed { position: relative; }
-      .rank { position: absolute; right: -8px; }
-      .badges { display: flex; align-items: flex-start; gap: 10px; }
-      .badges .stack { display: grid; justify-items: center; gap: 4px; width: 76px; }
-      .badges img.px { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 var(--shadow-map)); }
-      .badges .more { display: grid; place-items: center; width: 64px; height: 64px; font: 16px/1 var(--font-label); letter-spacing: 1px; color: var(--ink-soft); background: var(--fog); }
-      .cap { font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
-    </style>
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone">
-    <div class="screen">
-      <div class="status"><span class="t-tag">23:59</span><span class="t-tag">Sheffield · S1</span></div>
-
-      <header class="top profile">
-        <div class="level" aria-label="Level 7"><span class="level__n">7</span></div>
-        <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
-        <div class="xp"><div class="xp__track" style="--xp: 64%"><div class="xp__fill"></div></div></div>
-        <div class="xp-cap"><span class="t-tag t-soft">Level 7</span><span class="t-tag t-soft">224 / 350 XP</span></div>
-      </header>
-
-      <main class="body">
-        <section class="me">
-          <div class="me__stage">
-            <img class="px plate" src="../ui/kit/assets/plate-town-80.png" alt="" />
-            <img class="px who" src="../ui/kit/assets/player-idle-s.png" alt="Your explorer" />
-          </div>
-          <div class="me__info">
-            <h1 class="t-heading">Demo Walker</h1>
-            <span class="t-tag t-soft">Since 28.11.26</span>
-            <div class="stats">
-              <div class="stat"><b>10/15</b><span class="t-tag t-soft">Locals</span></div>
-              <div class="stat"><b>42</b><span class="t-tag t-soft">Hexes</span></div>
-              <div class="stat"><b>17</b><span class="t-tag t-soft">Finds</span></div>
-              <div class="stat is-offline"><b>3</b><span class="t-tag">Off-grid</span></div>
-            </div>
-          </div>
-        </section>
-
-        <div class="sec-head"><span class="t-label">Roles</span><span class="t-tag t-soft" style="margin-left: auto">Top two make your title</span></div>
-        <div class="roles">
-          <div class="rrow role-naturalist is-title"><img class="px" src="journal-assets/gem-naturalist.png" alt="" /><span class="t-body-lg">Naturalist</span><div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div><span class="count">6</span></div>
-          <div class="rrow role-architect is-title"><img class="px" src="journal-assets/gem-architect.png" alt="" /><span class="t-body-lg">Architect</span><div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div><span class="count">5</span></div>
-          <div class="rrow role-engineer"><img class="px" src="journal-assets/gem-engineer.png" alt="" /><span class="t-body-lg">Engineer</span><div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="count">4</span></div>
-          <div class="rrow role-wanderer"><img class="px" src="journal-assets/gem-wanderer.png" alt="" /><span class="t-body-lg">Wanderer</span><div class="cells"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="count">2</span></div>
-          <div class="rrow role-artist is-none"><img class="px" src="journal-assets/gem-artist.png" alt="" /><span class="t-body-lg">Artist</span><span class="t-tag">Try a mural</span><span class="count">0</span></div>
+  <body class="phone is-reading" data-time="23:59">
+    <header class="appbar"><button class="key key--bare" data-go="map-rest" aria-label="Back"><span class="key__ring"><i class="icon" data-icon="back"></i></span></button><h1 class="appbar__title">Profile</h1></header>
+    <main class="page__body">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <img class="local" src="assets/locals/player.png" alt="Your explorer" style="margin: -14px -10px -10px -18px" />
+        <div style="flex: 1">
+          <p class="t-headline">Naturalist-Architect</p>
+          <p class="t-caption soft" style="margin-top: 2px">Demo Walker · since 28.11.26</p>
         </div>
-
-        <div class="sec-head"><span class="t-label">Badges</span><span class="sec-head__count">6<b>/22</b></span></div>
-        <div class="badges">
-          <div class="stack"><img class="px" src="../../mobile/assets/icons/flower-plant-badge.png" alt="" /><span class="cap">Sprigling</span></div>
-          <div class="stack"><img class="px" src="../../mobile/assets/icons/street-furniture-badge.png" alt="" /><span class="cap">Kerbkin</span></div>
-          <div class="stack"><img class="px" src="../../mobile/assets/icons/oddity-badge.png" alt="" /><span class="cap">Oddling</span></div>
-          <div class="stack"><span class="more is-dashed" style="position: relative">+3</span><span class="cap">More</span></div>
-        </div>
-      </main>
-
-      <nav class="hud">
-        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-map.png" alt="" /></button><span class="t-tag">Map</span></div>
-        <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
-        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
-      </nav>
-    </div>
+      </div>
+      <div style="display: flex; align-items: baseline; margin-top: 10px"><span class="t-title">Level 7</span><span class="row__end"><b class="t-figure">224 / 350</b> XP</span></div>
+      <div class="xp" style="--xp: 64%; margin-top: 8px"><span class="xp__fill"></span></div>
+      <ul class="rows" style="margin-top: 14px">
+        <li class="row" data-go="journal-grid"><span class="row__label">Locals met</span><span class="row__measure">10 / 15</span></li>
+        <li class="row"><span class="row__label">Hexes walked</span><span class="row__measure">42</span></li>
+        <li class="row"><span class="row__label">Finds</span><span class="row__measure">17</span></li>
+        <li class="row"><span class="row__label">Off the Grid finds</span><span class="row__measure">3</span></li>
+      </ul>
+      <div class="section-head" style="margin-top: 22px; margin-bottom: 0"><h2 class="t-title">Roles</h2><span class="t-caption soft">Your top two make your title</span></div>
+      <ul class="rows">
+        <li class="row"><span class="row__label" style="width: 112px">Naturalist</span><span class="xp" style="flex: 1; align-self: center; --xp: 100%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">6</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Architect</span><span class="xp" style="flex: 1; align-self: center; --xp: 83%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">5</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Engineer</span><span class="xp" style="flex: 1; align-self: center; --xp: 67%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">4</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Wanderer</span><span class="xp" style="flex: 1; align-self: center; --xp: 33%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">2</span></li>
+        <li class="row"><span class="row__label soft" style="width: 112px">Artist</span><span class="t-caption soft" style="flex: 1">Try a mural</span><span class="row__measure" style="min-width: 24px; text-align: right">0</span></li>
+      </ul>
+    </main>
+    <footer class="page__foot">
+      <span class="t-label">Badges <b class="t-figure">6 / 22</b></span>
+      <button class="btn-text" data-go="progress-credits"><i class="icon" data-icon="info"></i>Credits</button>
+    </footer>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

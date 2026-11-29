@@ -6,6 +6,9 @@ export const meta = {
   notes: "Serene, kind and dozy: a stone angel in a round bell robe with deep folds, wide sleeves meeting over praying hands, a rolled collar, carved curls, two wings of stacked scalloped feather rows, a pale-gold halo slipping to one side, a carved trim band round the hem and two stone toes peeking out.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The body (robe, sleeves, hands, toes and collar) is narrowed in x and z by `width`; the head is not. */
 const BODY = { width: 0.88 };
 /** The rolled hem and its carved band, as [radius, y] from the closed base up: one surface with the robe above it. */
@@ -91,9 +94,10 @@ const ROWS = [
  * A wing's root sits in the robe's back at shoulder-blade height (world space, right wing), behind the head. The
  * rows lie in parallel layers, the bottom row against the robe and each higher row a full `depth` further back, so
  * its feather tips rest on the row below without cutting into it. `taper` thins each row towards its feather tips;
- * `scallop` is how deep a feather tip is against its half-width.
+ * `scallop` is how deep a feather tip is against its half-width. `cup` curls each row back towards its outer end, so
+ * its face breaks into facets that tone; the narrower rows above curl more, so the layers part and never cross.
  */
-const WING = { root: [0.074, 0.16, -0.097], sweep: 0.38, lift: 0.1, tilt: -0.1, depth: 0.012, taper: 0.45, scallop: 0.65 };
+const WING = { root: [0.074, 0.16, -0.097], sweep: 0.38, lift: 0.1, tilt: -0.1, depth: 0.012, taper: 0.45, scallop: 0.65, cup: 0.02 };
 /** The head's pivot: the nape, just above the collar. The wings pivot together, at the spine between their roots. */
 const NAPE = [0, 0.29, 0];
 const SPINE = [0, WING.root[1], WING.root[2]];
@@ -299,13 +303,16 @@ export default function build({ THREE, kit }) {
     wing.rotation.set(WING.tilt, side * WING.sweep, side * WING.lift);
     ROWS.forEach((row, i) => {
       const geometry = new THREE.ExtrudeGeometry(rowShape(THREE, row), { depth: WING.depth, bevelEnabled: false, curveSegments: 4 });
-      const feathers = kit.mesh(geometry, "white");
+      const feathers = kit.mesh(geometry, "stone");
       const bottom = -WING.scallop * (row.width / (2 * row.scallops));
       const top = row.height * 1.02;
       kit.deform(feathers, (v) => {
         if (v.z > WING.depth / 2) return;
         const up = Math.min(1, Math.max(0, (v.y - bottom) / (top - bottom)));
         v.z = WING.depth * (1 - WING.taper) * (1 - up);
+      });
+      kit.deform(feathers, (v) => {
+        v.z -= WING.cup * (v.x / row.width) ** 2;
       });
       feathers.position.set(0, row.y, -(ROWS.length - i) * WING.depth);
       feathers.rotation.z = row.fan;

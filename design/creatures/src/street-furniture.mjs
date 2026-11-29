@@ -6,6 +6,9 @@ export const meta = {
   notes: "Steady, helpful and nosy: a stubby navy-blue bollard with a stepped flared plinth, gold collars, a domed cap with a gold knob, one cream band for the face, stone boots, a curious tilt of the face, a soft a few large painted spots and sparkles on the gold.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The bollard is turned as an octagon, with a flat facet facing +Z for the face. */
 const SIDES = 8;
 /**
