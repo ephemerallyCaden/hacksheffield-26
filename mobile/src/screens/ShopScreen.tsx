@@ -13,6 +13,7 @@ import { Rule } from "../ui/Ink";
 import { useInsets } from "../ui/insets";
 import { Loading } from "../ui/Loading";
 import { Paper } from "../ui/Paper";
+import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { Figures, UiText } from "../ui/Text";
 import { TextButton } from "../ui/TextButton";
@@ -50,7 +51,8 @@ export function ShopScreen({ navigate, h3 }: Props) {
     };
   }, [state.status, h3]);
 
-  const sending = state.status === "ready" ? state.sending : null;
+  const ready = state.status === "ready" ? state : null;
+  const sending = ready?.sending ?? null;
   useEffect(() => {
     if (!sending) return;
     let active = true;
@@ -75,8 +77,8 @@ export function ShopScreen({ navigate, h3 }: Props) {
     dispatch({ type: "send", request });
   }
 
-  const shop = state.status === "ready" ? state.shop : undefined;
-  const notice = state.status === "ready" ? state.notice : null;
+  const shop = ready?.shop;
+  const notice = ready?.notice;
   const retry = notice?.retry;
 
   return (
@@ -106,14 +108,7 @@ export function ShopScreen({ navigate, h3 }: Props) {
         </ScrollView>
       )}
 
-      {state.status === "closed" && (
-        <View style={styles.closed}>
-          <UiText variant="body" style={styles.closedText}>
-            {state.message}
-          </UiText>
-          <TextButton label="Back to the map" onPress={backToMap} />
-        </View>
-      )}
+      {state.status === "closed" && <Sheet title="No shop here" body={state.message} primary={{ label: "Back to the map", onPress: backToMap }} />}
 
       {state.status === "error" && (
         <View style={styles.error}>
@@ -171,8 +166,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
   swatch: { width: SWATCH_SIZE, height: SWATCH_SIZE, borderRadius: space.md },
   itemText: { flex: 1, gap: space.xs },
-  closed: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg, padding: space.xl },
-  closedText: { textAlign: "center" },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
   notice: { position: "absolute", left: space.md, right: space.md },
 });

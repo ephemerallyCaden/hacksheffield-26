@@ -1,12 +1,23 @@
 import { cellToCenterChild, cellToParent } from "h3-js";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { ApiClient } from "../api/client";
 import { fetchShop } from "../api/shop";
 import { DISTRICT_RESOLUTION } from "../map/districts";
 import { HEX_RESOLUTION } from "../map/reveal";
 
-/** Whether each district has a shop, as the server answered. A failed ask isn't kept, so the next visit asks again. */
+/**
+ * Whether each district has a shop, as the server answered, until the shop districts ship in the app (#232). A failed
+ * ask isn't kept, so the next visit asks again.
+ */
 const known = new Map<string, boolean>();
+/** The districts being asked about now, so a return before the answer doesn't ask twice. */
+const asking = new Set<string>();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /**
  * Whether the district the player's res-9 `cell` is in has a shop. Asks `GET /api/shop` once per district, with the
@@ -14,21 +25,19 @@ const known = new Map<string, boolean>();
  * and when it can't (logged by `fetchShop`).
  */
 export function useShopHere(client: ApiClient, cell: string): boolean {
-  const district = cellToParent(cell, DISTRICT_RESOLUTION);
-  const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map(known));
+  const district = useMemo(() => cellToParent(cell, DISTRICT_RESOLUTION), [cell]);
+  const open = useSyncExternalStore(subscribe, useCallback(() => known.get(district) ?? false, [district]));
 
   useEffect(() => {
-    if (known.has(district)) return;
-    let active = true;
+    if (known.has(district) || asking.has(district)) return;
+    asking.add(district);
     void fetchShop(client, cellToCenterChild(district, HEX_RESOLUTION)).then((answer) => {
+      asking.delete(district);
       if (answer.kind !== "shop" && answer.kind !== "none") return;
       known.set(district, answer.kind === "shop");
-      if (active) setAnswers(new Map(known));
+      listeners.forEach((listener) => listener());
     });
-    return () => {
-      active = false;
-    };
   }, [client, district]);
 
-  return answers.get(district) ?? false;
+  return open;
 }
