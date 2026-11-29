@@ -38,7 +38,8 @@ export type FindScreen =
   | { screen: "popout"; local: NonNullable<FindResult["local"]> }
   | { screen: "developing" }
   | { screen: "miss"; text: string }
-  | { screen: "error" }
+  /** The server turned the find down for good: `rejected` (401) or `refused` (400/413), as `FindUpload` says. */
+  | { screen: "error"; reason: "rejected" | "refused" }
   | { screen: "offline" };
 
 /** The server's worst case is ~16 s. */
@@ -98,6 +99,7 @@ function screenFor(result: FindResult): FindScreen {
 export async function sendFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
   const upload = await uploadFind(input, client);
   if (upload.kind === "result") return screenFor(upload.result);
+  if (upload.kind === "error") return { screen: "error", reason: upload.reason };
   return { screen: upload.kind };
 }
 

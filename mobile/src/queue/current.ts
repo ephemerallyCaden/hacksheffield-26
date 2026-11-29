@@ -72,6 +72,7 @@ const queue = createQueue({
     return file.exists ? file : null;
   },
   keepSnapshot,
+  deleteSnapshot,
 });
 export const offlineQueue: SnapshotQueue = {
   ...queue,
@@ -79,10 +80,6 @@ export const offlineQueue: SnapshotQueue = {
     const held = await queue.hold(snapshot);
     return {
       ...held,
-      async drop() {
-        await held.drop();
-        deleteSnapshot(held.snapshot.snapshotUri);
-      },
       release() {
         held.release();
         triggers.developNow();

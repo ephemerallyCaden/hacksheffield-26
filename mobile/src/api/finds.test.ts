@@ -156,7 +156,7 @@ describe("sendFind", () => {
 
   it("returns error on a 401 and logs \"rejected: check APP_SHARED_SECRET\" without the secret's value", async () => {
     const { client } = clientWith(answer({ error: "Missing or wrong X-App-Secret" }, 401));
-    expect(await sendFind(input(), client)).toEqual({ screen: "error" });
+    expect(await sendFind(input(), client)).toEqual({ screen: "error", reason: "rejected" });
     expect(logged()).toContain("rejected: check APP_SHARED_SECRET");
     expect(logged()).not.toContain(SECRET);
   });
@@ -170,11 +170,11 @@ describe("sendFind", () => {
 
   it("returns error and logs the server's error text on a 400 or a 413, and developing on a 409", async () => {
     const bad = clientWith(answer({ error: "Invalid find fields: h3" }, 400));
-    expect(await sendFind(input(), bad.client)).toEqual({ screen: "error" });
+    expect(await sendFind(input(), bad.client)).toEqual({ screen: "error", reason: "refused" });
     expect(logged()).toContain("Invalid find fields: h3");
 
     const tooBig = clientWith(answer({ error: "Snapshot is over 1 MB" }, 413));
-    expect(await sendFind(input(), tooBig.client)).toEqual({ screen: "error" });
+    expect(await sendFind(input(), tooBig.client)).toEqual({ screen: "error", reason: "refused" });
     expect(logged()).toContain("Snapshot is over 1 MB");
 
     const conflict = clientWith(answer({ error: "clientId belongs to another find" }, 409));

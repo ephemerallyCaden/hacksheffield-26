@@ -82,6 +82,8 @@ function phoneFiles() {
     },
     /** The queue's `snapshotFile`: `null` once the file is gone. */
     snapshotFile: (uri: string) => (files.has(uri) ? jpegFile(uri) : null),
+    /** The queue's `deleteSnapshot`, for a dropped card. */
+    deleteSnapshot: (uri: string) => void files.delete(uri),
     /** What a restart can do: Android clears the cache. */
     clearCache: () => void files.delete(SNAPSHOT_URI),
   };
@@ -90,7 +92,13 @@ function phoneFiles() {
 /** The app as current.ts builds it over `kv`: the card store, the queue over it, and the reconnect sheet (#443) over the same cards. */
 async function startApp(kv: KeyValueStore, client: ApiClient, files: ReturnType<typeof phoneFiles>) {
   const store = createCardStore(kv);
-  const queue = createQueue({ store, client, snapshotFile: files.snapshotFile, keepSnapshot: files.keepSnapshot });
+  const queue = createQueue({
+    store,
+    client,
+    snapshotFile: files.snapshotFile,
+    keepSnapshot: files.keepSnapshot,
+    deleteSnapshot: files.deleteSnapshot,
+  });
   const reconnect = createReconnect(store);
   await store.list();
   return { store, queue, reconnect };
@@ -550,7 +558,8 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     const { client, fetch } = clientWith(async (url) =>
       isPing(url) ? Response.json({ ok: "pong" }) : Response.json({ error: "snapshot refused" }, { status }),
     );
-    const app = await startApp(memoryKv(), client, phoneFiles());
+    const files = phoneFiles();
+    const app = await startApp(memoryKv(), client, files);
 
     const screen = await developOrSave(grabbed(), { netState: async () => ONLINE, queue: app.queue, client, snapshotFile: jpegFile, wait: noWait });
     expect(screen).toMatchObject({ screen: "unreachable" });
@@ -559,6 +568,25 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     expect(findPosts(fetch), "only the live upload").toHaveLength(1);
     expect(collectionCards(await app.store.list()).saved).toEqual([]);
     expect(app.reconnect.view()).toEqual({ show: "none" });
+    expect(files.snapshotFile(KEPT_URI), "its kept snapshot is deleted").toBeNull();
+  });
+
+  it("given the server rejects a find live (401: the app's shared secret is wrong), its card and its kept snapshot stay saved for the queue, which keeps it through its own 401", async () => {
+    const { client, fetch } = clientWith(async (url) =>
+      isPing(url) ? Response.json({ ok: "pong" }) : Response.json({ error: "Missing or wrong X-App-Secret" }, { status: 401 }),
+    );
+    const files = phoneFiles();
+    const app = await startApp(memoryKv(), client, files);
+
+    const screen = await developOrSave(grabbed(), { netState: async () => ONLINE, queue: app.queue, client, snapshotFile: jpegFile, wait: noWait });
+    expect(screen).toMatchObject({ screen: "unreachable" });
+
+    expect(await app.queue.flush(), "the queue's own upload gets the 401 and stops").toBe("rejected");
+    expect(findPosts(fetch)).toHaveLength(2);
+    expect(await app.store.list(), "the server answered, so no Off the Grid bonus").toEqual([
+      expect.objectContaining({ clientId: DUCK_ID, snapshotUri: KEPT_URI, state: "undeveloped", offline: false }),
+    ]);
+    expect(files.snapshotFile(KEPT_URI), "its kept snapshot").not.toBeNull();
   });
 });
 

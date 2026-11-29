@@ -40,7 +40,7 @@ export type HeldCard = {
   snapshot: QueuedSnapshot;
   /** Saves the card's new state; it stays held. */
   save(card: Card): Promise<void>;
-  /** Removes the card: the server refused it (4xx), so it never develops and doesn't come up again. */
+  /** Removes the card and its kept file: the server refused it (400/413), so it never develops and doesn't come up again. */
   drop(): Promise<void>;
   /** Ends the hold: from now on a flush uploads the card while it's undeveloped. */
   release(): void;
@@ -106,6 +106,8 @@ export function createQueue(deps: {
    * (current.ts: into the document directory). Without it a snapshot is saved where it is.
    */
   keepSnapshot?: (snapshot: QueuedSnapshot) => Promise<QueuedSnapshot>;
+  /** Deletes a dropped card's kept file (current.ts: from the document directory). Without it the file stays. */
+  deleteSnapshot?: (uri: string) => void;
 }): SnapshotQueue {
   const { store, client, snapshotFile } = deps;
   const keepSnapshot = deps.keepSnapshot ?? (async (snapshot: QueuedSnapshot) => snapshot);
@@ -162,7 +164,10 @@ export function createQueue(deps: {
         return {
           snapshot: kept,
           save: (card) => store.save(card),
-          drop: () => store.remove(clientId),
+          async drop() {
+            await store.remove(clientId);
+            deps.deleteSnapshot?.(kept.snapshotUri);
+          },
           release: () => void inFlight.delete(clientId),
         };
       } catch (error) {
