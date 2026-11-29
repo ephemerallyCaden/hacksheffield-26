@@ -79,10 +79,7 @@ export const reconnect = createReconnect(savedCards);
 /** NetInfo's connectivity state now. */
 export const netState = (): Promise<NetState> => NetInfo.fetch();
 
-/** The journal's Develop now: flushes the queue at once. */
-export const flushNow = () => triggers.developNow();
-
-/** Flushes on start, when NetInfo regains internet, on resume, every 3 s while cards wait, and on `flushNow`. Returns its stop. */
+/** Flushes on start, when NetInfo regains internet, on resume, every 3 s while cards wait, and when a snapshot is saved. Returns its stop. */
 export function startFlushing(): () => void {
   return scheduleFlush({ queue: offlineQueue, clock, events: triggers });
 }
