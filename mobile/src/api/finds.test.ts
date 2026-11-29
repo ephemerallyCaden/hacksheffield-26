@@ -100,12 +100,14 @@ describe("submitFind", () => {
     });
     expect(form.get("simulated")).toBe("true");
 
-    // A retry passes the same clientId and it is sent unchanged; an untagged tap sends `unknown`.
-    await submitFind(input({ marker: "unknown" }), client);
+    // A retry passes the same clientId and it is sent unchanged; a detected family "!" sends its family id (#310).
+    await submitFind(input({ marker: "church-chapel" }), client);
     expect(fetch).toHaveBeenCalledTimes(2);
     const retry = await sentForm(fetch, 1);
     expect(retry.form.get("clientId")).toBe("3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c");
-    expect(retry.form.get("marker")).toBe("unknown");
+    expect(retry.form.get("marker")).toBe("church-chapel");
+    expect(FindRequest.safeParse({ ...fields, marker: retry.form.get("marker") }).success).toBe(true);
+    expect(FindRequest.safeParse({ ...fields, marker: "unknown" }).success).toBe(false);
   });
 
   it("maps local to popout, developing to developing and miss to its text screen", async () => {
