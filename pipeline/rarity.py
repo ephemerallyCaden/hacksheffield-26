@@ -39,7 +39,6 @@ WALK = ["8919420cb03ffff", "8919420cb07ffff", "8919420cbabffff", "8919420cbbbfff
 
 UA = {"User-Agent": "hackathon-rarity-pipeline/0.1 (HackSheffield demo)"}
 OVERPASS = "https://overpass-api.de/api/interpreter"
-SEARCH_RADIUS_M = 230  # a res-9 hex's circumradius is ~200 m; results are assigned to hexes by their own coordinates
 
 # Tiers by rarity (contracts/tier.ts); the same bands the placeholder sample used.
 TIER_BANDS = [(90, "legendary"), (70, "rare"), (40, "uncommon"), (0, "common")]
@@ -199,18 +198,30 @@ def polite_get(url, params, attempts=6):
 
 
 def per_hex_geosearch(host, namespace, cells, cellset, refresh, keep=lambda title: True):
-    """Geotagged pages near each hex centre, deduplicated and assigned to hexes by their own coordinates."""
+    """Geotagged pages over the board, deduplicated and assigned to hexes by their own coordinates.
+
+    One query per tile of the board's bbox (#399), not one per hex: a tile that fills the 500-result limit splits in
+    four, so a 150-hex board takes tens of requests, not hundreds, and stays within Wikimedia's rate limits."""
     cache = RAW / f"geosearch-{host.split('.')[0]}-{namespace}-{AREA}.json"
     if refresh or not cache.exists():
-        print(f"querying {host} geosearch for {len(cells)} hexes …")
+        corners = [p for c in cells for p in h3.cell_to_boundary(c)]
+        bbox = (max(p[0] for p in corners), min(p[1] for p in corners), min(p[0] for p in corners), max(p[1] for p in corners))
+        print(f"querying {host} geosearch over the board's bbox …")
         pages = {}
-        for c in cells:
-            lat, lng = h3.cell_to_latlng(c)
-            p = {"action": "query", "list": "geosearch", "gscoord": f"{lat}|{lng}", "gsradius": SEARCH_RADIUS_M,
-                 "gslimit": 500, "gsnamespace": namespace, "format": "json"}
-            r = polite_get(f"https://{host}/w/api.php", p)
-            for page in r.json().get("query", {}).get("geosearch", []):
+        tiles, asked = [bbox], 0
+        while tiles:
+            top, left, bottom, right = tiles.pop()
+            p = {"action": "query", "list": "geosearch", "gsbbox": f"{top}|{left}|{bottom}|{right}", "gslimit": 500,
+                 "gsnamespace": namespace, "format": "json"}
+            found = polite_get(f"https://{host}/w/api.php", p).json().get("query", {}).get("geosearch", [])
+            asked += 1
+            if len(found) >= 500:
+                mid_lat, mid_lng = (top + bottom) / 2, (left + right) / 2
+                tiles += [(top, left, mid_lat, mid_lng), (top, mid_lng, mid_lat, right), (mid_lat, left, bottom, mid_lng), (mid_lat, mid_lng, bottom, right)]
+                continue
+            for page in found:
                 pages[page["pageid"]] = {"title": page["title"], "lat": page["lat"], "lon": page["lon"]}
+        print(f"  {asked} requests, {len(pages)} pages")
         cache.write_text(json.dumps(pages), encoding="utf-8")
     counts = Counter()
     for page in json.loads(cache.read_text(encoding="utf-8")).values():
