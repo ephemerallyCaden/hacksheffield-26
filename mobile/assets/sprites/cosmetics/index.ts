@@ -7,6 +7,9 @@ type CosmeticSprite = { source: ImageSourcePropType; box: { x: number; y: number
 /** The side of the player sprite's square frame, in px, which every cosmetic sprite shares. */
 export const COSMETIC_FRAME = 128;
 
+/** The pixel of every cosmetic sprite that stands on the player's point (the idle frame's anchor, before packing). */
+export const COSMETIC_ANCHOR = [64, 104];
+
 export const cosmeticSprites: Partial<Record<string, CosmeticSprite>> = {
   "weston-park-bobble-hat": { source: require("./weston-park-bobble-hat.png"), box: { x: 35, y: 18, width: 57, height: 35 } },
   "pressed-fern-brooch": { source: require("./pressed-fern-brooch.png"), box: { x: 51, y: 82, width: 12, height: 14 } },

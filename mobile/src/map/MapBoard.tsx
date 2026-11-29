@@ -245,17 +245,18 @@ const spriteEntry = (image: SkImage, draw: IdDraw, { rect: r, x, y, scale = 1 }:
 
 /**
  * The ID layer for PixelInk, in the canvas's dp, as `drawIds` plans it: the board's sprites, its grass at `angles` and
- * the player, each object in its ID's colour. The board's part is recorded in board pixels once per change, and only
- * the camera's translate and zoom round it each time the camera moves. Null until the ID atlas has loaded.
+ * the player with what it wears (one object), each object in its ID's colour. The board's part is recorded in board
+ * pixels once per change, and only the camera's translate and zoom round it each time the camera moves. Null until the
+ * ID atlas has loaded.
  */
 function useIdLayer(
-  images: { tiles: SkImage; figure: SkImage; ids: SkImage | null },
+  images: { tiles: SkImage; ids: SkImage | null },
   layers: MapBoardProps["layers"],
-  player: Sprite,
+  figures: Figure[],
   angles: ReadonlyMap<GrassClump, number>,
   camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
 ): SkPicture | null {
-  const { tiles, figure, ids } = images;
+  const { tiles, ids } = images;
   const plan = useMemo(() => drawIds(atlas, layers), [layers]);
   const board = useMemo(() => {
     if (!ids) return null;
@@ -281,11 +282,11 @@ function useIdLayer(
     const canvas = recorder.beginRecording(Skia.XYWHRect(-w, -h, BOARD_SIZE[0] + 2 * w, BOARD_SIZE[1] + 2 * h));
     drawRuns(canvas, board.behind);
     drawRuns(canvas, clumps(layers.grass.behind, plan.grass.behind));
-    drawRuns(canvas, idRuns([spriteEntry(figure, plan.player, player)]));
+    drawRuns(canvas, idRuns(figures.map(({ image, sprite }) => spriteEntry(image, plan.player, sprite))));
     drawRuns(canvas, clumps(layers.grass.front, plan.grass.front));
     drawRuns(canvas, board.front);
     return recorder.finishRecordingAsPicture();
-  }, [board, tiles, figure, layers, plan, player, angles]);
+  }, [board, tiles, layers, plan, figures, angles]);
   const { zoom, offset, size } = camera;
   return useMemo(() => {
     if (!world) return null;
@@ -309,11 +310,16 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
+/** An image drawn on the board as one sprite: the player's frame, or a cosmetic it wears. */
+export type Figure = { image: SkImage; sprite: Sprite };
+
 type MapBoardProps = {
   tiles: SkImage;
   figure: SkImage;
   layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } };
   player: Sprite;
+  /** What the player wears, back to front, drawn over it (#235). */
+  worn?: Figure[];
   /** The player's point on the board (from `locate`), which the tall grass parts round. */
   walker?: { x: number; y?: number; base: number };
   /** The revealed hexes: with them, the rest are the fog of war's blank paper and real streets (#312). */
@@ -338,9 +344,9 @@ type MapBoardProps = {
 function useFog(
   revealed: ReadonlySet<string> | undefined,
   streets: SkImage | null,
-  images: { tiles: SkImage; figure: SkImage },
+  tiles: SkImage,
   layers: MapBoardProps["layers"],
-  player: Sprite,
+  figures: Figure[],
   camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
 ): { mask: SkPicture; streets: SkPicture } | null {
   const scale = STREETS?.scale ?? 1;
@@ -353,7 +359,6 @@ function useFog(
   }, [revealed, scale]);
   useReleaseOnUnmount(cleared);
   const marks = useMemo(() => [...layers.behind, ...layers.front].filter((sprite) => MARK_FRAMES.has(sprite.rect)), [layers]);
-  const { tiles, figure } = images;
   const { zoom, offset, size } = camera;
   return useMemo(() => {
     if (!cleared || !streets) return null;
@@ -378,7 +383,7 @@ function useFog(
       if (!sprites.length) return;
       fog.drawAtlas(image, sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), sprites.map(({ x, y, scale: s = 1 }) => Skia.RSXform(s, 0, x, y)), cut, undefined, undefined, NEAREST);
     };
-    cutOut(figure, [player]);
+    for (const { image, sprite } of figures) cutOut(image, [sprite]);
     cutOut(tiles, marks);
     const mask = recorder.finishRecordingAsPicture();
     const road = Skia.PictureRecorder();
@@ -387,7 +392,7 @@ function useFog(
     roads.scale(scale, scale);
     roads.drawImage(streets, 0, 0);
     return { mask, streets: road.finishRecordingAsPicture() };
-  }, [cleared, streets, tiles, figure, marks, player, scale, zoom, offset.x, offset.y, size.width, size.height]);
+  }, [cleared, streets, tiles, figures, marks, scale, zoom, offset.x, offset.y, size.width, size.height]);
 }
 
 /**
@@ -395,11 +400,12 @@ function useFog(
  * tall grass leaning away from the player on springs, swaying gently, and still when the phone asks for reduced motion,
  * pixelated and inked as one world layer.
  */
-export function MapBoard({ tiles, figure, layers: drawn, player, walker, revealed, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
+export function MapBoard({ tiles, figure, layers: drawn, player, worn, walker, revealed, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
+  const figures = useMemo(() => [{ image: figure, sprite: player }, ...(worn ?? [])], [figure, player, worn]);
   const streetImage = useImage(STREETS ? require("../../assets/map/streets.png") : null, () =>
     console.warn("The map's street mask didn't load, so unrevealed hexes keep the old fog"),
   );
-  const fog = useFog(revealed, streetImage, { tiles, figure }, drawn, player, { zoom, offset, size });
+  const fog = useFog(revealed, streetImage, tiles, drawn, figures, { zoom, offset, size });
   // With the fog of war, unrevealed hexes draw nothing of their own: the post-process paints them paper.
   const fogged = fog !== null;
   const layers = useMemo(() => {
@@ -425,7 +431,7 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   const tileIds = useImage(require("../../assets/map/tiles-ids.png"), () =>
     console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
   );
-  const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size });
+  const ids = useIdLayer({ tiles, ids: tileIds }, layers, figures, settled, { zoom, offset, size });
   // The map's own images and pictures go when it does (#369), so AR has the memory.
   useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
   return (
@@ -435,7 +441,9 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
         <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
           <Sprites image={tiles} sprites={layers.behind} />
           <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
-          <Sprites image={figure} sprites={[player]} />
+          {figures.map(({ image, sprite }, i) => (
+            <Sprites key={i} image={image} sprites={[sprite]} />
+          ))}
           <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
           <Sprites image={tiles} sprites={layers.front} />
           <Particles pool={particles} />

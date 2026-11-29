@@ -12,6 +12,8 @@ import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { cachedProfile, loadProfile } from "../api/profile-cache";
+import { useWorn } from "../character/useWorn";
+import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
@@ -181,6 +183,7 @@ export function MapScreen({ navigate }: Props) {
   useEffect(() => {
     let active = true;
     const show = (profile: PlayerProfile) => {
+      wear(profile.equipped);
       lastHud = hudModel(profile, levelThresholds);
       setHud(lastHud);
       setServer("ok");
@@ -292,6 +295,7 @@ export function MapScreen({ navigate }: Props) {
   // doesn't shimmer as it runs.
   const onGrid = (value: number) => snapToArtPixel(value * zoom, pixelSize, ratio) / zoom;
   const player = { rect: frame.rect, x: onGrid(at.x - frame.anchor[0] * scale), y: onGrid(at.y - frame.anchor[1] * scale), scale };
+  const worn = useWorn(player, frame);
 
   // The camera follows the adventurer, plus however far the board has been dragged, kept over the board, in whole
   // art pixels.
@@ -437,6 +441,7 @@ export function MapScreen({ navigate }: Props) {
               figure={figure}
               layers={sprites}
               player={player}
+              worn={worn}
               walker={at}
               revealed={revealed}
               background={BACKGROUND}
