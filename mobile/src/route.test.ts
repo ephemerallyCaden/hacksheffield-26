@@ -21,6 +21,12 @@ describe("the app shell's route (#179)", () => {
     expect(routeReducer(credits, { type: "backToMap" })).toEqual({ screen: "map" });
   });
 
+  it("goes from the map to the shop of the player's res-9 cell and back to the map (#234)", () => {
+    const shop = routeReducer(initialRoute, { type: "openShop", h3: "8919420cb03ffff" });
+    expect(shop).toEqual({ screen: "shop", h3: "8919420cb03ffff" });
+    expect(routeReducer(shop, { type: "backToMap" })).toEqual({ screen: "map" });
+  });
+
   it("leaves the route unchanged on an unknown action", () => {
     const ar = { screen: "ar" } as const;
     const unknown = { type: "teleport" } as unknown as RouteAction;

@@ -15,7 +15,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/** The one quiet line over the map: the level, the title and the XP, with the XP rule under it. It fades into the map. */
+/** The one quiet line over the map: the level, the title, the XP over the Waypoints, the XP rule under it. It fades into the map. */
 export function Hud({ hud, onPress }: Props) {
   const { top } = useInsets();
   return (
@@ -36,9 +36,14 @@ export function Hud({ hud, onPress }: Props) {
         <UiText variant="controlLarge" style={styles.title} numberOfLines={1} ellipsizeMode="tail">
           {hud.title}
         </UiText>
-        <Figures variant="caption" numberOfLines={1}>
-          {hud.figure}
-        </Figures>
+        <View style={styles.figures}>
+          <Figures variant="caption" numberOfLines={1}>
+            {hud.figure}
+          </Figures>
+          <Figures variant="caption" numberOfLines={1}>
+            {`${hud.waypoints} Waypoints`}
+          </Figures>
+        </View>
       </View>
       <XpBar fill={hud.fill} />
     </Pressable>
@@ -86,6 +91,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48 },
   level: { width: LEVEL, height: LEVEL, borderRadius: LEVEL / 2, backgroundColor: color.ink, alignItems: "center", justifyContent: "center" },
   title: { flex: 1 },
+  figures: { alignItems: "flex-end" },
   track: { marginTop: space.xs + 2, overflow: "hidden", backgroundColor: color.paperDim },
   earned: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.ink },
   added: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.accent },

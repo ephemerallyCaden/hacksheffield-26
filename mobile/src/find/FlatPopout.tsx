@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
+import { feel } from "../feel/device";
+import { cuePopout } from "../feel/feel";
 import { BOB_HEIGHT, BOB_MS, keyMs, LOCAL_HEIGHT, POPOUT_KEYS, type PopoutKey } from "./popout";
 
 type Props = {
@@ -44,12 +46,14 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
       ]),
     );
     console.log("AR-FIND flat popout");
+    const cancelBeats = cuePopout(feel);
     Animated.sequence(steps).start(({ finished }) => {
       if (!finished) return;
       onSettled();
       bobbing.start();
     });
     return () => {
+      cancelBeats();
       scaleX.stopAnimation();
       scaleY.stopAnimation();
       lift.stopAnimation();

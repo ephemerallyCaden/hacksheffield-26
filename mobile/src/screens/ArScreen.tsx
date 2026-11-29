@@ -19,30 +19,38 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
+import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
   addMarker,
   anchorFromHitTest,
+  cameraPosition,
   createPlacementQueue,
+  distance,
   interactMarker,
   interactTarget,
   isTap,
+  LOCAL_SIZE,
   MARKER_TAP_RADIUS,
   markerAtTap,
   markerPosition,
+  popoutSpot,
+  restCentre,
+  screenPoint,
   tappedMarker,
   type TouchPoint,
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
+import { feel } from "../feel/device";
 import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
 import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
-import { currentHex } from "../map/current";
+import { mapSession } from "../map/current";
 import { modelSource } from "../models";
 import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
@@ -106,6 +114,9 @@ const INITIAL_SCENE = { scene: MarkerScene };
 const touchPoint = (e: GestureResponderEvent): TouchPoint => ({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, time: e.nativeEvent.timestamp });
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A world position for the log lines, in metres to the centimetre. */
+const metres = (v: readonly number[]) => `[${v.map((n) => n.toFixed(2)).join(", ")}]`;
 
 /** The Local's bundled GLB (#37); a Local without one pops out as a stand-in shape, logged (C2). */
 function modelFor(localId: string): number | undefined {
@@ -175,6 +186,7 @@ function MarkerAr({ navigate }: Props) {
   const [queue] = useState(createPlacementQueue);
   const [surface] = useState(createSurfaceWatch);
   const recent = useRef<ViroDetectionEvent[]>([]);
+  const boxes = useRef<MarkerBoxesHandle>(null);
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -251,6 +263,7 @@ function MarkerAr({ navigate }: Props) {
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
+      boxes.current?.see(event);
       const created = tracker.push(event);
       const kept = markersRef.current.filter((m) => {
         const live = m.source !== "detected" || tracker.has(m.label);
@@ -294,12 +307,14 @@ function MarkerAr({ navigate }: Props) {
     busy.current = true;
     held.current = target.label;
     tracker.hold(target.label);
+    feel.play("interact");
     setMissed(false);
     await beforeInteract();
     const id = randomUUID();
-    const h3 = currentHex();
+    const { h3, simulated } = mapSession.place();
     const takenAt = new Date().toISOString();
-    console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${h3} (simulated position)`);
+    const where = `${h3}${simulated ? " (simulated position)" : ""}`;
+    console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${where}`);
     const hidden = new Promise<void>((resolve) => {
       markersHidden.current = resolve;
     });
@@ -316,7 +331,7 @@ function MarkerAr({ navigate }: Props) {
     // Expo's global fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's
     // File; React Native's `{ uri, name, type }` throws (expo/src/winter/fetch/convertFormData.ts).
     const developed = await developFind(
-      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated: true },
+      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated },
       {
         submit: (input) => submitFind(input, API),
         wait,
@@ -326,6 +341,7 @@ function MarkerAr({ navigate }: Props) {
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
     if (developed.screen === "popout") {
+      feel.play("resolve");
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
     } else if (developed.screen === "miss") {
@@ -338,22 +354,49 @@ function MarkerAr({ navigate }: Props) {
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
-  /** The print has run up to colour: the Local pops out of its object (in AR at the anchor, else flat). */
-  const popOut = useCallback(() => {
+  /** Where each Local popped out in this session stands, so the next one keeps its distance. */
+  const standing = useRef<Marker["anchor"][]>([]);
+
+  /** Logs whether a settled Local's resting middle projects onto the screen. */
+  const logRest = useCallback(async (localId: string, rest: Marker["anchor"]) => {
+    const projection = await navigatorRef.current?.arSceneNavigator.project(rest).catch(() => null);
+    const at = screenPoint(projection, screenRef.current, PixelRatio.get());
+    const where = at ? `on screen at ${Math.round(at.x)},${Math.round(at.y)} dp` : `off screen (${JSON.stringify(projection ?? null)} px)`;
+    console.log(`AR-FIND popout ${localId} settled: its middle ${metres(rest)} is ${where}`);
+  }, []);
+
+  /** The print has run up to colour: the Local pops out of its object (in AR at `popoutSpot`, near the anchor; else flat). */
+  const popOut = useCallback(async () => {
     const f = findRef.current;
     if (f.step !== "develop" || !f.local) return;
     const { id, target, local } = f;
     if (target.anchor) {
       const { anchor } = target;
+      // Viro 3.3.0's typings tag this @deprecated through a stray JSDoc left for the removed getCameraPositionAsync, whose
+      // warning names this as its replacement (components/AR/ViroARScene.tsx in https://github.com/ReactVision/viro).
+      const camera = cameraPosition(await sceneRef.current?.getCameraOrientationAsync().catch(() => null));
+      if (findRef.current !== f) return;
       held.current = null;
+      const spot = camera ? popoutSpot(anchor, camera, standing.current, LOCAL_SIZE) : anchor;
+      if (camera) {
+        const away = distance(spot, camera).toFixed(2);
+        console.log(`AR-FIND popout ${local.localId} anchor ${metres(anchor)} camera ${metres(camera)} spot ${metres(spot)}, ${away} m away`);
+      } else {
+        console.log(`AR-FIND popout ${local.localId} at its anchor ${metres(anchor)}: no camera position`);
+      }
+      standing.current = [...standing.current, spot];
       markersRef.current = markersRef.current.filter((m) => m.anchor !== anchor);
       setMarkers(markersRef.current);
-      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor, model: modelFor(local.localId), onSettled: settle }]);
+      const onSettled = () => {
+        settle();
+        if (camera) void logRest(local.localId, restCentre(spot, camera));
+      };
+      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor: spot, model: modelFor(local.localId), onSettled }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
     setFind({ step: "popout", target, local, stage: "popping" });
-  }, [settle]);
+  }, [logRest, settle]);
 
   const onTap = useCallback(
     async (tap: Point) => {
@@ -437,6 +480,7 @@ function MarkerAr({ navigate }: Props) {
           const now = wake.update(nearest !== null, Date.now());
           if (now !== shown) {
             shown = now;
+            if (now) feel.play("wake");
             const first = projected[0]?.projection;
             console.log(
               `AR-FIND interact ${now ? "awake" : "asleep"}: ${projected.length} "!", the first projects to ${JSON.stringify(first)} px; screen ${width}x${height} dp at ${ratio}x`,
@@ -519,6 +563,7 @@ function MarkerAr({ navigate }: Props) {
           onDetection={onDetection}
         />
       </View>
+      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} />
 
       <ArChrome
         markers={markers.length}
