@@ -328,5 +328,15 @@
     "sprite": "flower-poppy",
     "lore": "Pip is a bright red poppy with a ta-da in every move. It bounces along field edges and road verges, and takes a bow whenever the wind makes it wobble.",
     "matchHint": "a red poppy flower with a dark centre"
+  },
+  {
+    "id": "grindylow",
+    "kind": "species",
+    "name": "Grindylow",
+    "family": "water",
+    "model": "grindylow",
+    "sprite": "grindylow",
+    "lore": "Grindylows live in the Porter Brook and the Don, and tug the laces of anyone who stands too close to the edge. Look down and they're already hiding, giggling bubbles.",
+    "matchHint": "a river, brook, stream or weir"
   }
 ]

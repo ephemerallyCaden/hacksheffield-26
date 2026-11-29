@@ -28,6 +28,8 @@ type Props = {
   primary?: Action;
   /** Centred copy, as on the map; dialogs over AR or the journal align left. */
   centred?: boolean;
+  /** A notice that sits just above the sheet, whatever its height, such as a snackbar. */
+  above?: ReactNode;
   children?: ReactNode;
 };
 
@@ -35,7 +37,7 @@ type Props = {
  * The paper sheet docked to the bottom of the screen: over the map, and for every docked dialog. A plain-paper cut-out
  * with a hand-inked top edge and no shadow. It rises in on arrival.
  */
-export function Sheet({ title, body, icon, secondary, primary, centred = false, children }: Props) {
+export function Sheet({ title, body, icon, secondary, primary, centred = false, above, children }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
   const { bottom } = useInsets();
@@ -74,6 +76,7 @@ export function Sheet({ title, body, icon, secondary, primary, centred = false, 
         )}
       </Paper>
       {width !== undefined && edge && <Ink width={width} height={EDGE_DEPTH} paths={edge} />}
+      {above && <View style={styles.above}>{above}</View>}
     </Animated.View>
   );
 }
@@ -100,4 +103,5 @@ const styles = StyleSheet.create({
   body: { marginTop: space.sm },
   actions: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: space.sm, marginTop: space.xl },
   primary: { flex: 1 },
+  above: { position: "absolute", left: space.md, right: space.md, bottom: "100%", marginBottom: space.md },
 });

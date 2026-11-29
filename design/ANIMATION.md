@@ -9,7 +9,8 @@ A rig is a hierarchy of **rigid named parts**, each pivoting at its joint. There
 |---|---|---|
 | `body` | the main mass (the object itself) | the base centre, on the ground |
 | `head` | a separate head, if the creature has one | the neck |
-| `face` | the face group (already required) | the face centre; child of `head` or `body` |
+| `face` | the face group (already required): the mouth and any other marks | the face centre; child of `head` or `body` |
+| `eyes` | the eyes alone, inside `face` (`kit.face` makes it), so a blink never moves the mouth | the eye line; child of `face` |
 | `ear-l`, `ear-r` | ears, petals or any top appendage | the root |
 | `arm-l`, `arm-r` | leaf arms, block arms | the shoulder |
 | `forearm-l`, `forearm-r` | the lower arm, a child of `arm-*` (optional) | the elbow |
@@ -27,7 +28,7 @@ A creature uses only the parts it has. A part's children follow it. Joints (`for
 5. **Follow-through and overlapping action:** secondary parts (`ear-*`, `extra-*`, `arm-*`) lag the body by 2–4 frames and overshoot as it stops. The hood and backpack on the player, and the halo, sprout and bulbs on Locals.
 6. **Slow in and slow out:** ease every key pair. Use ease-out on launch, ease-in towards a stop, and an elastic or damped settle on landing.
 7. **Arcs:** jumps and swings follow arcs, never straight lines. Rotate parts about their pivots instead of sliding them.
-8. **Secondary action:** blinks (face y-scale squeezes to 0.1 for 2 frames), ear twitches, a bulb flicker on Twinkle. Small, and never upstaging the main action.
+8. **Secondary action:** blinks (the `eyes` part's y-scale squeezes to 0.1 for 2 frames, and the mouth stays still), ear twitches, a bulb flicker on Twinkle. Small, and never upstaging the main action.
 9. **Timing:** 30 fps. Snappy actions take 6–10 frames, settles 8–16 frames, idles loop over 2–3 s. Heavier creatures (Gargle, Seraphine) move slower, with less squash. Light ones (Mochi, Bloom) move faster.
 10. **Exaggeration:** push poses about 30% past real-world, as a cartoon would.
 11. **Solid drawing:** squash never breaks the silhouette or intersects the ground: the feet stay planted unless the creature is jumping.
