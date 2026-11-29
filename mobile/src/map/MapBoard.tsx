@@ -429,7 +429,7 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   // The map's own images and pictures go when it does (#369), so AR has the memory.
   useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
   return (
-    <Canvas style={style} opaque accessibilityLabel="Map of the demo area">
+    <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
       <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink} ids={ids} fog={fog} time={time}>
         <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
