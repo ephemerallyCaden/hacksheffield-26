@@ -1,6 +1,6 @@
 # Demo script: Off the Grid
 
-> **Draft, written at 01:30 from what was on `main`** (#51). The app's pop-out (#20), map (#16) and collection (#21) were still being built. After the 09:00 freeze, click the whole demo through on the demo phone with `DEMO_MODE=fixtures` and Wi-Fi off, then cut every step that doesn't work. Keep only what the judges will actually see.
+> **Draft, written at 01:30 from what was on `main`** (#51). The map (#16) and collection (#21) have since landed on `main`; the pop-out (#20) was still open when this was last checked, and steps 3–4 depend on it. After the 09:00 freeze, click the whole demo through on the demo phone with `DEMO_MODE=fixtures` and Wi-Fi off, then cut every step that doesn't work. Keep only what the judges will actually see.
 
 ## Pitch (2 minutes)
 
@@ -16,15 +16,16 @@ Hold up the phone on the map.
 | 2 | Tap into AR and point at the table | "!" marks float over the traffic cone, the duck and the plant | "That's an object detector running on the phone, so it works with no signal." |
 | 3 | Point at the cone and press **Interact** | The snapshot develops and Conekin pops out of the cone with loot | "This isn't a photo. It grabs the AR view, and Gemini identifies the object against our catalogue of 22 families." |
 | 4 | Read the Local's line | *"The Diamond stands on Leavygreave Road, between the Jessop Wing and St George's Church."* | "Every Local says one true thing about where you found it, written from sourced Wikipedia facts only, never made up." |
-| 5 | Open the collection | Conekin, stamped with the date, the OS grid reference and "The Diamond" | "Every card is stamped with the real place you met it." |
+| 5 | Open the collection | Conekin, stamped with the date and the OS grid reference | "Every card is stamped with the real place you met it." |
 
 ### "Off the Grid", the other two ways (20 s)
 "Rarity isn't a spawn table. We scored every hex by how documented it is: photos, Wikipedia articles and named map features. The city centre, the Winter Garden and the Cathedral, is the most documented part of our board. **Chapel Heights**, half a kilometre west of Weston Park, has almost nothing, so its Locals are legendary, and they tell you *'Nobody has written about this place yet.'* And if you're truly off the network, with no signal, your snapshot saves undeveloped and develops with a bonus tier when you're back online."
 
 ### Close (10 s)
-"An Expo and ARCore app, a Next.js server, Gemini for identify and lore, and open data for rarity. Four of us and a fleet of Claude Code agents, every session captured with Entire. Thank you."
+"An Expo and ARCore app, a Next.js server, Gemini for identify and lore, and open data for rarity. Four of us and a fleet of Claude Code agents, their sessions captured with Entire. Thank you."
 
 ## Pre-demo checklist
+- [ ] `APP_SHARED_SECRET` in `.env` matches `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`, the value the APK was built with (finds get 401 otherwise)
 - [ ] Server running on the demo laptop: `DEMO_MODE=fixtures npm run dev`, then `adb reverse tcp:3000 tcp:3000` (`docs/demo.md`)
 - [ ] The demo phone has the latest APK; the cone, the duck and the plant are on the table
 - [ ] Rehearsed twice with `DEMO_MODE=fixtures` and Wi-Fi off (#51)
@@ -50,14 +51,14 @@ Hold up the phone on the map.
 
 **Inspiration.** Most of us walk the same few streets, and the places nobody photographs or writes about are the ones we never see. We wanted a game that sends you there.
 
-**What it does.** Off the Grid is a pixel-art AR game for Android. Walk into a hex you've never been to and the place wakes up: "!" marks float over real objects, and pressing Interact develops each one into a Local, a creature that lives in that object. It drops loot and is stamped with the real place you met it. The less documented a place is, the rarer its Locals. Interactions made with no signal develop when you're back online, with a bonus.
+**What it does.** Off the Grid is a pixel-art AR game for Android. Walk into a hex you've never been to and the place wakes up: "!" marks float over real objects, and pressing Interact develops each one into a Local, a creature that lives in that object. It pays Waypoints, drops badges and is stamped with the date and grid reference of where you met it. The less documented a place is, the rarer its Locals. Interactions made with no signal develop when you're back online, with a bonus.
 
 **How we built it.**
 - **App:** Expo SDK 58 with ViroReact (ARCore), and an on-device YOLOE detector exported to ONNX.
 - **Server:** Next.js 16 with Postgres.
 - **AI:** Google Gemini identifies each snapshot against our catalogue with structured output, and writes each Local's line about the place using only sourced facts. Groq is the fallback.
 - **Rarity:** we scored every hex of the demo area with open data (Geograph photos via Wikimedia Commons, Wikipedia and OpenStreetMap), and derived the terrain from ESA WorldCover, Copernicus DEM and Overture Maps.
-- **Process:** four of us ran Claude Code agent workers that wrote the tests first and reviewed each other's PRs, with every session captured in Entire.
+- **Process:** four of us ran Claude Code agent workers that wrote the tests first, with a fresh-context reviewer checking every PR and the sessions captured in Entire.
 
 **Challenges.** Keeping AR, on-device detection and the server in one loop on a real phone. Getting a free-tier AI to answer reliably (we record fixtures and fall back between providers). Making rarity honest, meaning it comes from real documentation data instead of a spawn table.
 
