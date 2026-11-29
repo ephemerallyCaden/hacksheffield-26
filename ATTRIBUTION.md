@@ -61,6 +61,7 @@ The files are static instances cut from the variable fonts in the Google Fonts r
 | `footstep-grass.wav`, `footstep-cobble.wav`, `reveal.wav`, `stirs.wav`, `rustle.wav` | footsteps on grass and on cobbles, a hex revealing, "Something stirs here", and walking through tall grass | Sound effects generated with ElevenLabs, as above |
 | `marker-appear.wav`, `tracking-lost.wav`, `miss.wav`, `already-met.wav` | AR mode: a "!" appearing, tracking lost, a miss ("nothing here"), and a Local you've already met saying hello | Sound effects generated with ElevenLabs (Sound Effects API, `eleven_text_to_sound_v3`, 2026-11-29), then trimmed and peak-normalised. `already-met.wav` is one generated kalimba pluck played as two notes |
 | `tap.wav`, `sheet-open.wav`, `sheet-close.wav`, `error.wav`, `saved.wav`, `developed.wav` | the UI: a button tap, a sheet sliding open and closed, an error, a print saved, and a print developed | Sound effects generated with ElevenLabs (`eleven_text_to_sound_v3`), as above; `error.wav` is pitched up five semitones |
+| `hint-sparkle.wav`, `charted.wav` | the map: a faint hint of something nearby, and a hex charted (a rubber stamp and a tiny flourish) | Sound effects generated with ElevenLabs (`eleven_text_to_sound_v3`), as above; `hint-sparkle.wav` is pitched up two semitones, to D |
 
 Their use falls under the [ElevenLabs Terms of Service](https://elevenlabs.io/terms-of-use) for the paid API plan they were generated on.
 
