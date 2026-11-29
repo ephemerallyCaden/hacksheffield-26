@@ -111,8 +111,8 @@ function local(part, parent, root) {
 /**
  * A rigged creature's `found` rig parts as a tree, parents first: each part's own meshes baked in its own space (the
  * parts inside it left out), its parent's entry, its TRS relative to its parent part, and its outline. Meshes outside
- * every part go into the body: the "body" part if there is one at the top, else a "body" entry (with no source) at the
- * root.
+ * every part go into the body: the "body" part if there is one at the top (and with it, they vanish when it is scaled
+ * to nothing), else a "body" entry (with no source) at the root.
  */
 function rigTree(root, found, outline) {
   const isPart = (node) => found.includes(node);
@@ -133,10 +133,13 @@ function rigTree(root, found, outline) {
     const body = tree.find((part) => part.name === "body" && !part.parent);
     if (body) {
       const [t, r, s] = body.trs;
-      const into = new THREE.Matrix4().compose(new THREE.Vector3(...t), new THREE.Quaternion(...r), new THREE.Vector3(...s)).invert();
-      for (const entry of [...loose.body, ...loose.outline]) entry.geometry.applyMatrix4(into);
-      body.body.push(...loose.body);
-      body.outline.push(...loose.outline);
+      const placed = new THREE.Matrix4().compose(new THREE.Vector3(...t), new THREE.Quaternion(...r), new THREE.Vector3(...s));
+      if (placed.determinant() !== 0) {
+        const into = placed.invert();
+        for (const entry of [...loose.body, ...loose.outline]) entry.geometry.applyMatrix4(into);
+        body.body.push(...loose.body);
+        body.outline.push(...loose.outline);
+      }
     } else {
       tree.unshift({ name: "body", source: null, parent: null, trs: [[0, 0, 0], [0, 0, 0, 1], [1, 1, 1]], ...loose });
     }
