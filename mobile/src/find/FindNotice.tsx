@@ -6,7 +6,7 @@ type Props = { text: string; onDone: () => void };
 
 const { ink } = mapPalette;
 
-/** A find's end that isn't a Local or a miss: "You've already met this one here", or "Can't reach the server". */
+/** A find's end that isn't a Local or a miss: "Couldn't grab the view", or "Can't reach the server". */
 export function FindNotice({ text, onDone }: Props) {
   return (
     <View style={styles.notice}>
