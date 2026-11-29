@@ -231,7 +231,8 @@ function projectUvs(geometry, min, n) {
  * Paints the texture layers that ride on baked parts (`userData.textures`, from kit.texture). Parts with the same
  * layers share one overlay and one UV frame, so a mesh split into tone materials lines up across them. Adds UVs to
  * each textured part's geometry and returns a Map from part to { png, name }: its colour with the overlay painted on,
- * and a material name, its colour's name plus the patterns.
+ * and a material name, its colour's name plus the patterns. Parts with the same layers and material (the same hue in
+ * several rig parts) get the same { png, name } object, so they share one glTF material and texture.
  */
 export function paintTextures(parts) {
   const groups = new Map();
@@ -254,9 +255,9 @@ export function paintTextures(parts) {
       strength: layer.strength,
       alpha: PATTERNS[layer.pattern].paint(layer, n, seededRandom(layer.seed), extent),
     }));
-    for (const part of members) {
-      projectUvs(part.geometry, box.min, n);
-      const base = hexBytes(`#${part.material.color.getHexString()}`);
+    /** One material's colour with the overlays painted on, and its name: its colour's name plus the patterns. */
+    const paint = (material) => {
+      const base = hexBytes(`#${material.color.getHexString()}`);
       const rgb = new Uint8Array(n * n * 3);
       for (let i = 0; i < n * n; i++) {
         rgb.set(base, i * 3);
@@ -265,8 +266,13 @@ export function paintTextures(parts) {
           if (a) for (let c = 0; c < 3; c++) rgb[i * 3 + c] = Math.round(rgb[i * 3 + c] + (colour[c] - rgb[i * 3 + c]) * a);
         }
       }
-      const name = [part.material.name, ...layers.map((layer) => layer.pattern)].join("+");
-      images.set(part, { png: encodeIndexedPng(n, n, rgb), name });
+      return { png: encodeIndexedPng(n, n, rgb), name: [material.name, ...layers.map((layer) => layer.pattern)].join("+") };
+    };
+    const painted = new Map();
+    for (const part of members) {
+      projectUvs(part.geometry, box.min, n);
+      if (!painted.has(part.material)) painted.set(part.material, paint(part.material));
+      images.set(part, painted.get(part.material));
     }
   }
   return images;

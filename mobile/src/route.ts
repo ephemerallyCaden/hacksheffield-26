@@ -1,0 +1,24 @@
+/** The screen the app shell shows. This module doesn't import react-native, so it runs under Node. */
+export type Route = { screen: "map" } | { screen: "ar" } | { screen: "collection" };
+
+export type RouteAction = { type: "openAr" } | { type: "openCollection" } | { type: "backToMap" };
+
+/** What each screen gets to move to another screen. */
+export type Navigate = (action: RouteAction) => void;
+
+/** The app opens on the map. */
+export const initialRoute: Route = { screen: "map" };
+
+/** An unknown action returns the same route object, so `useReducer` skips the re-render. */
+export function routeReducer(route: Route, action: RouteAction): Route {
+  switch (action.type) {
+    case "openAr":
+      return { screen: "ar" };
+    case "openCollection":
+      return { screen: "collection" };
+    case "backToMap":
+      return { screen: "map" };
+    default:
+      return route;
+  }
+}

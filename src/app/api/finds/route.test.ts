@@ -109,6 +109,13 @@ describe("POST /api/finds", () => {
     expect((await postFind(deviceId, fields({ h3: RES7_H3 }))).status).toBe(400);
   });
 
+  test('POST /api/finds with marker: "traffic cone" returns 400 naming the field', async () => {
+    const res = await postFind(uuid(), fields({ marker: "traffic cone" }));
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toMatch(/\bmarker\b/);
+  });
+
   test("Given DEMO_MODE=fixtures and a cone snapshot, then it returns status local with the Local's name, stamp {date, gridRef} and its loot, and the snapshot is stored privately under SNAPSHOT_DIR (not under public/)", async () => {
     const publicBefore = filesUnder(path.join(process.cwd(), "public")).filter(holdsSnapshot);
 

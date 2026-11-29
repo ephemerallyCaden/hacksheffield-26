@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 import * as THREE from "three";
 import { z } from "zod";
 import { Clips } from "./animate.mjs";
+import { isRigged, rigParts } from "./bake.mjs";
+import { LIBRARY, Motion, libraryClips } from "./clips.mjs";
 import { toGlb } from "./export.mjs";
 import { galleryHtml, serveGallery } from "./gallery.mjs";
 import { formatKb, inspectGlb } from "./inspect.mjs";
@@ -47,8 +49,11 @@ const idsIn = (dir, extension) =>
         .sort()
     : [];
 
+/** A module's `export const sprites`: which clips its sprite sheet holds, in order. */
+const Sprites = z.object({ clips: z.array(z.string()).min(1) }).optional();
+
 /**
- * Imports `src/<id>.mjs`, checks its `meta` and its `clips` (if it exports any), and runs its build. `Math.random` is the kit's seeded generator for the whole time, top-level
+ * Imports `src/<id>.mjs`, checks its `meta`, `clips`, `motion` and `sprites` (if it exports them), and runs its build. `Math.random` is the kit's seeded generator for the whole time, top-level
  * module code included, so even modules that use it build the same bytes every time.
  */
 async function runModule(id, style) {
@@ -68,9 +73,13 @@ async function runModule(id, style) {
     }
     const clips = Clips.optional().safeParse(source.clips);
     if (!clips.success) throw new Error(`${relative(file)}: export const clips is invalid: ${z.prettifyError(clips.error)}`);
+    const motion = Motion.safeParse(source.motion);
+    if (!motion.success) throw new Error(`${relative(file)}: export const motion is invalid: ${z.prettifyError(motion.error)}`);
+    const sprites = Sprites.safeParse(source.sprites);
+    if (!sprites.success) throw new Error(`${relative(file)}: export const sprites is invalid: ${z.prettifyError(sprites.error)}`);
     const object = await source.default({ THREE, kit, style });
     if (!object?.isObject3D) throw new Error(`build() must return a THREE.Group, got ${typeof object}`);
-    return { meta: meta.data, object, clips: clips.data ?? null, kit };
+    return { meta: meta.data, object, clips: clips.data ?? null, motion: motion.data, sprites: sprites.data, kit };
   } finally {
     Math.random = unseeded;
   }
@@ -107,6 +116,31 @@ async function inspectAll(style) {
   return results;
 }
 
+/**
+ * The clips a rigged creature's GLB carries: the library's idle, popout, happy and react for the parts it has, tuned
+ * by its `motion`, with any of the four its module exports in their place. Other module clips are for sprites only.
+ * Undefined for a creature without a rig.
+ */
+function glbClips({ object, clips, motion }) {
+  const parts = rigParts(object);
+  if (!isRigged(parts)) return undefined;
+  const library = libraryClips(new Set(parts.map((part) => part.name)), motion);
+  return Object.fromEntries(LIBRARY.map((name) => [name, clips?.[name] ?? library[name]]));
+}
+
+/**
+ * The clips a creature's sprite sheet holds: for a rigged creature, the four its GLB carries in LIBRARY order, then its
+ * module's other clips; for one without a rig, its module's clips. With `export const sprites = { clips }`, just those,
+ * in that order. Null when there are none.
+ */
+function spriteClips(creature) {
+  const all = { ...glbClips(creature), ...creature.clips };
+  const names = creature.sprites?.clips ?? Object.keys(all);
+  const missing = names.find((name) => !(name in all));
+  if (missing) throw new Error(`export const sprites lists "${missing}", but the creature's clips are ${Object.keys(all).join(", ") || "none"}`);
+  return names.length ? Object.fromEntries(names.map((name) => [name, all[name]])) : null;
+}
+
 /** The bake-time ink outline the style asks for, in the kit's own ink material (the face's), or undefined. */
 const outlineOf = ({ outline }, kit) => (outline.enabled ? { thickness: outline.thickness, material: kit.mat(outline.color) } : undefined);
 
@@ -120,8 +154,9 @@ async function build(ids, style) {
   const results = [];
   for (const id of wanted) {
     try {
-      const { meta, object, kit } = await runModule(id, style);
-      const glb = await toGlb(object, meta, { outline: outlineOf(style, kit) });
+      const creature = await runModule(id, style);
+      const { meta, object, kit } = creature;
+      const glb = await toGlb(object, meta, { outline: outlineOf(style, kit), clips: glbClips(creature) });
       writeFileSync(builtGlb(id), glb);
       const result = await inspectGlb(glb, id, style);
       if (result.model) {
@@ -208,7 +243,10 @@ async function publish(ids, style) {
   return ok;
 }
 
-/** `out/<id>-sprites.png` and `.json`: every clip of each creature (all with clips, with no ids) in `style.sprites`. */
+/**
+ * `out/<id>-sprites.png` and `.json`: the sprite clips (see spriteClips) of each creature (all with clips or a rig,
+ * with no ids) in `style.sprites`.
+ */
 async function sprites(ids, style) {
   const wanted = ids.length ? ids : idsIn(paths.src, ".mjs");
   if (!wanted.length) throw new Error(`no creature modules in ${relative(paths.src)}`);
@@ -218,8 +256,9 @@ async function sprites(ids, style) {
   for (const id of wanted) {
     try {
       const creature = await runModule(id, style);
+      creature.clips = spriteClips(creature);
       if (!creature.clips) {
-        console.log(`skipped  ${id}: no export const clips`);
+        console.log(`skipped  ${id}: no export const clips and no rig parts`);
         if (ids.length) ok = false;
         continue;
       }
