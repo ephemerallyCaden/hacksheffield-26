@@ -11,6 +11,7 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | landmarks (places of worship, memorials, viewpoints, peaks, historic sites) | ODbL. © OpenStreetMap contributors |
 | [Kontur Population](https://data.humdata.org/organization/kontur) (Great Britain, 2023-11-01, `kontur_population_GB_20231101`) | population density per hex | CC BY 4.0. © Kontur |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-cover.mjs`, #16; the overpass.kumi.systems mirror, queried 2026-11-29) | the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length (`fixtures/cover/`) | ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see `fixtures/cover/README.md`) |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/city-cells.mjs`, #298; overpass-api.de, queried 2026-11-29) | the City of Sheffield's administrative boundary (relation 106956), filled to H3 res-9 cells for the map's "% explored" (`fixtures/city/`) | ODbL. © OpenStreetMap contributors. The cell set is a derived database, shared under the ODbL (see `fixtures/city/README.md`) |
 
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.
