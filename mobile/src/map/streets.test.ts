@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Board, BoardHex } from "./board";
-import { hexPaths, mainWays, STREET_WIDTH, streetCrossings, type StreetWay } from "./fog";
+import { hexPaths, mainWays, STREET_WIDTH, streetCrossings, streetMask, type StreetWay } from "./fog";
 import { townPlan } from "./plan";
 
 // Two hexes in one column, 40 px corner to centre, rows squashed to 0.6, both at height 0: A, and B in front of it.
@@ -40,6 +40,20 @@ describe("real streets in explored hexes (#332)", () => {
     expect(Math.abs(endA[1] - (100 + ROW / 2))).toBeLessThan(2);
     expect(Math.abs(startB[1] - (100 + ROW / 2))).toBeLessThan(2);
     expect(onBoard(A, ofA[0].points[0])[1]).toBeCloseTo(100, 0);
+  });
+
+  it("raises each stretch of a street in the fog to its own hex, so it meets that hex's revealed path across a terrace step", () => {
+    // A shallow diagonal from inside A, a terrace above, to inside B: its one segment's midpoint is nearest B.
+    const board: Board = { ...BOARD, hexes: [{ ...A, height: 1 }, B] };
+    const across: StreetWay = { kind: "residential", named: true, points: [[-0.112, 0.07], [-0.13, 0.13]] };
+    const mask = streetMask(board, SHAPE, [across], 1);
+    const paths = hexPaths({ board, shape: SHAPE, pixelsPerMetre: PPM }, [across]);
+    for (const { h3, x, base, height } of board.hexes) {
+      const run = paths.get(h3)![0].points;
+      const [lx, ly] = [(run[0][0] + run[run.length - 1][0]) / 2, (run[0][1] + run[run.length - 1][1]) / 2];
+      const [px, py] = [x + lx * PPM, base + ly * PPM * SHAPE.squash - height * board.rise];
+      expect(mask.data[Math.floor(py) * mask.width + Math.floor(px)], `${h3}'s stretch in the fog`).toBeGreaterThanOrEqual(128);
+    }
   });
 
   it("puts terrace steps on both sides of the edge a street crosses", () => {
