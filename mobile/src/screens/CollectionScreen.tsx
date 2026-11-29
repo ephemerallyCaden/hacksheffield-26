@@ -7,7 +7,7 @@ import { collectionCards, type SavedPrint } from "../collection/cards";
 import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
 import type { BadgeCard } from "../journal/badges";
 import type { Journal, JournalEntry } from "../journal/journal";
-import { flushNow, savedCards } from "../queue/current";
+import { flushNow, reconnect, savedCards } from "../queue/current";
 import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
@@ -25,6 +25,7 @@ import { TextButton } from "../ui/TextButton";
 import { Texture } from "../ui/Texture";
 import { color, layout, size, space, tier as tiers } from "../ui/theme";
 import { tierLook } from "../ui/tier";
+import { WaypointsText } from "../ui/WaypointsText";
 
 type Props = { navigate: Navigate };
 
@@ -111,7 +112,7 @@ export function CollectionScreen({ navigate }: Props) {
 
       {(opened || saved.length > 0) && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={flushNow} />}
+          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={developNow} />}
           {opened && <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />}
         </ScrollView>
       )}
@@ -140,9 +141,9 @@ const JournalPages = React.memo(function JournalPages({ journal, badges, onBadge
       {journal.waypoints !== undefined && (
         <View style={styles.row} accessible accessibilityRole="text" accessibilityLabel={`${journal.waypoints} Waypoints`}>
           <UiText variant="bodyStrong">Waypoints</UiText>
-          <UiText variant="figure" style={styles.measure}>
-            {journal.waypoints}
-          </UiText>
+          <WaypointsText variant="figure" style={styles.balance}>
+            {`${journal.waypoints} Waypoints`}
+          </WaypointsText>
         </View>
       )}
       {journal.families.map((family) => (
@@ -226,11 +227,14 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
 
+/** Develop now: a ready print opens its develop step (#443); one still waiting for the server uploads the queue at once (#60). */
+const developNow = (print: SavedPrint) => (print.ready ? reconnect.develop(print.clientId) : flushNow());
+
 /**
- * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now to upload it at once.
- * A failed one shows why in the kit's error snackbar instead (#255).
+ * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now. A failed one shows
+ * why in the kit's error snackbar instead (#255).
  */
-function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: () => void }) {
+function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: (print: SavedPrint) => void }) {
   return (
     <>
       <SectionHead title="Saved off the grid" measure={`${waiting} to develop`} label={`${waiting} to develop`} />
@@ -254,7 +258,11 @@ function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; 
             )}
             {print.developNow && (
               <View style={styles.developNow}>
-                <TextButton label="Develop now" onPress={onDevelopNow} accessibilityHint="Uploads your saved snapshots now" />
+                <TextButton
+                  label="Develop now"
+                  onPress={() => onDevelopNow(print)}
+                  accessibilityHint={print.ready ? "Develops this print" : "Uploads your saved snapshots now"}
+                />
               </View>
             )}
           </View>
@@ -339,6 +347,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   measure: { marginLeft: "auto" },
+  balance: { marginLeft: "auto", alignSelf: "center" },
   entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
   entryText: { flex: 1, gap: space.xs },
   entryHead: { flexDirection: "row", alignItems: "baseline", gap: space.md },

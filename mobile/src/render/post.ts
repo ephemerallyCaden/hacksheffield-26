@@ -51,6 +51,38 @@ export function gridOrigin(anchor: Point, pixelSize: number, ratio: number): [nu
   return [corner(anchor.x), corner(anchor.y)];
 }
 
+/** A map from one pixel space to another: `to = from × scale + translate`, the same on both axes' scale. */
+export type Mapping = { scale: number; translate: [number, number] };
+
+/**
+ * The world's layer at art-pixel resolution: one layer pixel per art pixel, over every art-pixel block a `size` dp
+ * canvas touches, with the grid anchored as `gridOrigin` anchors it. `toLayer` draws the world (dp) into it, so each
+ * layer pixel samples the world where the full-resolution pass sampled its block (the centre of the block's middle
+ * device pixel, shader.ts → `centreOf`); `toScreen` blows it up to device pixels, each layer pixel over its block.
+ * `boardCell` is the board's origin (`anchor`) in layer pixels, for the fog's noise.
+ */
+export function artLayer(
+  size: { width: number; height: number },
+  anchor: Point,
+  pixelSize: number,
+  ratio: number,
+): { pixel: number; size: [number, number]; toLayer: Mapping; toScreen: Mapping; boardCell: [number, number] } {
+  const pixel = layerPixels(pixelSize, ratio);
+  // The first block on screen starts at the grid's corner, or a block before it when the corner is inside the screen.
+  const start = gridOrigin(anchor, pixelSize, ratio).map((corner) => (corner > 0 ? corner - pixel : 0));
+  const across = (dp: number, axis: number) => Math.ceil((dp * ratio - start[axis]) / pixel);
+  // A block's middle device pixel, from the block's corner: its centre is where the full-resolution pass sampled it.
+  const middle = Math.floor(pixel / 2) + 0.5;
+  const shift = (axis: number) => 0.5 - (start[axis] + middle) / pixel;
+  return {
+    pixel,
+    size: [across(size.width, 0), across(size.height, 1)],
+    toLayer: { scale: ratio / pixel, translate: [shift(0), shift(1)] },
+    toScreen: { scale: pixel, translate: [start[0], start[1]] },
+    boardCell: [Math.round((anchor.x * ratio - start[0]) / pixel), Math.round((anchor.y * ratio - start[1]) / pixel)],
+  };
+}
+
 /** "#rrggbb" as an opaque [r, g, b, a], each 0 to 1. */
 function rgba(colour: string, name: string): number[] {
   if (!/^#[0-9a-f]{6}$/i.test(colour)) throw new Error(`the ${name} must be a colour as #rrggbb, got ${JSON.stringify(colour)}`);
