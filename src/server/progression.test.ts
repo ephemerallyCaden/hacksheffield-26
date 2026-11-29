@@ -79,6 +79,7 @@ describe("rollTier", () => {
 
   test("Loot items get their tier from the same function", () => {
     const allCommon: Progression = {
+      ...progression,
       bands: [{ minRarity: 0, odds: { common: 1, uncommon: 0, rare: 0, legendary: 0 } }],
       categoryNudge: Object.fromEntries(ItemCategory.options.map((category) => [category, 0])) as Progression["categoryNudge"],
       offlineBonus: 1,

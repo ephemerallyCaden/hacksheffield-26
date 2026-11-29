@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Locals",
+    "slug": "locals",
+    "scheme": "locals",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.locals.mobile",
+      "permissions": ["android.permission.CAMERA", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]
+    },
+    "plugins": ["expo-dev-client", ["@reactvision/react-viro", { "telemetry": false }]]
+  }
+}

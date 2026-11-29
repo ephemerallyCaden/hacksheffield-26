@@ -13,6 +13,7 @@ import { PlayerProfile } from "./player-profile";
 import { Progression } from "./progression";
 import { TerrainPack } from "./terrain";
 import { TierStyles } from "./tier";
+import { DemoTrack } from "./track";
 
 /**
  * Which contract every recorded fixture must satisfy: `fixtures/<dir>/**.json` is validated against `schema`.
@@ -34,6 +35,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "map-layers", schema: MapLayers },
   { dir: "progression", schema: Progression },
   { dir: "terrain", schema: TerrainPack },
+  { dir: "tracks", schema: DemoTrack },
   { dir: "ai/gemini", schema: GeminiInteraction },
   { dir: "ai/groq", schema: GroqChatCompletion },
   { dir: "ai/errors", schema: ProviderError },
