@@ -12,7 +12,7 @@ Hold up the phone on the map.
 ### Core demo (70 s)
 | Step | Do | The judges see | Say |
 |---|---|---|---|
-| 1 | Tap **Walk** | The adventurer walks from the Diamond round Division Street, City Hall, the Peace Gardens and Fargate to the Cathedral; the fog clears from four hexes it has never entered, and at the Cathedral "Something stirs here" | "It's off *your* grid first: only a hex you've never entered wakes up." |
+| 1 | Tap **Walk** | The adventurer walks from the Diamond round Division Street, City Hall and the Peace Gardens, then east past the Town Hall and north to the Cathedral; the fog clears from four hexes it has never entered, and at the Cathedral "Something stirs here" | "It's off *your* grid first: only a hex you've never entered wakes up." |
 | 2 | Tap into AR and point at the table | "!" marks float over the traffic cone and the plant | "That's an object detector running on the phone, so it works with no signal." |
 | 3 | Point at the cone and press **Interact** | The snapshot develops and Conekin pops out of the cone with its badge | "This isn't a photo. It grabs the AR view, and the Local comes from what the phone's detector saw. No cloud AI, so it works with no signal." |
 | 4 | Tap **Journal** and read Conekin's line | *"The oldest part of Sheffield Cathedral dates from about 1200; the newest was finished in 1966."* | "Every Local says one true thing about where you found it, from facts we wrote from Wikipedia and sourced, never made up." |
