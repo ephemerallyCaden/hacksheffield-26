@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer } from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
+import { music } from "./feel/music";
 import { BackOnTheGrid } from "./find/BackOnTheGrid";
 import { startFlushing } from "./queue/current";
 import { initialRoute, routeReducer, type Navigate, type Route } from "./route";
@@ -41,6 +42,8 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
 export function App() {
   const [route, dispatch] = useReducer(routeReducer, initialRoute);
   useEffect(() => startFlushing(), []);
+  // The map's loop everywhere but AR, which has its own; the two crossfade on a bar line (#479).
+  useEffect(() => music.route(route.screen === "ar" ? "ar" : "map"), [route.screen]);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>

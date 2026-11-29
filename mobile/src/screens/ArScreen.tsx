@@ -53,6 +53,7 @@ import { modelSource } from "../models";
 import { apiClient, netState, offlineQueue, reconnect, snapshotFile } from "../queue/current";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
+import { music } from "../feel/music";
 import { spriteForLocal } from "../ui/sprites";
 import { GentleMiss, NOTICE_MS, SavedOffGrid } from "../ui/states";
 
@@ -328,7 +329,10 @@ function MarkerAr({ navigate }: Props) {
         queue: offlineQueue,
         client: apiClient,
         snapshotFile,
-        onDevelop: () => setFind({ step: "develop", id, target, uri, still: false }),
+        onDevelop: () => {
+          setFind({ step: "develop", id, target, uri, still: false });
+          music.develop();
+        },
         wait,
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
         signal: leaving.current?.signal,

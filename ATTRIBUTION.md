@@ -62,4 +62,16 @@ The files are static instances cut from the variable fonts in the Google Fonts r
 ## Sound effects (`mobile/assets/sfx`, #288)
 | Sound | Used for | Licence and credit |
 |---|---|---|
-| `tick.wav`, `click.wav`, `thump.wav`, `squeak.wav`, `bump.wav`, `plink.wav` | the beats of a find: a "!" waking, Interact, the print resolving, the Local popping out and landing, and each badge or Waypoints token | Our own, synthesized by `tools/sfx/build.mjs` from sine waves and seeded noise, with no recordings or samples; MIT, like the rest of the repository |
+| `tick.wav`, `click.wav`, `thump.wav`, `squeak.wav`, `bump.wav`, `plink.wav`, `collect.wav` | the beats of a find: a "!" waking, Interact, the print resolving, the Local popping out and landing, each badge or Waypoints token, and the XP collect | Sound effects generated with ElevenLabs (Sound Effects API, `eleven_text_to_sound_v2`, 2026-11-29), then trimmed and peak-normalised. They replace the synthesized set from `tools/sfx/build.mjs`; running `npm run sfx:build` again overwrites them |
+| `footstep-grass.wav`, `footstep-cobble.wav`, `reveal.wav`, `stirs.wav`, `rustle.wav` | footsteps on grass and on cobbles, a hex revealing, "Something stirs here", and walking through tall grass | Sound effects generated with ElevenLabs, as above |
+
+Their use falls under the [ElevenLabs Terms of Service](https://elevenlabs.io/terms-of-use) for the paid API plan they were generated on.
+
+## Music (`mobile/assets/music`)
+| Track | Used for | Licence and credit |
+|---|---|---|
+| `map.ogg` | the exploring loop: 32 bars at 84 BPM (91.43 s, exactly 4,032,000 samples at 44.1 kHz), starting on a downbeat | Music generated with ElevenLabs (Eleven Music API, `music_v2_5`, 2026-11-29), then cut to whole bars and normalised to about −16 LUFS |
+| `ar.ogg` | the AR-scanning loop: the same length, tempo and bar grid, conditioned on the map loop | Music generated with ElevenLabs, as above |
+| `develop.ogg` | the swell as a print develops (9 s), blooming at about 6.0 s, where the Local pops out | Music generated with ElevenLabs, as above |
+
+Under the [ElevenLabs Music Terms](https://elevenlabs.io/music-terms) (updated 9 October 2026), we keep the rights in the output. For media rights, the Free to Scale plans read "All online and offline commercial use permitted, except film, TV, radio, and Studio Games". A game earning under $500,000 counts as an Indie Game, not a Studio Game. Attribution is required only on the Free plan. These tracks came from a paid (pay-as-you-go) API plan, so the credit here is a courtesy, not an obligation.

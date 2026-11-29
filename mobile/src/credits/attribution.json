@@ -617,20 +617,133 @@
           [
             [
               {
-                "text": "tick.wav, click.wav, thump.wav, squeak.wav, bump.wav, plink.wav"
+                "text": "tick.wav, click.wav, thump.wav, squeak.wav, bump.wav, plink.wav, collect.wav"
               }
             ],
             [
               {
-                "text": "the beats of a find: a \"!\" waking, Interact, the print resolving, the Local popping out and landing, and each badge or Waypoints token"
+                "text": "the beats of a find: a \"!\" waking, Interact, the print resolving, the Local popping out and landing, each badge or Waypoints token, and the XP collect"
               }
             ],
             [
               {
-                "text": "Our own, synthesized by tools/sfx/build.mjs from sine waves and seeded noise, with no recordings or samples; MIT, like the rest of the repository"
+                "text": "Sound effects generated with ElevenLabs (Sound Effects API, eleven_text_to_sound_v2, 2026-11-29), then trimmed and peak-normalised. They replace the synthesized set from tools/sfx/build.mjs; running npm run sfx:build again overwrites them"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "footstep-grass.wav, footstep-cobble.wav, reveal.wav, stirs.wav, rustle.wav"
+              }
+            ],
+            [
+              {
+                "text": "footsteps on grass and on cobbles, a hex revealing, \"Something stirs here\", and walking through tall grass"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs, as above"
               }
             ]
           ]
+        ]
+      },
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "Their use falls under the "
+          },
+          {
+            "text": "ElevenLabs Terms of Service",
+            "url": "https://elevenlabs.io/terms-of-use"
+          },
+          {
+            "text": " for the paid API plan they were generated on."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "heading": "Music",
+    "blocks": [
+      {
+        "kind": "table",
+        "columns": [
+          "Track",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "map.ogg"
+              }
+            ],
+            [
+              {
+                "text": "the exploring loop: 32 bars at 84 BPM (91.43 s, exactly 4,032,000 samples at 44.1 kHz), starting on a downbeat"
+              }
+            ],
+            [
+              {
+                "text": "Music generated with ElevenLabs (Eleven Music API, music_v2_5, 2026-11-29), then cut to whole bars and normalised to about −16 LUFS"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "ar.ogg"
+              }
+            ],
+            [
+              {
+                "text": "the AR-scanning loop: the same length, tempo and bar grid, conditioned on the map loop"
+              }
+            ],
+            [
+              {
+                "text": "Music generated with ElevenLabs, as above"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "develop.ogg"
+              }
+            ],
+            [
+              {
+                "text": "the swell as a print develops (9 s), blooming at about 6.0 s, where the Local pops out"
+              }
+            ],
+            [
+              {
+                "text": "Music generated with ElevenLabs, as above"
+              }
+            ]
+          ]
+        ]
+      },
+      {
+        "kind": "text",
+        "spans": [
+          {
+            "text": "Under the "
+          },
+          {
+            "text": "ElevenLabs Music Terms",
+            "url": "https://elevenlabs.io/music-terms"
+          },
+          {
+            "text": " (updated 9 October 2026), we keep the rights in the output. For media rights, the Free to Scale plans read \"All online and offline commercial use permitted, except film, TV, radio, and Studio Games\". A game earning under $500,000 counts as an Indie Game, not a Studio Game. Attribution is required only on the Free plan. These tracks came from a paid (pay-as-you-go) API plan, so the credit here is a courtesy, not an obligation."
+          }
         ]
       }
     ]
