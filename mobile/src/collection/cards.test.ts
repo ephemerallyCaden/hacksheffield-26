@@ -6,7 +6,7 @@ import { collectionCards } from "./cards";
 function snapshot(clientId: string, marker: string): QueuedSnapshot {
   return {
     clientId,
-    snapshot: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }),
+    snapshotUri: `file:///cache/ImageManipulator/${clientId}.jpg`,
     marker,
     h3: "89195da49b7ffff",
     takenAt: "2026-11-28T14:05:00Z",
@@ -31,6 +31,6 @@ describe("failed cards in the collection", () => {
 
     const store: QueueStore = { save: async () => {}, list: async () => [waiting, failed] };
     const client = { baseUrl: "http://127.0.0.1:3000" } as ApiClient;
-    expect(await createQueue({ store, client }).size()).toBe(1);
+    expect(await createQueue({ store, client, snapshotFile: () => new Blob() }).size()).toBe(1);
   });
 });

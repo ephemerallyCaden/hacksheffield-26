@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
-import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Text, View } from "react-native";
+import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Switch, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
 import { describePermissions } from "./permissions";
@@ -10,8 +10,19 @@ const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
 const { CAMERA, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION } = PermissionsAndroid.PERMISSIONS;
 
-/** The scaffold's server, permission and ARCore checks (#9), and the UI kit preview (#39), shown on the map screen. */
-export function DebugPanel() {
+type Props = {
+  /** "Use real location" (#326): the map follows the phone's location instead of the simulated walk. */
+  realLocation: boolean;
+  /** Why real location could not start, such as access refused. */
+  locationError: string | null;
+  onRealLocation: (on: boolean) => void;
+};
+
+/**
+ * The scaffold's server, permission and ARCore checks (#9), the UI kit preview (#39), and the "Use real location" toggle
+ * (#326), shown on the map screen.
+ */
+export function DebugPanel({ realLocation, locationError, onRealLocation }: Props) {
   const [connection, setConnection] = useState("Server connection has not been checked.");
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
@@ -59,6 +70,11 @@ export function DebugPanel() {
     <View style={styles.panel}>
       <Text style={styles.heading} accessibilityRole="header">Debug</Text>
       <Text>Shared contract loaded ({exampleCategory})</Text>
+      <View style={styles.toggle}>
+        <Text>Use real location</Text>
+        <Switch value={realLocation} onValueChange={onRealLocation} accessibilityLabel="Use real location" />
+      </View>
+      {locationError !== null && <Text accessibilityLiveRegion="polite">{locationError}</Text>}
       <Button title="Check server" onPress={checkServer} disabled={checking} />
       <Text accessibilityLiveRegion="polite">{connection}</Text>
       <Button title="Check device permissions" onPress={requestPermissions} />
@@ -82,4 +98,5 @@ export function DebugPanel() {
 const styles = StyleSheet.create({
   panel: { gap: 12, padding: 16, borderWidth: 1, borderColor: "#999", borderRadius: 8 },
   heading: { fontSize: 18, fontWeight: "bold" },
+  toggle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });

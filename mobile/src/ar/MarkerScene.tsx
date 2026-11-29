@@ -12,7 +12,7 @@ type MarkerSceneState = {
   markers: Marker[];
   /** `false` hides every "!" without unmounting it, so its anchor survives (Interact hides them for the snapshot, #20). */
   markersVisible: boolean;
-  /** The Locals popped out so far, each standing at its marker's anchor. */
+  /** The Locals popped out so far, each standing at its `popoutSpot`, near its marker's anchor. */
   locals: PoppedLocal[];
   /** Attached to the `ViroARScene`, for `performARHitTestWithPoint`. */
   sceneRef: RefObject<ViroARScene | null>;
@@ -20,8 +20,11 @@ type MarkerSceneState = {
 
 export const MarkerSceneContext = createContext<MarkerSceneState>({ markers: [], markersVisible: true, locals: [], sceneRef: { current: null } });
 
+/** The "!"'s colour, which its box shares (#306). */
+export const BANG_COLOR = "#FFD23F";
+
 ViroMaterials.createMaterials({
-  markerBang: { diffuseColor: "#FFD23F", lightingModel: "Constant" },
+  markerBang: { diffuseColor: BANG_COLOR, lightingModel: "Constant" },
 });
 
 /** A plain "!" about 5.5 cm tall, centred on its node; its look is #39's. */

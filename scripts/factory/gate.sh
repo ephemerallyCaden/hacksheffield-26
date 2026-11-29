@@ -23,7 +23,6 @@ set -m   # job control: every step runs in its own process group, so it can be k
 
 GATE_HOME=$(cd "$(dirname "$0")" && pwd)
 TAIL_LINES=60
-MANIFEST_RE='(^|/)(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Pipfile(\.lock)?|Cargo\.(toml|lock)|go\.(mod|sum)|Gemfile(\.lock)?|composer\.(json|lock))$'
 
 usage() { echo "usage: gate.sh [--issue N] [--ci] [--no-red] | gate.sh --demo [--ref <ref>]" >&2; }
 bail_usage() { echo "gate: $1" >&2; usage; echo "GATE FAIL usage 0s"; exit 2; }
@@ -308,24 +307,15 @@ missing_dep_dir() {
   return 1
 }
 
-# Every tracked manifest/lockfile in the worktree, each with its content hash. All of them, not only those that
-# differ from the merge-base: a merge from the base can bring a new dependency while leaving none different (#252).
-manifest_fingerprint() {
-  local f
-  git -c core.quotePath=false ls-files | grep -E "$MANIFEST_RE" | while IFS= read -r f; do
-    if [ -f "$f" ]; then printf '%s %s\n' "$f" "$(git hash-object -- "$f")"; else printf '%s deleted\n' "$f"; fi
-  done
-}
-
 install_step() {
   local reason= missing fp stamp
   begin_step install "$FACTORY_INSTALL_CMD"
   if [ -z "$FACTORY_INSTALL_CMD" ]; then step_line SKIP "FACTORY_INSTALL_CMD is empty"; return 0; fi
   if [ -n "$CI_MODE" ]; then reason="--ci"
   elif missing=$(missing_dep_dir "$FACTORY_ROOT"); then reason="$missing is missing"; fi
-  fp=$(manifest_fingerprint)
+  fp=$(factory_manifest_fingerprint "$FACTORY_ROOT")
   # The last successful install in this worktree, so a changed lockfile installs once, not on every run.
-  stamp="$FACTORY_STATE/install-stamps/$(printf '%s' "$FACTORY_ROOT" | git hash-object --stdin)"
+  stamp=$(factory_install_stamp "$FACTORY_ROOT")
   if [ -z "$reason" ] && [ "$fp" != "$(cat "$stamp" 2>/dev/null)" ]; then
     if [ -f "$stamp" ]; then reason="manifests changed since the last install"
     else reason="no install recorded for this worktree"; fi
@@ -335,7 +325,7 @@ install_step() {
   run_logged install "$FACTORY_ROOT" "$FACTORY_INSTALL_CMD"
   [ "$RC" -eq 0 ] || fail_step 1 "exit $RC" "$OUT_FILE"
   step_line PASS "$reason"
-  mkdir -p "${stamp%/*}" && printf '%s\n' "$fp" >"$stamp"
+  printf '%s\n' "$fp" >"$stamp"
 }
 
 # make_worktree <kind> <commit>: a detached worktree at $TMP_WT/wt, outside the git dir (jest ignores every path
