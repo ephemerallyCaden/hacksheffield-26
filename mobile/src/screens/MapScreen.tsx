@@ -15,7 +15,6 @@ import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { useWorn } from "../character/useWorn";
 import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
-import { resetToDemoStart } from "../demo-reset";
 import { feel } from "../feel/device";
 import { footstepFor } from "../feel/sounds";
 import { boardBounds, locate, type Atlas, type Board } from "../map/board";
@@ -411,19 +410,6 @@ export function MapScreen({ navigate }: Props) {
     setAttempt((n) => n + 1);
   }
 
-  // Debug → Reset to demo start (#510): the map then starts over as a relaunch does.
-  async function resetToDemo() {
-    const outcome = await resetToDemoStart({ client: API, clearPrints, forgetRevealed: session.forgetRevealed });
-    if (outcome.kind === "reset") {
-      lastHud = undefined;
-      bubbleTimes = new Map();
-      setHud(undefined);
-      setDebug(false);
-      retry();
-    }
-    return outcome;
-  }
-
   // The map works with no signal once its art has loaded and a hint layer is saved on the phone (#61 adds AR's models).
   const offlineReady = tiles !== null && figure !== null && layers !== NO_HINTS;
   const chrome = mapChrome({ walking, stirring: stirring !== null, server, offlineReady });
@@ -617,7 +603,6 @@ export function MapScreen({ navigate }: Props) {
               onRoute={(id) => void session.chooseRoute(id)}
               onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
               walking={walking}
-              onResetToDemoStart={resetToDemo}
             />
             <Pill variant="secondary" wide label="Reset the walk" onPress={() => void session.resetWalk()} disabled={walking} />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
