@@ -7,7 +7,6 @@ import type { PlayerProfile } from "../../../contracts/player-profile";
 import { Progression } from "../../../contracts/progression";
 import mapPalette from "../../../design/map/map-style.json";
 import progressionJson from "../../../fixtures/progression/default.v1.json";
-import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
@@ -17,6 +16,7 @@ import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { defaultZoom, pinchZoom } from "../map/camera";
+import { mapSession as session } from "../map/current";
 import { declutter, type Placeable } from "../map/declutter";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { hintBubbles } from "../map/hint-bubbles";
@@ -28,7 +28,6 @@ import { SHEFFIELD, cityCompletion } from "../map/city";
 import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import { glidePose, positionAt, type Glide } from "../map/glide";
-import { createMapSession } from "../map/session";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
@@ -106,14 +105,6 @@ const standing = (x: number, bottom: number, width: number, height: number): Scr
   top: bottom - height,
   bottom,
 });
-
-/** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
-const session = createMapSession({
-  store: Storage,
-  clock: { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
-  track: demoWalk,
-});
-void session.load();
 
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
@@ -386,7 +377,7 @@ export function MapScreen({ navigate }: Props) {
     ...districtLabels.map(({ id, rect }) => ({ id, rect, priority: PRIORITY.district })),
     ...shownBubbles.map(({ id, rect }) => ({ id, rect, priority: PRIORITY.bubble })),
   ];
-  const shifts = declutter(placeables, chromeInTheWay);
+  const shifts = declutter(placeables, chromeInTheWay, viewport.width);
   const chipBox = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     const box = { left: layout.x, top: layout.y, right: layout.x + layout.width, bottom: layout.y + layout.height };
     setChromeBoxes((boxes) => (JSON.stringify(boxes.chip) === JSON.stringify(box) ? boxes : { ...boxes, chip: box }));
@@ -413,10 +404,14 @@ export function MapScreen({ navigate }: Props) {
               ink={ink}
             />
             {districtLabels.map(({ id, cell, name, status, charted, x, bottom }) => {
-              const dy = shifts.get(id);
-              if (dy === undefined) return null;
+              const shift = shifts.get(id);
+              if (!shift) return null;
               return (
-                <View key={cell} style={[styles.district, { left: x - LABEL_WIDTH / 2, bottom: viewport.height - (bottom + dy) }]} accessible>
+                <View
+                  key={cell}
+                  style={[styles.district, { left: x + shift.dx - LABEL_WIDTH / 2, bottom: viewport.height - (bottom + shift.dy) }]}
+                  accessible
+                >
                   {charted && (
                     <View style={styles.flag}>
                       <View style={styles.flagCloth} />
@@ -430,15 +425,19 @@ export function MapScreen({ navigate }: Props) {
               );
             })}
             {shownBubbles.map(({ id, label, x, bottom }) => {
-              const dy = shifts.get(id);
-              if (dy === undefined) return null;
+              const shift = shifts.get(id);
+              if (!shift) return null;
               return (
                 <View
                   key={id}
                   pointerEvents="none"
                   style={[
                     styles.bubbleAt,
-                    { opacity: bubbleOpacity.get(id), left: x - LABEL_WIDTH / 2, bottom: viewport.height - (bottom + dy) },
+                    {
+                      opacity: bubbleOpacity.get(id),
+                      left: x + shift.dx - LABEL_WIDTH / 2,
+                      bottom: viewport.height - (bottom + shift.dy),
+                    },
                   ]}
                 >
                   <View style={styles.bubble}>

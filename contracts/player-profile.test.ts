@@ -9,6 +9,7 @@ const CONE = {
   name: "Conekin",
   family: "street-furniture",
   stamp: { date: "2026-11-28", gridRef: "SK 35 87" },
+  timesMet: 1,
 };
 
 describe("MetLocal tier and place line (#245)", () => {

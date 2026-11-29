@@ -7,12 +7,16 @@ const BUBBLE = 1;
 const HUD = box(0, 0, 360, 100);
 const SHEET = box(0, 560, 360, 220);
 
+const WIDTH = 360;
+
 /** Where each shown label ends up. */
 function placed(labels: Placeable[], obstacles = [HUD, SHEET]) {
-  const shifts = declutter(labels, obstacles);
+  const shifts = declutter(labels, obstacles, WIDTH);
   return labels.flatMap(({ id, rect }) => {
-    const dy = shifts.get(id);
-    return dy === undefined ? [] : [{ id, rect: { ...rect, top: rect.top + dy, bottom: rect.bottom + dy } }];
+    const shift = shifts.get(id);
+    if (!shift) return [];
+    const { dx, dy } = shift;
+    return [{ id, rect: { left: rect.left + dx, right: rect.right + dx, top: rect.top + dy, bottom: rect.bottom + dy } }];
   });
 }
 
@@ -33,6 +37,19 @@ describe("map labels never overlap (#344)", () => {
     for (const [i, a] of shown.entries()) {
       for (const obstacle of [HUD, SHEET]) expect(overlap(a.rect, obstacle), `${a.id} on the chrome`).toBe(false);
       for (const b of shown.slice(i + 1)) expect(overlap(a.rect, b.rect), `${a.id} on ${b.id}`).toBe(false);
+    }
+  });
+
+  it("slides a label at the screen's edge inside it, and hides one too wide to fit", () => {
+    const shown = placed([
+      { id: "off-right", priority: BUBBLE, rect: box(300, 420, 110, 30) },
+      { id: "off-left", priority: BUBBLE, rect: box(-40, 470, 110, 30) },
+      { id: "too-wide", priority: DISTRICT, rect: box(0, 200, 400, 40) },
+    ]);
+    expect(shown.map(({ id }) => id).sort()).toEqual(["off-left", "off-right"]);
+    for (const { id, rect } of shown) {
+      expect(rect.left, id).toBeGreaterThanOrEqual(0);
+      expect(rect.right, id).toBeLessThanOrEqual(WIDTH);
     }
   });
 });

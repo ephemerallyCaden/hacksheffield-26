@@ -81,7 +81,8 @@ function tileHelpers(kit, radius, variant, plan) {
   }
   function path(points, width = 0.042, { lift = 0.0055, colour = "path-light" } = {}) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-    const spine = curve.getSpacedPoints(24);
+    // A real street (#332) has many points: enough samples to follow its corners.
+    const spine = curve.getSpacedPoints(Math.max(24, points.length * 4));
     const edges = spine.map((point, i) => {
       const tangent = curve.getTangentAt(i / (spine.length - 1));
       const across = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width / 2);

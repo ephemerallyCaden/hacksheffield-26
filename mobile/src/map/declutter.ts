@@ -10,6 +10,15 @@ const TRIES = 3;
 
 const overlaps = (a: ScreenBox, b: ScreenBox) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const shifted = (rect: ScreenBox, dy: number): ScreenBox => ({ ...rect, top: rect.top + dy, bottom: rect.bottom + dy });
+const slid = (rect: ScreenBox, dx: number): ScreenBox => ({ ...rect, left: rect.left + dx, right: rect.right + dx });
+
+/** The sideways shift that brings `rect` inside a screen `width` dp wide, `GAP` in from each edge; undefined if it's wider. */
+function sideways(rect: ScreenBox, width: number): number | undefined {
+  if (rect.right - rect.left > width - 2 * GAP) return undefined;
+  if (rect.left < GAP) return GAP - rect.left;
+  if (rect.right > width - GAP) return width - GAP - rect.right;
+  return 0;
+}
 
 /**
  * The shift that puts `rect` clear of everything `taken`: its own spot, else just above the highest box it hits (then
@@ -31,18 +40,25 @@ function shiftClear(rect: ScreenBox, taken: readonly ScreenBox[]): number | unde
 }
 
 /**
- * Places labels so none overlaps another or the chrome (`obstacles`: the HUD, chips and sheet, the player). In priority
- * order each label keeps its spot, or moves up or down clear of what it hits, or is hidden. Returns the vertical shift
- * (dp) of each label shown; a hidden label is missing.
+ * Places labels so none overlaps another or the chrome (`obstacles`: the HUD, chips and sheet, the player), inside a
+ * screen `width` dp wide. In priority order each label slides in from the screen's edge, then keeps its spot or moves up
+ * or down clear of what it hits, or is hidden. Returns how far (dp) each label shown moved; a hidden label is missing.
  */
-export function declutter(labels: readonly Placeable[], obstacles: readonly ScreenBox[]): Map<string, number> {
+export function declutter(
+  labels: readonly Placeable[],
+  obstacles: readonly ScreenBox[],
+  width = Infinity,
+): Map<string, { dx: number; dy: number }> {
   const taken = [...obstacles];
-  const shifts = new Map<string, number>();
+  const shifts = new Map<string, { dx: number; dy: number }>();
   for (const label of [...labels].sort((a, b) => b.priority - a.priority)) {
-    const dy = shiftClear(label.rect, taken);
+    const dx = sideways(label.rect, width);
+    if (dx === undefined) continue;
+    const rect = slid(label.rect, dx);
+    const dy = shiftClear(rect, taken);
     if (dy === undefined) continue;
-    shifts.set(label.id, dy);
-    taken.push(shifted(label.rect, dy));
+    shifts.set(label.id, { dx, dy });
+    taken.push(shifted(rect, dy));
   }
   return shifts;
 }

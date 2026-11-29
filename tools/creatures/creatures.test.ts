@@ -1708,7 +1708,7 @@ async function glbRig(file: string) {
 }
 
 const channelOf = (clip: Clip | undefined, node: string, path: string) => clip?.channels.find((c) => c.node === node && c.path === path);
-const RIG_PARTS = ["body", "head", "face", "arm-l", "arm-r", "forearm-l", "forearm-r"];
+const RIG_PARTS = ["body", "head", "face", "eyes", "arm-l", "arm-r", "forearm-l", "forearm-r"];
 
 // Two rig parts sharing one toned, textured hue: each tone's painted texture is the same, so it is one material.
 const TEXTURED_RIG = `
@@ -2031,6 +2031,30 @@ describe("smooth 2D frames and the AR look (#241)", () => {
       npmRun(root, "creatures:check");
       const checks = entry(root, "good-blob").checks as (Check & { message: string })[];
       for (const name of ["viro", "validator"]) expect(checks.find((c) => c.name === name), name).toMatchObject({ pass: true });
+    },
+    SLOW,
+  );
+});
+
+// ---- Blinks close the eyes, never the mouth --------------------------------------------------------------------
+
+describe("eyes blink alone", () => {
+  it(
+    "eyes part: kit.face puts the eyes in an eyes part on the face's eye line, every library blink scales it, and no clip scales the face, so the mouth stays still",
+    async () => {
+      const root = workspace({ rigged: rigged("rigged") });
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout).rigged?.result, built.stdout).toBe("PASS");
+      const { nodes, clips } = await glbRig(out(root, "rigged.glb"));
+      expect(nodes.get("eyes")?.parent).toBe("face");
+      expect(near(nodes.get("eyes")!.translation, [0, 0, 0])).toBe(true);
+      expect(nodes.get("eyes")?.primitives).toBeGreaterThan(0);
+      expect(nodes.get("face")?.primitives, "the mouth stays in the face").toBeGreaterThan(0);
+      for (const clip of clips) expect(channelOf(clip, "face", "scale"), clip.name).toBeUndefined();
+      for (const name of ["idle", "popout", "react"]) {
+        const blink = channelOf(clips.find((clip) => clip.name === name), "eyes", "scale");
+        expect(Math.min(...(blink?.values ?? [[1, 1, 1]]).map(([, y]) => y)), name).toBeLessThan(0.15);
+      }
     },
     SLOW,
   );

@@ -2,7 +2,7 @@
   "name": "Demo area: Weston Park → the Diamond → Sheffield Cathedral",
   "size": [
     2058,
-    1010
+    997
   ],
   "rise": 30.197,
   "hexes": [
@@ -13,8 +13,8 @@
       "height": 0,
       "landmark": "church",
       "x": 1509,
-      "y": 154,
-      "base": 154,
+      "y": 141,
+      "base": 141,
       "neighbours": {
         "se": "8919420c903ffff",
         "s": "8919420c90bffff",
@@ -29,8 +29,8 @@
       "height": 0,
       "landmark": "church",
       "x": 1317,
-      "y": 218,
-      "base": 218,
+      "y": 205,
+      "base": 205,
       "neighbours": {
         "ne": "8919420c91bffff",
         "se": "8919420c90bffff",
@@ -46,8 +46,8 @@
       "height": 0,
       "landmark": "viewpoint",
       "x": 1701,
-      "y": 218,
-      "base": 218,
+      "y": 205,
+      "base": 205,
       "neighbours": {
         "se": "8919420c907ffff",
         "s": "8919420c90fffff",
@@ -63,8 +63,8 @@
       "height": 0,
       "landmark": "heritage",
       "x": 1125,
-      "y": 281,
-      "base": 281,
+      "y": 268,
+      "base": 268,
       "neighbours": {
         "ne": "8919420c957ffff",
         "se": "8919420c947ffff",
@@ -79,8 +79,8 @@
       "variant": 11,
       "height": 0,
       "x": 1509,
-      "y": 281,
-      "base": 281,
+      "y": 268,
+      "base": 268,
       "neighbours": {
         "n": "8919420c91bffff",
         "ne": "8919420c903ffff",
@@ -98,8 +98,8 @@
       "height": 0,
       "landmark": "memorial",
       "x": 1893,
-      "y": 281,
-      "base": 281,
+      "y": 268,
+      "base": 268,
       "neighbours": {
         "s": "8919420c93bffff",
         "sw": "8919420c90fffff",
@@ -113,8 +113,8 @@
       "variant": 14,
       "height": 0,
       "x": 933,
-      "y": 345,
-      "base": 345,
+      "y": 332,
+      "base": 332,
       "neighbours": {
         "ne": "8919420c943ffff",
         "se": "8919420c94fffff",
@@ -129,8 +129,8 @@
       "variant": 16,
       "height": 0,
       "x": 1317,
-      "y": 345,
-      "base": 345,
+      "y": 332,
+      "base": 332,
       "neighbours": {
         "n": "8919420c957ffff",
         "ne": "8919420c90bffff",
@@ -148,8 +148,8 @@
       "height": 0,
       "landmark": "church",
       "x": 1701,
-      "y": 345,
-      "base": 345,
+      "y": 332,
+      "base": 332,
       "neighbours": {
         "n": "8919420c903ffff",
         "ne": "8919420c907ffff",
@@ -163,12 +163,12 @@
     {
       "h3": "8919420cb87ffff",
       "terrain": "grass",
-      "variant": 0,
+      "variant": 3,
       "height": 1,
       "landmark": "church",
       "x": 741,
-      "y": 378,
-      "base": 408,
+      "y": 365,
+      "base": 395,
       "neighbours": {
         "ne": "8919420c94bffff",
         "se": "8919420cbb3ffff",
@@ -177,7 +177,7 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -190,8 +190,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1125,
-      "y": 378,
-      "base": 408,
+      "y": 365,
+      "base": 395,
       "neighbours": {
         "n": "8919420c943ffff",
         "ne": "8919420c947ffff",
@@ -207,7 +207,7 @@
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         },
@@ -225,8 +225,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1509,
-      "y": 378,
-      "base": 408,
+      "y": 365,
+      "base": 395,
       "neighbours": {
         "n": "8919420c90bffff",
         "ne": "8919420c90fffff",
@@ -259,8 +259,8 @@
       "variant": 19,
       "height": 0,
       "x": 1893,
-      "y": 408,
-      "base": 408,
+      "y": 395,
+      "base": 395,
       "neighbours": {
         "n": "8919420c907ffff",
         "s": "8919420c92bffff",
@@ -272,11 +272,11 @@
     {
       "h3": "8919420cb8fffff",
       "terrain": "woodland",
-      "variant": 2,
+      "variant": 3,
       "height": 2,
       "x": 549,
-      "y": 412,
-      "base": 472,
+      "y": 399,
+      "base": 459,
       "neighbours": {
         "ne": "8919420cb87ffff",
         "se": "8919420cbbbffff",
@@ -285,7 +285,7 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -297,8 +297,8 @@
       "variant": 21,
       "height": 1,
       "x": 933,
-      "y": 442,
-      "base": 472,
+      "y": 429,
+      "base": 459,
       "neighbours": {
         "n": "8919420c94bffff",
         "ne": "8919420c94fffff",
@@ -321,8 +321,8 @@
       "variant": 23,
       "height": 1,
       "x": 1317,
-      "y": 442,
-      "base": 472,
+      "y": 429,
+      "base": 459,
       "neighbours": {
         "n": "8919420c947ffff",
         "ne": "8919420c973ffff",
@@ -346,8 +346,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1701,
-      "y": 442,
-      "base": 472,
+      "y": 429,
+      "base": 459,
       "neighbours": {
         "n": "8919420c90fffff",
         "ne": "8919420c93bffff",
@@ -385,8 +385,8 @@
       "variant": 20,
       "height": 4,
       "x": 357,
-      "y": 415,
-      "base": 536,
+      "y": 402,
+      "base": 523,
       "neighbours": {
         "ne": "8919420cb8fffff",
         "se": "8919420cb17ffff",
@@ -395,12 +395,12 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 2
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "se",
           "drop": 1
         }
@@ -409,11 +409,11 @@
     {
       "h3": "8919420cbbbffff",
       "terrain": "woodland",
-      "variant": 3,
+      "variant": 4,
       "height": 2,
       "x": 741,
-      "y": 476,
-      "base": 536,
+      "y": 463,
+      "base": 523,
       "neighbours": {
         "n": "8919420cb87ffff",
         "ne": "8919420cbb3ffff",
@@ -424,12 +424,12 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "steps",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -442,8 +442,8 @@
       "height": 2,
       "landmark": "heritage",
       "x": 1125,
-      "y": 476,
-      "base": 536,
+      "y": 463,
+      "base": 523,
       "neighbours": {
         "n": "8919420c94fffff",
         "ne": "8919420c97bffff",
@@ -454,7 +454,7 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "n",
           "drop": 1
         },
@@ -464,12 +464,12 @@
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "se",
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "s",
           "drop": 1
         },
@@ -487,8 +487,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1509,
-      "y": 506,
-      "base": 536,
+      "y": 493,
+      "base": 523,
       "neighbours": {
         "n": "8919420c973ffff",
         "ne": "8919420c977ffff",
@@ -512,8 +512,8 @@
       "height": 0,
       "landmark": "memorial",
       "x": 1893,
-      "y": 536,
-      "base": 536,
+      "y": 523,
+      "base": 523,
       "neighbours": {
         "n": "8919420c93bffff",
         "sw": "8919420c967ffff",
@@ -527,8 +527,8 @@
       "variant": 27,
       "height": 5,
       "x": 165,
-      "y": 448,
-      "base": 599,
+      "y": 435,
+      "base": 586,
       "neighbours": {
         "ne": "8919420cb13ffff",
         "se": "8919420cb03ffff",
@@ -541,7 +541,7 @@
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "se",
           "drop": 1
         }
@@ -550,11 +550,11 @@
     {
       "h3": "8919420cb17ffff",
       "terrain": "grass",
-      "variant": 0,
+      "variant": 4,
       "height": 3,
       "x": 549,
-      "y": 508,
-      "base": 599,
+      "y": 495,
+      "base": 586,
       "neighbours": {
         "n": "8919420cb8fffff",
         "ne": "8919420cbbbffff",
@@ -565,12 +565,12 @@
       },
       "edges": [
         {
-          "style": "log",
+          "style": "steps",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "log",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -583,8 +583,8 @@
       "height": 2,
       "landmark": "memorial",
       "x": 933,
-      "y": 539,
-      "base": 599,
+      "y": 526,
+      "base": 586,
       "neighbours": {
         "n": "8919420cbb3ffff",
         "ne": "8919420cbb7ffff",
@@ -613,8 +613,8 @@
       "height": 1,
       "landmark": "memorial",
       "x": 1317,
-      "y": 569,
-      "base": 599,
+      "y": 556,
+      "base": 586,
       "neighbours": {
         "n": "8919420c97bffff",
         "ne": "8919420c963ffff",
@@ -632,8 +632,8 @@
       "height": 0,
       "landmark": "memorial",
       "x": 1701,
-      "y": 599,
-      "base": 599,
+      "y": 586,
+      "base": 586,
       "neighbours": {
         "n": "8919420c977ffff",
         "ne": "8919420c92bffff",
@@ -648,8 +648,8 @@
       "variant": 28,
       "height": 4,
       "x": 357,
-      "y": 542,
-      "base": 663,
+      "y": 529,
+      "base": 650,
       "neighbours": {
         "n": "8919420cb13ffff",
         "ne": "8919420cb17ffff",
@@ -660,12 +660,12 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         },
         {
-          "style": "steps",
+          "style": "wall",
           "side": "se",
           "drop": 1
         }
@@ -674,12 +674,12 @@
     {
       "h3": "8919420cbabffff",
       "terrain": "grass",
-      "variant": 3,
+      "variant": 5,
       "height": 3,
       "landmark": "memorial",
       "x": 741,
-      "y": 572,
-      "base": 663,
+      "y": 559,
+      "base": 650,
       "neighbours": {
         "n": "8919420cbbbffff",
         "ne": "8919420cba3ffff",
@@ -695,12 +695,12 @@
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "se",
           "drop": 1
         }
@@ -713,8 +713,8 @@
       "height": 1,
       "landmark": "memorial",
       "x": 1125,
-      "y": 633,
-      "base": 663,
+      "y": 620,
+      "base": 650,
       "neighbours": {
         "n": "8919420cbb7ffff",
         "ne": "8919420c96bffff",
@@ -732,8 +732,8 @@
       "height": 1,
       "landmark": "memorial",
       "x": 1509,
-      "y": 633,
-      "base": 663,
+      "y": 620,
+      "base": 650,
       "neighbours": {
         "n": "8919420c963ffff",
         "ne": "8919420c967ffff",
@@ -754,8 +754,8 @@
       "variant": 34,
       "height": 5,
       "x": 165,
-      "y": 575,
-      "base": 726,
+      "y": 562,
+      "base": 713,
       "neighbours": {
         "n": "8919420cb1bffff",
         "ne": "8919420cb03ffff",
@@ -780,8 +780,8 @@
       "variant": 36,
       "height": 3,
       "x": 549,
-      "y": 635,
-      "base": 726,
+      "y": 622,
+      "base": 713,
       "neighbours": {
         "n": "8919420cb17ffff",
         "ne": "8919420cbabffff",
@@ -799,8 +799,8 @@
       "height": 2,
       "landmark": "church",
       "x": 933,
-      "y": 666,
-      "base": 726,
+      "y": 653,
+      "base": 713,
       "neighbours": {
         "n": "8919420cba3ffff",
         "ne": "8919420cba7ffff",
@@ -829,8 +829,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1317,
-      "y": 696,
-      "base": 726,
+      "y": 683,
+      "base": 713,
       "neighbours": {
         "n": "8919420c96bffff",
         "ne": "8919420c96fffff",
@@ -845,8 +845,8 @@
       "variant": 35,
       "height": 4,
       "x": 357,
-      "y": 669,
-      "base": 790,
+      "y": 656,
+      "base": 777,
       "neighbours": {
         "n": "8919420cb03ffff",
         "ne": "8919420cb07ffff",
@@ -868,8 +868,8 @@
       "variant": 37,
       "height": 3,
       "x": 741,
-      "y": 699,
-      "base": 790,
+      "y": 686,
+      "base": 777,
       "neighbours": {
         "n": "8919420cbabffff",
         "ne": "8919420cbafffff",
@@ -880,12 +880,12 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "se",
           "drop": 1
         }
@@ -898,8 +898,8 @@
       "height": 1,
       "landmark": "church",
       "x": 1125,
-      "y": 760,
-      "base": 790,
+      "y": 747,
+      "base": 777,
       "neighbours": {
         "n": "8919420cba7ffff",
         "ne": "891942396d3ffff",
@@ -915,8 +915,8 @@
       "height": 4,
       "landmark": "church",
       "x": 549,
-      "y": 732,
-      "base": 853,
+      "y": 719,
+      "base": 840,
       "neighbours": {
         "n": "8919420cb07ffff",
         "ne": "8919420cb33ffff",
@@ -927,7 +927,7 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "n",
           "drop": 1
         },
@@ -942,7 +942,7 @@
           "drop": 1
         },
         {
-          "style": "wall",
+          "style": "steps",
           "side": "s",
           "drop": 1
         }
@@ -951,11 +951,11 @@
     {
       "h3": "8919420cb37ffff",
       "terrain": "woodland",
-      "variant": 2,
+      "variant": 5,
       "height": 2,
       "x": 933,
-      "y": 793,
-      "base": 853,
+      "y": 780,
+      "base": 840,
       "neighbours": {
         "n": "8919420cbafffff",
         "ne": "891942396dbffff",
@@ -964,7 +964,7 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -976,8 +976,8 @@
       "variant": 41,
       "height": 4,
       "x": 357,
-      "y": 796,
-      "base": 917,
+      "y": 783,
+      "base": 904,
       "neighbours": {
         "n": "8919420cb0fffff",
         "ne": "8919420cb3bffff",
@@ -997,8 +997,8 @@
       "variant": 43,
       "height": 3,
       "x": 741,
-      "y": 826,
-      "base": 917,
+      "y": 813,
+      "base": 904,
       "neighbours": {
         "n": "8919420cb33ffff",
         "ne": "8919420cb37ffff",
@@ -1007,7 +1007,7 @@
       },
       "edges": [
         {
-          "style": "wall",
+          "style": "steps",
           "side": "ne",
           "drop": 1
         }
@@ -1019,8 +1019,8 @@
       "variant": 44,
       "height": 3,
       "x": 549,
-      "y": 890,
-      "base": 981,
+      "y": 877,
+      "base": 968,
       "neighbours": {
         "n": "8919420cb3bffff",
         "ne": "8919420cb23ffff",
@@ -1040,609 +1040,447 @@
         41013.95427199557
       ],
       [
-        -40135.536986026935,
-        -11285.159974807611
+        -40135.53698602677,
+        -11285.1599748076
       ]
     ],
     "offset": [
       1049.093023255814,
-      560.6568720930275
+      547.6568720930275
     ]
   },
   "grass": [
     {
       "h3": "8919420cb87ffff",
-      "x": 704.6,
-      "y": 323.4,
-      "base": 353.4,
-      "variant": 2,
-      "scale": 0.85,
-      "phase": 5.71
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 771.8,
-      "y": 325.2,
-      "base": 355.2,
+      "x": 714.8,
+      "y": 313.8,
+      "base": 343.8,
       "variant": 3,
-      "scale": 0.91,
-      "phase": 0.22
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 671.4,
-      "y": 332.5,
-      "base": 362.5,
-      "variant": 3,
-      "scale": 0.88,
-      "phase": 0.53
+      "scale": 0.98,
+      "phase": 2.08
     },
     {
       "h3": "8919420cb87ffff",
       "x": 798.4,
-      "y": 334.4,
-      "base": 364.4,
-      "variant": 1,
-      "scale": 1.12,
-      "phase": 1.54
+      "y": 321.4,
+      "base": 351.4,
+      "variant": 0,
+      "scale": 0.89,
+      "phase": 1.44
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 749.2,
-      "y": 341.6,
-      "base": 371.6,
-      "variant": 3,
-      "scale": 0.92,
-      "phase": 5.72
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 657.3,
-      "y": 348.8,
-      "base": 378.8,
+      "x": 761.2,
+      "y": 326.4,
+      "base": 356.4,
       "variant": 4,
-      "scale": 0.9,
-      "phase": 4.68
+      "scale": 0.92,
+      "phase": 4.06
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "x": 654.7,
+      "y": 330.8,
+      "base": 360.8,
+      "variant": 2,
+      "scale": 0.87,
+      "phase": 2.49
     },
     {
       "h3": "8919420cb87ffff",
       "x": 826.2,
-      "y": 356.2,
-      "base": 386.2,
-      "variant": 0,
-      "scale": 1.02,
-      "phase": 1.13
+      "y": 343.2,
+      "base": 373.2,
+      "variant": 4,
+      "scale": 1.12,
+      "phase": 1.75
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 767,
-      "y": 360.8,
-      "base": 390.8,
-      "variant": 3,
-      "scale": 0.97,
-      "phase": 3.4
+      "x": 788,
+      "y": 346.1,
+      "base": 376.1,
+      "variant": 5,
+      "scale": 0.9,
+      "phase": 2.98
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "x": 695,
+      "y": 347.3,
+      "base": 377.3,
+      "variant": 0,
+      "scale": 0.99,
+      "phase": 3.79
     },
     {
       "h3": "8919420cb87ffff",
       "x": 732.2,
-      "y": 361.3,
-      "base": 391.3,
+      "y": 348.3,
+      "base": 378.3,
       "variant": 0,
-      "scale": 0.94,
-      "phase": 3.08
+      "scale": 1.12,
+      "phase": 2.06
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 701,
-      "y": 370.8,
-      "base": 400.8,
+      "x": 762.5,
+      "y": 356.4,
+      "base": 386.4,
       "variant": 5,
       "scale": 0.91,
-      "phase": 2.57
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 836.4,
-      "y": 375.6,
-      "base": 405.6,
-      "variant": 3,
-      "scale": 0.91,
-      "phase": 0.98
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 749,
-      "y": 375.7,
-      "base": 405.7,
-      "variant": 4,
-      "scale": 0.92,
-      "phase": 0.43
+      "phase": 4
     },
     {
       "h3": "8919420cb87ffff",
       "x": 670.8,
-      "y": 378.4,
-      "base": 408.4,
-      "variant": 2,
-      "scale": 0.97,
-      "phase": 1.3
+      "y": 365.4,
+      "base": 395.4,
+      "variant": 3,
+      "scale": 1.08,
+      "phase": 0.75
     },
     {
       "h3": "8919420cb87ffff",
       "x": 792,
-      "y": 386.9,
-      "base": 416.9,
+      "y": 373.9,
+      "base": 403.9,
       "variant": 0,
-      "scale": 1.08,
-      "phase": 1.67
+      "scale": 0.99,
+      "phase": 2.63
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 818.3,
-      "y": 389.2,
-      "base": 419.2,
-      "variant": 4,
-      "scale": 0.94,
-      "phase": 5.09
+      "x": 750.9,
+      "y": 375.4,
+      "base": 405.4,
+      "variant": 5,
+      "scale": 1.07,
+      "phase": 1.23
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 642.4,
-      "y": 400.3,
-      "base": 430.3,
+      "x": 652.7,
+      "y": 382.4,
+      "base": 412.4,
+      "variant": 0,
+      "scale": 1.15,
+      "phase": 6.13
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "x": 690.6,
+      "y": 389.1,
+      "base": 419.1,
+      "variant": 5,
+      "scale": 0.87,
+      "phase": 5.34
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "x": 767.8,
+      "y": 393,
+      "base": 423,
+      "variant": 3,
+      "scale": 1.12,
+      "phase": 3.73
+    },
+    {
+      "h3": "8919420cb87ffff",
+      "x": 741.7,
+      "y": 395,
+      "base": 425,
       "variant": 1,
-      "scale": 1.11,
-      "phase": 0.45
+      "scale": 1.13,
+      "phase": 0.03
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 672.9,
-      "y": 405.1,
-      "base": 435.1,
-      "variant": 1,
-      "scale": 1.02,
-      "phase": 4.46
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 825.1,
-      "y": 405.9,
-      "base": 435.9,
+      "x": 726.7,
+      "y": 410.4,
+      "base": 440.4,
       "variant": 2,
-      "scale": 0.88,
-      "phase": 3.89
+      "scale": 1.05,
+      "phase": 0.14
     },
     {
       "h3": "8919420cb87ffff",
-      "x": 746.3,
-      "y": 421.2,
-      "base": 451.2,
-      "variant": 3,
-      "scale": 0.88,
-      "phase": 4.29
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 670.1,
-      "y": 422.4,
-      "base": 452.4,
-      "variant": 4,
-      "scale": 0.91,
-      "phase": 4.05
-    },
-    {
-      "h3": "8919420cb87ffff",
-      "x": 793.4,
-      "y": 437.7,
-      "base": 467.7,
-      "variant": 3,
-      "scale": 1.14,
-      "phase": 1.78
+      "x": 677.8,
+      "y": 412.5,
+      "base": 442.5,
+      "variant": 0,
+      "scale": 0.9,
+      "phase": 1.85
     },
     {
       "h3": "8919420cb87ffff",
       "x": 738.6,
-      "y": 437.9,
-      "base": 467.9,
-      "variant": 1,
+      "y": 424.9,
+      "base": 454.9,
+      "variant": 3,
       "scale": 0.96,
-      "phase": 2.81
+      "phase": 1.76
     },
     {
       "h3": "8919420cb17ffff",
       "x": 588.3,
-      "y": 448.1,
-      "base": 539.1,
+      "y": 435.1,
+      "base": 526.1,
       "variant": 2,
-      "scale": 0.95,
-      "phase": 3.9
+      "scale": 1.08,
+      "phase": 4.25
     },
     {
       "h3": "8919420cb17ffff",
       "x": 514.3,
-      "y": 452,
-      "base": 543,
-      "variant": 3,
-      "scale": 0.87,
-      "phase": 5.79
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 468.5,
-      "y": 467.4,
-      "base": 558.4,
-      "variant": 3,
-      "scale": 1.09,
-      "phase": 1.48
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 521.4,
-      "y": 471.9,
-      "base": 562.9,
-      "variant": 0,
-      "scale": 1.04,
-      "phase": 2.74
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 627.7,
-      "y": 482,
-      "base": 573,
-      "variant": 3,
-      "scale": 1.07,
-      "phase": 5.42
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 580.2,
-      "y": 489,
-      "base": 580,
-      "variant": 2,
-      "scale": 1.11,
-      "phase": 0.1
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 464.7,
-      "y": 491.3,
-      "base": 582.3,
-      "variant": 5,
+      "y": 439,
+      "base": 530,
+      "variant": 1,
       "scale": 1.02,
-      "phase": 3.45
+      "phase": 2.36
     },
     {
       "h3": "8919420cb17ffff",
-      "x": 603.3,
-      "y": 503.8,
-      "base": 594.8,
+      "x": 491.8,
+      "y": 476.3,
+      "base": 567.3,
       "variant": 3,
-      "scale": 0.98,
-      "phase": 5.47
+      "scale": 1.1,
+      "phase": 5.94
     },
     {
       "h3": "8919420cb17ffff",
-      "x": 632.6,
-      "y": 506.3,
-      "base": 597.3,
-      "variant": 1,
+      "x": 520.8,
+      "y": 490.4,
+      "base": 581.4,
+      "variant": 5,
+      "scale": 1.05,
+      "phase": 4.66
+    },
+    {
+      "h3": "8919420cbabffff",
+      "x": 751,
+      "y": 498.6,
+      "base": 589.6,
+      "variant": 5,
       "scale": 1.11,
-      "phase": 0.16
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 440.3,
-      "y": 506.4,
-      "base": 597.4,
-      "variant": 1,
-      "scale": 0.95,
-      "phase": 3.96
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 508.4,
-      "y": 508.6,
-      "base": 599.6,
-      "variant": 3,
-      "scale": 1.07,
-      "phase": 1.45
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 535.8,
-      "y": 510.7,
-      "base": 601.7,
-      "variant": 2,
-      "scale": 0.9,
-      "phase": 2.48
+      "phase": 6.03
     },
     {
       "h3": "8919420cb17ffff",
       "x": 470.9,
-      "y": 515.6,
-      "base": 606.6,
-      "variant": 4,
-      "scale": 1.08,
-      "phase": 2.11
+      "y": 502.6,
+      "base": 593.6,
+      "variant": 2,
+      "scale": 0.96,
+      "phase": 2.8
     },
     {
-      "h3": "8919420cbabffff",
-      "x": 683.1,
-      "y": 517.9,
-      "base": 608.9,
-      "variant": 4,
-      "scale": 1.07,
-      "phase": 1.29
+      "h3": "8919420cb17ffff",
+      "x": 514.6,
+      "y": 510.4,
+      "base": 601.4,
+      "variant": 3,
+      "scale": 1,
+      "phase": 4.77
+    },
+    {
+      "h3": "8919420cb17ffff",
+      "x": 446.7,
+      "y": 512.6,
+      "base": 603.6,
+      "variant": 3,
+      "scale": 1.09,
+      "phase": 5.24
     },
     {
       "h3": "8919420cbabffff",
       "x": 766.2,
-      "y": 528.8,
-      "base": 619.8,
-      "variant": 3,
-      "scale": 1.12,
-      "phase": 0.17
+      "y": 515.8,
+      "base": 606.8,
+      "variant": 2,
+      "scale": 0.95,
+      "phase": 1.54
     },
     {
-      "h3": "8919420cb17ffff",
-      "x": 517.2,
-      "y": 529.1,
-      "base": 620.1,
-      "variant": 3,
-      "scale": 1.08,
-      "phase": 3.27
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 584.7,
-      "y": 529.3,
-      "base": 620.3,
+      "h3": "8919420cbabffff",
+      "x": 796.6,
+      "y": 517,
+      "base": 608,
       "variant": 4,
-      "scale": 1.02,
-      "phase": 3.78
+      "scale": 1.13,
+      "phase": 5.13
     },
     {
       "h3": "8919420cb17ffff",
       "x": 545.4,
-      "y": 530.1,
-      "base": 621.1,
-      "variant": 1,
-      "scale": 1.12,
-      "phase": 4.6
+      "y": 517.1,
+      "base": 608.1,
+      "variant": 3,
+      "scale": 1.07,
+      "phase": 0.42
     },
     {
       "h3": "8919420cbabffff",
-      "x": 814.9,
-      "y": 531,
-      "base": 622,
-      "variant": 2,
-      "scale": 1.03,
-      "phase": 1.72
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 705,
-      "y": 533.9,
-      "base": 624.9,
-      "variant": 2,
-      "scale": 0.87,
-      "phase": 4.36
+      "x": 679.2,
+      "y": 520.9,
+      "base": 611.9,
+      "variant": 3,
+      "scale": 0.97,
+      "phase": 0.11
     },
     {
       "h3": "8919420cb17ffff",
       "x": 492,
-      "y": 534.6,
-      "base": 625.6,
-      "variant": 5,
+      "y": 521.6,
+      "base": 612.6,
+      "variant": 2,
       "scale": 0.88,
-      "phase": 0.13
+      "phase": 2.51
+    },
+    {
+      "h3": "8919420cb17ffff",
+      "x": 584.3,
+      "y": 525.7,
+      "base": 616.7,
+      "variant": 4,
+      "scale": 1.14,
+      "phase": 3
     },
     {
       "h3": "8919420cbabffff",
-      "x": 658.3,
-      "y": 538.2,
-      "base": 629.2,
-      "variant": 1,
-      "scale": 1.02,
-      "phase": 0.98
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 762.9,
-      "y": 546.7,
-      "base": 637.7,
-      "variant": 5,
-      "scale": 0.92,
-      "phase": 2.75
+      "x": 828.1,
+      "y": 526.9,
+      "base": 617.9,
+      "variant": 3,
+      "scale": 1.08,
+      "phase": 0.33
     },
     {
       "h3": "8919420cb17ffff",
       "x": 542.4,
-      "y": 547.6,
-      "base": 638.6,
-      "variant": 0,
-      "scale": 1.09,
-      "phase": 5.16
+      "y": 534.6,
+      "base": 625.6,
+      "variant": 5,
+      "scale": 0.92,
+      "phase": 1.22
     },
     {
       "h3": "8919420cbabffff",
       "x": 803.2,
-      "y": 548.8,
-      "base": 639.8,
-      "variant": 1,
-      "scale": 1.12,
-      "phase": 5.22
+      "y": 535.8,
+      "base": 626.8,
+      "variant": 4,
+      "scale": 1,
+      "phase": 1.36
     },
     {
       "h3": "8919420cb17ffff",
       "x": 603.6,
-      "y": 550.4,
-      "base": 641.4,
-      "variant": 4,
-      "scale": 1,
-      "phase": 3.04
+      "y": 537.4,
+      "base": 628.4,
+      "variant": 3,
+      "scale": 1.14,
+      "phase": 0.58
+    },
+    {
+      "h3": "8919420cbabffff",
+      "x": 769.5,
+      "y": 542.6,
+      "base": 633.6,
+      "variant": 1,
+      "scale": 0.88,
+      "phase": 0.27
     },
     {
       "h3": "8919420cb17ffff",
       "x": 482.7,
-      "y": 557.8,
-      "base": 648.8,
-      "variant": 1,
-      "scale": 1.05,
-      "phase": 1.65
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 511,
-      "y": 558.6,
-      "base": 649.6,
-      "variant": 4,
-      "scale": 1.1,
-      "phase": 3.04
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 638.7,
-      "y": 559.3,
-      "base": 650.3,
-      "variant": 5,
-      "scale": 0.88,
-      "phase": 5.74
-    },
-    {
-      "h3": "8919420cb17ffff",
-      "x": 570.2,
-      "y": 561.6,
-      "base": 652.6,
-      "variant": 5,
-      "scale": 1.08,
-      "phase": 2.76
+      "y": 544.8,
+      "base": 635.8,
+      "variant": 2,
+      "scale": 0.94,
+      "phase": 4.97
     },
     {
       "h3": "8919420cbabffff",
       "x": 697.6,
-      "y": 563.4,
-      "base": 654.4,
+      "y": 550.4,
+      "base": 641.4,
       "variant": 5,
-      "scale": 0.97,
-      "phase": 1.45
+      "scale": 0.93,
+      "phase": 0.85
     },
     {
       "h3": "8919420cbabffff",
-      "x": 659.9,
-      "y": 570.2,
-      "base": 661.2,
-      "variant": 2,
-      "scale": 1.05,
-      "phase": 4.86
+      "x": 815,
+      "y": 558.6,
+      "base": 649.6,
+      "variant": 0,
+      "scale": 0.92,
+      "phase": 5.6
     },
     {
       "h3": "8919420cbabffff",
-      "x": 627.7,
-      "y": 574.3,
-      "base": 665.3,
-      "variant": 1,
+      "x": 675.5,
+      "y": 559.2,
+      "base": 650.2,
+      "variant": 3,
       "scale": 0.87,
-      "phase": 6.03
+      "phase": 3.42
     },
     {
       "h3": "8919420cbabffff",
-      "x": 768.2,
-      "y": 578.2,
-      "base": 669.2,
-      "variant": 5,
-      "scale": 1.12,
-      "phase": 3.87
+      "x": 753.6,
+      "y": 562.1,
+      "base": 653.1,
+      "variant": 3,
+      "scale": 0.92,
+      "phase": 0.35
     },
     {
       "h3": "8919420cbabffff",
-      "x": 737.9,
-      "y": 578.5,
-      "base": 669.5,
-      "variant": 5,
-      "scale": 0.89,
-      "phase": 6.22
+      "x": 693.5,
+      "y": 570,
+      "base": 661,
+      "variant": 3,
+      "scale": 1.09,
+      "phase": 3.27
     },
     {
       "h3": "8919420cbabffff",
-      "x": 815.8,
-      "y": 579.8,
-      "base": 670.8,
-      "variant": 4,
-      "scale": 0.94,
-      "phase": 3.76
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 671.1,
-      "y": 584.2,
-      "base": 675.2,
-      "variant": 0,
-      "scale": 1.03,
-      "phase": 0.43
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 717.1,
-      "y": 592.1,
-      "base": 683.1,
-      "variant": 0,
-      "scale": 1.13,
-      "phase": 1.27
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 810.8,
-      "y": 598.2,
-      "base": 689.2,
-      "variant": 5,
-      "scale": 0.91,
-      "phase": 6.12
+      "x": 785.7,
+      "y": 574.1,
+      "base": 665.1,
+      "variant": 1,
+      "scale": 0.86,
+      "phase": 2.34
     },
     {
       "h3": "8919420cbabffff",
       "x": 689.4,
-      "y": 599.7,
-      "base": 690.7,
+      "y": 586.7,
+      "base": 677.7,
       "variant": 5,
-      "scale": 1.04,
-      "phase": 2.67
+      "scale": 1.09,
+      "phase": 0.34
     },
     {
       "h3": "8919420cbabffff",
-      "x": 783.4,
-      "y": 601.3,
-      "base": 692.3,
-      "variant": 4,
-      "scale": 1.04,
-      "phase": 0.13
+      "x": 738.8,
+      "y": 614.5,
+      "base": 705.5,
+      "variant": 2,
+      "scale": 1.13,
+      "phase": 1.03
     },
     {
       "h3": "8919420cbabffff",
-      "x": 739.5,
-      "y": 606.7,
-      "base": 697.7,
-      "variant": 3,
-      "scale": 0.98,
-      "phase": 4.53
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 794.4,
-      "y": 615.9,
-      "base": 706.9,
+      "x": 697.3,
+      "y": 618,
+      "base": 709,
       "variant": 2,
       "scale": 0.98,
-      "phase": 2.48
-    },
-    {
-      "h3": "8919420cbabffff",
-      "x": 671.5,
-      "y": 616.9,
-      "base": 707.9,
-      "variant": 4,
-      "scale": 1,
-      "phase": 2.77
+      "phase": 5.71
     }
   ]
 }

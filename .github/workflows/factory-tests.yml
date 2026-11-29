@@ -1,0 +1,35 @@
+# The factory's own shell tests on every PR that changes the factory (#282). The gate's test command is Vitest,
+# which doesn't collect `.sh` files, and these tests are slow, so they run only when a path they cover changes.
+# gh, claude, the gate and entire are fakes the tests put on PATH: no token, no secrets.
+# Public repo: plain `pull_request` only (never `pull_request_target`), a read-only token, no credentials kept.
+name: Factory tests
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/factory/**'
+      - 'factory.config'
+      - '.github/workflows/factory-tests.yml'
+      - '.github/workflows/ci.yml'       # gate.test.sh runs ci.yml's Gate step
+      - '.claude/hooks/guard.sh'         # guard.test.sh
+      - '.claude/agents/reviewer.md'     # the runner tests read the review prompt from it
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  factory-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Factory tests
+        # Needs only bash, git, jq and perl, all on the runner image. Exits non-zero when any test file fails.
+        run: scripts/factory/test/run-tests.sh
