@@ -16,6 +16,7 @@ import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { FindScreen } from "../api/finds";
+import { demoMarker, withDemoMarker } from "../ar/demo-marker";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
@@ -257,7 +258,8 @@ function MarkerAr({ navigate }: Props) {
   );
 
   const onDetection = useCallback(
-    (event: ViroDetectionEvent) => {
+    (detected: ViroDetectionEvent) => {
+      const event = withDemoMarker(detected, demoMarker.current(), screenRef.current);
       latestDetection.current = event;
       boxes.current?.see(event);
       const created = tracker.push(event);
@@ -306,6 +308,7 @@ function MarkerAr({ navigate }: Props) {
     const takenAt = new Date().toISOString();
     const where = `${h3}${simulated ? " (simulated position)" : ""}`;
     console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${where}`);
+    demoMarker.used(target.label);
     const hidden = new Promise<void>((resolve) => {
       markersHidden.current = resolve;
     });
