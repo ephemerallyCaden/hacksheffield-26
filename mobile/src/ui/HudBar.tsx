@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { clamp01, type Hud as HudModel } from "./hud";
-import { statusBarHeight } from "./insets";
+import { useInsets } from "./insets";
 import { Figures, UiText } from "./Text";
 import { color, layout, line, space, withAlpha } from "./theme";
 
@@ -17,6 +17,7 @@ type Props = {
 
 /** The one quiet line over the map: the level, the title and the XP, with the XP rule under it. It fades into the map. */
 export function Hud({ hud, onPress }: Props) {
+  const { top } = useInsets();
   return (
     <Pressable
       onPress={onPress}
@@ -24,7 +25,7 @@ export function Hud({ hud, onPress }: Props) {
       accessible
       accessibilityRole={onPress ? "button" : "summary"}
       accessibilityLabel={hud.label}
-      style={styles.hud}
+      style={[styles.hud, { paddingTop: top + space.xs + 2 }]}
     >
       <View style={styles.row}>
         <View style={styles.level}>
@@ -32,7 +33,7 @@ export function Hud({ hud, onPress }: Props) {
             {hud.level}
           </UiText>
         </View>
-        <UiText variant="controlLarge" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        <UiText variant="controlLarge" style={styles.title} numberOfLines={1} ellipsizeMode="tail">
           {hud.title}
         </UiText>
         <Figures variant="caption" numberOfLines={1}>
@@ -76,7 +77,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    paddingTop: statusBarHeight + space.xs + 2,
     paddingHorizontal: layout.margin,
     paddingBottom: FADE,
     backgroundImage: `linear-gradient(${color.paper} 0%, ${color.paper} 70%, ${withAlpha(color.paper, 0)} 100%)`,

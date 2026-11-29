@@ -7,7 +7,7 @@ import { Paper } from "./Paper";
 import { Pill } from "./Pill";
 import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
-import { gestureInset } from "./insets";
+import { useInsets } from "./insets";
 import { color, elevation, layout, radius, space } from "./theme";
 import { useEnter } from "./useMotion";
 
@@ -38,6 +38,7 @@ type Props = {
 export function Sheet({ title, body, icon, secondary, primary, centred = false, children }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
+  const { bottom } = useInsets();
   const [box, onLayout] = useBoxSize();
   const width = box?.width;
   const edge = useMemo(() => (width === undefined ? undefined : [{ d: inkTopEdge(width, radius.sheet, EDGE), color: color.ink }]), [width]);
@@ -48,7 +49,7 @@ export function Sheet({ title, body, icon, secondary, primary, centred = false, 
       accessibilityLabel={title}
       accessibilityRole="summary"
     >
-      <Paper style={[styles.sheet, title !== undefined && styles.titled]}>
+      <Paper style={[styles.sheet, title !== undefined && styles.titled, { paddingBottom: bottom + space.lg }]}>
         {icon && (
           <View style={[styles.icon, centred && styles.centre]}>
             <Icon name={icon} size={28} />
@@ -90,7 +91,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.sheet,
     paddingTop: space.lg + space.xs,
     paddingHorizontal: layout.margin,
-    paddingBottom: gestureInset + space.lg,
     backgroundColor: color.paper,
   },
   titled: { paddingTop: space.xxl - space.xs },

@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { StatusBar, StyleSheet, View, useWindowDimensions } from "react-native";
 import { arPrompt } from "./ar-prompt";
-import { gestureInset, statusBarHeight } from "./insets";
+import { useInsets } from "./insets";
 import { Key } from "./Key";
 import { Loading } from "./Loading";
 import { Paper } from "./Paper";
@@ -13,7 +13,6 @@ import { color, layout, size, space, withAlpha } from "./theme";
 const EDGE = 14;
 /** From the screen edge past a 48 dp key in the corner, and the gap after it. */
 const SIDE = EDGE + size.touchMin + space.sm;
-const TOP = statusBarHeight + space.md;
 const INTERACT_MIN = 232;
 const AIM = { width: 200, height: 220, corner: 28, stroke: 3 };
 
@@ -49,6 +48,7 @@ type ArChromeProps = {
 export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJournal, notice, children }: ArChromeProps) {
   const awake = interactEnabled && onInteract !== undefined;
   const prompt = arPrompt({ markers, interactEnabled: awake });
+  const { top, bottom } = useInsets();
   if (children) {
     return (
       <View style={StyleSheet.absoluteFill}>
@@ -62,7 +62,7 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
       <StatusBar barStyle="light-content" />
       <Aim ready={awake} />
       <CloseKey onClose={onClose} />
-      <View style={styles.top} pointerEvents="none">
+      <View style={[styles.top, { top: top + space.md }]} pointerEvents="none">
         <View style={styles.hint} accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={`${prompt.title}. ${prompt.detail}`}>
           <UiText variant="control" style={styles.centred}>
             {prompt.title}
@@ -72,7 +72,7 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
           </Figures>
         </View>
       </View>
-      <View style={styles.bottom} pointerEvents="box-none">
+      <View style={[styles.bottom, { bottom: bottom + layout.margin }]} pointerEvents="box-none">
         {notice && (
           <View style={styles.notice} pointerEvents="none">
             {notice}
@@ -85,8 +85,9 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
 }
 
 function CloseKey({ onClose }: { onClose: () => void }) {
+  const { top } = useInsets();
   return (
-    <View style={styles.close}>
+    <View style={[styles.close, { top: top + space.md }]}>
       <Key icon="close" float accessibilityLabel="Close AR" onPress={onClose} />
     </View>
   );
@@ -133,11 +134,11 @@ const CORNERS = [
 ];
 
 const styles = StyleSheet.create({
-  close: { position: "absolute", left: EDGE, top: TOP },
-  top: { position: "absolute", top: TOP, left: SIDE, right: layout.margin, alignItems: "center" },
+  close: { position: "absolute", left: EDGE },
+  top: { position: "absolute", left: SIDE, right: layout.margin, alignItems: "center" },
   hint: { alignItems: "center", paddingVertical: 10, paddingHorizontal: layout.margin, borderRadius: 22, backgroundColor: color.scrimLight },
   centred: { textAlign: "center" },
-  bottom: { position: "absolute", left: 0, right: 0, bottom: gestureInset + layout.margin, gap: space.xl },
+  bottom: { position: "absolute", left: 0, right: 0, gap: space.xl },
   notice: { paddingHorizontal: space.md },
   interact: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
   journal: { position: "absolute", right: EDGE },

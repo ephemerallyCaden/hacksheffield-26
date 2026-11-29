@@ -1,8 +1,12 @@
-import { StatusBar } from "react-native";
-import { layout } from "./theme";
+import { useMemo } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { chromeInsets, type Insets } from "./safe-area";
 
-/** The app draws edge to edge: the status bar's height at the top (the token's 28 dp where Android doesn't report one). */
-export const statusBarHeight = StatusBar.currentHeight ?? layout.statusBar;
-
-/** The gesture bar's inset at the bottom. */
-export const gestureInset = layout.gestureBar;
+/**
+ * The app draws edge to edge, so the chrome keeps clear of the system bars with Android's real insets: the status bar
+ * at the top and the navigation bar, gesture or 3-button, at the bottom. Needs the `SafeAreaProvider` in `App`.
+ */
+export function useInsets(): Insets {
+  const { top, bottom } = useSafeAreaInsets();
+  return useMemo(() => chromeInsets({ top, bottom }), [top, bottom]);
+}

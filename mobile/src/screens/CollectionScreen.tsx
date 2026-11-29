@@ -8,6 +8,7 @@ import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
 import { Loading } from "../ui/Loading";
 import { Rule } from "../ui/Ink";
+import { useInsets } from "../ui/insets";
 import { Paper } from "../ui/Paper";
 import { Snackbar } from "../ui/Snackbar";
 import { localSprite } from "../ui/sprites";
@@ -46,6 +47,7 @@ export function CollectionScreen({ navigate }: Props) {
   }, [state.status]);
 
   const met = state.status === "ready" ? state.view.locals.length : 0;
+  const { bottom } = useInsets();
 
   return (
     <Paper ground="gridQuiet" style={styles.screen}>
@@ -59,7 +61,7 @@ export function CollectionScreen({ navigate }: Props) {
       {state.status === "loading" && <Loading label="Opening your journal…" />}
 
       {state.status === "ready" && (
-        <ScrollView contentContainerStyle={styles.page}>
+        <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
           <SectionHead title="Locals" measure={state.view.locals.length} />
           <Tiles locals={state.view.locals} />
           <LootSection title="Badges" rows={state.view.badges} />
@@ -140,7 +142,7 @@ function LootSection({ title, rows }: { title: string; rows: LootRow[] }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  page: { paddingHorizontal: layout.margin, paddingBottom: layout.gestureBar + space.xxl },
+  page: { paddingHorizontal: layout.margin },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   measure: { marginLeft: "auto" },
   tiles: { flexDirection: "row", flexWrap: "wrap", columnGap: GUTTER, rowGap: space.lg + space.xs },

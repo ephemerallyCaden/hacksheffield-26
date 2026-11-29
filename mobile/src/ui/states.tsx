@@ -3,7 +3,7 @@ import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native"
 import { BottomBar } from "./BottomBar";
 import { Chip, Tag } from "./Chip";
 import { Icon } from "./Icon";
-import { statusBarHeight } from "./insets";
+import { useInsets } from "./insets";
 import { Latent, Print } from "./Print";
 import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
@@ -11,6 +11,9 @@ import { UiText } from "./Text";
 import { color, layout, space } from "./theme";
 
 // The designed states of the demo path (design/screens/), built from the kit so #16, #20 and #60 can drop them in.
+
+/** How far below the status bar a find's print hangs. */
+const PRINT_DROP = 64;
 
 type MapSheetProps = { onJournal: () => void; onWalk: () => void; onAr: () => void; walking?: boolean };
 
@@ -46,15 +49,16 @@ export function StirsSheet({ onOpenAr, onJournal, onNotNow }: StirsProps) {
 
 /** Over the AR feed: the find's print above a docked sheet, on the dimmed feed. */
 function FindOverlay({ chip, print, children }: { chip?: string; print: React.ReactNode; children: React.ReactNode }) {
+  const { top } = useInsets();
   return (
     <View style={StyleSheet.absoluteFill}>
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
       {chip && (
-        <View style={styles.chip}>
+        <View style={[styles.chip, { top: top + space.lg }]}>
           <Chip label={chip} queue />
         </View>
       )}
-      <View style={styles.print}>{print}</View>
+      <View style={[styles.print, { paddingTop: top + PRINT_DROP }]}>{print}</View>
       {children}
     </View>
   );
@@ -179,8 +183,8 @@ export function NoCamera({ onNotNow, onAllow }: { onNotNow: () => void; onAllow:
 const styles = StyleSheet.create({
   bar: { marginTop: space.xl },
   scrim: { backgroundColor: color.scrim },
-  chip: { position: "absolute", right: layout.margin, top: statusBarHeight + space.lg },
-  print: { alignItems: "center", paddingTop: statusBarHeight + 64 },
+  chip: { position: "absolute", right: layout.margin },
+  print: { alignItems: "center" },
   wellCentre: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
   local: { width: 192, height: 192, marginBottom: space.xs },
   bonus: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.lg },

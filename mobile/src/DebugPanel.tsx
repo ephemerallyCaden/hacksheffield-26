@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Text, View } from "react-native";
+import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
 import { describePermissions } from "./permissions";
 import { KitPreview } from "./ui/KitPreview";
@@ -70,7 +71,9 @@ export function DebugPanel() {
       />
       <Button title="Open the UI kit preview" onPress={() => setKitPreview(true)} />
       <Modal visible={kitPreview} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setKitPreview(false)}>
-        <KitPreview onClose={() => setKitPreview(false)} />
+        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <KitPreview onClose={() => setKitPreview(false)} />
+        </SafeAreaProvider>
       </Modal>
     </View>
   );

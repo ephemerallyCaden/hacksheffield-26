@@ -4,6 +4,7 @@ import progression from "../../../fixtures/progression/default.v1.json";
 import { Chip } from "./Chip";
 import { Hud } from "./HudBar";
 import { hudModel } from "./hud";
+import { useInsets } from "./insets";
 import { Paper } from "./Paper";
 import { GentleMiss, MapSheet, ServerUnreachable, StirsSheet } from "./states";
 import { UiText } from "./Text";
@@ -28,11 +29,12 @@ const noop = () => {};
  */
 export function KitPreview({ onClose }: { onClose: () => void }) {
   const [state, setState] = useState<State>("Rest");
+  const { top } = useInsets();
   return (
     <Paper ground="grid" style={StyleSheet.absoluteFill}>
       <StatusBar barStyle="dark-content" />
       <Hud hud={HUD} />
-      <View style={styles.chip}>
+      <View style={[styles.chip, { top: top + layout.hudHeight + space.xxl }]}>
         {state === "Offline" ? <Chip label="2 to develop" queue /> : <Chip label="Off-grid ready" icon="offlineReady" />}
       </View>
       <View style={styles.switcher}>
@@ -59,7 +61,7 @@ export function KitPreview({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  chip: { position: "absolute", right: layout.margin, top: layout.hudHeight + layout.statusBar + space.xxl },
+  chip: { position: "absolute", right: layout.margin },
   switcher: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, paddingHorizontal: layout.margin },
   row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   notice: { position: "absolute", left: space.md, right: space.md, bottom: NOTICE_BOTTOM },

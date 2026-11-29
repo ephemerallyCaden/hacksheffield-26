@@ -1,3 +1,5 @@
+import tokens from "../../../design/ui/tokens.json";
+
 /** Insets in dp from the top and bottom screen edges. This module doesn't import react-native, so it runs under Node. */
 export type Insets = { top: number; bottom: number };
 
@@ -7,6 +9,5 @@ export type Insets = { top: number; bottom: number };
  * 24 dp gesture area.
  */
 export function chromeInsets(system: Insets): Insets {
-  void system;
-  throw new Error("not implemented");
+  return { top: Math.max(system.top, tokens.layout.statusBar), bottom: Math.max(system.bottom, tokens.layout.gestureBar) };
 }
