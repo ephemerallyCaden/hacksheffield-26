@@ -32,3 +32,10 @@ export function tierLook(tier: Tier = "common"): TierLook {
   const halo = halos[tier];
   return { border: borders.get(tier)!, halo: halo && { color: tierTokens[tier].glow, ...halo } };
 }
+
+/** The flat pop-out's halo, as an image style. */
+export type FlatHalo = { position: "absolute"; left: number; top: number; width: number; height: number; tintColor: string; opacity: number };
+
+export function flatHalo(tier: Tier | undefined, height: number): FlatHalo | null {
+  throw new Error(`not implemented: ${tier} ${height}`);
+}

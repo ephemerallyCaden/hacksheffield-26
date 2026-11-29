@@ -1,6 +1,7 @@
 import type { LeaderboardEntry } from "../../../contracts/leaderboard";
 import { Progression } from "../../../contracts/progression";
 import progressionJson from "../../../fixtures/progression/default.v1.json";
+import type { ApiClient } from "../api/client";
 import type { LeaderboardFetch } from "../api/social";
 import type { ApiError } from "../api/request";
 
@@ -92,4 +93,15 @@ export function leaderboardReducer(state: LeaderboardState, action: LeaderboardA
     default:
       return state;
   }
+}
+
+/** The last board the leaderboard showed and the phone's player then, kept while the app runs (#413). */
+export type LeaderboardCache = { kept: { entries: LeaderboardEntry[]; me: string | null } | null };
+
+export function openLeaderboard(cache: LeaderboardCache): LeaderboardState {
+  throw new Error(`not implemented: ${String(cache)}`);
+}
+
+export async function refreshLeaderboard(cache: LeaderboardCache, client: ApiClient): Promise<LeaderboardAction> {
+  throw new Error(`not implemented: ${String(cache)} ${client.baseUrl}`);
 }
