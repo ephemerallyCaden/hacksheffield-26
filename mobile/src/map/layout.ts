@@ -1,4 +1,5 @@
 import { cellToLatLng, cellToLocalIj } from "h3-js";
+import type { HexCover } from "../../../contracts/cover";
 import type { HexTerrain } from "../../../contracts/terrain";
 import type { Atlas, Board, BoardEdge, BoardHex, Side } from "./board";
 
@@ -9,6 +10,8 @@ export type TileInfo = {
   edge: string;
   /** The variant that shows a landmark, by landmark type (`church: 2`); kept for the hexes that show one. */
   landmarks?: Record<string, number>;
+  /** Each variant's kind (`dense`, `sparse`, …), which a hex's ground cover picks (see `tileKind`). */
+  kinds?: string[];
 };
 
 export type LayoutOptions = {
@@ -21,7 +24,19 @@ export type LayoutOptions = {
   landmarks: readonly string[];
   /** Picks each other hex's variant, with its id. */
   seed: number;
+  /** Each hex's ground cover, which picks its tile (see `tileKind`). */
+  cover?: readonly HexCover[];
 };
+
+/**
+ * The tile a hex shows from its terrain and its ground cover: a green town hex becomes `grass`, or `woodland` under
+ * trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as it is.
+ */
+export function tileKind(terrain: string, cover: HexCover | undefined): { terrain: string; kind?: string } {
+  void terrain;
+  void cover;
+  throw new Error("not implemented");
+}
 
 const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
 /** The neighbour across each side, in board steps: columns east and half-rows south. */
