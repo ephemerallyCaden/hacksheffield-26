@@ -1,6 +1,6 @@
 export const meta = {
   id: "potted-plant",
-  name: "Sprout",
+  name: "Pottle",
   object: "potted plant",
   family: "flower/plant",
   notes: "Sleepy, gentle and content: a stubby terracotta pot with a dotted, rolled rim and a drowsy smile on its front, four fat leaves flopping on top of mossy soil like a messy hairdo, two leaf arms draped over the rim, dozing with a slight sideways lean on rounded clay pot feet.",
@@ -112,8 +112,21 @@ function turned(THREE, profile, anglesFor) {
 /** The pot wall's radius at height `h`. */
 const wallRadius = (h) => WALL.low[0] + ((h - WALL.low[1]) / (WALL.high[1] - WALL.low[1])) * (WALL.high[0] - WALL.low[0]);
 
+/** A rig part (design/ANIMATION.md): a group named `name` under the part `parent`, world-aligned, pivoting at `at`. */
+function rigPart(THREE, name, parent, at = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(new THREE.Vector3(...at)));
+  parent.add(group);
+  return group;
+}
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
+  const feet = [];
+  const leaves = [];
+  const arms = [];
   const lathe = (profile, colour, segments = SEGMENTS) =>
     kit.mesh(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), segments, Math.PI / segments), colour);
 
@@ -126,6 +139,7 @@ export default function build({ THREE, kit }) {
     foot.position.set(side * 0.07, 0, forward);
     foot.rotation.y = yaw;
     root.add(foot);
+    feet.push({ side, forward, foot });
   }
 
   const lean = new THREE.Group();
@@ -152,6 +166,7 @@ export default function build({ THREE, kit }) {
     pivot.add(kit.mesh(blade(THREE, centres, BLADE, width, new THREE.Vector3(1, 0, 0)), "green"));
     pivot.position.set(Math.sin(yaw) * SPROUT.out, SPROUT.h, Math.cos(yaw) * SPROUT.out - (i === 3 ? 0.01 : 0));
     plant.add(pivot);
+    leaves.push(pivot);
   });
   for (const side of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3(ARM.path.map(([x, h]) => new THREE.Vector3(side * x, h, ARM.z)));
@@ -159,6 +174,7 @@ export default function build({ THREE, kit }) {
     const arm = kit.mesh(blade(THREE, centres, ARM.rows, ARM.width, new THREE.Vector3(0, 0, side)), "green");
     arm.rotation.y = -side * ARM.yaw;
     plant.add(arm);
+    arms.push({ side, arm });
   }
   lean.add(plant);
 
@@ -176,5 +192,59 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root, { light: 0.6 });
   kit.texture(band, "dots", { colour: "cream", size: 0.015, density: 0.17, strength: 0.9 });
+
+  // The rig: feet at the hips under the pot, leaf arms at their roots in the soil, and each leaf of the hairdo at its
+  // base. The parts are world-aligned, so the rest pose and its tones are unchanged.
+  root.updateMatrixWorld(true);
+  const rig = rigPart(THREE, "body", root);
+  rig.add(...root.children.filter((child) => child !== rig));
+  for (const { side, forward, foot } of feet) rigPart(THREE, side < 0 ? "leg-l" : "leg-r", rig, [side * 0.07, LEG_TOP, forward]).attach(foot);
+  for (const { side, arm } of arms) {
+    const shoulder = arm.localToWorld(new THREE.Vector3(side * ARM.path[0][0], ARM.path[0][1], ARM.z));
+    rigPart(THREE, side < 0 ? "arm-l" : "arm-r", rig, shoulder.toArray()).attach(arm);
+  }
+  leaves.forEach((pivot, i) => rigPart(THREE, `extra-leaf-${i + 1}`, rig, pivot.getWorldPosition(new THREE.Vector3()).toArray()).attach(pivot));
   return root;
 }
+
+export const motion = { amplitude: 0.8, tempo: 0.8 };
+
+const IDLE = 90;
+/** A loop that sways a part about z by `amount`, `phase` of the loop behind. */
+const sway = (amount, phase) => ({
+  offset: phase,
+  keys: [
+    { at: 0, rotation: [0, 0, 0] },
+    { at: 0.25, rotation: [amount * 0.4, 0, amount] },
+    { at: 0.75, rotation: [-amount * 0.4, 0, -amount] },
+    { at: 1, rotation: [0, 0, 0] },
+  ],
+});
+
+/** Pottle's idle: a slow, deep, sleepy breath, the hairdo swaying lazily leaf after leaf, and a long drowsy blink. */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: [
+        { at: 0, squash: 1 },
+        { at: 0.5, squash: 1.035 },
+        { at: 1, squash: 1 },
+      ],
+      "extra-leaf-1": sway(0.07, 4 / IDLE),
+      "extra-leaf-2": sway(0.06, 8 / IDLE),
+      "extra-leaf-3": sway(0.07, 12 / IDLE),
+      "extra-leaf-4": sway(0.05, 16 / IDLE),
+      "arm-l": sway(-0.03, 6 / IDLE),
+      "arm-r": sway(0.03, 6 / IDLE),
+      face: [
+        { at: 0.55, scale: [1, 1, 1] },
+        { at: 0.62, scale: [1, 0.2, 1] },
+        { at: 0.72, scale: [1, 0.2, 1] },
+        { at: 0.8, scale: [1, 1, 1] },
+      ],
+    },
+  },
+};

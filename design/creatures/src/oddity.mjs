@@ -1,6 +1,6 @@
 export const meta = {
   id: "oddity",
-  name: "Wonk",
+  name: "Oddling",
   object: "anything odd or quirky without its own species",
   family: "oddity",
   notes: "Curious, giggly and wobbly: a chunky, lopsided peach with a dimple at the stalk and a suture line down one side, painted from a pale peach-pink crown down to a deep red bottom, with a few large warm painted spots and a shine spot, a green stalk with one jaunty leaf, a small face and sky-blue boots, wobbling to one side.",
@@ -323,6 +323,19 @@ function ground(THREE, object) {
   object.position.set(object.position.x - centre.x, object.position.y - low, object.position.z - centre.z);
 }
 
+/** The outer edge of each boot's sole, metres either side of the middle: Oddling wobbles over onto it. */
+const EDGE = 0.142;
+
+/** A rig part (design/ANIMATION.md): a group named `name` under the part `parent`, world-aligned, pivoting at `at`. */
+function rigPart(THREE, name, parent, at = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(new THREE.Vector3(...at)));
+  parent.add(group);
+  return group;
+}
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const wonk = new THREE.Group();
@@ -427,5 +440,92 @@ export default function build({ THREE, kit }) {
   kit.texture(flesh, "specks", { colour: "red-light", size: 0.035, density: 0.02, strength: 0.35 });
 
   ground(THREE, wonk);
+
+  // The rig: the body at the base centre holds everything; each boot is a leg pivoting at its cuff, and the stalk
+  // pivots in its dimple, carrying the leaf at its stem.
+  root.updateMatrixWorld(true);
+  const rig = rigPart(THREE, "body", root);
+  rig.add(wonk);
+  places.forEach((place, i) => {
+    rigPart(THREE, i === 0 ? "leg-l" : "leg-r", rig, place.localToWorld(new THREE.Vector3(0, cuff, 0)).toArray()).attach(place);
+  });
+  const stem = rigPart(THREE, "extra-stalk", rig, stalk.getWorldPosition(new THREE.Vector3()).toArray()).attach(stalk);
+  rigPart(THREE, "extra-leaf", stem, leafPivot.getWorldPosition(new THREE.Vector3()).toArray()).attach(leafPivot);
   return root;
 }
+
+export const motion = { amplitude: 1.2, wobble: 0.9 };
+
+/**
+ * Body keys at `at` that rock Oddling by `angle` about z, round the sole edge of the boot it tips towards, so that boot
+ * stays planted.
+ */
+const rock = (at, angle, key = {}) => {
+  const edge = -Math.sign(angle) * EDGE;
+  return { at, rotation: [0, 0, angle], position: [edge * (1 - Math.cos(angle)), -edge * Math.sin(angle), 0], ...key };
+};
+/** Keys turning a part by `angles` ([x, z] radians) at `times`. */
+const turns = (times, angles, by = 1) => times.map((at, i) => ({ at, rotation: [angles[i][0] * by, 0, angles[i][1] * by] }));
+/** A blink from frame `from` of a clip `span` frame steps long. */
+const blink = (from, span) => [0, 1, 2, 3].map((i) => ({ at: (from + i) / span, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" }));
+
+const IDLE = 72;
+const IDLE_STALK = [[0, 0], [0, -0.07], [0, 0.03], [0, 0.06], [0, -0.02], [0.03, 0.04], [-0.03, -0.03], [0, 0.01], [0, 0]];
+const IDLE_TIMES = [0, 0.2, 0.35, 0.5, 0.62, 0.7, 0.8, 0.9, 1];
+const REACT = 16;
+const REACT_STALK = [[0, 0], [-0.15, 0.1], [0.1, -0.08], [-0.06, 0.05], [0.03, -0.02], [0, 0]];
+const REACT_TIMES = [0, 0.3, 0.45, 0.6, 0.75, 1];
+
+/**
+ * Oddling's idle wobbles from boot to boot and breaks into a jelly giggle, its stalk and leaf flopping behind; its react
+ * is a jelly boing that rings down in decaying bounces.
+ */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: {
+        arc: false,
+        keys: [
+          rock(0, 0, { squash: 1 }),
+          rock(0.15, -0.045, { squash: 1.03 }),
+          rock(0.3, 0, { squash: 1 }),
+          rock(0.45, 0.035, { squash: 0.98 }),
+          rock(0.55, 0, { squash: 1 }),
+          { at: 0.6, squash: 1.035 },
+          { at: 0.65, squash: 0.97 },
+          { at: 0.7, squash: 1.03 },
+          { at: 0.75, squash: 0.975 },
+          { at: 0.8, squash: 1.015 },
+          { at: 0.88, squash: 1 },
+          rock(1, 0, { squash: 1 }),
+        ],
+      },
+      "extra-stalk": { offset: 4 / IDLE, keys: turns(IDLE_TIMES, IDLE_STALK) },
+      "extra-leaf": { offset: 6 / IDLE, keys: turns(IDLE_TIMES, IDLE_STALK, 1.5) },
+      face: blink(30, IDLE),
+    },
+  },
+  react: {
+    fps: 30,
+    frames: REACT,
+    loop: false,
+    tracks: {
+      body: [
+        { at: 0, squash: 1 },
+        { at: 0.12, squash: 0.8, ease: "out" },
+        { at: 0.3, squash: 1.2 },
+        { at: 0.45, squash: 0.9 },
+        { at: 0.6, squash: 1.08 },
+        { at: 0.75, squash: 0.96 },
+        { at: 0.88, squash: 1.02 },
+        { at: 1, squash: 1 },
+      ],
+      "extra-stalk": { offset: 2 / (REACT - 1), keys: turns(REACT_TIMES, REACT_STALK) },
+      "extra-leaf": { offset: 3 / (REACT - 1), keys: turns(REACT_TIMES, REACT_STALK, 1.4) },
+      face: blink(5, REACT - 1),
+    },
+  },
+};

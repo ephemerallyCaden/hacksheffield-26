@@ -102,6 +102,16 @@ const segmentGap = (p1, q1, p2, q2) => {
   return p1.clone().lerp(q1, s).distanceTo(p2.clone().lerp(q2, t));
 };
 
+/** A rig part (design/ANIMATION.md): a group named `name` under the part `parent`, world-aligned, pivoting at `at`. */
+function rigPart(THREE, name, parent, at = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(new THREE.Vector3(...at)));
+  parent.add(group);
+  return group;
+}
+
 export default function build({ THREE, kit }) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const up = V(0, 1, 0);
@@ -185,14 +195,18 @@ export default function build({ THREE, kit }) {
       ),
     );
   }
+  const legs = [];
   for (const sideSign of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3(LEGS.shape.map(([x, y]) => V(x, y, 0)), true, "centripetal");
     const turn = new THREE.Quaternion().setFromAxisAngle(up, sideSign * LEGS.yaw);
     const points = curve.getSpacedPoints(samples(curve.getLength())).slice(0, -1);
-    strand(
-      points.map((p) => p.applyQuaternion(turn).add(V(sideSign * LEGS.x, LEGS.radius, 0))),
-      { radius: LEGS.radius, pinned: () => true },
-    );
+    legs.push({
+      side: sideSign,
+      s: strand(
+        points.map((p) => p.applyQuaternion(turn).add(V(sideSign * LEGS.x, LEGS.radius, 0))),
+        { radius: LEGS.radius, pinned: () => true },
+      ),
+    });
   }
 
   // Push the strands apart where they cross, so each passes over or under the other instead of through it, and
@@ -377,9 +391,10 @@ export default function build({ THREE, kit }) {
     const path = trace(s);
     const tubeRings = rings(path, s.radius);
     const cream = (k) => s === smileStrand && smileIn(path[k]) && smileIn(path[(k + 1) % path.length]);
-    body.add(kit.mesh(tubeGeometry(tubeRings, (k) => !cream(k)), "wire"));
+    const wire = kit.mesh(tubeGeometry(tubeRings, (k) => !cream(k)), "wire");
+    body.add(wire);
     if (s === smileStrand) face.add(kit.mesh(tubeGeometry(tubeRings, cream), SMILE.colour));
-    return { s, path };
+    return { s, path, wire };
   });
   const wireSegments = traced.flatMap(({ s, path }) => path.map((p, k) => ({ p, q: path[(k + 1) % path.length], radius: s.radius })));
 
@@ -395,7 +410,10 @@ export default function build({ THREE, kit }) {
       part.quaternion.copy(turn);
       parent.add(part);
     }
+    return glass;
   };
+  /** The glass of every bulb on the body (the eyes' are in the face), each with the top of its socket. */
+  const lights = [];
 
   const placed = [];
   eyeAt.forEach((i, n) => {
@@ -432,7 +450,7 @@ export default function build({ THREE, kit }) {
 
   for (const { p, axis, ends } of nested) {
     const colour = colourFor(p);
-    bulb(p, axis, colour, BULB, body);
+    lights.push({ glass: bulb(p, axis, colour, BULB, body), seat: BULB.socket.at(-1)[1] });
     placed.push({ ends, girth: BULB.girth, colour });
   }
 
@@ -453,7 +471,7 @@ export default function build({ THREE, kit }) {
     const leant = (lean) => best.axis.clone().addScaledVector(best.t, lean).addScaledVector(binormal, twist).normalize();
     const axis = [leant(flip * BULB.lean), leant(-flip * BULB.lean), leant(0)].find((a) => clear(best.p, a)) ?? best.axis;
     const colour = colourFor(best.p);
-    bulb(best.p, axis, colour, BULB, body);
+    lights.push({ glass: bulb(best.p, axis, colour, BULB, body), seat: BULB.socket.at(-1)[1] });
     placed.push({ ends: capsule(best.p, axis, BULB.reach), girth: BULB.girth, colour });
     candidates.splice(candidates.indexOf(best), 1);
   }
@@ -464,5 +482,65 @@ export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   root.add(body);
   body.position.y = -new THREE.Box3().setFromObject(body, true).min.y;
+
+  // The rig: the face pivots between the eyes, and each bulb's glass on top of its socket, which stays clamped on the
+  // wire. The wire-loop legs pivot on the ground at the base centre, where their feet stand: a textured part's patches
+  // are projected in the part's own space, so a pivot anywhere else would move the tangle's patches. The parts are
+  // world-aligned, so the rest pose is unchanged.
+  root.updateMatrixWorld(true);
+  const eyes = eyeAt.map((i) => eyeStrand.points[i]);
+  const between = eyes[0].clone().add(eyes[1]).multiplyScalar(0.5);
+  face.position.copy(between);
+  for (const child of face.children) child.position.sub(between);
+  for (const { side, s } of legs) {
+    const { wire } = traced.find((t) => t.s === s);
+    rigPart(THREE, side < 0 ? "leg-l" : "leg-r", body, body.getWorldPosition(V()).toArray()).attach(wire);
+  }
+  lights.forEach(({ glass, seat }, i) => {
+    const top = glass.position.clone().add(V(0, seat, 0).applyQuaternion(glass.quaternion));
+    rigPart(THREE, `extra-bulb-${i + 1}`, body, body.localToWorld(top).toArray()).attach(glass);
+  });
   return root;
 }
+
+export const motion = { amplitude: 1.1, tempo: 1.2 };
+
+const IDLE = 66;
+/** The bulbs on the body: one nested on each inner loop, then the outer ones. */
+const LIGHTS = INNER.length + BULB.count;
+/**
+ * A bulb's flicker in the idle: a quick pop of its glass, a dip and a recovery, at its own moment in the loop (spread
+ * by the golden ratio), over a slow lagging drift on its socket.
+ */
+const flicker = (i) => ({
+  offset: (i * 0.618) % 1,
+  keys: [
+    { at: 0, scale: 1, rotation: [0, 0, 0] },
+    { at: 0.05, scale: 1.22, ease: "out" },
+    { at: 0.09, scale: 0.86 },
+    { at: 0.13, scale: 1.1 },
+    { at: 0.18, scale: 1 },
+    { at: 0.5, rotation: [0.05, 0, 0.06] },
+    { at: 1, scale: 1, rotation: [0, 0, 0] },
+  ],
+});
+
+/** Twinkle's idle: quick, excited breaths, a blink, and every bulb flickering in turn. */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: [
+        { at: 0, squash: 1 },
+        { at: 0.25, squash: 1.045 },
+        { at: 0.5, squash: 0.985 },
+        { at: 0.75, squash: 1.04 },
+        { at: 1, squash: 1 },
+      ],
+      face: [40, 41, 42, 43].map((f, i) => ({ at: f / IDLE, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" })),
+      ...Object.fromEntries(Array.from({ length: LIGHTS }, (_, i) => [`extra-bulb-${i + 1}`, flicker(i)])),
+    },
+  },
+};

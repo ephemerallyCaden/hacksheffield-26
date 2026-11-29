@@ -1,6 +1,6 @@
 export const meta = {
   id: "traffic-cone",
-  name: "Coney",
+  name: "Conekin",
   object: "traffic cone",
   family: "street furniture",
   notes: "Clumsy and cheery: a stubby, softly bulging cone on a rounded square skirt, leaning as if about to trip, in chunky cream boots, with a slightly lopsided smile on its lower band and warm a few large painted spots and sparkles on the orange.",
@@ -62,6 +62,19 @@ const BOOT = {
   toe: 0.05,
 };
 
+/** The outer edge of each boot's sole, metres either side of the middle: Conekin rocks about it, so that boot stays planted. */
+const EDGE = 0.124;
+
+/** A rig part (design/ANIMATION.md): a group named `name` under the part `parent`, world-aligned, pivoting at `at`. */
+function rigPart(THREE, name, parent, at = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(new THREE.Vector3(...at)));
+  parent.add(group);
+  return group;
+}
+
 const radiusAt = (t) => BODY.rBottom + (BODY.rTop - BODY.rBottom) * t + BODY.bulge * Math.sin(Math.PI * t);
 const heightAt = (t) => BODY.bottom + (BODY.top - BODY.bottom) * t;
 /** The skirt's underside, in root space: the lean group's y = 0 plane. */
@@ -73,6 +86,7 @@ export default function build({ THREE, kit, style }) {
     kit.mesh(new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments, Math.PI / segments), colour);
 
   const legs = new THREE.Group();
+  const boots = [];
   for (const { side, forward, yaw } of BOOTS) {
     const boot = kit.deform(lathe(BOOT.profile, "cream", BOOT.segments), (v) => {
       if (v.y >= BOOT.toe) return;
@@ -82,6 +96,7 @@ export default function build({ THREE, kit, style }) {
     boot.position.set(side * 0.076, 0, forward);
     boot.rotation.y = yaw;
     legs.add(boot);
+    boots.push(boot);
   }
   root.add(legs);
   kit.deform(legs, (v) => {
@@ -205,5 +220,63 @@ export default function build({ THREE, kit, style }) {
   kit.jitter(root, JITTER);
   kit.tone(root, { light: 0.6 });
   for (const part of orange) kit.texture(part, "specks", { colour: "orange-light", density: 0.08, size: 0.028, strength: 0.8 });
+
+  // The rig: the body at the base centre holds everything, and each boot is a leg pivoting at its hip, under the skirt.
+  const body = rigPart(THREE, "body", root);
+  body.add(legs, lean);
+  BOOTS.forEach(({ side, forward }, i) => {
+    const leg = rigPart(THREE, side < 0 ? "leg-l" : "leg-r", body, [side * 0.076, plateUnder(side * 0.076), forward]);
+    leg.attach(boots[i]);
+  });
   return root;
 }
+
+export const motion = { amplitude: 1.1, wobble: 0.9 };
+
+/**
+ * Body keys at `at` that rock Conekin by `angle` about z, round the sole edge of the boot it tips towards, so that boot
+ * stays planted and the other lifts.
+ */
+const rock = (at, angle, key = {}) => {
+  const edge = -Math.sign(angle) * EDGE;
+  return { at, rotation: [0, 0, angle], position: [edge * (1 - Math.cos(angle)), -edge * Math.sin(angle), 0], ...key };
+};
+const IDLE = 78;
+const blink = (frame) => [frame, frame + 1, frame + 2, frame + 3].map((f, i) => ({ at: f / IDLE, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" }));
+
+/** Conekin's idle: a breath, then it nearly trips over its own lean onto one boot, teeters, catches itself and wobbles. */
+export const clips = {
+  idle: {
+    fps: 30,
+    frames: IDLE,
+    loop: true,
+    tracks: {
+      body: {
+        arc: false,
+        keys: [
+          rock(0, 0, { squash: 1 }),
+          rock(0.2, 0, { squash: 1.04 }),
+          rock(0.36, 0, { squash: 1, ease: "in" }),
+          rock(0.45, -0.12, { squash: 1.03, ease: "out" }),
+          rock(0.52, -0.095),
+          rock(0.57, -0.115, { ease: "in" }),
+          rock(0.66, 0, { squash: 0.94, ease: "out" }),
+          rock(0.72, 0.04, { squash: 1.02 }),
+          rock(0.79, 0, { squash: 0.99 }),
+          rock(0.85, -0.012),
+          rock(0.9, 0, { squash: 1 }),
+          rock(1, 0, { squash: 1 }),
+        ],
+      },
+      "leg-l": [
+        { at: 0, rotation: [0, 0, 0] },
+        { at: 0.38, rotation: [0, 0, 0] },
+        { at: 0.48, rotation: [-0.28, 0, 0.1] },
+        { at: 0.55, rotation: [-0.12, 0, 0.04] },
+        { at: 0.6, rotation: [-0.25, 0, 0.08] },
+        { at: 0.66, rotation: [0, 0, 0] },
+      ],
+      face: [...blink(22), ...blink(54)],
+    },
+  },
+};

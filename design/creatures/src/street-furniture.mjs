@@ -1,6 +1,6 @@
 export const meta = {
   id: "street-furniture",
-  name: "Bolly",
+  name: "Kerbkin",
   object: "any street furniture (post box, lamp, bench) without its own species",
   family: "street furniture",
   notes: "Steady, helpful and nosy: a stubby navy-blue bollard with a stepped flared plinth, gold collars, a domed cap with a gold knob, one cream band for the face, stone boots, a curious tilt of the face, a soft a few large painted spots and sparkles on the gold.",
@@ -154,9 +154,23 @@ function flutedDrum(THREE, { radius, bottom, top, groove }) {
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
 }
 
+/** The outer edge of each boot's sole, metres either side of the middle: Kerbkin leans out on it to peek. */
+const EDGE = 0.132;
+
+/** A rig part (design/ANIMATION.md): a group named `name` under the part `parent`, world-aligned, pivoting at `at`. */
+function rigPart(THREE, name, parent, at = [0, 0, 0]) {
+  const group = new THREE.Group();
+  group.name = name;
+  parent.updateWorldMatrix(true, false);
+  group.position.copy(parent.worldToLocal(new THREE.Vector3(...at)));
+  parent.add(group);
+  return group;
+}
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const bolly = new THREE.Group();
+  const feet = [];
   root.add(bolly);
   const lathe = (profile, colour, sides = SIDES) =>
     kit.mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides, Math.PI / sides), colour);
@@ -177,6 +191,7 @@ export default function build({ THREE, kit }) {
     boot.position.set(side * BOOT.x, 0, BOOT.z);
     boot.rotation.y = side * BOOT.splay;
     boots.add(boot);
+    feet.push({ side, boot });
   }
   bolly.add(boots);
 
@@ -212,5 +227,66 @@ export default function build({ THREE, kit }) {
   bolly.add(face);
 
   ground(THREE, bolly);
+
+  // The rig: the body at the base centre holds everything, and each boot is a leg pivoting at its hip in the plinth.
+  root.updateMatrixWorld(true);
+  const rig = rigPart(THREE, "body", root);
+  rig.add(bolly);
+  for (const { side, boot } of feet) {
+    const hip = bolly.localToWorld(new THREE.Vector3(side * BOOT.x, BOOT_PROFILE.at(-1)[1] - 0.003, BOOT.z));
+    rigPart(THREE, side < 0 ? "leg-l" : "leg-r", rig, hip.toArray()).attach(boot);
+  }
   return root;
 }
+
+export const motion = { amplitude: 0.8, weight: 1.2 };
+
+/**
+ * Body keys at `at` that lean Kerbkin by `angle` about z, round the sole edge of the boot it leans towards so that boot
+ * stays planted, turned `yaw` about its axis.
+ */
+const lean = (at, angle, yaw, key = {}) => {
+  const edge = -Math.sign(angle) * EDGE;
+  return { at, rotation: [0, yaw, angle], position: [edge * (1 - Math.cos(angle)), -edge * Math.sin(angle), 0], ...key };
+};
+const REACT = 20;
+const frame = (f) => f / (REACT - 1);
+
+/** Kerbkin's react: a steady flinch, then it leans out on one boot to peek round at you, head tilted, and blinks. */
+export const clips = {
+  react: {
+    fps: 30,
+    frames: REACT,
+    loop: false,
+    tracks: {
+      body: {
+        arc: false,
+        keys: [
+          lean(0, 0, 0, { squash: 1 }),
+          lean(0.15, 0, 0, { squash: 0.9, ease: "out" }),
+          lean(0.35, -0.09, 0.15, { squash: 1.05 }),
+          lean(0.6, -0.1, 0.18, { squash: 1 }),
+          lean(0.8, 0, 0, { squash: 0.95 }),
+          lean(0.9, 0, 0, { squash: 1.02 }),
+          lean(1, 0, 0, { squash: 1 }),
+        ],
+      },
+      "leg-l": [
+        { at: 0.15, rotation: [0, 0, 0] },
+        { at: 0.4, rotation: [0, 0, 0.08] },
+        { at: 0.6, rotation: [0, 0, 0.06] },
+        { at: 0.8, rotation: [0, 0, 0] },
+      ],
+      face: [
+        { at: 0, rotation: [0, 0, 0], scale: [1, 1, 1] },
+        { at: 0.35, rotation: [0, 0, 0.12] },
+        { at: frame(9), scale: [1, 1, 1], ease: "linear" },
+        { at: frame(10), scale: [1, 0.1, 1] },
+        { at: frame(11), scale: [1, 0.1, 1], ease: "linear" },
+        { at: frame(12), scale: [1, 1, 1] },
+        { at: 0.68, rotation: [0, 0, 0.1] },
+        { at: 0.85, rotation: [0, 0, 0] },
+      ],
+    },
+  },
+};
