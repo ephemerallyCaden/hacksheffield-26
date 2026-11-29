@@ -164,8 +164,9 @@ export function ArScreen({ navigate }: Props) {
 }
 
 /**
- * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit.
- * Interact (or a tap on a "!") grabs the AR view in place, develops it and pops the object's Local out at its anchor.
+ * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit,
+ * removed once its species goes unseen for 2 s (#310). Interact (or a tap on a "!") grabs the AR view in place,
+ * develops it and pops the object's Local out at its anchor.
  */
 function MarkerAr({ navigate }: Props) {
   const navigatorRef = useRef<ViroARSceneNavigator>(null);
@@ -184,6 +185,11 @@ function MarkerAr({ navigate }: Props) {
   const [missed, setMissed] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
+  /**
+   * The label whose "!" the find in progress keeps from expiring, released when the find ends; `null` once its Local
+   * has popped out at the anchor, which keeps it held for good, so no new "!" appears over the Local.
+   */
+  const held = useRef<string | null>(null);
   /** Resolves the grab's wait once React has committed the hidden markers. */
   const markersHidden = useRef<(() => void) | null>(null);
   /** Aborted when AR mode closes, so a find still developing stops retrying. */
@@ -231,19 +237,29 @@ function MarkerAr({ navigate }: Props) {
     [surface],
   );
 
+  /** Hit-tests a candidate and shows its "!"; a label that expired while it waited for a surface leaves the queue instead. */
   const place = useCallback(
     async (candidate: DetectedMarker) => {
       const anchor = await hitTest(hitTestPoint(candidate.box, PixelRatio.get()), candidate.label);
-      if (anchor) show({ ...candidate, anchor });
+      if (!tracker.has(candidate.label)) queue.settle(candidate.label, true);
+      else if (anchor) show({ ...candidate, anchor });
       else queue.settle(candidate.label, false);
     },
-    [hitTest, queue, show],
+    [hitTest, queue, show, tracker],
   );
 
+  /** Counts the event toward each species' "!", removes each detected "!" whose species has expired, and places new ones. */
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
-      for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
+      const created = tracker.push(event);
+      const expired = markersRef.current.filter((m) => m.source === "detected" && !tracker.has(m.label));
+      if (expired.length > 0) {
+        markersRef.current = markersRef.current.filter((m) => !expired.includes(m));
+        setMarkers(markersRef.current);
+        for (const m of expired) console.log(`AR-MARKERS expired ${m.label}`);
+      }
+      for (const candidate of queue.next(event, created)) void place(candidate);
     },
     [place, queue, tracker],
   );
@@ -262,8 +278,10 @@ function MarkerAr({ navigate }: Props) {
 
   const finish = useCallback(() => {
     busy.current = false;
+    if (held.current !== null) tracker.release(held.current);
+    held.current = null;
     setFind(IDLE);
-  }, []);
+  }, [tracker]);
 
   /**
    * After the one-time Gemini notice (#64), hides the markers, grabs the AR view one rendered frame later, and
@@ -272,6 +290,8 @@ function MarkerAr({ navigate }: Props) {
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    held.current = target.label;
+    tracker.hold(target.label);
     setMissed(false);
     await beforeInteract();
     const id = randomUUID();
@@ -312,7 +332,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       setFind({ step: "notice", text: developed.text });
     }
-  }, [beforeInteract, finish]);
+  }, [beforeInteract, finish, tracker]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -323,6 +343,7 @@ function MarkerAr({ navigate }: Props) {
     const { id, target, local } = f;
     if (target.anchor) {
       const { anchor } = target;
+      held.current = null;
       markersRef.current = markersRef.current.filter((m) => m.anchor !== anchor);
       setMarkers(markersRef.current);
       setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor, model: modelFor(local.localId), onSettled: settle }]);
