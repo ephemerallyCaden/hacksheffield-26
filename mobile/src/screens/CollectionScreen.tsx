@@ -20,6 +20,7 @@ import { EmptyJournal } from "../ui/states";
 import { Figures, UiText } from "../ui/Text";
 import { Texture } from "../ui/Texture";
 import { color, layout, size, space, tier as tiers } from "../ui/theme";
+import { tierLook } from "../ui/tier";
 
 type Props = { navigate: Navigate };
 
@@ -132,7 +133,10 @@ function SectionHead({ title, measure, label }: { title: string; measure: string
   );
 }
 
-/** A met Local as a print on its tier's sky, with how often it was met, its tier, lore, its line about the place and where it was met. */
+/**
+ * A met Local as a print on its tier's sky, outlined in its tier's border, with how often it was met, its tier, lore, its
+ * line about the place and where it was met.
+ */
 function Entry({ entry }: { entry: JournalEntry }) {
   if (entry.status === "unmet") return <Silhouette sprite={entry.sprite} />;
   const { name: tierName, sky } = tiers[entry.tier];
@@ -140,7 +144,7 @@ function Entry({ entry }: { entry: JournalEntry }) {
   return (
     <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={label}>
       <View style={styles.printAt}>
-        <Print size={WELL} sky={sky}>
+        <Print size={WELL} sky={sky} outline={tierLook(entry.tier).border}>
           <Portrait sprite={entry.sprite} />
         </Print>
       </View>
