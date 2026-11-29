@@ -1,5 +1,5 @@
 import type { AudioMode } from "expo-audio";
-import { BEATS, POPOUT_CUES, shakeTick, type Beat, type Sfx } from "./beats";
+import { BEATS, POPOUT_CUES, pulsed, shakeTick, type Beat, type Sfx } from "./beats";
 
 /** What the phone does for a beat: React Native's `Vibration` and expo-audio, bound in `device.ts`. */
 export type FeelPlatform = {
@@ -14,6 +14,8 @@ export type Feel = {
   play: (beat: Beat, scene?: (sound: Sfx) => void) => void;
   /** A shake developing the print (#289): a haptic tick, quicker as `progress` (0 to 1) nears full. */
   tick: (progress: number) => void;
+  /** The print resolves into a Local (#290): the resolve beat, its buzz pulsed `pulses` times, once per tier step. */
+  resolve: (pulses: number) => void;
 };
 
 /**
@@ -38,28 +40,36 @@ export function createFeel(platform: FeelPlatform): Feel {
     }
   };
 
+  /** Buzzes `haptic` for `beat` and plays the beat's sound. */
+  const hit = (beat: Beat, haptic: readonly number[], scene?: (sound: Sfx) => void) => {
+    const { sound } = BEATS[beat];
+    buzz(`${beat} haptic`, haptic);
+    if (scene && heard) {
+      scene(sound);
+      return;
+    }
+    if (scene) platform.log(`FEEL ${beat}: the last sound wasn't heard (silent mode?), so ${sound} plays flat`);
+    try {
+      platform.playSound(sound).then(
+        (wasHeard) => {
+          heard = wasHeard;
+        },
+        (error: unknown) => fail(`${beat} sound`, error),
+      );
+    } catch (error) {
+      fail(`${beat} sound`, error);
+    }
+  };
+
   return {
     play(beat, scene) {
-      const { haptic, sound } = BEATS[beat];
-      buzz(`${beat} haptic`, haptic);
-      if (scene && heard) {
-        scene(sound);
-        return;
-      }
-      if (scene) platform.log(`FEEL ${beat}: the last sound wasn't heard (silent mode?), so ${sound} plays flat`);
-      try {
-        platform.playSound(sound).then(
-          (wasHeard) => {
-            heard = wasHeard;
-          },
-          (error: unknown) => fail(`${beat} sound`, error),
-        );
-      } catch (error) {
-        fail(`${beat} sound`, error);
-      }
+      hit(beat, BEATS[beat].haptic, scene);
     },
     tick(progress) {
       buzz("shake tick", shakeTick(progress));
+    },
+    resolve(pulses) {
+      hit("resolve", pulsed(BEATS.resolve.haptic, pulses));
     },
   };
 }
