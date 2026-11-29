@@ -255,8 +255,13 @@ orthographic camera.
   - `"clip"`: each clip is framed on its own, at one scale for all its frames and directions, so it fills `fill` of
     the frame (default 0.75, any outline included). A clip that jumps keeps its headroom at a smaller scale, and the
     others stay large.
-- **Sheet layout:** one row per clip and direction (clips in export order, then directions), one column per frame. The
-  background is clear.
+- **Packing:** with `pack: true` (the house style, #365), each frame is trimmed to the opaque bounds, plus a 2 px clear
+  gutter, of every frame sharing its anchor (its clip's, with `"clip"` framing, else the whole sheet's), and the frames
+  are shelf-packed, tallest first, into the smallest sheet up to 4096 px wide. The rects and anchors in the JSON then
+  describe the trimmed frames, so a reader that draws a rect with its anchor on the creature's point shows exactly the
+  same pixels; `size` stays the frame as rendered. The player's sheet goes from 3072 × 3072 to 2048 × 1919.
+- **Sheet layout** (without `pack`): one row per clip and direction (clips in export order, then directions), one
+  column per frame. The background is clear.
 
 The JSON gives:
 - `size`: [w, h];

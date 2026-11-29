@@ -2059,3 +2059,41 @@ describe("eyes blink alone", () => {
     SLOW,
   );
 });
+
+// ---- Packed sprite sheets: a smaller texture, the same frames ----------------------------------------------------
+
+describe("packed sprite sheets (#365)", () => {
+  it(
+    "pack: with style.sprites.pack, each frame is trimmed and shelf-packed into a smaller sheet, and every frame drawn at its clip's anchor shows exactly the pixels the grid sheet does",
+    () => {
+      const style = { ...STYLE, sprites: { framing: "clip", width: 32, height: 32, smooth: true } };
+      const grid = workspace({ cheerful: CHEERFUL }, style);
+      const packed = workspace({ cheerful: CHEERFUL }, { ...style, sprites: { ...style.sprites, pack: true } });
+      for (const root of [grid, packed]) expect(npmRun(root, "creatures:sprites", "cheerful").code).toBe(0);
+      const load = (root: string) => ({
+        sheet: decodePng(new Uint8Array(readFileSync(out(root, "cheerful-sprites.png")))),
+        meta: JSON.parse(readFileSync(out(root, "cheerful-sprites.json"), "utf8")) as { clips: Record<string, { anchor: [number, number]; frames: Rect[][] }> },
+      });
+      const [before, after] = [load(grid), load(packed)];
+      expect(after.sheet.width * after.sheet.height).toBeLessThan(before.sheet.width * before.sheet.height);
+      expect(Object.keys(after.meta.clips)).toEqual(Object.keys(before.meta.clips));
+      for (const [name, clip] of Object.entries(before.meta.clips)) {
+        const trimmed = after.meta.clips[name];
+        const [dx, dy] = [clip.anchor[0] - trimmed.anchor[0], clip.anchor[1] - trimmed.anchor[1]];
+        clip.frames.forEach((row, d) =>
+          row.forEach((rect, f) => {
+            const [full, cut] = [crop(before.sheet, rect), crop(after.sheet, trimmed.frames[d][f])];
+            for (let i = 0; i < full.width * full.height; i++) {
+              const [x, y] = [(i % full.width) - dx, Math.floor(i / full.width) - dy];
+              const j = x >= 0 && y >= 0 && x < cut.width && y < cut.height ? y * cut.width + x : -1;
+              const alpha = j < 0 ? 0 : cut.alpha[j];
+              expect(alpha, `${name} ${d} ${f} alpha at ${i}`).toBe(full.alpha[i]);
+              if (alpha) expect([...cut.rgb.subarray(j * 3, j * 3 + 3)], `${name} ${d} ${f} colour at ${i}`).toEqual([...full.rgb.subarray(i * 3, i * 3 + 3)]);
+            }
+          }),
+        );
+      }
+    },
+    SLOW,
+  );
+});

@@ -56,6 +56,8 @@ const Style = z
         // "sheet": one scale for the whole sheet; "clip": each clip framed on its own to fill `fill` of the frame.
         framing: z.enum(["sheet", "clip"]).default("sheet"),
         fill: z.number().min(0.25).max(1).default(0.75),
+        // Each frame trimmed to its framing's bounds and the frames packed tight, so the app decodes a smaller sheet (#365).
+        pack: z.boolean().default(false),
       })
       .prefault({}),
   })
