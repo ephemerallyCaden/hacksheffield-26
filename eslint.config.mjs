@@ -19,6 +19,7 @@ export default defineConfig([
     "build/**",
     "next-env.d.ts",
     ".sandboxes/**",
+    "mobile/**",
     "pipeline/**",
     "playwright-report/**",
     "test-results/**",

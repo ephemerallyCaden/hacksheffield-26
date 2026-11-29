@@ -7,6 +7,7 @@ export function describePermissions(statuses: {
   fineLocation: PermissionStatus;
   coarseLocation: PermissionStatus;
 }): string {
-  void statuses;
-  throw new Error("not implemented");
+  const access = (granted: boolean) => (granted ? "granted" : "unavailable");
+  const location = statuses.fineLocation === "granted" || statuses.coarseLocation === "granted";
+  return `Camera access ${access(statuses.camera === "granted")}. Location access ${access(location)}.`;
 }
