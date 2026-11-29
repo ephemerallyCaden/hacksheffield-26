@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Off the Grid · Quackle (field journal card)</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="journal-assets/screen.css" />
+    <style>
+      .page { position: absolute; left: 16px; right: 16px; top: 38px; }
+      .card--hero { width: 380px; }
+      .card--hero .card__inner { gap: 8px; padding: 8px 10px 12px; }
+      .card--hero .card__stage { height: 220px; }
+      .card--hero .card__stage .plate { width: 164px; bottom: 12px; }
+      .card--hero .card__stage .who { width: 192px; bottom: 30px; }
+      .card--hero .card__name { font: 38px/36px var(--font-display); }
+      .card--hero .card__meta { display: flex; gap: 16px; }
+      .sec-head__chip { margin-left: auto; height: 32px; margin-top: -6px; }
+      .stamp { gap: 4px; padding-top: 2px; }
+      .stamp .stamp__place { font-size: 24px; line-height: 22px; letter-spacing: 0; }
+      .met { display: grid; grid-template-columns: 180px 1fr; gap: 14px; align-items: center; }
+      .met__say { display: grid; gap: 6px; }
+      .met__say .t-body { color: var(--ink-soft); }
+      .met__facts { display: flex; gap: 14px; margin-top: 2px; }
+      .sec-head { margin: 16px 0 10px; padding-bottom: 8px; }
+      .sec-head .t-label { color: var(--ink); }
+      .loot { display: flex; gap: 12px; align-items: flex-start; }
+      .loot .stack { display: grid; justify-items: center; gap: 6px; width: 96px; }
+      .loot .cap { font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
+      .slot--lg { width: 84px; height: 84px; }
+      .slot--lg > img.px:first-child { width: 64px; height: 64px; }
+      .badge-lg { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
+      .badge-lg img.px { width: 64px; height: 64px; filter: drop-shadow(0 4px 0 var(--shadow-map)); }
+      .badge-lg .tag { position: absolute; right: -6px; top: -4px; background: var(--action-l); }
+      .dock__mid { display: grid; justify-items: center; gap: 6px; padding-bottom: 14px; }
+    </style>
+  </head>
+  <body class="phone">
+    <div class="screen">
+      <div class="status"><span class="t-tag">00:12</span><span class="t-tag">Sheffield · S11</span></div>
+
+      <div class="page">
+        <article class="card card--hero tier-rare">
+          <div class="card__inner">
+            <div class="card__head"><span class="tag">Rare</span><span class="card__no">No. 002</span></div>
+            <div class="card__stage">
+              <img class="px plate" src="../ui/kit/assets/plate-grass-80.png" alt="" />
+              <img class="px who" src="journal-assets/creature-rubber-duck-96.png" alt="Quackle" />
+              <img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="left: 40px; top: 70px" alt="" />
+              <img class="px card__spark" src="../ui/kit/assets/sparkle-rare.png" style="right: 52px; top: 30px; animation-delay: 0.6s" alt="" />
+            </div>
+            <h1 class="card__name">Quackle</h1>
+            <p class="card__meta"><span>Oddling · oddity</span><span><i style="--r: #07a7a7"></i>Wanderer</span></p>
+            <p class="card__lore">Quackles float far from any bath and never explain how they got there. Squeeze one and it will tell you, at length, about the sea.</p>
+          </div>
+          <span class="card__gems"></span>
+        </article>
+
+        <div class="sec-head"><span class="t-label">Met here</span><span class="chip sec-head__chip"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" />No signal · +1 tier</span></div>
+        <div class="met">
+          <div class="stamp"><span class="stamp__place">Porter Brook</span><span class="stamp__date">SK 34 86</span><span class="stamp__date">29.11.26</span></div>
+          <div class="met__say">
+            <span class="t-tag t-soft">Quackle says</span>
+            <p class="t-body">"This brook runs under half the city. I followed it. Still no sea."</p>
+          </div>
+        </div>
+
+        <div class="sec-head"><span class="t-label">Dropped</span><span class="sec-head__count">3</span></div>
+        <div class="loot">
+          <div class="stack"><div class="badge-lg"><img class="px" src="../../mobile/assets/icons/oddity-badge.png" alt="" /><span class="tag">New</span></div><span class="cap">Oddling<br />badge</span></div>
+          <div class="stack"><div class="slot slot--lg tier-rare"><img class="px" src="../../mobile/assets/icons/odd-sock.png" alt="" /><img class="px slot__pip" src="../ui/kit/assets/gem-rare-sm.png" alt="Rare" /></div><span class="cap">Odd sock</span></div>
+          <div class="stack"><div class="slot slot--lg tier-common"><img class="px" src="../../mobile/assets/icons/lost-button.png" alt="" /></div><span class="cap">Lost button</span></div>
+        </div>
+      </div>
+
+      <nav class="dock">
+        <div class="dock__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-back.png" alt="" /></button><span class="t-tag">Journal</span></div>
+        <div class="dock__mid"><span class="t-tag t-soft">Wanderer · 1 of 2</span></div>
+        <div class="dock__key"><button class="btn btn--icon"><img class="px mirror" src="../ui/kit/assets/icon-back.png" alt="" /></button><span class="t-tag">Next</span></div>
+      </nav>
+    </div>
+  </body>
+</html>

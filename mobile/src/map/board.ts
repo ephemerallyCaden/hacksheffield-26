@@ -1,7 +1,14 @@
-// The demo map pack's shapes (`npm run map:demo`, tools/map/demo.mjs). tools/map/demo.mjs imports the map modules
-// through Node's type stripping, which can't resolve extensionless relative imports, so they import each other for
-// types only.
+// The demo map pack's shapes (`npm run map:demo`, tools/map/demo.mjs), and where a position lies on the board.
+// tools/map/demo.mjs imports the board's layout and drawing modules through Node's type stripping, which can't resolve
+// extensionless relative imports, so they import this module for types only.
 import { latLngToCell } from "h3-js";
+import { HEX_RESOLUTION } from "./reveal";
+
+/** A box as [west, south, east, north], the order of `GET /api/map`'s `bbox`. */
+export type Bounds = [west: number, south: number, east: number, north: number];
+
+/** The demo area's bounding box (design/map/DEMO-AREA.md → Bounding box). */
+export const DEMO_BOUNDS: Bounds = [-1.49498, 53.37967, -1.46667, 53.38516];
 
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
 export type Side = "n" | "ne" | "se" | "s" | "sw" | "nw";
@@ -11,7 +18,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /**
  * `mobile/assets/map/tiles.json`: the tile atlas (design/map/README.md → The atlas), plus the map's overlays, each in
  * the same frame: `fog` (an unrevealed hex, then plain fog for below it), `fog-edge` (its hatched edge on one side, in
- * `sides` order) and `highlight` (the player's hex).
+ * `sides` order), `highlight` (the player's hex), and `hint` and `deadzone` (a faint wash over a hint or dead-zone hex).
  */
 export type Atlas = {
   /** [width, height], and the hex centre's pixel in every frame: arrays, as JSON imports type them. */
@@ -22,7 +29,7 @@ export type Atlas = {
   tiles: Record<string, Rect[]>;
   layers: { ground: Record<string, Rect[]>; props: Record<string, Rect[]> };
   edges: Record<string, Rect[]>;
-  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]>;
+  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"hint" | "deadzone", Rect[]>>;
   /** The map's parchment, round the board. */
   background?: string;
 };
@@ -58,9 +65,6 @@ export type Board = {
   geo: { origin: [number, number]; matrix: [[number, number], [number, number]]; offset: [number, number] };
 };
 
-/** The H3 resolution of the map, the reveal and the server (design/map/DEMO-AREA.md → Decisions). */
-export const RESOLUTION = 9;
-
 /**
  * Where `position` is on the board: its res-9 cell, and its point on the board raised to its hex's height (none off
  * the board). `base` is the point's y at height 0, for the draw order.
@@ -70,7 +74,7 @@ export function locate(board: Board, { lat, lng }: { lat: number; lng: number })
   const [dLat, dLng] = [lat - origin[0], lng - origin[1]];
   const x = offset[0] + matrix[0][0] * dLat + matrix[0][1] * dLng;
   const base = offset[1] + matrix[1][0] * dLat + matrix[1][1] * dLng;
-  const cell = latLngToCell(lat, lng, RESOLUTION);
+  const cell = latLngToCell(lat, lng, HEX_RESOLUTION);
   const height = board.hexes.find((hex) => hex.h3 === cell)?.height ?? 0;
   return { cell, x, y: base - height * board.rise, base };
 }

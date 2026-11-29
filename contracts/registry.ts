@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-response";
 import { ClassifyResult } from "./classify-result";
 import { CoverPack } from "./cover";
+import { DetectionRecording } from "./detection";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
 import { HexInfo, HexInfoSample } from "./hex-info";
@@ -26,6 +27,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "item-category", schema: ItemCategory },
   { dir: "local-catalogue", schema: LocalCatalogue },
   { dir: "marker", schema: Marker },
+  { dir: "detect", schema: DetectionRecording },
   { dir: "loot", schema: Loot },
   { dir: "find-request", schema: FindRequest },
   { dir: "find-result", schema: FindResult },

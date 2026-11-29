@@ -1,22 +1,40 @@
-import { describe, expect, it } from "vitest";
-import { DemoTrack } from "../../../contracts/track";
-import walk from "../../../fixtures/tracks/demo-walk.json";
-import { simulateWalk, type Clock } from "./walk";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import { type Clock, simulateWalk, type WalkPosition } from "./walk";
 
-const track = DemoTrack.parse(walk);
+const track: WalkPosition[] = demoWalk;
 
-describe("Simulate walk (#45, for #16)", () => {
-  it("yields the track's positions on the injected clock's schedule and logs \"simulated position\" once per position", async () => {
-    const start = 5_000;
-    let now = start;
-    const clock: Clock = { now: () => now, sleep: async (ms) => void (now += ms) };
-    const lines: string[] = [];
-    const seen: { at: number; lat: number; lng: number }[] = [];
-    for await (const position of simulateWalk(track, clock, (line) => lines.push(line))) {
-      seen.push({ at: now - start, lat: position.lat, lng: position.lng });
+/** A clock that only moves when the code under test sleeps on it. */
+function fakeClock(start: number): Clock {
+  let now = start;
+  return {
+    now: () => now,
+    sleep: async (ms) => {
+      now += ms;
+    },
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("simulated walk (#45)", () => {
+  test("simulateWalk(track, clock) yields the track's positions on the injected clock's schedule and logs \"simulated position\" once per position, with no UI marker (C2)", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const start = 1_000_000;
+    const clock = fakeClock(start);
+
+    const yielded: WalkPosition[] = [];
+    const elapsedAtYield: number[] = [];
+    for await (const position of simulateWalk(track, clock)) {
+      yielded.push(position);
+      elapsedAtYield.push(clock.now() - start);
     }
-    expect(seen).toEqual(track.map(({ offsetMs, lat, lng }) => ({ at: offsetMs, lat, lng })));
-    expect(lines).toHaveLength(track.length);
-    for (const line of lines) expect(line).toContain("simulated position");
+
+    expect(yielded).toEqual(track);
+    expect(elapsedAtYield).toEqual(track.map((p) => p.offsetMs));
+    const simulatedLines = log.mock.calls.filter((args) => args.some((a) => String(a).includes("simulated position")));
+    expect(simulatedLines).toHaveLength(track.length);
   });
 });

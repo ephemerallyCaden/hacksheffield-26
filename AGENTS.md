@@ -195,6 +195,18 @@ It is the only way tests run. How the queue works: `docs/factory.md`.
 - **Why:** the find happens inside AR. Leaving the AR session to take a photo breaks the loop, and a second camera library fights ARCore for the camera.
 - **Checked by:** reviewer; a follow-up `no-restricted-imports` lint rule in `mobile/` for those packages (V5).
 
+### P3: Vibrant, hue-shifted art; cartoon textures, never dirt
+*Creature and map art never uses grey or black for shading or texture: shadows shift hue, and textures decorate.*
+- **Applies to:** `design/creatures/**`, `design/map/**`, `style.json` palettes, and every `kit.tone` / `kit.texture` call.
+- **Rule:**
+  - Shade tones are hue-shifted (towards cool or red-purple) and stay saturated. Highlights shift warm.
+  - Texture passes are cartoon decoration (painterly grain, dots, stripes, sparkle highlights) in vibrant palette tones, never dirt, grime, scuffs or stains.
+  - No specks on flowers, petals or faces.
+  - **No noise:** no single-pixel spots, speckles, streaks or per-texel `grain`. Texture features are at least 1.2 cm across, painted as a few larger shapes (patches, bold dots, broad stripes, big sparkles).
+  - Ink is only for faces. `design/creatures/STYLE.md` rules 11 and 14 have the detail.
+- **Why:** in the first texture pass, grey grime and near-black shadows made the creatures look dirty and dull, and specks made the flower look allergic.
+- **Checked by:** the `palette` check in `creatures:check` (#98), which rejects ramps whose shades are grey or black or not hue-shifted, textures that use ink or grey, and texture layers whose features are under 1.2 cm or that use `grain`. Also the reviewer and the art owner's gallery review.
+
 ## Adding a rule
 Try to make it a check first (V5). Only if nothing mechanical can catch it, copy this shape: one sentence in italics that a reviewer could check from a diff, then:
 - **Applies to:** which files or features.

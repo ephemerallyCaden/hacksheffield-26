@@ -1,54 +1,60 @@
 import { latLngToCell } from "h3-js";
-import { z } from "zod";
-import { H3Cell } from "../../../contracts/hex-info";
-import { RESOLUTION } from "./board";
 
-/** A key-value store, such as a file on the phone (`fileStore.ts`) or memory in tests. */
-export type KeyValueStore = {
+/** The H3 resolution of a revealable hex. */
+export const HEX_RESOLUTION = 9;
+/** The store key the revealed set lives under. */
+const REVEALED_KEY = "map.revealedHexes";
+
+/** A position on the phone. It never leaves the phone; only H3 cells do (P1). */
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** The key-value store the revealed set persists through (AsyncStorage's shape), injected so tests use memory. */
+export interface KeyValueStore {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
-};
+}
 
-export type Revealer = {
-  /** The newly revealed res-9 cell if `position` is in one the player has never entered, else null. */
-  visit(position: { lat: number; lng: number }): string | null;
-  readonly revealed: ReadonlySet<string>;
-  /** The cell of the last position visited. */
-  readonly current: string | null;
-};
+export interface Revealer {
+  /** Feeds the next position. Returns the res-9 cell if it is entered for the first time, otherwise null. */
+  enter(position: LatLng): string | null;
+  /** Every revealed res-9 cell, the saved ones included. */
+  revealed(): string[];
+}
 
-const KEY = "map.revealed";
-const Saved = z.array(H3Cell);
+export interface RevealerOptions {
+  /** Cells already revealed, e.g. loaded from the store. */
+  revealed?: Iterable<string>;
+}
 
-/** The hexes the player has revealed, starting from `revealed` (a saved set). They stay on the phone (P1). */
-export function createRevealer(revealed: Iterable<string> = []): Revealer {
-  const cells = new Set(revealed);
-  let current: string | null = null;
+export function createRevealer(options: RevealerOptions = {}): Revealer {
+  const cells = new Set(options.revealed ?? []);
   return {
-    visit({ lat, lng }) {
-      current = latLngToCell(lat, lng, RESOLUTION);
-      if (cells.has(current)) return null;
-      cells.add(current);
-      return current;
+    enter({ lat, lng }) {
+      const cell = latLngToCell(lat, lng, HEX_RESOLUTION);
+      if (cells.has(cell)) return null;
+      cells.add(cell);
+      return cell;
     },
-    revealed: cells,
-    get current() {
-      return current;
-    },
+    revealed: () => [...cells],
   };
 }
 
-/** The revealed hexes saved in `store`, or none if they can't be read. */
-export async function loadRevealed(store: KeyValueStore): Promise<string[]> {
-  try {
-    const text = await store.getItem(KEY);
-    return text === null ? [] : Saved.parse(JSON.parse(text));
-  } catch (error) {
-    console.log("could not read the revealed hexes, starting from none", error);
-    return [];
-  }
+export async function saveRevealed(store: KeyValueStore, cells: Iterable<string>): Promise<void> {
+  await store.setItem(REVEALED_KEY, JSON.stringify([...cells]));
 }
 
-export async function saveRevealed(store: KeyValueStore, revealed: Iterable<string>): Promise<void> {
-  await store.setItem(KEY, JSON.stringify([...revealed]));
+/** A missing or unreadable saved set loads as empty. */
+export async function loadRevealed(store: KeyValueStore): Promise<Set<string>> {
+  const raw = await store.getItem(REVEALED_KEY);
+  if (raw === null) return new Set();
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((cell): cell is string => typeof cell === "string"));
+  } catch {
+    return new Set();
+  }
 }

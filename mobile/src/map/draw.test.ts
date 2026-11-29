@@ -57,6 +57,15 @@ describe("the map's revealed-hex overlay (#16)", () => {
     expect(front).toEqual([]);
   });
 
+  it("washes the hint and dead-zone hexes from GET /api/map faintly over their own hex, fogged or not (#62, MAP-STYLE rule 7)", () => {
+    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, hint: [rect(0, 70)], deadzone: [rect(0, 80)] } };
+    const { behind } = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), hints: new Set(["a"]), deadZones: new Set(["c"]) });
+    const props = behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]);
+    expect(behind[props + 1]).toEqual(at(atlas.overlays.hint![0], a));
+    expect(behind.at(-1)).toEqual(at(atlas.overlays.deadzone![0], c));
+    expect(behind.filter((sprite) => sprite.rect === atlas.overlays.hint![0] || sprite.rect === atlas.overlays.deadzone![0])).toHaveLength(2);
+  });
+
   it("draws the props and fog of hexes in front of the player after it, and the rest before it", () => {
     const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
     expect(behind).toEqual([

@@ -94,7 +94,8 @@ function softenBorders({ json, frames }, map, pieces, variants) {
  * - `fog`: a parchment hex with a few large, lighter patches, and a plain one for the fog filling down below a raised
  *   hex. Both reach a pixel past the hex, so fogged neighbours meet without a seam;
  * - `fog-edge`: one per side, diagonal ink hatching just inside it, where the fog meets revealed land;
- * - `highlight`: the player's hex, a warm yellow glow at the ramp's opacity with a bright rim.
+ * - `highlight`: the player's hex, a warm yellow glow at the ramp's opacity with a bright rim;
+ * - `hint` and `deadzone`: a hint hex and a dead-zone hex, washed over faintly.
  */
 function renderOverlays(json, map) {
   const { fog, highlight } = map.ramps;
@@ -118,7 +119,24 @@ function renderOverlays(json, map) {
     if (inside < 0) return null;
     return inside < RIM ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
   });
-  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow] };
+  // Hints and dead zones (#62): a faint wash at the ramp's opacity, with what tells them apart opaque on top, as the
+  // palette notes ask (a violet or indigo wash alone goes grey over olive): a hint's rim and sparkles, a dead zone's
+  // hatching. Each covers the whole hex, never a point (MAP-STYLE rule 7).
+  const { hint, deadzone } = map.ramps;
+  const wash = (ramp) => opaque(ramp.base, Math.round((ramp.alpha ?? 1) * 255));
+  const sparkles = [[-0.35, -0.1], [0.3, -0.2], [0.05, 0.3]].map(([u, v]) => [u * hex.radius, v * hex.radius * 0.8]);
+  const hintFrame = frame(hex, (d, u, v) => {
+    const inside = Math.min(...d);
+    if (inside < 0) return null;
+    if (inside < 2) return opaque(hint.light);
+    const star = sparkles.some(([su, sv]) => (Math.abs(u - su) < 1 && Math.abs(v - sv) < 6) || (Math.abs(v - sv) < 1.5 && Math.abs(u - su) < 4));
+    return star ? opaque(hint.light) : wash(hint);
+  });
+  const deadFrame = frame(hex, (d, u, v) => {
+    if (Math.min(...d) < 0) return null;
+    return Math.round(u - v) % 7 === 0 ? opaque(deadzone.shade) : wash(deadzone);
+  });
+  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], hint: [hintFrame], deadzone: [deadFrame] };
 }
 
 /**

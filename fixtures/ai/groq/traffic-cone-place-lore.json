@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-7e41ac8a-1a0b-4432-a9e5-9163bf2257de",
+  "object": "chat.completion",
+  "created": 1795912388,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"confidence\": 0.96, \"contentFlag\": \"ok\", \"evidence\": \"An orange traffic cone with white reflective bands is prominently displayed on a road.\", \"family\": \"street-furniture\", \"isScreen\": false, \"object\": \"traffic cone\", \"placeLore\": \"We sit on Leavygreave Road, right next to the Diamond building.\", \"speciesId\": \"traffic-cone\"}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.088444055,
+    "prompt_tokens": 1717,
+    "prompt_time": 0.12657003,
+    "completion_tokens": 90,
+    "completion_time": 0.199344162,
+    "total_tokens": 1807,
+    "total_time": 0.325914192
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_8999620a6e",
+  "x_groq": {
+    "id": "req_01m8jbgk2aer7vxhwdmgzvh4hv",
+    "seed": 234969390
+  },
+  "service_tier": "on_demand"
+}

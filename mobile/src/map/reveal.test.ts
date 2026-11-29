@@ -1,47 +1,60 @@
-import { describe, expect, it } from "vitest";
-import { DemoTrack } from "../../../contracts/track";
-import walk from "../../../fixtures/tracks/demo-walk.json";
-import { createRevealer, loadRevealed, saveRevealed, type KeyValueStore } from "./reveal";
+import { latLngToCell } from "h3-js";
+import { describe, expect, test } from "vitest";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import { createRevealer, type KeyValueStore, loadRevealed, saveRevealed } from "./reveal";
 
-const track = DemoTrack.parse(walk);
-// design/map/DEMO-AREA.md → Simulated walk: Weston Park → woodland → path → the Diamond, the demo table's hex.
-const WALK_CELLS = ["8919420cbabffff", "8919420cbbbffff", "8919420cba3ffff", "8919420cbb7ffff"];
-const DIAMOND = "8919420cbb7ffff";
+/** The Diamond's hex, where the demo walk ends (contracts/track.test.ts). */
+const DEMO_HEX = "8919420cbb7ffff";
 
-/** The injected store, in memory. */
-function memoryStore(): KeyValueStore {
-  const items = new Map<string, string>();
+type Position = { offsetMs: number; lat: number; lng: number };
+const track: Position[] = demoWalk;
+
+function memoryStore(data: Map<string, string>): KeyValueStore {
   return {
-    getItem: async (key) => items.get(key) ?? null,
-    setItem: async (key, value) => void items.set(key, value),
+    getItem: async (key) => data.get(key) ?? null,
+    setItem: async (key, value) => {
+      data.set(key, value);
+    },
   };
 }
 
-describe("revealing a hex the first time the player enters it (#45, for #16)", () => {
-  it("reports one new hex for each res-9 cell the demo walk enters for the first time, in order, ending at the Diamond", () => {
+describe("revealing hexes (#45)", () => {
+  test("Given the positions in fixtures/tracks/demo-walk.json, when they're fed to createRevealer() in order, then it reports one \"new hex\" event for each res-9 cell entered for the first time, in order, and the last one is the demo hex", () => {
+    const firstEntries: string[] = [];
+    for (const { lat, lng } of track) {
+      const cell = latLngToCell(lat, lng, 9);
+      if (!firstEntries.includes(cell)) firstEntries.push(cell);
+    }
+
     const revealer = createRevealer();
-    const found = track.map((position) => revealer.visit(position)).filter((cell) => cell !== null);
-    expect(found).toEqual(WALK_CELLS);
-    expect(found.at(-1)).toBe(DIAMOND);
-    expect(revealer.current).toBe(DIAMOND);
+    const events = track.map(({ lat, lng }) => revealer.enter({ lat, lng })).filter((h3) => h3 !== null);
+
+    expect(firstEntries.length).toBeGreaterThan(1);
+    expect(events).toEqual(firstEntries);
+    expect(events[events.length - 1]).toBe(DEMO_HEX);
   });
 
-  it("reports nothing when the player re-enters a cell already revealed in a saved set", () => {
-    const revealer = createRevealer([WALK_CELLS[0]]);
-    expect(revealer.visit(track[0])).toBeNull();
-    expect(revealer.visit(track[4])).toBe(WALK_CELLS[1]);
-    expect(revealer.visit(track[0])).toBeNull();
-    expect(revealer.visit(track[4])).toBeNull();
+  test("Given a cell that's already revealed (from a saved set), re-entering it reports nothing", () => {
+    const { lat, lng } = track[0];
+    const revealer = createRevealer({ revealed: [latLngToCell(lat, lng, 9)] });
+
+    expect(revealer.enter({ lat, lng })).toBeNull();
   });
 
-  it("round-trips the revealed set through an injected key-value store, so it survives an app restart", async () => {
-    const store = memoryStore();
-    const before = createRevealer(await loadRevealed(store));
-    for (const position of track) before.visit(position);
-    await saveRevealed(store, before.revealed);
+  test("The revealed set round-trips through an injected key-value store (save, then load, gives the same cells), so it survives an app restart", async () => {
+    const before = createRevealer();
+    for (const { lat, lng } of track) before.enter({ lat, lng });
+    const cells = before.revealed();
+    expect(cells).toContain(DEMO_HEX);
 
-    const after = createRevealer(await loadRevealed(store));
-    expect([...after.revealed].sort()).toEqual([...WALK_CELLS].sort());
-    expect(track.map((position) => after.visit(position)).filter((cell) => cell !== null)).toEqual([]);
+    const disk = new Map<string, string>();
+    await saveRevealed(memoryStore(disk), cells);
+    expect(disk.size).toBeGreaterThan(0);
+
+    const loaded = await loadRevealed(memoryStore(disk));
+    expect([...loaded].sort()).toEqual([...cells].sort());
+
+    const after = createRevealer({ revealed: loaded });
+    expect(track.map(({ lat, lng }) => after.enter({ lat, lng })).filter((h3) => h3 !== null)).toEqual([]);
   });
 });

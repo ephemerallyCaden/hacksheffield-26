@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "note": "Hand-made stand-in for #14's real recording, shaped like ViroDetectionEvent in @reactvision/react-viro 3.3.0. Screen is 400x800 dp.",
+  "screen": { "width": 400, "height": 800 },
+  "events": [
+    { "detections": [
+      { "label": "traffic cone", "confidence": 0.81, "boundingBox": { "x": 0.1, "y": 0.625, "width": 0.2, "height": 0.15 }, "screenBoundingBox": { "x": 40, "y": 500, "width": 80, "height": 120 } }
+    ] },
+    { "detections": [
+      { "label": "traffic cone", "confidence": 0.81, "boundingBox": { "x": 0.1, "y": 0.625, "width": 0.2, "height": 0.15 }, "screenBoundingBox": { "x": 40, "y": 500, "width": 80, "height": 120 } },
+      { "label": "rubber duck", "confidence": 0.74, "boundingBox": { "x": 0.425, "y": 0.475, "width": 0.15, "height": 0.0625 }, "screenBoundingBox": { "x": 170, "y": 380, "width": 60, "height": 50 } }
+    ] },
+    { "detections": [
+      { "label": "traffic cone", "confidence": 0.81, "boundingBox": { "x": 0.1, "y": 0.625, "width": 0.2, "height": 0.15 }, "screenBoundingBox": { "x": 40, "y": 500, "width": 80, "height": 120 } },
+      { "label": "person", "confidence": 0.9, "boundingBox": { "x": 0.375, "y": 0.125, "width": 0.25, "height": 0.375 }, "screenBoundingBox": { "x": 150, "y": 100, "width": 100, "height": 300 } }
+    ] },
+    { "detections": [
+      { "label": "rubber duck", "confidence": 0.74, "boundingBox": { "x": 0.425, "y": 0.475, "width": 0.15, "height": 0.0625 }, "screenBoundingBox": { "x": 170, "y": 380, "width": 60, "height": 50 } },
+      { "label": "person", "confidence": 0.9, "boundingBox": { "x": 0.375, "y": 0.125, "width": 0.25, "height": 0.375 }, "screenBoundingBox": { "x": 150, "y": 100, "width": 100, "height": 300 } }
+    ] },
+    { "detections": [
+      { "label": "potted plant", "confidence": 0.69, "boundingBox": { "x": 0.7, "y": 0.5625, "width": 0.225, "height": 0.2 }, "screenBoundingBox": { "x": 280, "y": 450, "width": 90, "height": 160 } },
+      { "label": "person", "confidence": 0.9, "boundingBox": { "x": 0.375, "y": 0.125, "width": 0.25, "height": 0.375 }, "screenBoundingBox": { "x": 150, "y": 100, "width": 100, "height": 300 } }
+    ] },
+    { "detections": [
+      { "label": "potted plant", "confidence": 0.69, "boundingBox": { "x": 0.7, "y": 0.5625, "width": 0.225, "height": 0.2 }, "screenBoundingBox": { "x": 280, "y": 450, "width": 90, "height": 160 } }
+    ] },
+    { "detections": [
+      { "label": "rubber duck", "confidence": 0.74, "boundingBox": { "x": 0.425, "y": 0.475, "width": 0.15, "height": 0.0625 }, "screenBoundingBox": { "x": 170, "y": 380, "width": 60, "height": 50 } },
+      { "label": "potted plant", "confidence": 0.69, "boundingBox": { "x": 0.7, "y": 0.5625, "width": 0.225, "height": 0.2 }, "screenBoundingBox": { "x": 280, "y": 450, "width": 90, "height": 160 } }
+    ] },
+    { "detections": [
+      { "label": "rubber duck", "confidence": 0.74, "boundingBox": { "x": 0.425, "y": 0.475, "width": 0.15, "height": 0.0625 }, "screenBoundingBox": { "x": 170, "y": 380, "width": 60, "height": 50 } }
+    ] },
+    { "detections": [
+      { "label": "traffic cone", "confidence": 0.81, "boundingBox": { "x": 0.1, "y": 0.625, "width": 0.2, "height": 0.15 }, "screenBoundingBox": { "x": 40, "y": 500, "width": 80, "height": 120 } },
+      { "label": "rubber duck", "confidence": 0.74, "boundingBox": { "x": 0.425, "y": 0.475, "width": 0.15, "height": 0.0625 }, "screenBoundingBox": { "x": 170, "y": 380, "width": 60, "height": 50 } },
+      { "label": "potted plant", "confidence": 0.69, "boundingBox": { "x": 0.7, "y": 0.5625, "width": 0.225, "height": 0.2 }, "screenBoundingBox": { "x": 280, "y": 450, "width": 90, "height": 160 } }
+    ] },
+    { "detections": [] },
+    { "detections": [
+      { "label": "traffic cone", "confidence": 0.81, "boundingBox": { "x": 0.1, "y": 0.625, "width": 0.2, "height": 0.15 }, "screenBoundingBox": { "x": 40, "y": 500, "width": 80, "height": 120 } },
+      { "label": "potted plant", "confidence": 0.69, "boundingBox": { "x": 0.7, "y": 0.5625, "width": 0.225, "height": 0.2 }, "screenBoundingBox": { "x": 280, "y": 450, "width": 90, "height": 160 } }
+    ] }
+  ]
+}

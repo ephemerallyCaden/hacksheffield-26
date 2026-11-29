@@ -18,8 +18,22 @@ adb reverse tcp:8081 tcp:8081
 npx expo start --dev-client --localhost
 ```
 
-Open the installed dev client and select **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
+Open the installed dev client. It opens on the map screen; select **Debug** to open the debug panel, then **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
 
-Select **Open map** for the map of the demo area (#16): drag to pan, and select **Simulate walk** to walk the demo track from Weston Park to the Diamond, revealing each hex as the adventurer enters it. Metro's log shows "simulated position" for each step. Revealed hexes are saved in the app's documents and survive a restart. The map draws with `@shopify/react-native-skia`, a native module, so rebuild the development client after pulling it in. Its art (`assets/map/`) comes from `npm run map:demo` at the repository root, and the adventurer's sprite sheet (`assets/sprites/player-sprites.*`) from `npm run creatures:sprites -- player` with `design/creatures/src/player.mjs` (#10). Each clip is framed at its own scale and anchor; the map draws every clip at the idle clip's scale, its anchor on the player's point, so the adventurer keeps its size and its feet stay on the hex.
+The map screen (#16) draws the demo area as a hand-drawn hex board with `@shopify/react-native-skia`, a native module, so rebuild the development client after pulling it in. Drag to pan, and select **Simulate walk** to walk the demo track from Weston Park to the Diamond: the adventurer runs from hex to hex, each hex is revealed the first time it's entered, and "Something stirs here" offers AR. Metro's log shows "simulated position" for each step. Revealed hexes are saved on the phone and survive a restart. Hint and dead-zone hexes from `GET /api/map` lie over the board as faint washes (the dead zones hatched), cached for when there's no signal. The board's art (`assets/map/`) comes from `npm run map:demo` at the repository root, and the adventurer's sprite sheet (`assets/sprites/player-sprites.*`) from `npm run creatures:sprites -- player` with `design/creatures/src/player.mjs` (#10). Each clip is framed at its own scale and anchor; the map draws every clip at the idle clip's scale, its anchor on the player's point, so the adventurer keeps its size and its feet stay on the hex.
 
-Select **Check device permissions** to request camera and location access. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.
+Select **Check device permissions** to request camera and location access. **Forget revealed hexes** clears the saved reveal, so **Simulate walk** reveals the demo walk's hexes again. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.
+
+## Release APK
+
+A release build embeds the JS bundle, so it needs no Metro server. Prebuild copies the detector model from `android-assets/` into the APK (`plugins/with-android-assets.js`).
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+npx expo prebuild -p android --clean
+(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb reverse tcp:3000 tcp:3000
+```
+
+The phone may ask to confirm the USB install (Play Protect). On launch, logcat shows `ONNX Runtime inference provider registered`.

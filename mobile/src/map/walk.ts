@@ -1,20 +1,23 @@
-import type { DemoTrack, TrackPosition } from "../../../contracts/track";
+/** One position of the demo track (contracts/track.ts → TrackPosition). */
+export interface WalkPosition {
+  offsetMs: number;
+  lat: number;
+  lng: number;
+}
 
-export type Clock = { now(): number; sleep(ms: number): Promise<void> };
+/** Time, injected so tests don't wait on a real clock. */
+export interface Clock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
 
-/** The phone's clock. */
-export const systemClock: Clock = { now: () => Date.now(), sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
-
-/**
- * "Simulate walk": the track's positions, each at its `offsetMs` from the start on `clock`, logging "simulated
- * position" for each (C2: a log line, no UI marker).
- */
-export async function* simulateWalk(track: DemoTrack, clock: Clock, log: (line: string) => void = console.log): AsyncGenerator<TrackPosition> {
+/** Yields each track position at its `offsetMs` from the start, logging "simulated position" for each (C2). */
+export async function* simulateWalk(track: readonly WalkPosition[], clock: Clock): AsyncGenerator<WalkPosition> {
   const start = clock.now();
-  for (const [n, position] of track.entries()) {
-    const wait = start + position.offsetMs - clock.now();
+  for (const position of track) {
+    const wait = position.offsetMs - (clock.now() - start);
     if (wait > 0) await clock.sleep(wait);
-    log(`simulated position ${n + 1}/${track.length}`);
+    console.log(`simulated position ${position.offsetMs}ms`);
     yield position;
   }
 }

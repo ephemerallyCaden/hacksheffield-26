@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="map-screens.css" />
+    <style>
+      /* The splash is the journal's leather cover. The game's name is live text (name TBD): change it here only. */
+      body.phone { background: #af4442 url("map-assets/cover.png") 0 0 / 412px 916px no-repeat; }
+      .emblem { position: absolute; left: 0; right: 0; top: 96px; height: 260px; }
+      .emblem .t { position: absolute; }
+      .emblem .t .plate { position: absolute; left: 0; bottom: 0; width: 116px; }
+      .emblem .t .who { position: absolute; left: 10px; bottom: 22px; width: 96px; }
+      .emblem .t--a { left: 32px; top: 132px; width: 116px; height: 128px; }
+      .emblem .t--b { left: 148px; top: 92px; width: 116px; height: 168px; }
+      .emblem .t--b .who { left: -22px; bottom: 6px; width: 160px; }
+      .emblem .t--c { left: 264px; top: 132px; width: 116px; height: 128px; }
+      .emblem .marker { position: absolute; left: 176px; top: 0; }
+      .title {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 368px;
+        text-align: center;
+        font: 75px/68px var(--font-display);
+        color: var(--paper-l);
+        letter-spacing: 1px;
+        text-shadow:
+          var(--ink-text),
+          0 6px 0 var(--ink),
+          4px 6px 0 var(--ink),
+          -4px 6px 0 var(--ink),
+          0 10px 0 var(--leather-s),
+          4px 10px 0 var(--leather-s),
+          -4px 10px 0 var(--leather-s);
+      }
+      .title span { display: block; color: var(--action); }
+      .tagline { position: absolute; left: 44px; right: 44px; top: 596px; padding: 12px 14px 14px; text-align: center; text-wrap: balance; }
+      .start { position: absolute; left: 24px; right: 24px; bottom: 104px; display: grid; gap: 18px; }
+      .start .btn { width: 100%; height: 64px; font-size: 38px; }
+      .foot { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: center; gap: 18px; color: var(--paper-l); }
+      .foot .t-tag { text-shadow: 0 2px 0 var(--leather-s); }
+    </style>
+  </head>
+  <body class="phone">
+    <div class="emblem" aria-hidden="true">
+      <div class="t t--a"><img class="px plate" src="../ui/kit/assets/plate-path-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-traffic-cone-48.png" alt="" /></div>
+      <div class="t t--c"><img class="px plate" src="../ui/kit/assets/plate-grass-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-rubber-duck-48.png" alt="" /></div>
+      <div class="t t--b"><img class="px plate" src="../ui/kit/assets/plate-moor-56.png" alt="" /><img class="px who" src="map-assets/player-idle-s.png" alt="" /></div>
+      <div class="marker"><img class="px marker__gem" src="../ui/kit/assets/marker.png" alt="" /></div>
+    </div>
+
+    <h1 class="title">Off the <span>Grid</span></h1>
+
+    <div class="panel tagline">
+      <p class="t-body-lg">A field journal of the paths less trodden.</p>
+    </div>
+
+    <div class="start">
+      <button class="btn">Start exploring</button>
+    </div>
+    <div class="foot"><span class="t-tag">Credits</span><span class="t-tag">·</span><span class="t-tag">HackSheffield 11</span></div>
+  </body>
+</html>

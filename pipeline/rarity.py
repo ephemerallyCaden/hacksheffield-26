@@ -10,6 +10,8 @@ score, reversed, so the most documented hex is 0 and the least documented is 100
 Writes data/hexes.json (gitignored), fixtures/rarity/sample.v1.json (the HexInfoSample fixture) and
 data/rarity-preview.png (gitignored). API responses are cached in data/raw/ (gitignored); --refresh re-fetches.
 Needs fixtures/terrain/sample.v1.json (pipeline/terrain.py) for elevation and terrain.
+Place facts (#73) are hand-written in pipeline/place-facts.json (h3 → up to 3 sourced facts) and copied into the
+matching hexes' placeFacts; every source there must be listed in ATTRIBUTION.md.
 Install: pip install -r pipeline/requirements-terrain.txt (use a short venv path on Windows).
 """
 import argparse
@@ -131,6 +133,11 @@ def main():
     # signal is worst, off the walk so the demo's own path keeps signal.
     dead_zones = sorted((c for c in cells if c not in WALK), key=lambda c: terrain[c]["elevation"])[:DEAD_ZONE_HINTS]
 
+    place_facts = json.loads((ROOT / "pipeline" / "place-facts.json").read_text(encoding="utf-8"))
+    off_board = sorted(set(place_facts) - set(cells))
+    if off_board:
+        raise SystemExit(f"pipeline/place-facts.json has hexes off the board: {off_board}")
+
     records = []
     for c in cells:
         cats = [k for k, _ in items.get(c, Counter()).most_common(6)]
@@ -146,6 +153,8 @@ def main():
             "gem": c in gems,
             "deadZoneHint": c in dead_zones,
         })
+        if c in place_facts:
+            records[-1]["placeFacts"] = place_facts[c]["facts"]
 
     for path in (ROOT / "data" / "hexes.json", ROOT / "fixtures" / "rarity" / "sample.v1.json"):
         path.parent.mkdir(parents=True, exist_ok=True)

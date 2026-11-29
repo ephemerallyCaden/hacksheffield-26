@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Map, walking · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="map-screens.css" />
+  </head>
+  <body class="phone">
+    <!-- Mid-walk: the player runs north-east from the path hex (3,1) into the town hex (4,1), whose fog is peeling open. -->
+    <main class="world" style="--cx: 667; --cy: 394; --sx: 200; --sy: 380" aria-label="Map">
+      <img class="board" src="map-assets/board.png" alt="" />
+      <img class="layer" src="map-assets/fog-walk.png" alt="" />
+      <img class="layer" src="map-assets/hint-gem.png" alt="" />
+      <img class="layer" src="map-assets/trail-walk.png" alt="" />
+      <img class="pulse" src="map-assets/target.png" style="left: 647px; top: 334.5px; width: 136px; height: 72px" alt="" />
+      <img class="who" src="map-assets/player-run-ne.png" style="--hx: 664; --hy: 398" alt="You, walking" />
+      <img class="spark" src="../ui/kit/assets/sparkle-action.png" style="left: 668px; top: 340px" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-action.png" style="left: 752px; top: 352px; animation-delay: 0.4s" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-legendary.png" style="left: 700px; top: 318px; animation-delay: 0.8s" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-action.png" style="left: 742px; top: 392px; animation-delay: 0.2s" alt="" />
+      <span class="float" style="left: 724px; top: 300px">+1 hex</span>
+    </main>
+
+    <div class="status"><span class="t-tag">10:43</span><span class="t-tag">Sheffield · S1</span></div>
+    <header class="profile">
+      <div class="level" aria-label="Level 7"><span class="level__n">7</span></div>
+      <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
+      <div class="xp"><div class="xp__track" style="--xp: 64%"><div class="xp__fill"></div></div></div>
+    </header>
+
+    <div class="chips"><span class="chip"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" />Off-grid ready</span></div>
+
+    <nav class="hud">
+      <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
+      <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
+      <div class="hud__key"><button class="btn btn--icon is-pressed" aria-pressed="true"><img class="px" src="../ui/kit/assets/icon-walk.png" alt="" /></button><span class="t-tag">Walking</span></div>
+    </nav>
+  </body>
+</html>

@@ -1,34 +1,99 @@
 {
-  "name": "Off the Grid low-poly",
+  "name": "Locals vibrant toy low-poly (v2.1 hue-shifted)",
   "mode": "lowpoly",
   "seed": 26,
   "palette": {
-    "ink": "#222034",
-    "white": "#f4f1e8",
-    "cream": "#e8d9b5",
-    "orange": "#f26b1d",
-    "red": "#c8323a",
-    "yellow": "#f2c14e",
-    "leaf": "#6aa84f",
-    "moss": "#3f6b3a",
-    "sky": "#5fa8d3",
-    "navy": "#2c4a7a",
-    "stone": "#8f8f88",
-    "wood": "#8b5a33"
+    "orange": "#ff6a1a",
+    "orange-light": "#ffb347",
+    "orange-shade": "#d63a3a",
+    "yellow": "#ffc21a",
+    "yellow-light": "#fff07a",
+    "yellow-shade": "#f07c1a",
+    "green": "#3fbf5a",
+    "green-light": "#b8ec6a",
+    "green-shade": "#1c8a7a",
+    "purple": "#8a6cff",
+    "purple-light": "#d6a6ff",
+    "purple-shade": "#4a3fbf",
+    "cream": "#fff1d6",
+    "cream-light": "#fffbe8",
+    "cream-shade": "#f0b98a",
+    "pink": "#ff6fa3",
+    "pink-light": "#ffc8b8",
+    "pink-shade": "#c23a8a",
+    "red": "#f2392b",
+    "red-light": "#ff9a5c",
+    "red-shade": "#b8225a",
+    "sky": "#3fb6f2",
+    "sky-light": "#b8f5e8",
+    "sky-shade": "#3a5fd1",
+    "stone": "#b8a894",
+    "stone-light": "#efe3c8",
+    "stone-shade": "#7a6a8a",
+    "terracotta": "#e0663a",
+    "terracotta-light": "#ffb07a",
+    "terracotta-shade": "#a8344a",
+    "wire": "#3a2f5a",
+    "wire-light": "#6a5a8a",
+    "wire-shade": "#24204a",
+    "white": "#f7f3ea",
+    "white-light": "#ffffff",
+    "white-shade": "#d8c8e0",
+    "rust": "#d9631a",
+    "rust-light": "#ff9a3c",
+    "rust-shade": "#a8401f",
+    "moss": "#6aa832",
+    "moss-light": "#a8d84a",
+    "moss-shade": "#3a7a3a",
+    "ink": "#2a1f3d",
+    "navy": "#2c4f9e",
+    "navy-light": "#5a86d6",
+    "navy-shade": "#2a2f72"
   },
-  "material": { "roughness": 0.9, "metalness": 0 },
-  "segments": { "radial": 8, "height": 1, "sphereDetail": 1 },
-  "jitter": 0.0015,
-  "voxel": { "size": 0.02 },
-  "face": { "type": "dots", "color": "ink", "eyeSize": 0.012, "eyeSpacing": 0.034 },
-  "outline": { "color": "ink", "thickness": 0.0025 },
+  "material": {
+    "roughness": 1,
+    "metalness": 0
+  },
+  "segments": {
+    "radial": 8,
+    "height": 1,
+    "sphereDetail": 1
+  },
+  "jitter": 0.002,
+  "voxel": {
+    "size": 0.02
+  },
+  "face": {
+    "type": "dots",
+    "color": "ink",
+    "eyeSize": 0.034,
+    "eyeSpacing": 0.095
+  },
+  "outline": {
+    "color": "ink",
+    "thickness": 0.004
+  },
   "budgets": {
-    "triangles": 800,
-    "materials": 6,
-    "kb": 150,
-    "height": { "min": 0.12, "max": 0.35 },
+    "triangles": 3000,
+    "materials": 15,
+    "kb": 400,
+    "height": {
+      "min": 0.45,
+      "max": 0.55
+    },
     "baseTolerance": 0.005,
     "centreTolerance": 0.1
   },
-  "render": { "background": "#dfe8d8", "hero": 512, "tile": 320 }
+  "render": {
+    "background": "#dfe8d8",
+    "hero": 512,
+    "tile": 320
+  },
+  "sprites": {
+    "width": 128,
+    "height": 128,
+    "outline": 2,
+    "framing": "clip",
+    "fill": 0.75
+  }
 }

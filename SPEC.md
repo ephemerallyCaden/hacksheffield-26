@@ -73,7 +73,7 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 
 ## AR
 - **AR mode** (P1): `ViroARSceneNavigator` with `depthEnabled`, so it uses ARCore depth where the phone supports it.
-- **Detection:** `<ViroObjectDetector>` from `@reactvision/react-viro-onnx`, running a YOLOE model exported with the species names as its classes. It's bundled as a `.onnx` in the Android assets and set with the `model` prop, with `maxFPS={5}` and `confidenceThreshold={0.5}`.
+- **Detection:** `<ViroObjectDetector>` from `@reactvision/react-viro` (3.3.0), with `@reactvision/react-viro-onnx` providing the ONNX inference engine, running a YOLOE model exported with the species names as its classes. It's bundled as `assets/models/<name>.onnx` in the APK (#173) and set with the `model` prop (`yoloe-26n-text`, `mode="prompt-free"`), with `maxFPS={5}` and `confidenceThreshold={0.5}`.
   - It reads the AR session's own camera feed, so there's no second camera session (another camera library would conflict with ARCore).
   - It only sees the central ~55–60% of the vertical view, and runs on arm64 phones only.
   - On Android it reports a screen bounding box in dp, not a world position.
