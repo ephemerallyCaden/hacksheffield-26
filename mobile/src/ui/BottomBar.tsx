@@ -4,13 +4,13 @@ import { Disc } from "./Disc";
 import type { IconName } from "./Icon";
 import { Key } from "./Key";
 
-type Action = { icon: IconName; label: string; onPress?: () => void; accessibilityHint?: string };
+type Action = { icon: IconName; label: string; onPress?: () => void; accessibilityLabel?: string; accessibilityHint?: string; disabled?: boolean };
 
 type Props = {
   onJournal?: () => void;
   /** The round primary in the middle: AR, or the amber Open AR when something stirs (#486). */
   primary: Action & { busy?: boolean; awake?: boolean; onLongPress?: () => void };
-  /** The key on the right, if any: "Not now" when something stirs. Without one, the disc stays centred. */
+  /** The key on the right, if any: "Not now" when something stirs, Walk at rest (#505). Without one, the disc stays centred. */
   end?: Action;
 };
 

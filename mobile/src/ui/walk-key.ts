@@ -3,5 +3,5 @@ export type WalkKey = { icon: "walk"; label: string; accessibilityLabel: string;
 
 /** The Walk key, `walking` or not. */
 export function walkKey(walking: boolean): WalkKey {
-  throw new Error("not implemented");
+  return { icon: "walk", label: "Walk", accessibilityLabel: "Simulate walk", disabled: walking };
 }

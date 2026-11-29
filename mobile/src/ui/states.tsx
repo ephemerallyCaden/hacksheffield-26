@@ -9,12 +9,15 @@ import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
 import { Figures, UiText } from "./Text";
 import { space } from "./theme";
+import { walkKey } from "./walk-key";
 
 // The designed states of the demo path (design/screens/), built from the kit so #16, #20 and #60 can drop them in.
 
 type MapSheetProps = {
   onJournal: () => void;
   onAr: () => void;
+  /** The small Walk key beside the disc (#505): the demo's quick walk, as Demo controls → Simulate walk. */
+  onWalk?: () => void;
   /** A demo walk is running (#486: started from the demo controls); the line over the keys says so. */
   walking?: boolean;
   /** At rest, the line over the keys: the city's % explored (#298), else an invitation to walk. */
@@ -27,8 +30,8 @@ type MapSheetProps = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-/** The map's sheet at rest: Journal and the round AR disc, the real app's main action (#16, #486). */
-export function MapSheet({ onJournal, onAr, walking = false, caption, progress, notice, onLayout }: MapSheetProps) {
+/** The map's sheet at rest: Journal, the round AR disc, the real app's main action (#16, #486), and a small Walk key (#505). */
+export function MapSheet({ onJournal, onAr, onWalk, walking = false, caption, progress, notice, onLayout }: MapSheetProps) {
   const disc = primaryDisc(walking ? "walking" : "rest");
   const measured = !walking && progress !== undefined;
   return (
@@ -42,6 +45,7 @@ export function MapSheet({ onJournal, onAr, walking = false, caption, progress, 
       <BottomBar
         onJournal={onJournal}
         primary={{ icon: disc.icon, label: disc.label, awake: disc.awake, onPress: onAr, accessibilityHint: "Opens AR to look for Locals" }}
+        end={onWalk && { ...walkKey(walking), onPress: onWalk, accessibilityHint: "Walks the demo track" }}
       />
     </Sheet>
   );
