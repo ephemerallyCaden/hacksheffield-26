@@ -1,6 +1,6 @@
 // The fog of war (#312): which board pixels the fog covers, and where the real streets show through it. Imported by
 // tools/map/demo.mjs through Node's type stripping, so it imports other modules for types only.
-import type { Board, BoardHex } from "./board";
+import type { Board, BoardHex, Side } from "./board";
 
 /** A mask over the board, `width` × `height` cells of `scale` board px each, a byte a cell (0 to 255). */
 export type Mask = { width: number; height: number; scale: number; data: Uint8Array };
@@ -8,8 +8,29 @@ export type Mask = { width: number; height: number; scale: number; data: Uint8Ar
 /** A hex on screen: its circumradius in board px, and how far a row is squashed (row pitch over √3 · radius). */
 export type HexShape = { radius: number; squash: number };
 
-/** An OSM way: its `highway` kind and its points as [lat, lng]. */
-export type StreetWay = { kind: string; points: [number, number][] };
+/** An OSM way: its `highway` kind, whether it has a name, and its points as [lat, lng]. */
+export type StreetWay = { kind: string; named?: boolean; points: [number, number][] };
+
+/** A path in a hex's own metres, as the town plan and the tiles take it: [x, z] from its centre, z towards the front. */
+export type HexPath = { points: [number, number][]; width: number };
+
+/** The board and its geometry for laying streets into its hexes: board px per metre of the model, and a hex's shape. */
+export type StreetBoard = { board: Board; shape: HexShape; pixelsPerMetre: number };
+
+/** The ways explored hexes show (#332): every named way, and the unnamed footways, paths, steps and pedestrian ways long enough. */
+export function mainWays(ways: readonly StreetWay[]): StreetWay[] {
+  throw new Error(`not implemented: mainWays over ${ways.length} ways`);
+}
+
+/** Each hex's stretch of `ways` in its own metres. */
+export function hexPaths(streets: StreetBoard, ways: readonly StreetWay[]): Map<string, HexPath[]> {
+  throw new Error(`not implemented: hexPaths for ${streets.board.hexes.length} hexes, ${ways.length} ways`);
+}
+
+/** The sides each hex's `ways` cross into a neighbour by. */
+export function streetCrossings(streets: StreetBoard, ways: readonly StreetWay[]): Map<string, Side[]> {
+  throw new Error(`not implemented: streetCrossings for ${streets.board.hexes.length} hexes, ${ways.length} ways`);
+}
 
 // The develop edge (design/motion.md): the revealed mask blurred 6 board px, plus noise 0.9 × n − 0.45, cut at 0.5.
 const [BLUR, NOISE] = [6, 0.9];

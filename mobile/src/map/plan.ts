@@ -37,6 +37,8 @@ export type TownHex = {
   /** The sides with town across them. Houses and gardens may reach over its south-facing ones, and keep clear of the
    * others, which belong to the town beside it. */
   town?: Side[];
+  /** Its real streets (#332), in its own metres: laid instead of streets from its sides, and lined with its houses. */
+  paths?: TownPlan["paths"];
 };
 
 /**
