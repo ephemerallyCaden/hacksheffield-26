@@ -1,5 +1,6 @@
 import type { PublicArea, PublicBadge, PublicProfile } from "../../../contracts/public-profile";
 import type { Tier } from "../../../contracts/tier";
+import type { ApiClient } from "../api/client";
 import type { ApiError } from "../api/request";
 import type { PlayerFetch } from "../api/social";
 import { tier as tierTokens } from "../ui/theme";
@@ -94,4 +95,8 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     default:
       return state;
   }
+}
+
+export async function loadPlayer(_client: ApiClient, _playerId: string): Promise<PlayerAction> {
+  throw new Error("not implemented");
 }
