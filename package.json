@@ -20,7 +20,8 @@
     "creatures:sprites": "node tools/creatures/cli.mjs sprites",
     "map:tiles": "node tools/map/cli.mjs tiles",
     "map:preview": "node tools/map/cli.mjs preview",
-    "map:demo": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/map/cli.mjs demo"
+    "map:demo": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/map/cli.mjs demo",
+    "post:preview": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/post/preview.mjs"
   },
   "dependencies": {
     "@google/genai": "3.6.1",
@@ -40,6 +41,7 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "canvaskit-wasm": "0.41.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "gltf-validator": "2.0.0-dev.3.10",
