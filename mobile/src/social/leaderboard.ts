@@ -1,8 +1,10 @@
 import type { LeaderboardEntry } from "../../../contracts/leaderboard";
 import { Progression } from "../../../contracts/progression";
 import progressionJson from "../../../fixtures/progression/default.v1.json";
-import type { LeaderboardFetch } from "../api/social";
+import type { ApiClient } from "../api/client";
+import { cachedProfile } from "../api/profile-cache";
 import type { ApiError } from "../api/request";
+import { fetchLeaderboard, type LeaderboardFetch } from "../api/social";
 
 /** A player as the leaderboard lists them. */
 export type LeaderboardRow = {
@@ -23,17 +25,23 @@ export type LeaderboardRow = {
   label: string;
 };
 
-/** What the leaderboard screen shows. */
+/** What the leaderboard screen shows. `refreshing`: the rows are the kept list, and a fresh one is on its way (#413). */
 export type LeaderboardState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; rows: LeaderboardRow[] };
+  | { status: "ready"; rows: LeaderboardRow[]; refreshing: boolean };
 
 /** `me` is the phone's player (`PlayerProfile.id`), or null when the profile couldn't be had. */
 export type LeaderboardAction = { type: "loaded"; board: LeaderboardFetch; me: string | null } | { type: "retry" };
 
-/** The screen opens loading. */
+/** With nothing kept, the screen opens loading. */
 export const initialLeaderboard: LeaderboardState = { status: "loading" };
+
+/** The last good board and the phone's player then, kept while the app runs (#413). */
+export type LeaderboardCache = { kept: { entries: LeaderboardEntry[]; me: string | null } | null };
+
+/** The app's cache: the screen unmounts on the way to a profile, and this keeps its list for the way back. */
+export const leaderboardCache: LeaderboardCache = { kept: null };
 
 /** The labels the server gives for the res-7 areas explored, lowest first (`src/server/progression.ts`). */
 const STATUSES = Progression.parse(progressionJson).localStatus.map((status) => status.label);
@@ -86,10 +94,30 @@ export function leaderboardReducer(state: LeaderboardState, action: LeaderboardA
       return { status: "loading" };
     case "loaded": {
       const { board, me } = action;
-      if (board.kind !== "leaderboard") return { status: "error", message: ERROR_MESSAGES[board.kind] };
-      return { status: "ready", rows: rowsOf(board.entries, me) };
+      if (board.kind === "leaderboard") return { status: "ready", rows: rowsOf(board.entries, me), refreshing: false };
+      if (state.status === "ready") return { ...state, refreshing: false };
+      return { status: "error", message: ERROR_MESSAGES[board.kind] };
     }
     default:
       return state;
   }
+}
+
+/** The state the screen opens in: the kept list at once, refreshing in the background, or loading when none is kept. */
+export function openLeaderboard(cache: LeaderboardCache): LeaderboardState {
+  if (!cache.kept) return initialLeaderboard;
+  return { status: "ready", rows: rowsOf(cache.kept.entries, cache.kept.me), refreshing: true };
+}
+
+/**
+ * Fetches the board and keeps a good one in `cache` for the next visit. The phone's player is the profile the map saved
+ * from `GET /api/me`; without one, no row is "you". A failed refresh leaves the kept list on screen, with a log line
+ * (C2). Never throws.
+ */
+export async function refreshLeaderboard(cache: LeaderboardCache, client: ApiClient): Promise<LeaderboardAction> {
+  const [board, profile] = await Promise.all([fetchLeaderboard(client), cachedProfile(client.store)]);
+  const me = profile?.id ?? null;
+  if (board.kind === "leaderboard") cache.kept = { entries: board.entries, me };
+  else if (cache.kept) console.warn(`leaderboard: refresh failed (${board.kind}); showing the kept list`);
+  return { type: "loaded", board, me };
 }
