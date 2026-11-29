@@ -5,6 +5,7 @@ import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
 import { color, space } from "./theme";
 import { useEnter } from "./useMotion";
+import { WaypointsText } from "./WaypointsText";
 
 const SETTLE = 16;
 
@@ -17,7 +18,10 @@ type Props = {
   working?: boolean;
 };
 
-/** Transient news on ink, with at most one action and no shadow. It settles in from above and is announced politely. */
+/**
+ * Transient news on ink, with at most one action and no shadow. It settles in from above and is announced politely. A
+ * Waypoints amount in its title shows as the star and the number ("12 Waypoints left" → ✦ 12 left).
+ */
 export function Snackbar({ title, detail, action, working = false }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [-SETTLE, 0] });
@@ -29,9 +33,9 @@ export function Snackbar({ title, detail, action, working = false }: Props) {
       accessibilityLiveRegion="polite"
     >
       <View style={styles.copy} accessible accessibilityLabel={detail ? `${title}. ${detail}` : title}>
-        <UiText variant="controlSmall" tone="onInk">
+        <WaypointsText variant="controlSmall" tone="onInk">
           {title}
-        </UiText>
+        </WaypointsText>
         {detail && (
           <UiText variant="caption" tone="onInk">
             {detail}

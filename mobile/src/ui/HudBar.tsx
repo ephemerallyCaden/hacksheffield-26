@@ -1,10 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { clamp01, type Hud as HudModel } from "./hud";
-import { Icon } from "./Icon";
 import { useInsets } from "./insets";
 import { Figures, UiText } from "./Text";
 import { color, layout, line, space, withAlpha } from "./theme";
+import { WaypointsText } from "./WaypointsText";
 
 const LEVEL = 36;
 const FADE = 28;
@@ -18,7 +18,7 @@ type Props = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-/** The one quiet line over the map: the level, the title, the XP over the Waypoints and their icon, the XP rule under it. It fades into the map. */
+/** The one quiet line over the map: the level, the title, the XP over the Waypoints ("✦ 15"), the XP rule under it. It fades into the map. */
 export function Hud({ hud, onPress, onLayout }: Props) {
   const { top } = useInsets();
   return (
@@ -44,12 +44,9 @@ export function Hud({ hud, onPress, onLayout }: Props) {
           <Figures variant="caption" numberOfLines={1}>
             {hud.figure}
           </Figures>
-          <View style={styles.balance}>
-            <Icon name="waypoints" size={18} />
-            <Figures variant="caption" numberOfLines={1}>
-              {`${hud.waypoints} Waypoints`}
-            </Figures>
-          </View>
+          <WaypointsText variant="caption" numberOfLines={1}>
+            {`${hud.waypoints} Waypoints`}
+          </WaypointsText>
         </View>
       </View>
       <XpBar fill={hud.fill} />
@@ -99,7 +96,6 @@ const styles = StyleSheet.create({
   level: { width: LEVEL, height: LEVEL, borderRadius: LEVEL / 2, backgroundColor: color.ink, alignItems: "center", justifyContent: "center" },
   title: { flex: 1 },
   figures: { alignItems: "flex-end" },
-  balance: { flexDirection: "row", alignItems: "center", gap: space.xs },
   track: { marginTop: space.xs + 2, overflow: "hidden", backgroundColor: color.paperDim },
   earned: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.ink },
   added: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.accent },
