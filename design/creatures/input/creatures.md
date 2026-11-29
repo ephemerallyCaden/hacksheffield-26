@@ -7,7 +7,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: species
 - Object: a traffic cone
 - Family: street furniture
-- Name: coney
+- Name: Conekin
 - Personality: clumsy and cheery
 - Look: A slightly stubbier traffic cone, very rounded visual language, with a very simple drawn on only slightly lopsided face, and white legs at the base NO ARMS.
 - Must have:
@@ -18,7 +18,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: species
 - Object: a rubber duck
 - Family: oddity
-- Name: Puddles
+- Name: Quackle
 - Personality: proud, splashy, chatty
 - Look: A classic rubber duck in one rounded mass: the head flows into the body (no separate ball head), chest puffed, a little upturned tail. A small, rounded, slightly flattened bill like a real rubber duck's, not a wide scoop. Painted yellow tones with a glossy highlight spot, orange bill and webbed boots.
 - Must have: the bill reads instantly at thumbnail size; boots instead of thin legs
@@ -29,7 +29,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: species
 - Object: a potted plant
 - Family: flower/plant
-- Name: Sprout
+- Name: Pottle
 - Personality: sleepy, gentle, content
 - Look: A stubby terracotta pot is the body, with the face on the front of the pot. Three or four fat rounded leaves on top like a messy hairdo, stubby boots under the pot.
 - Must have: the face on the pot; reads as a potted plant from the silhouette
@@ -40,7 +40,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: family
 - Object: any street furniture (post box, lamp, bench) without its own species
 - Family: street furniture
-- Name: Bolly
+- Name: Kerbkin
 - Personality: steady, helpful, nosy
 - Look: The fallback for any street furniture: a stubby rounded bollard with a little domed cap, one cream band where the face sits, stubby boots.
 - Must have: reads as generic street furniture, not a specific post box or lamp
@@ -51,7 +51,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: family
 - Object: anything odd or quirky without its own species
 - Family: oddity
-- Name: Wonk
+- Name: Oddling
 - Personality: curious, giggly, wobbly
 - Look: The oddity is a funny fruit: a chunky, slightly lopsided round fruit (e.g. a peach with a cleft, or a plum) with a stalk and one leaf on top, a small face and stubby root or boot feet. Vibrant colour with a gradient across the fruit: light on top, shading down to a deeper tone (painted 3-tone facets, e.g. pink-light to pink to red-shade).
 - Must have: reads clearly as a fruit; visible colour gradient across the body; cheerful
@@ -62,7 +62,7 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Kind: family
 - Object: any flower or plant without its own species
 - Family: flower/plant
-- Name: Dottie
+- Name: Sprigling
 - Personality: sunny, shy, bouncy
 - Look: The generic flower Local is a common daisy: 16 fat white petals with pink tips around a domed yellow centre carrying the face, a short thick stem, small leaf arms and leaf feet.
 - Must have: the face in the flower's centre; reads as a flower from the silhouette
