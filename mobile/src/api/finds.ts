@@ -2,8 +2,12 @@ import { FindResult } from "../../../contracts/find-result";
 import { identityHeaders } from "../identity";
 import type { ApiClient } from "./client";
 
-/** A snapshot to upload: a Blob, or a React Native file reference. */
-export type SnapshotFile = Blob | { uri: string; name: string; type: string };
+/**
+ * A snapshot to upload: a Blob, or a file Expo's fetch reads with `bytes()`, such as expo-file-system's `File`.
+ * Not React Native's `{ uri, name, type }`: Expo's fetch throws "Unsupported FormDataPart implementation" on it
+ * (expo/src/winter/fetch/convertFormData.ts).
+ */
+export type SnapshotFile = Blob | { name: string; type: string; bytes(): Promise<Uint8Array> };
 
 export type FindInput = {
   /** Generated once per snapshot by the caller, so a retry reuses it. */
@@ -56,7 +60,7 @@ function findForm(input: FindInput): FormData {
   if (input.snapshot instanceof Blob) {
     form.append("snapshot", input.snapshot, "snapshot.jpg");
   } else {
-    // React Native's FormData takes a `{ uri, name, type }` file reference in place of a Blob.
+    // Expo's fetch sends a part with `bytes()` as a file, using its `name` and `type` (expo/src/winter/fetch/convertFormData.ts).
     form.append("snapshot", input.snapshot as unknown as Blob);
   }
   return form;

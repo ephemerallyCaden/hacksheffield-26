@@ -67,16 +67,12 @@ export function createQueue(deps: {
   /** Opens a queued snapshot's URI as a file Expo's fetch can upload: expo-file-system's `(uri) => new File(uri)`. */
   snapshotFile: (uri: string) => SnapshotFile;
 }): SnapshotQueue {
-  const { store, client } = deps;
+  const { store, client, snapshotFile } = deps;
   const inFlight = new Set<string>();
   let rejected = false;
 
-  function openSnapshot(uri: string): SnapshotFile {
-    throw new Error(`not implemented: open ${uri}`);
-  }
-
   async function upload(card: QueuedSnapshot): Promise<void> {
-    const outcome = await uploadFind({ ...card, snapshot: openSnapshot(card.snapshotUri) }, client);
+    const outcome = await uploadFind({ ...card, snapshot: snapshotFile(card.snapshotUri) }, client);
     if (outcome.kind === "error") {
       if (outcome.reason === "rejected") {
         rejected = true;
