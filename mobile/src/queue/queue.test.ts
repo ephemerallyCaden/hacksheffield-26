@@ -346,4 +346,27 @@ describe("scheduleFlush", () => {
 
     stop();
   });
+
+  it("After a 401, advancing the injected clock by 9 s causes no more flush() calls", async () => {
+    const { clock, advance } = fakeClock();
+    const { events } = fakeEvents();
+    const store = memoryStore();
+    const { client, fetch } = clientWith(async (url) =>
+      isPing(url) ? pong() : Response.json({ error: "unauthorized" }, { status: 401 }),
+    );
+    const queue = createQueue({ store, client });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+    await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
+    const flush = vi.spyOn(queue, "flush");
+
+    const stop = scheduleFlush({ queue, clock, events });
+    await drain();
+    expect(findPosts(fetch).length, "the first flush got its 401").toBeGreaterThan(0);
+    const afterRejected = flush.mock.calls.length;
+
+    await advance(9_000);
+    expect(flush).toHaveBeenCalledTimes(afterRejected);
+
+    stop();
+  });
 });

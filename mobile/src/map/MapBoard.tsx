@@ -1,10 +1,45 @@
-import { Atlas, Canvas, FilterMode, Fill, Group, MipmapMode, Skia, rect, type SkImage } from "@shopify/react-native-skia";
-import React, { useMemo } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
-import type { Sprite } from "./draw";
+import {
+  Atlas,
+  BlendMode,
+  Canvas,
+  FilterMode,
+  Fill,
+  Group,
+  MipmapMode,
+  Skia,
+  rect,
+  useImage,
+  type SkCanvas,
+  type SkImage,
+  type SkPicture,
+  type SkRSXform,
+  type SkRect,
+} from "@shopify/react-native-skia";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, type StyleProp, type ViewStyle } from "react-native";
+import boardJson from "../../assets/map/demo-board.json";
+import atlasJson from "../../assets/map/tiles.json";
+import { PixelInk } from "../render/PixelInk";
+import { idColour, POST_DEFAULTS } from "../render/post";
+import type { Atlas as TileAtlas, Board } from "./board";
+import { drawIds, type IdDraw, type Sprite } from "./draw";
+import { leanMoved, leanTarget, springStep, sway, type GrassClump, type Spring } from "./grass";
 
-// Pixel art scales up with nearest-neighbour sampling, never smoothed (MAP-STYLE.md rule 9).
-const NEAREST = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
+// The board is drawn smooth; the app's post-process pixelates and inks it (#241, MAP-STYLE.md rule 9).
+const SMOOTH = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
+
+const atlas = atlasJson as TileAtlas;
+const GRASS: GrassClump[] = (boardJson as Board).grass ?? [];
+const BOARD_SIZE = (boardJson as Board).size;
+const CLUMPS = atlas.sprites?.["tall-grass"] ?? [];
+const [PIVOT_X, PIVOT_Y] = atlas.anchor;
+// Tall grass leans away from the player within REACH metres of ground; a row up the screen is 1 / SQUASH as far.
+const REACH = 0.11 * atlasJson.pixelsPerMetre;
+const SQUASH = atlas.board.row / (Math.sqrt(3) * (atlasJson.hex.width / 2));
+// The ID layer redraws the grass once a clump's tip (tall-grass blades stand under CLUMP_HEIGHT metres) has moved half
+// an art pixel: SETTLE radians.
+const CLUMP_HEIGHT = 0.1;
+const SETTLE = atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex / 2 / (CLUMP_HEIGHT * atlasJson.pixelsPerMetre);
 
 /** Frames of `image` in one draw call. */
 function Sprites({ image, sprites }: { image: SkImage; sprites: Sprite[] }) {
@@ -12,31 +47,214 @@ function Sprites({ image, sprites }: { image: SkImage; sprites: Sprite[] }) {
     () => ({ rects: sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), transforms: sprites.map(({ x, y, scale = 1 }) => Skia.RSXform(scale, 0, x, y)) }),
     [sprites],
   );
-  return <Atlas image={image} sprites={rects} transforms={transforms} sampling={NEAREST} />;
+  return <Atlas image={image} sprites={rects} transforms={transforms} sampling={SMOOTH} />;
+}
+
+/** Clumps of tall grass in one draw call, each turned by its angle in `angles` (radians) about its base. */
+function Grass({ image, clumps, angles }: { image: SkImage; clumps: GrassClump[]; angles: ReadonlyMap<GrassClump, number> }) {
+  const rects = useMemo(() => clumps.map(({ variant }) => rect(CLUMPS[variant].x, CLUMPS[variant].y, CLUMPS[variant].w, CLUMPS[variant].h)), [clumps]);
+  const transforms = clumps.map((clump) => Skia.RSXformFromRadians(clump.scale, angles.get(clump) ?? 0, clump.x, clump.y, PIVOT_X, PIVOT_Y));
+  return <Atlas image={image} sprites={rects} transforms={transforms} sampling={SMOOTH} />;
+}
+
+// The grass moves at about 30 frames a second (ANIMATION.md → timing); under reduced motion it stands upright.
+const FRAME_MS = 33;
+const UPRIGHT: ReadonlyMap<GrassClump, number> = new Map();
+
+/**
+ * Each clump's lean, on its spring: away from the player at `walker` within reach, then back once they've passed (a
+ * short trail as it settles), plus a gentle idle sway. None at all when `still` (reduced motion). `settled` is the same,
+ * changing only once a clump has turned SETTLE further, for the ID layer.
+ */
+function useGrassAngles(walker: { x: number; base: number } | undefined, still: boolean): { angles: ReadonlyMap<GrassClump, number>; settled: ReadonlyMap<GrassClump, number> } {
+  const [angles, setAngles] = useState<ReadonlyMap<GrassClump, number>>(new Map());
+  const [settled, setSettled] = useState<ReadonlyMap<GrassClump, number>>(new Map());
+  const walking = useRef(walker);
+  useEffect(() => {
+    walking.current = walker;
+  }, [walker]);
+  useEffect(() => {
+    if (still || !GRASS.length) return;
+    const springs = new Map<GrassClump, Spring>();
+    let [last, frame, kept] = [Date.now(), 0, new Map() as ReadonlyMap<GrassClump, number>];
+    const tick = () => {
+      const now = Date.now();
+      if (now - last >= FRAME_MS) {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        const next = new Map<GrassClump, number>();
+        for (const clump of GRASS) {
+          const target = leanTarget(clump, walking.current ?? null, REACH, SQUASH) + sway(clump, now);
+          const state = springStep(springs.get(clump) ?? { angle: 0, velocity: 0 }, target, dt);
+          springs.set(clump, state);
+          next.set(clump, state.angle);
+        }
+        setAngles(next);
+        if (leanMoved(kept, next, SETTLE)) {
+          kept = next;
+          setSettled(next);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [still]);
+  return still ? { angles: UPRIGHT, settled: UPRIGHT } : { angles, settled };
+}
+
+// The ID layer (../render/PixelInk → `ids`): pieces of several objects come from the ID atlas, sampled nearest so two
+// IDs never blend; one object from its own image, its alpha snapped at a half (Skia's colour matrix, alpha × 255 − 127);
+// the fog from its own image, nearest, so the IDs it clears are cleared whole.
+const NEAREST = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
+const SNAP = Skia.ColorFilter.MakeMatrix([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 255, -127]);
+
+/** Consecutive sprites the ID layer draws the same way, from one image: one drawAtlas call. */
+type IdRun = { image: SkImage; draw: NonNullable<IdDraw>; rects: SkRect[]; transforms: SkRSXform[]; colours: Float32Array[] };
+
+/** Groups `entries` ([image, plan, rect, transform] each) into runs, in order, leaving out what the plan doesn't draw. */
+function idRuns(entries: [SkImage, IdDraw, SkRect, SkRSXform][]): IdRun[] {
+  const runs: IdRun[] = [];
+  const how = (draw: NonNullable<IdDraw>) => ("blend" in draw ? draw.blend : `${draw.source}:${draw.colorBlend}`);
+  for (const [image, draw, r, transform] of entries) {
+    if (!draw) continue;
+    let run = runs.at(-1);
+    if (!run || run.image !== image || how(run.draw) !== how(draw)) runs.push((run = { image, draw, rects: [], transforms: [], colours: [] }));
+    run.rects.push(r);
+    run.transforms.push(transform);
+    if ("colour" in draw) run.colours.push(Float32Array.from([...idColour(draw.colour).map((c) => c / 255), 1]));
+  }
+  return runs;
+}
+
+function drawRuns(canvas: SkCanvas, runs: IdRun[]) {
+  for (const { image, draw, rects, transforms, colours } of runs) {
+    const paint = Skia.Paint();
+    if ("blend" in draw) {
+      paint.setBlendMode(BlendMode.DstOut);
+      canvas.drawAtlas(image, rects, transforms, paint, undefined, undefined, NEAREST);
+      continue;
+    }
+    if (draw.colorBlend === "dstIn") paint.setColorFilter(SNAP);
+    const mode = draw.colorBlend === "modulate" ? BlendMode.Modulate : BlendMode.DstIn;
+    canvas.drawAtlas(image, rects, transforms, paint, mode, colours, draw.source === "ids" ? NEAREST : SMOOTH);
+  }
+}
+
+const spriteEntry = (image: SkImage, draw: IdDraw, { rect: r, x, y, scale = 1 }: Sprite): [SkImage, IdDraw, SkRect, SkRSXform] => [
+  image,
+  draw,
+  rect(r.x, r.y, r.w, r.h),
+  Skia.RSXform(scale, 0, x, y),
+];
+
+/**
+ * The ID layer for PixelInk, in the canvas's dp, as `drawIds` plans it: the board's sprites, its grass at `angles` and
+ * the player, each object in its ID's colour. The board's part is recorded in board pixels once per change, and only
+ * the camera's translate and zoom round it each time the camera moves. Null until the ID atlas has loaded.
+ */
+function useIdLayer(
+  images: { tiles: SkImage; figure: SkImage; ids: SkImage | null },
+  layers: MapBoardProps["layers"],
+  player: Sprite,
+  angles: ReadonlyMap<GrassClump, number>,
+  camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
+): SkPicture | null {
+  const { tiles, figure, ids } = images;
+  const plan = useMemo(() => drawIds(atlas, layers), [layers]);
+  const board = useMemo(() => {
+    if (!ids) return null;
+    const from = (draw: IdDraw) => (draw?.source === "ids" ? ids : tiles);
+    const behind = idRuns(layers.behind.map((sprite, i) => spriteEntry(from(plan.behind[i]), plan.behind[i], sprite)));
+    const front = idRuns(layers.front.map((sprite, i) => spriteEntry(from(plan.front[i]), plan.front[i], sprite)));
+    return { behind, front };
+  }, [ids, tiles, layers, plan]);
+  const world = useMemo(() => {
+    if (!board) return null;
+    const clumps = (list: GrassClump[], draws: IdDraw[]) =>
+      idRuns(
+        list.map((clump, i) => [
+          tiles,
+          draws[i],
+          rect(CLUMPS[clump.variant].x, CLUMPS[clump.variant].y, CLUMPS[clump.variant].w, CLUMPS[clump.variant].h),
+          Skia.RSXformFromRadians(clump.scale, angles.get(clump) ?? 0, clump.x, clump.y, PIVOT_X, PIVOT_Y),
+        ]),
+      );
+    // The board, and a frame round it for the pieces that overhang its edges.
+    const [w, h] = atlas.frame;
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording(Skia.XYWHRect(-w, -h, BOARD_SIZE[0] + 2 * w, BOARD_SIZE[1] + 2 * h));
+    drawRuns(canvas, board.behind);
+    drawRuns(canvas, clumps(layers.grass.behind, plan.grass.behind));
+    drawRuns(canvas, idRuns([spriteEntry(figure, plan.player, player)]));
+    drawRuns(canvas, clumps(layers.grass.front, plan.grass.front));
+    drawRuns(canvas, board.front);
+    return recorder.finishRecordingAsPicture();
+  }, [board, tiles, figure, layers, plan, player, angles]);
+  const { zoom, offset, size } = camera;
+  return useMemo(() => {
+    if (!world) return null;
+    const recorder = Skia.PictureRecorder();
+    const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, size.width, size.height));
+    canvas.translate(offset.x, offset.y);
+    canvas.scale(zoom, zoom);
+    canvas.drawPicture(world);
+    return recorder.finishRecordingAsPicture();
+  }, [world, zoom, offset.x, offset.y, size.width, size.height]);
+}
+
+/** Whether the phone asks for reduced motion, kept up to date. */
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    return () => subscription.remove();
+  }, []);
+  return reduce;
 }
 
 type MapBoardProps = {
   tiles: SkImage;
   figure: SkImage;
-  layers: { behind: Sprite[]; front: Sprite[] };
+  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } };
   player: Sprite;
+  /** The player's point on the board (from `locate`), which the tall grass parts round. */
+  walker?: { x: number; base: number };
   background: string;
   /** Screen points per board pixel, and where the board's origin sits on screen. */
   zoom: number;
   offset: { x: number; y: number };
+  /** The canvas in dp, the art pixel in dp, and the ink, for the world's post-process (../render/PixelInk). */
+  size: { width: number; height: number };
+  pixelSize: number;
+  ink: string;
   style?: StyleProp<ViewStyle>;
 };
 
-/** The hex board from the tile atlas, with the player drawn between the hexes behind it and those in front. */
-export function MapBoard({ tiles, figure, layers, player, background, zoom, offset, style }: MapBoardProps) {
+/**
+ * The hex board from the tile atlas, with the player drawn between the hexes behind it and those in front, and the
+ * tall grass leaning away from the player on springs, swaying gently, and still when the phone asks for reduced motion,
+ * pixelated and inked as one world layer.
+ */
+export function MapBoard({ tiles, figure, layers, player, walker, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
+  const { angles, settled } = useGrassAngles(walker, useReduceMotion());
+  const tileIds = useImage(require("../../assets/map/tiles-ids.png"), () =>
+    console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
+  );
+  const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size });
   return (
     <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
-      <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
-        <Sprites image={tiles} sprites={layers.behind} />
-        <Sprites image={figure} sprites={[player]} />
-        <Sprites image={tiles} sprites={layers.front} />
-      </Group>
+      <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink} ids={ids}>
+        <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
+          <Sprites image={tiles} sprites={layers.behind} />
+          <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
+          <Sprites image={figure} sprites={[player]} />
+          <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
+          <Sprites image={tiles} sprites={layers.front} />
+        </Group>
+      </PixelInk>
     </Canvas>
   );
 }

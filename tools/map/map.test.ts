@@ -80,6 +80,40 @@ export default function build({ THREE, kit, tile }) {
 }
 `;
 
+// Two clumps of three blades each on a grass ground: each clump is one object, its blades share its ID (#241).
+const COPSE = `
+export const meta = { id: "copse", name: "Copse", variants: 1 };
+export default function build({ THREE, kit, tile }) {
+  const root = new THREE.Group();
+  root.add(tile.ground("grass"));
+  for (const x of [-0.12, 0.12]) {
+    const clump = new THREE.Group();
+    for (const dx of [-0.012, 0, 0.012]) {
+      const blade = kit.cone(0.012, 0.08, "grass", { segments: 5 });
+      blade.position.set(x + dx, 0.04, 0);
+      clump.add(blade);
+    }
+    root.add(kit.tone(clump));
+  }
+  return root;
+}
+`;
+
+// Three posts in a row from north (behind) to south (in front), added front first: their IDs go back to front (#241).
+const POSTS = `
+export const meta = { id: "posts", name: "Posts", variants: 1 };
+export default function build({ THREE, kit, tile }) {
+  const root = new THREE.Group();
+  root.add(tile.ground("grass"));
+  for (const z of [0.14, 0, -0.14]) {
+    const post = kit.box(0.05, 0.05, 0.05, "log");
+    post.position.set(0, 0.025, z);
+    root.add(kit.tone(post));
+  }
+  return root;
+}
+`;
+
 type Rect = { x: number; y: number; w: number; h: number };
 type Atlas = {
   frame: [number, number];
@@ -344,6 +378,77 @@ describe("map tile pipeline (#99)", () => {
       }
       expect(inside).toBe(0);
       expect(border).toBeGreaterThan(40);
+    },
+    SLOW,
+  );
+});
+
+describe("object-ID atlas (#241)", () => {
+  it(
+    "map:tiles writes tiles-ids.png beside a smooth tiles.png, in the same layout: each object one flat ID with no antialiasing, (255, 255, its number in the piece), the ground clear, and a clump's blades sharing it",
+    () => {
+      const smooth = { ...MAP_STYLE, render: { ...MAP_STYLE.render, smooth: true } };
+      const root = workspace({ copse: COPSE, grass: GRASS, water: WATER }, smooth);
+      const run = npmRun(root, "map:tiles");
+      expect(run.code, run.output).toBe(0);
+      expect(existsSync(out(root, "tiles-ids.png"))).toBe(true);
+      const atlas = decodePng(readFileSync(out(root, "tiles.png")));
+      const ids = decodePng(readFileSync(out(root, "tiles-ids.png")));
+      const meta: Atlas & { layers: { ground: Record<string, Rect[]>; props: Record<string, Rect[]> } } = JSON.parse(
+        readFileSync(out(root, "tiles.json"), "utf8"),
+      );
+      expect([ids.width, ids.height]).toEqual([atlas.width, atlas.height]);
+      expect(ids.alpha.every((a) => a === 0 || a === 255)).toBe(true);
+
+      /** The IDs in `rect` of the ID atlas, by pixel (-1 where clear), and the set of them. */
+      const idsIn = (rect: Rect) => {
+        const frame = crop(ids, rect);
+        const each = Array.from({ length: frame.width * frame.height }, (_, i) =>
+          frame.alpha[i] ? (frame.rgb[i * 3] << 16) | (frame.rgb[i * 3 + 1] << 8) | frame.rgb[i * 3 + 2] : -1,
+        );
+        return { each, found: new Set(each.filter((id) => id >= 0)) };
+      };
+
+      // The ground is clear; the two clumps are objects 1 and 2 of the piece, their blades sharing them; so is the whole tile.
+      expect(idsIn(meta.layers.ground.copse[0]).found.size).toBe(0);
+      const clumps = idsIn(meta.layers.props.copse[0]);
+      expect(clumps.found).toEqual(new Set([0xffff01, 0xffff02]));
+      expect(idsIn(meta.tiles.copse[0]).found).toEqual(clumps.found);
+
+      // Same layout: a props frame's ID covers exactly the pixels its colour frame covers at least half.
+      const colour = crop(atlas, meta.layers.props.copse[0]);
+      clumps.each.forEach((id, i) => expect(id >= 0, `pixel ${i}`).toBe(colour.alpha[i] >= 128));
+
+      // Every piece numbers its objects from 1, each its own: a grass variant's one to three tufts are 1 to n.
+      for (const rect of meta.layers.props.grass) {
+        const found = [...idsIn(rect).found].sort((a, b) => a - b);
+        expect(found.length).toBeGreaterThanOrEqual(1);
+        expect(found).toEqual(found.map((_, k) => 0xffff01 + k));
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "a tile's objects take IDs in draw order, back to front, so the post-process inks the one in front",
+    () => {
+      const smooth = { ...MAP_STYLE, render: { ...MAP_STYLE.render, smooth: true } };
+      const root = workspace({ posts: POSTS }, smooth);
+      const run = npmRun(root, "map:tiles");
+      expect(run.code, run.output).toBe(0);
+      const ids = decodePng(readFileSync(out(root, "tiles-ids.png")));
+      const meta: Atlas & { layers: { props: Record<string, Rect[]> } } = JSON.parse(readFileSync(out(root, "tiles.json"), "utf8"));
+      const frame = crop(ids, meta.layers.props.posts[0]);
+      const rows = new Map<number, number[]>();
+      for (let i = 0; i < frame.width * frame.height; i++) {
+        if (!frame.alpha[i]) continue;
+        const id = (frame.rgb[i * 3] << 16) | (frame.rgb[i * 3 + 1] << 8) | frame.rgb[i * 3 + 2];
+        rows.set(id, [...(rows.get(id) ?? []), Math.floor(i / frame.width)]);
+      }
+      expect(rows.size).toBe(3);
+      // By ID, the posts' mean rows run down the screen: north (behind) first.
+      const meanRows = [...rows].sort(([a], [b]) => a - b).map(([, ys]) => ys.reduce((sum, y) => sum + y, 0) / ys.length);
+      expect(meanRows).toEqual([...meanRows].sort((a, b) => a - b));
     },
     SLOW,
   );

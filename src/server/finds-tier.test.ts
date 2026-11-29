@@ -1,13 +1,14 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { FindResult } from "../../contracts/find-result";
 import { HexInfoSample } from "../../contracts/hex-info";
 import { Progression } from "../../contracts/progression";
 import { Tier } from "../../contracts/tier";
 import { parseCatalogue } from "@/server/catalogue";
 import { createMemoryDb, migrate, type Db } from "@/server/db";
+import { resetDb } from "@/server/db/testing";
 import { handlePostFind } from "@/server/finds";
 import { rollTier } from "@/server/progression";
 
@@ -52,14 +53,21 @@ async function find({ deviceId = device(), h3 = NAMED.h3, marker = "traffic-cone
   return { text, result: FindResult.parse(JSON.parse(text)) };
 }
 
-beforeEach(async () => {
+beforeAll(async () => {
   db = await createMemoryDb();
   await migrate(db);
+}, 30_000);
+
+afterAll(async () => {
+  await db.close();
+});
+
+beforeEach(async () => {
+  await resetDb(db);
   snapshotDir = mkdtempSync(path.join(tmpdir(), "finds-tier-"));
 });
 
-afterEach(async () => {
-  await db.close();
+afterEach(() => {
   rmSync(snapshotDir, { recursive: true, force: true });
 });
 
