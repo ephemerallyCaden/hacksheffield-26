@@ -67,7 +67,20 @@ export function artLayer(
   pixelSize: number,
   ratio: number,
 ): { pixel: number; size: [number, number]; toLayer: Mapping; toScreen: Mapping; boardCell: [number, number] } {
-  throw new Error("not implemented");
+  const pixel = layerPixels(pixelSize, ratio);
+  // The first block on screen starts at the grid's corner, or a block before it when the corner is inside the screen.
+  const start = gridOrigin(anchor, pixelSize, ratio).map((corner) => (corner > 0 ? corner - pixel : 0));
+  const across = (dp: number, axis: number) => Math.ceil((dp * ratio - start[axis]) / pixel);
+  // A block's middle device pixel, from the block's corner: its centre is where the full-resolution pass sampled it.
+  const middle = Math.floor(pixel / 2) + 0.5;
+  const shift = (axis: number) => 0.5 - (start[axis] + middle) / pixel;
+  return {
+    pixel,
+    size: [across(size.width, 0), across(size.height, 1)],
+    toLayer: { scale: ratio / pixel, translate: [shift(0), shift(1)] },
+    toScreen: { scale: pixel, translate: [start[0], start[1]] },
+    boardCell: [Math.round((anchor.x * ratio - start[0]) / pixel), Math.round((anchor.y * ratio - start[1]) / pixel)],
+  };
 }
 
 /** "#rrggbb" as an opaque [r, g, b, a], each 0 to 1. */
