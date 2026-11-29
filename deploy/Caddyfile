@@ -1,0 +1,13 @@
+# HTTPS reverse proxy for the Next.js server (docs/deploy.md). Caddy gets the certificate by itself.
+# DOMAIN is the .tech domain, set in Caddy's environment (see docs/deploy.md), e.g. DOMAIN=example.tech
+{$DOMAIN} {
+	encode zstd gzip
+
+	# A snapshot is at most 1 MB; leave room for the other form fields.
+	request_body {
+		max_size 2MB
+	}
+
+	# The server listens on 127.0.0.1 only (`npm start`), so this is the only way in.
+	reverse_proxy 127.0.0.1:3000
+}
