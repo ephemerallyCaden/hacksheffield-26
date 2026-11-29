@@ -561,6 +561,7 @@ export function MapScreen({ navigate }: Props) {
         <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
           <ScrollView contentContainerStyle={styles.debugContent}>
             <DebugPanel
+              store={API.store}
               realLocation={realLocation}
               locationError={locationError}
               onRealLocation={(on) => void session.setRealLocation(on)}

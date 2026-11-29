@@ -1,17 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Switch, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
+import { describeDeviceId, readDeviceId, type KeyValueStore } from "./identity";
 import { DEMO_ROUTES } from "./map/demo-routes";
 import { describePermissions } from "./permissions";
 import { KitPreview } from "./ui/KitPreview";
+import { UiText } from "./ui/Text";
+import { space } from "./ui/theme";
 
 const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
 const { CAMERA, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION } = PermissionsAndroid.PERMISSIONS;
 
 type Props = {
+  /** The store the API's identity headers read the device id from (#455). */
+  store: KeyValueStore;
   /** "Use real location" (#326): the map follows the phone's location instead of the simulated walk. */
   realLocation: boolean;
   /** Why real location could not start, such as access refused. */
@@ -28,15 +33,20 @@ type Props = {
 
 /**
  * The scaffold's server, permission and ARCore checks (#9), the UI kit preview (#39), the "Use real location" toggle
- * (#326) and the demo routes (#435), shown on the map screen.
+ * (#326), the demo routes (#435) and the device id to seed the demo phone with (#455), shown on the map screen.
  */
-export function DebugPanel({ realLocation, locationError, onRealLocation, route, onRoute, onGoTo, walking }: Props) {
+export function DebugPanel({ store, realLocation, locationError, onRealLocation, route, onRoute, onGoTo, walking }: Props) {
   const [connection, setConnection] = useState("Server connection has not been checked.");
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
   const [ar, setAr] = useState("ARCore availability has not been checked.");
   const [kitPreview, setKitPreview] = useState(false);
+  const [deviceId, setDeviceId] = useState<string | null>(null);
   const chosen = DEMO_ROUTES.find(({ id }) => id === route);
+
+  useEffect(() => {
+    void readDeviceId(store).then(setDeviceId, () => console.warn("Debug could not read the device id"));
+  }, [store]);
 
   async function checkServer() {
     setChecking(true);
@@ -79,6 +89,10 @@ export function DebugPanel({ realLocation, locationError, onRealLocation, route,
     <View style={styles.panel}>
       <Text style={styles.heading} accessibilityRole="header">Debug</Text>
       <Text>Shared contract loaded ({exampleCategory})</Text>
+      <View style={styles.deviceId}>
+        <UiText variant="label">Device id</UiText>
+        <UiText variant="figureSmall" selectable>{describeDeviceId(deviceId)}</UiText>
+      </View>
       <View style={styles.toggle}>
         <Text>Use real location</Text>
         <Switch value={realLocation} onValueChange={onRealLocation} accessibilityLabel="Use real location" />
@@ -118,4 +132,5 @@ const styles = StyleSheet.create({
   panel: { gap: 12, padding: 16, borderWidth: 1, borderColor: "#999", borderRadius: 8 },
   heading: { fontSize: 18, fontWeight: "bold" },
   toggle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  deviceId: { gap: space.xs },
 });
