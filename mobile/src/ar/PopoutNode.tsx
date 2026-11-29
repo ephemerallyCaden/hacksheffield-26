@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroSphere } from "@reactvision/react-viro";
 import type { Marker } from "../../../contracts/marker";
 import mapPalette from "../../../design/map/map-style.json";
+import { PopoutSounds } from "../feel/PopoutSounds";
 import { LOCAL_HEIGHT, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 
 type Props = {
@@ -74,6 +75,7 @@ export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
           />
         )}
       </ViroNode>
+      <PopoutSounds running={phase === "popping"} />
     </ViroNode>
   );
 }

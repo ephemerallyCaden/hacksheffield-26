@@ -35,6 +35,7 @@ import {
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
+import { feel } from "../feel/device";
 import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
@@ -271,6 +272,7 @@ function MarkerAr({ navigate }: Props) {
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    feel.play("interact");
     setMissed(false);
     await beforeInteract();
     const id = randomUUID();
@@ -303,6 +305,7 @@ function MarkerAr({ navigate }: Props) {
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
     if (developed.screen === "popout") {
+      feel.play("resolve");
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
     } else if (developed.screen === "miss") {
@@ -410,6 +413,7 @@ function MarkerAr({ navigate }: Props) {
           const now = wake.update(nearest !== null, Date.now());
           if (now !== shown) {
             shown = now;
+            if (now) feel.play("wake");
             const first = projected[0]?.projection;
             console.log(
               `AR-FIND interact ${now ? "awake" : "asleep"}: ${projected.length} "!", the first projects to ${JSON.stringify(first)} px; screen ${width}x${height} dp at ${ratio}x`,
