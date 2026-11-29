@@ -20,6 +20,7 @@ import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/distr
 import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
+import { phoneLocation } from "../map/location";
 import { MapBoard } from "../map/MapBoard";
 import { SHEFFIELD, cityCompletion } from "../map/city";
 import { nextGoal } from "../map/nextGoal";
@@ -91,6 +92,7 @@ const session = createMapSession({
   store: Storage,
   clock: { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
   track: demoWalk,
+  location: phoneLocation,
 });
 void session.load();
 
@@ -124,7 +126,10 @@ function poseAt(glide: Glide, now: number) {
  * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
-  const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
+  const { player: walker, revealed, stirring, walking, realLocation, locationError } = useSyncExternalStore(
+    session.subscribe,
+    session.state,
+  );
   const [debug, setDebug] = useState(false);
   const insets = useInsets();
   const [hud, setHud] = useState(lastHud);
@@ -208,12 +213,13 @@ export function MapScreen({ navigate }: Props) {
     return () => cancelAnimationFrame(frame);
   }, [drawn, bubbles]);
 
-  // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
+  // During a walk, or following the phone's location (#326), the adventurer runs from where it stands to each new
+  // position; any other move (a reset) is instant.
   useEffect(() => {
     const time = Date.now();
     const current = glide.current;
     if (current.to.lat === walker.lat && current.to.lng === walker.lng) return;
-    if (!walking) {
+    if (!walking && !realLocation) {
       glide.current = { from: walker, to: walker, start: time, ms: 1, direction: current.direction };
       return;
     }
@@ -221,7 +227,7 @@ export function MapScreen({ navigate }: Props) {
     const [a, b] = [locate(board, position), locate(board, walker)];
     const ms = Math.min(STEP_MS, Math.max(1, time - current.start));
     glide.current = { from: position, to: walker, start: time, ms, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
-  }, [walker, walking]);
+  }, [walker, walking, realLocation]);
 
   // Each frame, redraw only when the adventurer has moved or turned to its next frame.
   useEffect(() => {
@@ -425,7 +431,11 @@ export function MapScreen({ navigate }: Props) {
       {debug && (
         <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
           <ScrollView contentContainerStyle={styles.debugContent}>
-            <DebugPanel />
+            <DebugPanel
+              realLocation={realLocation}
+              locationError={locationError}
+              onRealLocation={(on) => void session.setRealLocation(on)}
+            />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
             <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
