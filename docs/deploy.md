@@ -22,7 +22,7 @@ In the repo folder:
    ```
    `GEMINI_API_KEY` and `GROQ_API_KEY`: **Rand** adds her own in the Vercel dashboard (Project → Settings → Environment Variables → Production) or with `npx vercel env add GEMINI_API_KEY production`. **Never** add `DEMO_MODE`: Vercel sets `NODE_ENV=production`, and the server then refuses to start with it (#197).
 4. **Database:** Tiger Cloud must accept connections from anywhere (password + TLS), because Vercel's addresses change. Apply migrations from your laptop: `npm run db:migrate` (needs `DATABASE_URL` in your local `.env`).
-5. **Deploy:** `npx vercel deploy --prod`. It prints the address, e.g. `https://off-the-grid-xxxx.vercel.app`.
+5. **Deploy:** `npx vercel deploy --prod --yes --archive=tgz` (`--archive=tgz` uploads one file; a plain upload hits Vercel's free 5000-files-a-day limit). It prints the address. Ours is live at `https://off-the-grid-xi.vercel.app`; `.vercelignore` keeps the `.sandboxes/` worktrees out of the upload.
 6. **Check it** (from anywhere):
    ```sh
    curl -s https://<address>/api/ping
@@ -31,7 +31,7 @@ In the repo folder:
    ```
 7. **Region:** if `/api/finds` feels slow, set the function region near the database (Project → Settings → Functions → Function Region; London if the database is in Europe) and redeploy.
 
-**Redeploy `main` (about 2 minutes, at each demo check, not on every merge):** `git pull --ff-only && npm ci && npm run db:migrate && npx vercel deploy --prod`. To roll back, promote the previous deployment in the dashboard.
+**Redeploy `main` (about 2 minutes, at each demo check, not on every merge):** `git pull --ff-only && npm ci && npm run db:migrate && npx vercel deploy --prod --yes --archive=tgz`. To roll back, promote the previous deployment in the dashboard.
 
 **Limits to know:** a request body over 4.5 MB is rejected (the app sends a small JPEG snapshot; keep it downscaled). Snapshots in `/tmp` do not outlive the request; they are only read during the find and the result is stored in the database.
 
