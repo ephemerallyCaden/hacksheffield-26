@@ -1,15 +1,16 @@
 import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { NoticeModal } from "./NoticeModal";
-import { createOnceNotice } from "./once";
+import { type Notice, NoticeModal } from "./NoticeModal";
+import { createNoticeScreen, createOnceNotice, type NoticeId } from "./once";
 import { createSignalWatch, type SignalLayers, type SignalWarning } from "./signal";
+import { FIRST_INTERACT, firstInteract } from "./useFirstInteractNotice";
 
 type Props = SignalLayers & {
   /** The res-9 hex the adventurer stands in. */
   cell: string;
 };
 
-const FIRST_WALK = {
+const FIRST_WALK: Notice = {
   title: "Before you set off",
   body:
     "Off the Grid can lead you to places without mobile signal, where you may not be able to call for help or load the " +
@@ -17,7 +18,9 @@ const FIRST_WALK = {
     "while you walk.",
 };
 
-const WARNINGS: Record<SignalWarning, { title: string; body: string }> = {
+const FIRST_SCREEN: Record<NoticeId, Notice> = { "first-walk": FIRST_WALK, "first-interact": FIRST_INTERACT };
+
+const WARNINGS: Record<SignalWarning, Notice> = {
   hint: {
     title: "Careful: a hidden gem nearby",
     body:
@@ -33,7 +36,7 @@ const WARNINGS: Record<SignalWarning, { title: string; body: string }> = {
 };
 
 /** Module scope, not component state: the map unmounts when AR opens, and no notice may show again on its return. */
-const firstWalk = createOnceNotice(Storage, "first-walk");
+const firstScreen = createNoticeScreen([createOnceNotice(Storage, "first-walk"), firstInteract]);
 const watch = createSignalWatch();
 
 /** The no-signal warning on screen until its OK. */
@@ -56,17 +59,21 @@ const warning = (() => {
 })();
 
 /**
- * The map's safety notices (#64): a one-time notice when the map first opens, before the first walk, and a stronger
- * warning each time the adventurer enters a hidden-gem hint area or a dead-zone area.
+ * The map's notices (#64): one screen when the map first opens, before the first walk, with the safety notice and the
+ * Gemini notice and one OK (#291), each shown until its OK; and a stronger warning each time the adventurer enters a
+ * hidden-gem hint area or a dead-zone area.
  */
 export function MapNotices({ cell, hints, deadZones }: Props) {
-  const [firstWalkPending, setFirstWalkPending] = useState(false);
+  const [firstNotices, setFirstNotices] = useState<readonly Notice[]>([]);
+  const [firstPending, setFirstPending] = useState(false);
   const shown = useSyncExternalStore(warning.subscribe, warning.current);
 
   useEffect(() => {
     let live = true;
-    void firstWalk.pending().then((pending) => {
-      if (live) setFirstWalkPending(pending);
+    void firstScreen.pending().then((pending) => {
+      if (!live) return;
+      setFirstNotices(pending.map((id) => FIRST_SCREEN[id]));
+      setFirstPending(pending.length > 0);
     });
     return () => {
       live = false;
@@ -78,15 +85,15 @@ export function MapNotices({ cell, hints, deadZones }: Props) {
     if (entered) warning.set(entered);
   }, [cell, hints, deadZones]);
 
-  function acknowledgeFirstWalk() {
-    setFirstWalkPending(false);
-    void firstWalk.acknowledge();
+  function acknowledgeFirstScreen() {
+    setFirstPending(false);
+    void firstScreen.acknowledge();
   }
 
   return (
     <>
-      <NoticeModal visible={firstWalkPending} {...FIRST_WALK} onOk={acknowledgeFirstWalk} />
-      {shown && <NoticeModal visible={!firstWalkPending} tone="warning" {...WARNINGS[shown]} onOk={() => warning.set(null)} />}
+      <NoticeModal visible={firstPending} notices={firstNotices} onOk={acknowledgeFirstScreen} />
+      {shown && <NoticeModal visible={!firstPending} tone="warning" notices={[WARNINGS[shown]]} onOk={() => warning.set(null)} />}
     </>
   );
 }
