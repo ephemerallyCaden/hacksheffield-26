@@ -1,4 +1,6 @@
-import type { Tier } from "../../../contracts/tier";
+import { TierStyles, type Tier } from "../../../contracts/tier";
+import stylesJson from "../../../fixtures/tier/styles.v1.json";
+import { elevation, tier as tierTokens } from "./theme";
 
 /** A Local's halo in AR: a hard-edged disc of its tier's `glow` behind it. `size` is its diameter in Local heights. */
 export type Halo = { color: string; size: number; alpha: number };
@@ -6,7 +8,27 @@ export type Halo = { color: string; size: number; alpha: number };
 /** How a Local's tier shows: its card's border colour, and its halo in AR (`null`: none). */
 export type TierLook = { border: string; halo: Halo | null };
 
-/** A tier's look. A Local with no tier (phase 1) is common. */
+/** A tier's border is drawn at 3 dp, twice the print's ink outline, so its colour reads at a glance. */
+export const TIER_BORDER_WIDTH = 2 * elevation.print.outline;
+
+const borders = new Map(TierStyles.parse(stylesJson).map((style) => [style.tier, style.border]));
+
+/**
+ * The halos grow with rarity and stay hard-edged, never bloom (motion.md §4). Common has none; uncommon's barely clears
+ * the Local, a faint rim; rare's glows; legendary's is the largest and full strength.
+ */
+const halos: Record<Tier, Omit<Halo, "color"> | null> = {
+  common: null,
+  uncommon: { size: 1.3, alpha: 0.45 },
+  rare: { size: 1.6, alpha: 0.85 },
+  legendary: { size: 2, alpha: 1 },
+};
+
+/**
+ * A tier's look: the border from `fixtures/tier/styles.v1.json`, the halo in the theme's `tier.<name>.glow`. A Local with
+ * no tier (phase 1) is common.
+ */
 export function tierLook(tier: Tier = "common"): TierLook {
-  throw new Error(`not implemented: tierLook(${tier})`);
+  const halo = halos[tier];
+  return { border: borders.get(tier)!, halo: halo && { color: tierTokens[tier].glow, ...halo } };
 }

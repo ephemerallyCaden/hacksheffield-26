@@ -368,7 +368,7 @@ function MarkerAr({ navigate }: Props) {
         settle();
         if (camera) void logRest(local.localId, restCentre(spot, camera));
       };
-      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor: spot, model: modelFor(local.localId), onSettled }]);
+      setLocals((ls) => [...ls, { key: id, localId: local.localId, tier: local.tier, anchor: spot, model: modelFor(local.localId), onSettled }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
