@@ -418,7 +418,7 @@ factory_agent_env() { # cmd... → exec cmd in a minimal environment: an allowli
   local empty="$FACTORY_STATE/empty-gh-config" no=/dev/null/factory-agents-cannot-push v
   local -a keep
   mkdir -p "$empty"
-  for v in PATH HOME USER LOGNAME SHELL LANG LC_ALL LC_CTYPE TERM TZ TMPDIR COLORTERM HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS; do
+  for v in PATH HOME USERPROFILE APPDATA USER LOGNAME SHELL LANG LC_ALL LC_CTYPE TERM TZ TMPDIR COLORTERM HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy NODE_EXTRA_CA_CERTS; do
     eval "[ -n \"\${$v+x}\" ]" && eval "keep=(\"\${keep[@]}\" \"$v=\$$v\")"
   done
   while IFS= read -r v; do [ -n "$v" ] && keep=("${keep[@]}" "$v=$(printenv "$v")"); done <<EOF
