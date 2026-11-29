@@ -1,9 +1,12 @@
 import type { FindResult } from "../../../contracts/find-result";
 import type { ApiClient } from "../api/client";
-import { uploadFind, type FindInput } from "../api/finds";
+import { uploadFind, type FindInput, type SnapshotFile } from "../api/finds";
 
-/** A snapshot as the queue keeps it: everything `submitFind` sends, plus whether it was taken with no signal. */
-export type QueuedSnapshot = FindInput & { offline: boolean };
+/**
+ * A snapshot as the queue keeps it: everything `uploadFind` sends, with the snapshot as its `file://` URI
+ * (a string the on-device store keeps across restarts), plus whether it was taken with no signal.
+ */
+export type QueuedSnapshot = Omit<FindInput, "snapshot"> & { snapshotUri: string; offline: boolean };
 
 /**
  * A card in the collection: `undeveloped` until the server answers with anything but `developing`,
@@ -58,13 +61,22 @@ async function ping(client: ApiClient): Promise<boolean> {
   }
 }
 
-export function createQueue(deps: { store: QueueStore; client: ApiClient }): SnapshotQueue {
+export function createQueue(deps: {
+  store: QueueStore;
+  client: ApiClient;
+  /** Opens a queued snapshot's URI as a file Expo's fetch can upload: expo-file-system's `(uri) => new File(uri)`. */
+  snapshotFile: (uri: string) => SnapshotFile;
+}): SnapshotQueue {
   const { store, client } = deps;
   const inFlight = new Set<string>();
   let rejected = false;
 
+  function openSnapshot(uri: string): SnapshotFile {
+    throw new Error(`not implemented: open ${uri}`);
+  }
+
   async function upload(card: QueuedSnapshot): Promise<void> {
-    const outcome = await uploadFind(card, client);
+    const outcome = await uploadFind({ ...card, snapshot: openSnapshot(card.snapshotUri) }, client);
     if (outcome.kind === "error") {
       if (outcome.reason === "rejected") {
         rejected = true;

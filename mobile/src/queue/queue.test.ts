@@ -3,6 +3,7 @@ import localCone from "../../../fixtures/find-result/local-cone.v1.json";
 import missResult from "../../../fixtures/find-result/miss.v1.json";
 import type { KeyValueStore } from "../identity";
 import type { ApiClient } from "../api/client";
+import type { SnapshotFile } from "../api/finds";
 import { createQueue, scheduleFlush, type Card, type Clock, type FlushEvents, type FlushTrigger, type QueueStore, type QueuedSnapshot } from "./queue";
 
 const BASE = "http://127.0.0.1:3000";
@@ -13,12 +14,15 @@ const CONE_ID = "3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c";
 const DUCK_ID = "7a1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e";
 const PLANT_ID = "c4d5e6f7-0a1b-4c2d-9e3f-4a5b6c7d8e9f";
 
+const SNAPSHOT_URI = "file:///cache/ImageManipulator/3f2b8c1e.jpg";
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+
 type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 function snapshot(overrides: Partial<QueuedSnapshot> = {}): QueuedSnapshot {
   return {
     clientId: CONE_ID,
-    snapshot: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }),
+    snapshotUri: SNAPSHOT_URI,
     marker: "traffic-cone",
     h3: "89195da49b7ffff",
     takenAt: "2026-11-28T14:05:00Z",
@@ -26,6 +30,11 @@ function snapshot(overrides: Partial<QueuedSnapshot> = {}): QueuedSnapshot {
     offline: true,
     ...overrides,
   };
+}
+
+/** Stands in for expo-file-system's `(uri) => new File(uri)`: a file with `bytes()`, `name` and `type`. */
+function jpegFile(uri: string): SnapshotFile {
+  return new File([JPEG], uri.slice(uri.lastIndexOf("/") + 1), { type: "image/jpeg" });
 }
 
 function memoryStore(log: string[] = []): QueueStore & { cards: Map<string, Card> } {
@@ -93,7 +102,7 @@ describe("snapshot queue", () => {
       log.push(`fetch ${String(url)}`);
       return isPing(url) ? pong() : Response.json({ status: "developing" });
     });
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
 
     await queue.add(snapshot());
 
@@ -118,7 +127,7 @@ describe("snapshot queue", () => {
         init?.signal?.addEventListener("abort", () => reject(new DOMException("The operation was aborted", "AbortError")));
       });
     });
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID }));
     await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
 
@@ -148,7 +157,7 @@ describe("snapshot queue", () => {
       const { clientId } = await postedFields(init);
       return Response.json(answers[clientId]);
     });
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID, offline: true }));
     await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck", offline: false }));
     await queue.add(snapshot({ clientId: PLANT_ID, marker: "potted-plant", offline: true }));
@@ -185,7 +194,7 @@ describe("snapshot queue", () => {
       inFlight.set(clientId, (inFlight.get(clientId) ?? 0) - 1);
       return Response.json(localCone);
     });
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID }));
     await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
 
@@ -224,7 +233,7 @@ describe("snapshot queue after a 4xx upload error", () => {
     const { client, fetch } = clientWith(async (url) =>
       isPing(url) ? pong() : Response.json({ error: "snapshot rejected" }, { status }),
     );
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID }));
 
     await queue.flush();
@@ -242,7 +251,7 @@ describe("snapshot queue after a 4xx upload error", () => {
     const { client, fetch } = clientWith(async (url) =>
       isPing(url) ? pong() : Response.json({ error: "unauthorized" }, { status: 401 }),
     );
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID }));
     await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
 
@@ -255,6 +264,30 @@ describe("snapshot queue after a 4xx upload error", () => {
     await queue.flush();
     await queue.flush();
     expect(findPosts(fetch)).toHaveLength(postsAfterFirst);
+  });
+});
+
+describe("snapshot queue upload body (#304)", () => {
+  it("the multipart body flush() hands to fetch has a File-like snapshot part with bytes, name and type, never a bare { uri }", async () => {
+    const store = memoryStore();
+    const { client, fetch } = clientWith(async (url) => (isPing(url) ? pong() : Response.json(localCone)));
+    const snapshotFile = vi.fn(jpegFile);
+    const queue = createQueue({ store, client, snapshotFile });
+    await queue.add(snapshot({ clientId: CONE_ID, snapshotUri: SNAPSHOT_URI }));
+
+    await queue.flush();
+
+    expect(snapshotFile).toHaveBeenCalledWith(SNAPSHOT_URI);
+    const posts = findPosts(fetch);
+    expect(posts).toHaveLength(1);
+    const body = posts[0][1]?.body;
+    expect(body).toBeInstanceOf(FormData);
+    const part = (body as FormData).get("snapshot") as unknown as { name?: unknown; type?: unknown; bytes?: () => Promise<Uint8Array> };
+    expect(typeof part, "a file part, not a stringified { uri }").toBe("object");
+    expect(part.name).toMatch(/\.jpg$/);
+    expect(part.type).toBe("image/jpeg");
+    expect(typeof part.bytes).toBe("function");
+    expect(await part.bytes?.()).toEqual(JPEG);
   });
 });
 
@@ -354,7 +387,7 @@ describe("scheduleFlush", () => {
     const { client, fetch } = clientWith(async (url) =>
       isPing(url) ? pong() : Response.json({ error: "unauthorized" }, { status: 401 }),
     );
-    const queue = createQueue({ store, client });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
     await queue.add(snapshot({ clientId: CONE_ID }));
     await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
     const flush = vi.spyOn(queue, "flush");
