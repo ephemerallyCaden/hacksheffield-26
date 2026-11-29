@@ -48,6 +48,7 @@ function memoryStore(log: string[] = []): QueueStore & { cards: Map<string, Card
       cards.set(card.clientId, card);
     },
     list: async () => [...cards.values()],
+    remove: async (clientId) => void cards.delete(clientId),
   };
 }
 

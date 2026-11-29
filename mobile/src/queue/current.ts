@@ -19,6 +19,12 @@ export const apiClient: ApiClient = {
 /** Expo's fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's File. */
 export const snapshotFile = (uri: string) => new File(uri);
 
+/** Deletes a saved snapshot's file, if it's still there. */
+function deleteSnapshot(uri: string) {
+  const file = snapshotFile(uri);
+  if (file.exists) file.delete();
+}
+
 /** Queued snapshots live in the document directory: Android may clear the cache directory the grab is saved in. */
 const SAVED_SNAPSHOTS = new Directory(Paths.document, "saved-snapshots");
 
@@ -66,6 +72,7 @@ const queue = createQueue({
     return file.exists ? file : null;
   },
   keepSnapshot,
+  deleteSnapshot,
 });
 export const offlineQueue: SnapshotQueue = {
   ...queue,
@@ -88,11 +95,7 @@ export const offlineQueue: SnapshotQueue = {
 export const reconnect = createReconnect(savedCards, Storage);
 
 /** Debug's Clear saved prints (#466): every queued card and its snapshot file go; the device id and the map stay. */
-export const clearPrints = () =>
-  clearSavedPrints(savedCards, (uri) => {
-    const file = snapshotFile(uri);
-    if (file.exists) file.delete();
-  });
+export const clearPrints = () => clearSavedPrints(savedCards, deleteSnapshot);
 
 /** NetInfo's connectivity state now. */
 export const netState = (): Promise<NetState> => NetInfo.fetch();

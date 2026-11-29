@@ -18,10 +18,14 @@ export type Card =
   | (QueuedSnapshot & { state: "developed"; result: FindResult; poppedOut?: boolean })
   | (QueuedSnapshot & { state: "failed" });
 
-/** The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`. */
+/**
+ * The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`, and
+ * `remove` deletes it.
+ */
 export type QueueStore = {
   save(card: Card): Promise<void>;
   list(): Promise<Card[]>;
+  remove(clientId: string): Promise<void>;
 };
 
 /**
@@ -36,6 +40,8 @@ export type HeldCard = {
   snapshot: QueuedSnapshot;
   /** Saves the card's new state; it stays held. */
   save(card: Card): Promise<void>;
+  /** Removes the card and its kept file: the server refused it (400/413), so it never develops and doesn't come up again. */
+  drop(): Promise<void>;
   /** Ends the hold: from now on a flush uploads the card while it's undeveloped. */
   release(): void;
 };
@@ -100,6 +106,8 @@ export function createQueue(deps: {
    * (current.ts: into the document directory). Without it a snapshot is saved where it is.
    */
   keepSnapshot?: (snapshot: QueuedSnapshot) => Promise<QueuedSnapshot>;
+  /** Deletes a dropped card's kept file (current.ts: from the document directory). Without it the file stays. */
+  deleteSnapshot?: (uri: string) => void;
 }): SnapshotQueue {
   const { store, client, snapshotFile } = deps;
   const keepSnapshot = deps.keepSnapshot ?? (async (snapshot: QueuedSnapshot) => snapshot);
@@ -153,7 +161,15 @@ export function createQueue(deps: {
       inFlight.add(clientId);
       try {
         const kept = await saveUndeveloped(snapshot);
-        return { snapshot: kept, save: (card) => store.save(card), release: () => void inFlight.delete(clientId) };
+        return {
+          snapshot: kept,
+          save: (card) => store.save(card),
+          async drop() {
+            await store.remove(clientId);
+            deps.deleteSnapshot?.(kept.snapshotUri);
+          },
+          release: () => void inFlight.delete(clientId),
+        };
       } catch (error) {
         inFlight.delete(clientId);
         throw error;
