@@ -84,7 +84,9 @@ function positionAt({ from, to, start, ms }: Glide, now: number): { position: La
 }
 
 /** Where the adventurer is at `now`, and its sprite frame: running while it glides, idle once it stands. */
-function poseAt(glide: Glide, now: number) {
+function poseAt(glide: Glide, clock: number) {
+  // A render can run before the next tick with a clock older than a glide that has just started: treat it as the start.
+  const now = Math.max(clock, glide.start);
   const { position, moving } = positionAt(glide, now);
   return { position, moving, frame: pose(sheet, { moving, direction: glide.direction, elapsedMs: moving ? now - glide.start : now }) };
 }
