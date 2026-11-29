@@ -11,26 +11,26 @@ Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the
 ## How it plays
 - **Explore.** The map is a hand-drawn hex board of the real streets (H3 resolution 9, about 200 m a side). A hex you enter for the first time says "Something stirs here".
 - **Spot.** In AR mode, an on-device detector puts a "!" over each object it recognises. It works with no signal.
-- **Interact.** The app grabs the AR view in place (never the camera app). The server identifies the object as a **species** (a traffic cone becomes a Conekin) or as one of **22 families** (any tree is an Oakley, any old mill a Chimley).
+- **Interact.** The app grabs the AR view in place (never the camera app). The detector has already named the object, so the server just looks up its Local: a **species** (a traffic cone is a Conekin) or one of **22 families** (Sheffield Cathedral is a church, so a Gargle). Anything else is a miss.
 - **Collect.** Each new Local pays Waypoints (double if you were offline) and drops a family badge for your first of each family and a place badge for your first Local in a named place. Its tier (common, uncommon, rare, legendary) is rolled from how undocumented the hex is, plus one tier if you were offline.
-- **Hear about the place.** The Local says one true thing about where it was found, written by the AI from sourced facts only. In a place nobody has written about, it says so: *"Nobody has written about this place yet."*
+- **Hear about the place.** In the journal, the Local says one true thing about where it was found: a fact we wrote from Wikipedia, with its source. In a place nobody has written about, it says so: *"Nobody has written about this place yet."*
 - **Level up.** XP, levels and an explorer title from your two strongest roles (Architect, Artist, Naturalist, Engineer, Wanderer).
 
 ## How it works
 | Part | What it does |
 |---|---|
 | **Android app** (`mobile/`) | Expo SDK 58 and ViroReact (ARCore). A YOLOE-26 detector exported to ONNX runs on the phone and puts the "!" markers on the demo objects. The hex map is drawn with Skia. Revealed hexes stay on the phone. |
-| **Server** (Next.js 16 route handlers, `src/`) | `POST /api/finds` takes the snapshot, identifies it, rolls the tier and loot and returns the Local. `GET /api/me` returns the collection and XP, and `GET /api/map` returns hidden-gem and dead-zone hints. Postgres stores players, finds and loot. |
-| **AI** | **Google Gemini** (`gemini-3.5-flash-lite`, structured JSON output) identifies the object against our catalogue and writes the Local's line about the place from the facts we give it. On a rate limit it falls back to Groq. A failure never guesses: the snapshot stays "still developing". |
+| **Server** (Next.js 16 route handlers, `src/`) | `POST /api/finds` takes the snapshot, looks up the Local its "!" names, rolls the tier and loot and returns the Local. `GET /api/me` returns the collection and XP, and `GET /api/map` returns hidden-gem and dead-zone hints. Postgres stores players, finds and loot. |
+| **AI** | The only model in a find is the detector on the phone. We built and tested a **Google Gemini** identify (`gemini-3.5-flash-lite`, structured JSON output, Groq on a rate limit; `src/server/ai/classify.ts`), then took it off the find path, because the detector already names the object and works with no signal (#307, #347). Nothing calls it now. |
 | **Open data** (`pipeline/`) | Each demo hex is scored by how documented it is: Geograph photos (through their Wikimedia Commons copies), geotagged Wikipedia articles and named OpenStreetMap features. Terrain comes from ESA WorldCover, Copernicus DEM and Overture Maps. Place facts come from Wikipedia. Sources and licences are in [`ATTRIBUTION.md`](ATTRIBUTION.md). |
 | **Creatures** (`tools/creatures/`) | Low-poly Local models with outlines, rigs and animation clips, built in code and checked in a gallery. |
 
-**Privacy.** The phone only ever sends H3 cell ids, never a latitude, a longitude or a trail. Other players would only see a find's res-7 area (about 1.2 km).
+**Privacy.** The phone only ever sends H3 cell ids, never a latitude, a longitude or a trail. Other players only ever see a find's res-7 area (about 1.4 km a side), on the finder's profile.
 
 ## Run it
 You need Node 22.13 or later.
 
-**Server, with recorded AI answers (no AI keys, no network needed):** copy `.env.example` to `.env` and set `APP_SHARED_SECRET` (make one with `openssl rand -hex 32`); every write, including a find, is refused without it.
+**Server, with recorded fixtures (no keys, no network needed):** copy `.env.example` to `.env` and set `APP_SHARED_SECRET` (make one with `openssl rand -hex 32`); every write, including a find, is refused without it.
 ```sh
 npm install
 DEMO_MODE=fixtures npm run dev        # http://127.0.0.1:3000, in-memory database
@@ -38,7 +38,7 @@ curl http://127.0.0.1:3000/api/ping
 ```
 With `DEMO_MODE=fixtures` and no `DATABASE_URL`, the server uses an in-memory database and recorded fixtures, so the cone and the plant work offline. The app must be built with the same value as `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`; it's baked into the APK, so rebuild after a change ([`docs/demo.md`](docs/demo.md)).
 
-**Server with real AI and Postgres:** copy `.env.example` to `.env`, then fill in `DATABASE_URL`, `APP_SHARED_SECRET`, `GEMINI_API_KEY` and `GROQ_API_KEY`. Then run `npm run db:migrate` and `npm run dev`. The full walkthrough is [`docs/demo.md`](docs/demo.md), and deploying is [`docs/deploy.md`](docs/deploy.md).
+**Server with Postgres:** copy `.env.example` to `.env`, then fill in `DATABASE_URL` and `APP_SHARED_SECRET`. Then run `npm run db:migrate` and `npm run dev`. The full walkthrough is [`docs/demo.md`](docs/demo.md), and deploying is [`docs/deploy.md`](docs/deploy.md).
 
 **Android app:** see [`mobile/README.md`](mobile/README.md). It needs Java 17 and the Android SDK, and covers both the development client over USB and a release APK.
 
