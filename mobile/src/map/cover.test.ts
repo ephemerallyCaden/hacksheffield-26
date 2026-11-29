@@ -55,7 +55,8 @@ describe("the board's tiles from each hex's OSM ground cover (#16)", () => {
   });
 
   it("reads a path hex by its cover as it reads a town hex: grass where it's leafy, else town (#399)", () => {
-    expect(tileKind("path", cover(0.09, 0.39, 0.13, 0.003, 1518))).toEqual({ terrain: "grass" });
+    expect(tileKind("path", cover(0.09, 0.5, 0.1, 0.003, 1518))).toEqual({ terrain: "grass" });
+    expect(tileKind("path", cover(0.09, 0.39, 0.13, 0.003, 1518))).toEqual({ terrain: "town", kind: "sparse" });
     expect(tileKind("path", cover(0.09, 0.13, 0, 0.03, 978))).toEqual({ terrain: "town", kind: "sparse" });
     expect(tileKind("path", undefined)).toEqual({ terrain: "path" });
   });
