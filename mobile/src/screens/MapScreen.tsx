@@ -328,6 +328,7 @@ export function MapScreen({ navigate }: Props) {
               layers={sprites}
               player={player}
               walker={at}
+              revealed={revealed}
               background={BACKGROUND}
               zoom={zoom}
               offset={offset}
