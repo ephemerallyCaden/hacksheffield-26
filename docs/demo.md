@@ -12,7 +12,6 @@ From a fresh terminal to the phone talking to the server in under 5 minutes. The
 |---|---|---|
 | `.env` (copy `.env.example`) | `APP_SHARED_SECRET` | every write; finds get 401 without it. Make one: `openssl rand -hex 32` |
 | | `DATABASE_URL` | the real Postgres (Tiger Cloud). Demo laptop only |
-| | `GEMINI_API_KEY`, `GROQ_API_KEY` | nothing now: no find reaches an AI (#347) |
 | | `DEMO_MODE` | `fixtures`: recorded fixtures, and an in-memory database without `DATABASE_URL`; no keys or network needed |
 | | `DEMO_DEVICE_ID` | optional, fixtures mode only: the demo phone's device id, so it starts mid-game (step 4) |
 | | `SNAPSHOT_DIR` | optional; default `data/snapshots/` |
