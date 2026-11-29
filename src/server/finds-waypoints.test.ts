@@ -100,7 +100,7 @@ describe("Waypoints for new Locals, and no loot items (#231)", () => {
     expect(first.local!.waypoints).toBe(progression.waypointsPerTier[tier]);
     expect((await me(online)).profile.waypoints).toBe(first.local!.waypoints);
 
-    const second = (await find({ deviceId: online, h3: HEX_B!.h3, offline: false, seed: 2 })).result;
+    const second = (await find({ deviceId: online, h3: HEX_B!.h3, marker: "rubber-duck", offline: false, seed: 2 })).result;
     expect(second.status).toBe("local");
     expect(second.local!.waypoints).toBe(progression.waypointsPerTier[second.local!.tier!]);
     expect((await me(online)).profile.waypoints).toBe(first.local!.waypoints! + second.local!.waypoints!);
@@ -113,7 +113,7 @@ describe("Waypoints for new Locals, and no loot items (#231)", () => {
     expect((await me(offGrid)).profile.waypoints).toBe(offline.local!.waypoints);
   });
 
-  test("A duplicate find pays 0 and changes no balance; re-posting the same clientId never pays twice", async () => {
+  test("A repeat meeting pays 0 and changes no balance; re-posting the same clientId never pays twice", async () => {
     const deviceId = device();
     const clientId = uuid();
     const first = (await find({ deviceId, clientId })).result;
@@ -122,9 +122,9 @@ describe("Waypoints for new Locals, and no loot items (#231)", () => {
     expect(paid).toBeGreaterThan(0);
     expect((await me(deviceId)).profile.waypoints).toBe(paid);
 
-    const duplicate = (await find({ deviceId })).result;
-    expect(duplicate.status).toBe("duplicate");
-    expect(duplicate.local?.waypoints ?? 0).toBe(0);
+    const repeat = (await find({ deviceId })).result;
+    expect(repeat.status).toBe("local");
+    expect(repeat.local?.waypoints ?? 0).toBe(0);
     expect((await me(deviceId)).profile.waypoints).toBe(paid);
 
     const repost = (await find({ deviceId, clientId })).result;

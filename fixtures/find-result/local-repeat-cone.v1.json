@@ -1,0 +1,13 @@
+{
+  "status": "local",
+  "local": {
+    "localId": "traffic-cone",
+    "kind": "species",
+    "name": "Conekin",
+    "stamp": { "date": "2026-11-29", "gridRef": "SK 35 87" },
+    "loot": [],
+    "waypoints": 0,
+    "timesMet": 2,
+    "repeat": true
+  }
+}
