@@ -22,7 +22,8 @@ export type PostParams = {
 
 /** The fog of war's look (#312): its paper, and the real streets showing through it in soft grey, at up to `strength`. */
 export const FOG_DEFAULTS = { paper: "#f2ede4", street: "#a9a49b", strength: 0.3 };
-export type FogParams = typeof FOG_DEFAULTS;
+/** The fog's look, how long it has been moving (seconds, #386; 0 holds it still) and the board's origin in art pixels. */
+export type FogParams = typeof FOG_DEFAULTS & { time?: number; boardCell?: [number, number] };
 
 type Point = { x: number; y: number };
 
@@ -81,6 +82,8 @@ export function postUniforms(
     paper: rgba((fog ?? FOG_DEFAULTS).paper, "paper"),
     street: rgba((fog ?? FOG_DEFAULTS).street, "street"),
     streetStrength: [(fog ?? FOG_DEFAULTS).strength],
+    time: [fog?.time ?? 0],
+    boardCell: fog?.boardCell ?? [0, 0],
   };
 }
 

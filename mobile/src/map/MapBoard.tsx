@@ -4,10 +4,12 @@ import {
   BlendMode,
   ColorType,
   Canvas,
+  Circle,
   FilterMode,
   Fill,
   Group,
   MipmapMode,
+  Rect,
   Skia,
   rect,
   useImage,
@@ -19,6 +21,7 @@ import {
 } from "@shopify/react-native-skia";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, type StyleProp, type ViewStyle } from "react-native";
+import mapPalette from "../../../design/map/map-style.json";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import { PixelInk } from "../render/PixelInk";
@@ -26,7 +29,8 @@ import { idColour, POST_DEFAULTS } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Atlas as TileAtlas, Board } from "./board";
 import { drawIds, type IdDraw, type Sprite } from "./draw";
-import { fogMask } from "./fog";
+import { fogField } from "./fog";
+import { createParticles, stepParticles, type AmbientScene, type Particle } from "./particles";
 import { leanMoved, leanTarget, springStep, sway, type GrassClump, type Spring } from "./grass";
 
 // The board is drawn smooth; the app's post-process pixelates and inks it (#241, MAP-STYLE.md rule 9).
@@ -41,6 +45,10 @@ const HEX_SHAPE = { radius: atlasJson.hex.width / 2, squash: atlas.board.row / (
 // With the fog, unrevealed hexes are blank paper: their fog and its hatched edge aren't drawn.
 const FOG_FRAMES = new Set([...atlas.overlays.fog, ...atlas.overlays["fog-edge"]]);
 const MARK_FRAMES = new Set([...(atlas.overlays.hint ?? []), ...(atlas.overlays.deadzone ?? [])]);
+const HINT_FRAMES = new Set(atlas.overlays.hint ?? []);
+// Leaves and petals drift over these terrains (#386).
+const GREEN = new Set(["grass", "woodland", "moor", "field"]);
+const BOARD_HEXES = (boardJson as Board).hexes;
 const CLUMPS = atlas.sprites?.["tall-grass"] ?? [];
 const [PIVOT_X, PIVOT_Y] = atlas.anchor;
 // Tall grass leans away from the player within REACH metres of ground; a row up the screen is 1 / SQUASH as far.
@@ -72,21 +80,36 @@ const FRAME_MS = 33;
 const UPRIGHT: ReadonlyMap<GrassClump, number> = new Map();
 
 /**
- * Each clump's lean, on its spring: away from the player at `walker` within reach, then back once they've passed (a
- * short trail as it settles), plus a gentle idle sway. None at all when `still` (reduced motion). `settled` is the same,
- * changing only once a clump has turned SETTLE further, for the ID layer.
+ * The world's motion, one frame loop for all of it (#386), none at all when `still` (reduced motion):
+ * - `angles`: each clump's lean, on its spring, away from the player at `walker` within reach, then back once they've
+ *   passed (a short trail as it settles), plus a gentle idle sway; `settled` is the same, changing only once a clump
+ *   has turned SETTLE further, for the ID layer;
+ * - `particles`: the ambient particles' pool, stepped each frame from `scene` (its walker set here, as the player walks);
+ * - `time`: how long the world has been moving, in FOG_TICK steps, for the fog's drift and breathing.
  */
-function useGrassAngles(walker: { x: number; base: number } | undefined, still: boolean): { angles: ReadonlyMap<GrassClump, number>; settled: ReadonlyMap<GrassClump, number> } {
+function useWorldMotion(
+  walker: { x: number; y?: number; base: number } | undefined,
+  still: boolean,
+  scene: { current: AmbientScene },
+): { angles: ReadonlyMap<GrassClump, number>; settled: ReadonlyMap<GrassClump, number>; particles: readonly Particle[]; time: number } {
   const [angles, setAngles] = useState<ReadonlyMap<GrassClump, number>>(new Map());
   const [settled, setSettled] = useState<ReadonlyMap<GrassClump, number>>(new Map());
+  const [time, setTime] = useState(0);
+  const [particles] = useState(createParticles);
   const walking = useRef(walker);
   useEffect(() => {
     walking.current = walker;
   }, [walker]);
   useEffect(() => {
-    if (still || !GRASS.length) return;
+    if (still) {
+      stepParticles(particles, 0, scene.current, Math.random, true);
+      return;
+    }
     const springs = new Map<GrassClump, Spring>();
-    let [last, frame, kept] = [Date.now(), 0, new Map() as ReadonlyMap<GrassClump, number>];
+    const start = Date.now();
+    let [last, frame, kept, clock] = [start, 0, new Map() as ReadonlyMap<GrassClump, number>, 0];
+    let [lastX, lastBase] = [walking.current?.x ?? 0, walking.current?.base ?? 0];
+    const feet = { x: 0, y: 0, moving: false };
     const tick = () => {
       const now = Date.now();
       if (now - last >= FRAME_MS) {
@@ -104,13 +127,75 @@ function useGrassAngles(walker: { x: number; base: number } | undefined, still: 
           kept = next;
           setSettled(next);
         }
+        // The player's feet, kicking up dust while they move.
+        const at = walking.current;
+        if (at) {
+          feet.moving = Math.hypot(at.x - lastX, at.base - lastBase) > 0.2;
+          feet.x = at.x;
+          feet.y = at.y ?? at.base;
+          lastX = at.x;
+          lastBase = at.base;
+        }
+        scene.current.walker = at ? feet : null;
+        stepParticles(particles, dt, scene.current, Math.random, false);
+        const tock = Math.floor((now - start) / FOG_TICK);
+        if (tock !== clock) {
+          clock = tock;
+          setTime((tock * FOG_TICK) / 1000);
+        }
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [still]);
-  return still ? { angles: UPRIGHT, settled: UPRIGHT } : { angles, settled };
+  }, [still, particles, scene]);
+  return still ? { angles: UPRIGHT, settled: UPRIGHT, particles, time: 0 } : { angles, settled, particles, time };
+}
+
+// The fog's drift and breathing are slow: its clock moves a step every FOG_TICK ms, which rebuilds the post-process.
+const FOG_TICK = 250;
+// The ambient particles' colours (from the palette, never grey: P3) and their art pixel in board px.
+const { ramps } = mapPalette;
+const ART = atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex;
+
+/** The ambient particles drawn in the world layer, pixelated with it but not inked: leaves and petals, puffs, dust. */
+function Particles({ pool }: { pool: readonly Particle[] }) {
+  return (
+    <>
+      {pool.map((p, i) => {
+        if (!p.alive || p.kind === "firefly") return null;
+        const fade = 1 - p.age / p.life;
+        if (p.kind === "leaf") {
+          const sway = Math.sin(p.age * 2.2 + p.seed * 6.3) * 3 * ART;
+          return <Rect key={i} x={p.x + sway} y={p.y} width={3 * ART} height={2 * ART} color={p.seed < 0.5 ? ramps.flower.light : ramps.shrub.light} opacity={Math.min(1, fade * 3)} />;
+        }
+        if (p.kind === "puff") return <Circle key={i} cx={p.x} cy={p.y} r={(3 + 2 * (p.age / p.life)) * ART} color={ramps.render.light} opacity={0.85 * fade} />;
+        return <Circle key={i} cx={p.x} cy={p.y} r={1.5 * ART} color={ramps.cobble.light} opacity={0.9 * fade} />;
+      })}
+    </>
+  );
+}
+
+/**
+ * The fireflies over the hint hexes, crisp over the post-processed world so the fog never hides them, on the art grid:
+ * a pale core in a warm halo, twinkling.
+ */
+function Fireflies({ pool }: { pool: readonly Particle[] }) {
+  return (
+    <>
+      {pool.map((p, i) => {
+        if (!p.alive || p.kind !== "firefly") return null;
+        const glow = (0.55 + 0.45 * Math.sin(p.age * 5 + p.seed * 6.3)) * Math.min(1, (p.life - p.age) * 2, p.age * 2);
+        const [x, y] = [Math.round(p.x / ART) * ART, Math.round(p.y / ART) * ART];
+        return (
+          <Group key={i}>
+            <Rect x={x - ART} y={y - ART} width={4 * ART} height={4 * ART} color={ramps.highlight.shade} opacity={0.35 * glow} />
+            <Rect x={x} y={y} width={2 * ART} height={2 * ART} color={ramps.highlight.light} opacity={glow} />
+          </Group>
+        );
+      })}
+    </>
+  );
 }
 
 // The ID layer (../render/PixelInk → `ids`): pieces of several objects come from the ID atlas, sampled nearest so two
@@ -230,7 +315,7 @@ type MapBoardProps = {
   layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } };
   player: Sprite;
   /** The player's point on the board (from `locate`), which the tall grass parts round. */
-  walker?: { x: number; base: number };
+  walker?: { x: number; y?: number; base: number };
   /** The revealed hexes: with them, the rest are the fog of war's blank paper and real streets (#312). */
   revealed?: ReadonlySet<string>;
   background: string;
@@ -246,7 +331,8 @@ type MapBoardProps = {
 
 /**
  * The fog of war for PixelInk (#312), in the canvas's dp: `mask` covers the canvas but the `revealed` hexes, their edge
- * dithered (fog.ts → fogMask), and never the player or a hint or dead-zone marking; `streets` is the real streets'
+ * left to the post-process to dither (fog.ts → fogField; its edge breathes), and never the player or a hint or dead-zone
+ * marking; `streets` is the real streets'
  * coverage. Null without `revealed` or until the street mask has loaded.
  */
 function useFog(
@@ -260,7 +346,7 @@ function useFog(
   const scale = STREETS?.scale ?? 1;
   const cleared = useMemo(() => {
     if (!revealed || !STREETS) return null;
-    const { width, height, data } = fogMask(boardJson as Board, HEX_SHAPE, revealed, scale, atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex);
+    const { width, height, data } = fogField(boardJson as Board, HEX_SHAPE, revealed, scale, atlasJson.hex.width / POST_DEFAULTS.artPixelsPerHex);
     const pixels = new Uint8Array(width * height * 4);
     data.forEach((fogged, i) => (pixels[i * 4 + 3] = fogged));
     return Skia.Image.MakeImage({ width, height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul }, Skia.Data.fromBytes(pixels), width * 4);
@@ -321,7 +407,21 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
     const plain = (sprites: Sprite[]) => sprites.filter((sprite) => !FOG_FRAMES.has(sprite.rect));
     return { ...drawn, behind: plain(drawn.behind), front: plain(drawn.front) };
   }, [drawn, fogged]);
-  const { angles, settled } = useGrassAngles(walker, useReduceMotion());
+  // Where the ambient particles start (#386): the revealed green and town hexes and the hint hexes, and the view.
+  const scene = useRef<AmbientScene>({ view: { x: 0, y: 0, width: 0, height: 0 }, green: [], hints: [], town: [], walker: null });
+  const [ax, ay] = atlas.anchor;
+  const sources = useMemo(() => {
+    const shown = BOARD_HEXES.filter((hex) => !revealed || revealed.has(hex.h3));
+    return {
+      green: shown.filter((hex) => GREEN.has(hex.terrain)).map((hex) => ({ x: hex.x, y: hex.y })),
+      town: shown.filter((hex) => hex.terrain === "town").map((hex) => ({ x: hex.x, y: hex.y - 22 * ART })),
+      hints: [...drawn.behind, ...drawn.front].filter((sprite) => HINT_FRAMES.has(sprite.rect)).map((sprite) => ({ x: sprite.x + ax, y: sprite.y + ay })),
+    };
+  }, [revealed, drawn, ax, ay]);
+  useEffect(() => {
+    Object.assign(scene.current, sources, { view: { x: -offset.x / zoom, y: -offset.y / zoom, width: size.width / zoom, height: size.height / zoom } });
+  }, [sources, offset.x, offset.y, zoom, size.width, size.height]);
+  const { angles, settled, particles, time } = useWorldMotion(walker, useReduceMotion(), scene);
   const tileIds = useImage(require("../../assets/map/tiles-ids.png"), () =>
     console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
   );
@@ -331,15 +431,19 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   return (
     <Canvas style={style} opaque accessibilityLabel="Map of the demo area">
       <Fill color={background} />
-      <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink} ids={ids} fog={fog}>
+      <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink} ids={ids} fog={fog} time={time}>
         <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
           <Sprites image={tiles} sprites={layers.behind} />
           <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
           <Sprites image={figure} sprites={[player]} />
           <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
           <Sprites image={tiles} sprites={layers.front} />
+          <Particles pool={particles} />
         </Group>
       </PixelInk>
+      <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
+        <Fireflies pool={particles} />
+      </Group>
     </Canvas>
   );
 }
