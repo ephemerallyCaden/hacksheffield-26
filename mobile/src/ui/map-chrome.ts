@@ -1,7 +1,10 @@
 /** What the map screen knows when it draws its chrome. */
 export type MapChromeInput = {
   walking: boolean;
-  /** A hex entered for the first time stirs ("Something stirs here") until the player opens AR or says not now. */
+  /**
+   * A hex entered for the first time, or a demo route's destination arrived in (#435), stirs ("Something stirs here")
+   * until the player opens AR or says not now.
+   */
   stirring: boolean;
   /** How the last `GET /api/me` went. */
   server: "loading" | "ok" | "unreachable";

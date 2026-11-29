@@ -132,7 +132,7 @@ const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
  * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
-  const { player: walker, revealed, stirring, walking, realLocation, locationError } = useSyncExternalStore(
+  const { player: walker, revealed, stirring, walking, realLocation, locationError, demoRoute } = useSyncExternalStore(
     session.subscribe,
     session.state,
   );
@@ -564,6 +564,10 @@ export function MapScreen({ navigate }: Props) {
               realLocation={realLocation}
               locationError={locationError}
               onRealLocation={(on) => void session.setRealLocation(on)}
+              route={demoRoute}
+              onRoute={(id) => void session.chooseRoute(id)}
+              onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
+              walking={walking}
             />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
