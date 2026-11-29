@@ -14,6 +14,11 @@ export type Bounds = [west: number, south: number, east: number, north: number];
  */
 export const DEMO_BOUNDS: Bounds = [-1.5112, 53.3676, -1.4486, 53.3993];
 
+/** The box `GET /api/map` is asked about for `board`: every hex centre inside, padded (#397). */
+export function boardBounds(_board: Board): Bounds {
+  throw new Error("not implemented");
+}
+
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
 export type Side = "n" | "ne" | "se" | "s" | "sw" | "nw";
 
