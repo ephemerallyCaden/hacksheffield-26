@@ -47,8 +47,8 @@ export type SnapshotQueue = {
   hold(snapshot: QueuedSnapshot): Promise<HeldCard>;
   /**
    * Pings `/api/ping` (4 s timeout); if it answers, uploads each card that is still undeveloped in the store by then,
-   * one at a time (#464). A 400/413 marks that card `failed`; an upload with no answer ends the flush; a 401 stops
-   * every later flush until the app restarts.
+   * one at a time (#464), except a held one (#481). A 400/413 marks that card `failed`; an upload with no answer ends
+   * the flush; a 401 stops every later flush until the app restarts.
    */
   flush(): Promise<FlushOutcome>;
   /** How many cards are still undeveloped. */
@@ -97,6 +97,8 @@ export function createQueue(deps: {
   keepSnapshot?: (snapshot: QueuedSnapshot) => Promise<QueuedSnapshot>;
 }): SnapshotQueue {
   const { store, client, snapshotFile } = deps;
+  const keepSnapshot = deps.keepSnapshot ?? (async (snapshot: QueuedSnapshot) => snapshot);
+  /** The cards a flush is uploading, or a `hold` keeps for its caller's own upload. */
   const inFlight = new Set<string>();
   let rejected = false;
 
@@ -123,6 +125,13 @@ export function createQueue(deps: {
     return "done";
   }
 
+  /** Keeps the snapshot's file, then saves it as an `undeveloped` card; resolves with the snapshot as saved. */
+  async function saveUndeveloped(snapshot: QueuedSnapshot): Promise<QueuedSnapshot> {
+    const kept = await keepSnapshot(snapshot);
+    await store.save({ ...kept, state: "undeveloped" });
+    return kept;
+  }
+
   /** The undeveloped cards no flush has claimed, as the store has them now. */
   async function unclaimed(): Promise<Card[]> {
     return (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
@@ -130,11 +139,20 @@ export function createQueue(deps: {
 
   return {
     async add(snapshot) {
-      await store.save({ ...snapshot, state: "undeveloped" });
+      await saveUndeveloped(snapshot);
     },
 
-    async hold() {
-      throw new Error("not implemented");
+    async hold(snapshot) {
+      const { clientId } = snapshot;
+      // Claimed before it's saved, so no flush ever sees it unclaimed.
+      inFlight.add(clientId);
+      try {
+        const kept = await saveUndeveloped(snapshot);
+        return { snapshot: kept, save: (card) => store.save(card), release: () => void inFlight.delete(clientId) };
+      } catch (error) {
+        inFlight.delete(clientId);
+        throw error;
+      }
     },
 
     async flush() {

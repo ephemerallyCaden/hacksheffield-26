@@ -54,8 +54,8 @@ const clock: Clock = {
 /**
  * The offline queue (#60), once for the app: its cards live in expo-sqlite's kv-store and its snapshots in the document
  * directory, so a snapshot saved with no signal survives a restart. Module scope, like `mapSession`: AR mode, the
- * journal and the reconnect sheet all read it. Saving a snapshot flushes at once, which starts the 3 s retries while it waits; one whose file
- * is gone is marked failed.
+ * journal and the reconnect sheet all read it. Releasing a snapshot Interact held (#481) flushes at once, which starts
+ * the 3 s retries while it waits; one whose file is gone is marked failed.
  */
 export const savedCards = createCardStore(Storage);
 const queue = createQueue({
@@ -65,12 +65,19 @@ const queue = createQueue({
     const file = snapshotFile(uri);
     return file.exists ? file : null;
   },
+  keepSnapshot,
 });
 export const offlineQueue: SnapshotQueue = {
   ...queue,
-  async add(snapshot) {
-    await queue.add(await keepSnapshot(snapshot));
-    triggers.developNow();
+  async hold(snapshot) {
+    const held = await queue.hold(snapshot);
+    return {
+      ...held,
+      release() {
+        held.release();
+        triggers.developNow();
+      },
+    };
   },
 };
 
