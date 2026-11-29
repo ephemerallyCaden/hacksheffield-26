@@ -53,7 +53,7 @@ export function encodeIndexedPng(width, height, rgb) {
   return encode(width, height, 3, indices, [chunk("PLTE", palette)]);
 }
 
-/** Decodes an 8-bit, non-interlaced RGB, palette or RGBA PNG to { width, height, rgb }. */
+/** Decodes an 8-bit, non-interlaced RGB, palette or RGBA PNG to { width, height, rgb, rgba }, opaque but for RGBA. */
 export function decodePng(bytes) {
   const file = Buffer.from(bytes);
   if (!file.subarray(0, 8).equals(SIGNATURE)) throw new Error("not a PNG");
@@ -94,8 +94,10 @@ export function decodePng(bytes) {
     }
   }
   const rgb = new Uint8Array(width * height * 3);
+  const rgba = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
-    for (let c = 0; c < 3; c++) rgb[i * 3 + c] = type === 3 ? palette[data[i] * 3 + c] : data[i * channels + c];
+    for (let c = 0; c < 3; c++) rgb[i * 3 + c] = rgba[i * 4 + c] = type === 3 ? palette[data[i] * 3 + c] : data[i * channels + c];
+    rgba[i * 4 + 3] = type === 6 ? data[i * 4 + 3] : 255;
   }
-  return { width, height, rgb };
+  return { width, height, rgb, rgba };
 }

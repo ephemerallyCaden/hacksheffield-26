@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-// Builds the app's family badge icons and card sprites from the catalogue (#38), and the shop's placeholder cosmetic
-// sprites (#237). Deterministic: no randomness.
+// Builds the app's family badge icons and card sprites from the catalogue (#38), the shop's placeholder cosmetic
+// sprites (#237), and the leaderboard's avatars (#439). Deterministic: no randomness.
 //
-//   node tools/icons/build.mjs            icons, the contact sheet, the card sprites and the cosmetics
+//   node tools/icons/build.mjs            icons, the contact sheet, the card sprites, the cosmetics and the avatars
 //   node tools/icons/build.mjs icons      32 px icons → mobile/assets/icons/, plus mobile/assets/icons/_contact.png
 //   node tools/icons/build.mjs cards      card sprites and their index → mobile/assets/sprites/
 //   node tools/icons/build.mjs cosmetics  cosmetic sprites and their index → mobile/assets/sprites/cosmetics/
+//   node tools/icons/build.mjs avatars    the avatars' atlas and its layout → mobile/assets/sprites/avatars/
 //
-// Card sprites need the GLBs from `npm run creatures:build` first.
+// Card sprites need the GLBs from `npm run creatures:build` first. The avatars are cropped from the player sheet and
+// the cosmetic sprites, so rebuild them after either changes.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { loadStyle } from "../creatures/style.mjs";
 import { loadMapStyle } from "../map/style.mjs";
+import { avatarArt } from "./avatars.mjs";
 import { cardSprite, opaqueBounds } from "./cards.mjs";
 import { COSMETICS, drawCosmetic } from "./cosmetics.mjs";
 import { DESIGNS } from "./designs.mjs";
@@ -161,7 +164,19 @@ function buildCosmetics(economy, style) {
   return missing;
 }
 
-const TARGETS = ["icons", "cards", "cosmetics"];
+/** The avatars' atlas and layout (#439), from the player sheet and the cosmetic sprites as they stand. */
+function buildAvatars() {
+  const { png, json, missing } = avatarArt(root);
+  const dir = path.join(paths.assets, "sprites/avatars");
+  mkdirSync(dir, { recursive: true });
+  for (const [name, bytes] of [["avatars.png", png], ["avatars.json", json]]) {
+    writeFileSync(path.join(dir, name), bytes);
+    console.log(rel(path.join(dir, name)));
+  }
+  return missing;
+}
+
+const TARGETS = ["icons", "cards", "cosmetics", "avatars"];
 const what = process.argv[2] ?? "all";
 if (what !== "all" && !TARGETS.includes(what)) {
   console.error(`usage: node tools/icons/build.mjs [${TARGETS.join("|")}]`);
@@ -174,5 +189,6 @@ const missing = [];
 if (builds("icons")) buildIcons(catalogue, style);
 if (builds("cards")) missing.push(...(await buildCards(catalogue, style)));
 if (builds("cosmetics")) missing.push(...buildCosmetics(JSON.parse(readFileSync(paths.economy, "utf8")), style));
+if (builds("avatars")) missing.push(...buildAvatars());
 for (const line of missing) console.error(`MISSING ${line}`);
 process.exit(missing.length ? 1 : 0);
