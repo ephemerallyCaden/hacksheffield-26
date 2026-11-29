@@ -137,4 +137,15 @@ describe("the map's revealed-hex overlay (#16)", () => {
     expect(front).toContainEqual(south);
     expect(front).toContainEqual(at(ATLAS.layers.props.town[0], raised));
   });
+
+  it("draws each hex's trees right after its props, on the same side of the player, swaying about their base (#403)", () => {
+    const atlas: Atlas = { ...ATLAS, sprites: { tree: [rect(0, 90)] } };
+    const plant = (h3: string, base: number) => ({ h3, x: 12, y: base - 3, base, variant: 0, scale: 0.9, phase: 1 });
+    const board: Board = { ...BOARD, plants: [plant("a", 11), plant("b", 17)] };
+    const { behind, front } = drawBoard(board, atlas, { revealed: new Set(["a", "b"]), player: { base: 14 } });
+    const tree = (p: ReturnType<typeof plant>) => ({ rect: atlas.sprites!.tree[0], x: p.x - ATLAS.anchor[0] * p.scale, y: p.y - ATLAS.anchor[1] * p.scale, scale: p.scale, sway: { x: p.x, y: p.y, base: p.base, phase: p.phase } });
+    const [pa, pb] = board.plants!;
+    expect(behind[behind.indexOf(behind.find((s) => s.rect === ATLAS.layers.props.town[0])!) + 1]).toEqual(tree(pa));
+    expect(front[front.findIndex((s) => s.rect === ATLAS.layers.props.town[0]) + 1]).toEqual(tree(pb));
+  });
 });

@@ -16,8 +16,8 @@ import { Paper } from "../ui/Paper";
 import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { Figures, UiText } from "../ui/Text";
-import { TextButton } from "../ui/TextButton";
-import { color, layout, size, space, tier } from "../ui/theme";
+import { Pill } from "../ui/Pill";
+import { color, layout, line, size, space, tier } from "../ui/theme";
 
 /** `h3` is the res-9 cell the shop was opened from: the only place sent with a purchase (P1). */
 type Props = { navigate: Navigate; h3: string };
@@ -154,7 +154,16 @@ function Row({ item, busy, disabled, last, onPress }: { item: ShopItem; busy: bo
         <Figures variant="caption">{`${slotName} · ${priceLabel}`}</Figures>
         {mark && <UiText variant="bodyStrong">{mark}</UiText>}
       </View>
-      {label && <TextButton label={label} onPress={onPress} disabled={disabled} accessibilityLabel={`${label} the ${cosmetic.name}`} />}
+      {label && (
+        <Pill
+          variant="secondary"
+          label={label}
+          onPress={onPress}
+          disabled={disabled}
+          accessibilityLabel={`${label} the ${cosmetic.name}`}
+          style={styles.cta}
+        />
+      )}
       {!last && <Rule color={color.line} seed={cosmetic.id} />}
     </View>
   );
@@ -164,7 +173,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingHorizontal: layout.margin, paddingTop: space.lg },
   item: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
-  swatch: { width: SWATCH_SIZE, height: SWATCH_SIZE, borderRadius: space.md },
+  swatch: { width: SWATCH_SIZE, height: SWATCH_SIZE, borderRadius: space.md, borderWidth: line.bold, borderColor: color.ink },
+  cta: { minWidth: 0, paddingHorizontal: space.lg },
   itemText: { flex: 1, gap: space.xs },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
   notice: { position: "absolute", left: space.md, right: space.md },

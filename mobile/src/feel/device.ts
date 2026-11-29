@@ -11,6 +11,7 @@ export const SFX_SOURCES: Record<Sfx, number> = {
   "squeak.wav": require("../../assets/sfx/squeak.wav"),
   "bump.wav": require("../../assets/sfx/bump.wav"),
   "plink.wav": require("../../assets/sfx/plink.wav"),
+  "collect.wav": require("../../assets/sfx/collect.wav"),
 };
 
 /** A flat sound that hasn't started playing this long after it was asked for counts as unheard. */
@@ -24,11 +25,16 @@ const PLAYERS = Object.fromEntries(
 ) as Record<Sfx, AudioPlayer>;
 
 /**
- * Plays a sound from its start; resolves whether it started playing (expo-audio holds it back in silent mode). The seek
- * isn't awaited: in either order on the main thread the sound plays from 0, including after it has ended.
+ * Plays a sound from its start, `rate` times as fast with its pitch following; resolves whether it started playing
+ * (expo-audio holds it back in silent mode). The seek isn't awaited: in either order on the main thread the sound
+ * plays from 0, including after it has ended.
  */
-function playSound(sound: Sfx): Promise<boolean> {
+function playSound(sound: Sfx, rate = 1): Promise<boolean> {
   const player = PLAYERS[sound];
+  if (player.playbackRate !== rate) {
+    player.shouldCorrectPitch = false;
+    player.setPlaybackRate(rate);
+  }
   const started = player.playing
     ? Promise.resolve(true)
     : new Promise<boolean>((resolve) => {

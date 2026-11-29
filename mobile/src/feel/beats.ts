@@ -1,7 +1,7 @@
 import { keyMs, POPOUT_KEYS } from "../find/popout";
 
 /** A sound in `mobile/assets/sfx/`, synthesized by `tools/sfx/build.mjs` (#288). */
-export type Sfx = "tick.wav" | "click.wav" | "thump.wav" | "squeak.wav" | "bump.wav" | "plink.wav";
+export type Sfx = "tick.wav" | "click.wav" | "thump.wav" | "squeak.wav" | "bump.wav" | "plink.wav" | "collect.wav";
 
 /** One hit of feel: an Android vibration waveform (ms: wait, buzz, wait, buzz…) and a sound. */
 export type Hit = { haptic: readonly number[]; sound: Sfx };
@@ -24,6 +24,9 @@ export const BEATS: Record<Beat, Hit> = {
   /** A badge or Waypoints token lands in the loot: a plink. */
   loot: { haptic: [0, 8], sound: "plink.wav" },
 };
+
+/** An XP orb or Waypoint coin lands in the HUD after the find's beats (#409): the lightest tick and a soft blip. */
+export const COLLECT: Hit = { haptic: [0, 6], sound: "collect.wav" };
 
 /** The shake tick's buzz at latent and at full, in ms: it gets quicker as the print nears done. */
 const TICK_SLOWEST = 24;
