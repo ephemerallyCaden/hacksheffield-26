@@ -32,12 +32,12 @@ const PLANT = { x: 200, y: 500, width: 90, height: 160 };
 
 describe("a box around each detected object in AR (#306)", () => {
   it("draws each detected '!' a box from its species' latest dp screen box, updated as detections arrive, and hides it once the species is unseen for about 1 s", () => {
-    const scene = { markers: [marker("traffic-cone", "detected"), marker("potted-plant", "tapped")], markersVisible: true };
+    const scene = { markers: [marker("traffic-cone", "detected"), marker("rubber-duck", "detected")], markersVisible: true };
     const moving = see([
       [0, [detection("traffic cone", CONE_FIRST), detection("potted plant", PLANT)]],
       [200, [detection("traffic cone", CONE_MOVED), detection("potted plant", PLANT)]],
     ]);
-    // The tapped plant's "!" has no detection behind it, so it gets no box.
+    // The duck's "!" has no detection behind it, and the plant has no "!", so neither gets a box.
     expect(markerBoxes(scene, moving, 200)).toEqual([{ label: "traffic-cone", box: CONE_MOVED }]);
 
     const gone = [400, 600, 800, 1000, 1200, 1400].reduce((sightings, at) => seeBoxes(sightings, { detections: [] }, at), moving);

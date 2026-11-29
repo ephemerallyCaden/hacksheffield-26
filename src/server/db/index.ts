@@ -44,7 +44,8 @@ function transactionDb(tx: Transaction): Db {
 
 /**
  * Opens the server database: Postgres at `DATABASE_URL`, or, when it is unset and `DEMO_MODE=fixtures`,
- * an in-memory PGlite with the migrations applied (logged as "using in-memory database", AGENTS.md C2).
+ * an in-memory PGlite with the migrations applied (logged as "using in-memory database", AGENTS.md C2). With
+ * `DEMO_DEVICE_ID` set, that in-memory database starts the demo phone's player mid-game (#398), logged as `[demo]`.
  */
 export async function openDatabase({ env, log = console.info }: OpenDatabaseOptions): Promise<Db> {
   if (env.DATABASE_URL) return postgresDb(env.DATABASE_URL);
@@ -54,6 +55,11 @@ export async function openDatabase({ env, log = console.info }: OpenDatabaseOpti
   const db = await createMemoryDb();
   await migrate(db);
   log("using in-memory database");
+  if (env.DEMO_DEVICE_ID) {
+    const { seedDemoDevice } = await import("@/server/demo-seed.mjs");
+    const { finds, badges, waypoints } = await seedDemoDevice(db, env.DEMO_DEVICE_ID);
+    log(`[demo] DEMO_DEVICE_ID starts mid-game: seeded ${finds} past finds, ${badges} badges and ${waypoints} Waypoints`);
+  }
   return db;
 }
 
