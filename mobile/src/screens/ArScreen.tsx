@@ -11,6 +11,7 @@ import {
   type ViroTrackingState,
 } from "@reactvision/react-viro";
 import { randomUUID } from "expo-crypto";
+import { File } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
 import { Button, PixelRatio, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import catalogue from "../../../catalogue/locals.v1.json";
@@ -269,8 +270,10 @@ function MarkerAr({ navigate }: Props) {
       return;
     }
     setFind({ step: "develop", id, target, uri, still: false });
+    // Expo's global fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's
+    // File; React Native's `{ uri, name, type }` throws (expo/src/winter/fetch/convertFormData.ts).
     const developed = await developFind(
-      { clientId: id, snapshot: { uri, name: "snapshot.jpg", type: "image/jpeg" }, marker: target.label, h3, takenAt, simulated: true },
+      { clientId: id, snapshot: new File(uri), marker: target.label, h3, takenAt, simulated: true },
       {
         submit: (input) => submitFind(input, API),
         wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
