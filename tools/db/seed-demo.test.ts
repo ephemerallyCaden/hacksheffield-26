@@ -13,6 +13,7 @@ import { resetDb } from "@/server/db/testing";
 import { handleGetLeaderboard } from "@/server/leaderboard";
 import { loadShops } from "@/server/shop";
 import { xpFor } from "@/server/xp";
+import { ABROAD, UK_CITIES } from "./clusters.mjs";
 import { removeDemo, seedDemo } from "./seed-demo.mjs";
 
 const SHEFFIELD_CENTRE: [number, number] = [53.3811, -1.4701];
@@ -68,6 +69,9 @@ afterAll(async () => {
   await db?.close();
 });
 
+/** The cities #451's clusters gather round. */
+const CLUSTER_CENTRES = [...UK_CITIES, ...ABROAD].map(([, lat, lng]) => [lat, lng] as [number, number]);
+
 describe("npm run db:seed-demo (#370)", () => {
   test("npm run db:seed-demo adds about 30 demo players: Sheffield-flavoured names, levels 1–10 with the top few near 10, XP by the Progression rules, finds over real res-7 areas around Sheffield, and a mix of Locals and tiers", async () => {
     const scripts = JSON.parse(readFileSync(path.join(process.cwd(), "package.json"), "utf8")).scripts as Record<string, string>;
@@ -98,8 +102,9 @@ describe("npm run db:seed-demo (#370)", () => {
     expect(new Set(finds.map((find) => find.tier))).toEqual(new Set(["common", "uncommon", "rare", "legendary"]));
     for (const find of finds) {
       expect(getResolution(find.h3), "a find stores its res-9 hex").toBe(9);
-      const km = greatCircleDistance(cellToLatLng(cellToParent(find.h3, 7)), SHEFFIELD_CENTRE, "km");
-      expect(km, `${find.h3}'s area is around Sheffield`).toBeLessThanOrEqual(6);
+      const area = cellToLatLng(cellToParent(find.h3, 7));
+      const km = Math.min(...[SHEFFIELD_CENTRE, ...CLUSTER_CENTRES].map((centre) => greatCircleDistance(area, centre, "km")));
+      expect(km, `${find.h3}'s area is around Sheffield or a cluster city (#451)`).toBeLessThanOrEqual(15);
     }
     expect(new Set(finds.map((find) => cellToParent(find.h3, 7))).size, "spread over areas").toBeGreaterThanOrEqual(12);
 

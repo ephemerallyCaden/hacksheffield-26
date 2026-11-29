@@ -67,3 +67,38 @@ export function areaMap(areas: readonly PublicArea[], size: { width: number; hei
     city: cityOutline(city).map((ring) => ring.map(toCanvas)),
   };
 }
+
+/** Where the map looks and how close (dp per km), on an equirectangular projection true at 54° N (#451). */
+export type Camera = { lat: number; lng: number; scale: number };
+
+/** Where `lat`, `lng` lands on a `size` canvas through `camera`. */
+export function project(lat: number, lng: number, camera: Camera, size: { width: number; height: number }): CanvasPoint {
+  void lat;
+  void lng;
+  void camera;
+  void size;
+  throw new Error("not implemented");
+}
+
+/** The camera that frames the UK and Ireland on a `size` canvas. */
+export function ukCamera(size: { width: number; height: number }): Camera {
+  void size;
+  throw new Error("not implemented");
+}
+
+/** `camera` held between a city's streets and Western Europe, over Western Europe and the player's own `areas`. */
+export function clampCamera(camera: Camera, size: { width: number; height: number }, areas: readonly PublicArea[]): Camera {
+  void camera;
+  void size;
+  void areas;
+  throw new Error("not implemented");
+}
+
+/** `camera` after a drag of `dx`, `dy` dp: the map moves with the finger. */
+export function panBy(camera: Camera, dx: number, dy: number): Camera {
+  void camera;
+  void dx;
+  void dy;
+  throw new Error("not implemented");
+}
+
