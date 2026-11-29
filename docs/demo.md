@@ -14,7 +14,7 @@ From a fresh terminal to the phone talking to the server in under 5 minutes. The
 | | `DATABASE_URL` | the real Postgres (Tiger Cloud). Demo laptop only |
 | | `DEMO_MODE` | `fixtures`: recorded fixtures, and an in-memory database without `DATABASE_URL`; no keys or network needed |
 | | `DEMO_DEVICE_ID` | optional, fixtures mode only: the demo phone's device id, so it starts mid-game (step 4) |
-| | `DEMO_RESET_ENABLED` | optional, the demo window only: `1` turns on Debug → Reset to demo start; off by default (Reset between runs) |
+| | `DEMO_RESET_ENABLED` | `1` for the demo window: turns on Debug → Reset to demo start, which puts the phone back with the Cathedral undiscovered for "Walk to the Cathedral". It's off when unset, so unset it after the demo (Turning Reset to demo start on) |
 | | `DEMO_RESET_DEVICES` | with it: the device ids allowed to reset, comma-separated |
 | | `SNAPSHOT_DIR` | optional; default `data/snapshots/` |
 | `mobile/.env` (copy `mobile/.env.example`) | `EXPO_PUBLIC_APP_SECRET` | must equal the server's `APP_SHARED_SECRET` |
