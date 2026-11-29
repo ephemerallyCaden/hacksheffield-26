@@ -585,6 +585,7 @@ export function MapScreen({ navigate }: Props) {
         <MapSheet
           onJournal={openJournal}
           onAr={() => navigate({ type: "openAr" })}
+          onWalk={walk}
           walking={chrome.sheet === "walking"}
           caption={`${SHEFFIELD.name} · ${city.label} explored`}
           progress={city.share}
