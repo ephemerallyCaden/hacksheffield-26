@@ -1,5 +1,5 @@
-import { isReady, type ReadyPrint } from "../find/reconnect";
-import type { Card } from "../queue/queue";
+import { isReady, type ReadyPrint, type Reconnect } from "../find/reconnect";
+import type { Card, SnapshotQueue } from "../queue/queue";
 
 /**
  * A snapshot still on the phone, as the journal shows it (#60): undeveloped or ready to develop (#443) with "Develop
@@ -50,4 +50,21 @@ function savedPrint(card: SavedCard): SavedPrint {
 export function collectionCards(cards: Card[]): CollectionCards {
   const saved = cards.filter(isSaved).map(savedPrint);
   return { undevelopedCount: saved.filter((print) => print.developNow).length, saved };
+}
+
+/** What Develop now tells the player in the kit's snackbar when the flush didn't get through (#464). */
+export type DevelopNowNotice = { title: string; detail: string };
+
+/**
+ * The journal's Develop now: a ready print opens its develop step (#443); one still waiting for the server flushes the
+ * queue at once (#60), and resolves with the snackbar to show when that flush couldn't reach the server or a 401 has
+ * stopped the queue.
+ */
+export async function developNow(
+  print: SavedPrint,
+  deps: { queue: Pick<SnapshotQueue, "flush">; reconnect: Pick<Reconnect, "develop"> },
+): Promise<DevelopNowNotice | undefined> {
+  void print;
+  void deps;
+  throw new Error("not implemented");
 }

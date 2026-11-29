@@ -4,7 +4,9 @@ import missResult from "../../../fixtures/find-result/miss.v1.json";
 import type { KeyValueStore } from "../identity";
 import type { ApiClient } from "../api/client";
 import type { SnapshotFile } from "../api/finds";
+import { createReconnect } from "../find/reconnect";
 import { createQueue, scheduleFlush, type Card, type Clock, type FlushEvents, type FlushTrigger, type QueueStore, type QueuedSnapshot } from "./queue";
+import { createCardStore } from "./store";
 
 const BASE = "http://127.0.0.1:3000";
 const DEVICE_ID = "0b6c1f4e-2d3a-4c5b-8e9f-1a2b3c4d5e6f";
@@ -304,6 +306,71 @@ describe("snapshot queue upload body (#304)", () => {
     expect(part.type).toBe("image/jpeg");
     expect(typeof part.bytes).toBe("function");
     expect(await part.bytes?.()).toEqual(JPEG);
+  });
+});
+
+describe("snapshot queue, one upload at a time (#464)", () => {
+  it("given two saved prints, when the queue flushes, they upload one at a time, never concurrently", async () => {
+    const store = memoryStore();
+    const posted: string[] = [];
+    let uploading = 0;
+    let mostAtOnce = 0;
+    const releases: (() => void)[] = [];
+    const { client } = clientWith(async (url, init) => {
+      if (isPing(url)) return pong();
+      const { clientId } = await postedFields(init);
+      posted.push(clientId);
+      uploading++;
+      mostAtOnce = Math.max(mostAtOnce, uploading);
+      await new Promise<void>((resolve) => releases.push(resolve));
+      uploading--;
+      return Response.json(localCone);
+    });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+    await queue.add(snapshot({ clientId: DUCK_ID, marker: "rubber-duck" }));
+
+    let done = false;
+    const flushing = queue.flush().then(() => (done = true));
+    for (let round = 0; round < 20 && !done; round++) {
+      await drain();
+      releases.splice(0).forEach((release) => release());
+    }
+    await flushing;
+
+    expect([...posted].sort()).toEqual([CONE_ID, DUCK_ID].sort());
+    expect(mostAtOnce, "uploads in flight at once").toBe(1);
+  });
+
+  it("given two overlapping flushes, when the second one's ping returns after the first uploaded a card and the player revealed it, the second doesn't upload it again or overwrite its poppedOut", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const store = createCardStore(deviceStore());
+    const pings: (() => void)[] = [];
+    const { client, fetch } = clientWith((url) => {
+      if (!isPing(url)) return Promise.resolve(Response.json(localCone));
+      return new Promise<Response>((resolve) => pings.push(() => void pong().then(resolve)));
+    });
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+    const reconnect = createReconnect(store);
+
+    const first = queue.flush();
+    const second = queue.flush();
+    await drain();
+    expect(pings, "both flushes wait on their ping").toHaveLength(2);
+
+    pings[0]?.();
+    await first;
+    expect(await store.list()).toEqual([expect.objectContaining({ clientId: CONE_ID, state: "developed" })]);
+    reconnect.develop(CONE_ID);
+    expect(await reconnect.reveal(), "the player reveals its Local").toBe(true);
+    reconnect.done();
+
+    pings[1]?.();
+    await second;
+
+    expect(findPosts(fetch), "the server got the find once").toHaveLength(1);
+    expect(await store.list()).toEqual([expect.objectContaining({ clientId: CONE_ID, state: "developed", poppedOut: true })]);
   });
 });
 
