@@ -11,6 +11,27 @@ const FALLBACK = "family-fallback";
 
 const entries = catalogue as readonly { id: string; model: string; sprite: string }[];
 const withOwnModel = entries.filter((entry) => entry.model !== FALLBACK);
+// The placeholder families with no art yet. #226 (PR #243) rewrote them and briefed each under "Later creatures"
+// in design/creatures/input/creatures.md. Remove a sprite here when its PNG lands.
+const AWAITING_ART = new Set([
+  "buildings",
+  "heritage-building",
+  "statue-monument",
+  "signposts",
+  "plaque",
+  "street-art-mural",
+  "public-sculpture-mosaic",
+  "ornate-door-window",
+  "independent-shopfront",
+  "tree",
+  "wildlife",
+  "water",
+  "bridge",
+  "industrial-relic",
+  "old-transport",
+  "viewpoint",
+  "hidden-path",
+]);
 const glbIds = readdirSync(MODELS_DIR)
   .filter((name) => name.endsWith(".glb"))
   .map((name) => path.basename(name, ".glb"));
@@ -45,9 +66,14 @@ describe("bundled creature models (#37)", () => {
     }
   });
 
-  it("has a card sprite PNG under mobile/assets/sprites for every catalogue entry with its own model", () => {
-    for (const { id, sprite } of withOwnModel) {
-      expect(existsSync(path.join(ASSETS_DIR, "sprites", `${sprite}.png`)), `${id}: mobile/assets/sprites/${sprite}.png`).toBe(true);
+  it("has a card sprite PNG under mobile/assets/sprites for every catalogue entry, except the placeholder families in AWAITING_ART, none of which has one yet", () => {
+    expect(entries.map((entry) => entry.sprite), "AWAITING_ART names only catalogue sprites").toEqual(
+      expect.arrayContaining([...AWAITING_ART]),
+    );
+    for (const { id, sprite } of entries) {
+      const exists = existsSync(path.join(ASSETS_DIR, "sprites", `${sprite}.png`));
+      if (AWAITING_ART.has(sprite)) expect(exists, `${id}: ${sprite}.png has landed; remove it from AWAITING_ART`).toBe(false);
+      else expect(exists, `${id}: mobile/assets/sprites/${sprite}.png`).toBe(true);
     }
   });
 });
