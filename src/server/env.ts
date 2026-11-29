@@ -5,6 +5,7 @@ const optional = z.string().trim().min(1).optional();
 
 const EnvSchema = z.object({
   DEMO_MODE: z.enum(["fixtures"]).optional(),
+  DEMO_FORCE_TIER: optional,
   GEMINI_API_KEY: optional,
   GROQ_API_KEY: optional,
   AUTH0_DOMAIN: optional,

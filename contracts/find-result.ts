@@ -15,7 +15,7 @@ export type Stamp = z.infer<typeof Stamp>;
 /** The server's answer to a find. `local` is present only when the status is `local`. */
 export const FindResult = z
   .strictObject({
-    status: z.enum(["local", "miss", "developing", "duplicate"]),
+    status: z.enum(["local", "miss", "developing"]),
     local: z
       .strictObject({
         localId: z.string().min(1),
@@ -37,6 +37,10 @@ export const FindResult = z
         roleCount: z.number().int().min(0).optional(),
         title: z.string().min(1).optional(),
         titleChanged: z.boolean().optional(),
+        /** How many times the player has met this Local, this meeting included. */
+        timesMet: z.number().int().min(1).optional(),
+        /** Whether the player had met this Local before: a repeat drops no badge and pays no Waypoints. */
+        repeat: z.boolean().optional(),
       })
       .optional(),
   })

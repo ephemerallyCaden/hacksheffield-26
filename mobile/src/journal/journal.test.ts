@@ -14,7 +14,15 @@ function meeting(...ids: string[]): JournalProfile {
   return {
     locals: ids.map((id) => {
       const entry = catalogue.find((candidate) => candidate.id === id)!;
-      return { localId: id, kind: entry.kind, name: entry.name, family: entry.family, tier: "common", stamp: demo.locals[0].stamp };
+      return {
+        localId: id,
+        kind: entry.kind,
+        name: entry.name,
+        family: entry.family,
+        tier: "common",
+        stamp: demo.locals[0].stamp,
+        timesMet: 1,
+      };
     }),
     loot: [],
   };

@@ -28,9 +28,9 @@ const Track = z.union([
   z.object({ offset: z.number().default(0), arc: z.boolean().default(true), keys }),
 ]);
 /** The rig convention in design/ANIMATION.md: the part names a clip can animate and bake keeps as glTF nodes. */
-export const PART = /^(body|head|face|ear-[lr]|arm-[lr]|forearm-[lr]|leg-[lr]|shin-[lr]|extra-[a-z0-9-]+)$/;
+export const PART = /^(body|head|face|eyes|ear-[lr]|arm-[lr]|forearm-[lr]|leg-[lr]|shin-[lr]|extra-[a-z0-9-]+)$/;
 const PART_RULE =
-  "part names follow design/ANIMATION.md: body, head, face, ear-l, ear-r, arm-l, arm-r, forearm-l, forearm-r, leg-l, leg-r, shin-l, shin-r or extra-<name>";
+  "part names follow design/ANIMATION.md: body, head, face, eyes, ear-l, ear-r, arm-l, arm-r, forearm-l, forearm-r, leg-l, leg-r, shin-l, shin-r or extra-<name>";
 const range = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).refine(([from, to]) => from <= to, "a jump runs from its start to its end");
 const Clip = z.object({
   fps: z.number().int().min(1).max(60).default(30),

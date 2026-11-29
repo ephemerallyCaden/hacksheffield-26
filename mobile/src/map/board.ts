@@ -37,6 +37,8 @@ export type Atlas = {
   background?: string;
   /** The object-ID atlas (design/map/README.md → The object-ID atlas): its image, in this atlas's layout. */
   ids?: { image: string };
+  /** The real streets for the fog of war (#312): their coverage as alpha over the board, `scale` board px a pixel. */
+  streets?: { image: string; scale: number };
 };
 
 /** A piece along one side of a hex: a height edge (`cliff`, `log`) stacked `drop` steps deep, a bank or a shoreline. */

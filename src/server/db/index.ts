@@ -1,4 +1,5 @@
 import "server-only";
+import type { Transaction } from "@electric-sql/pglite";
 import { loadEnv, type Env } from "@/server/env";
 import { migrate, postgresDb, type Db } from "./migrations.mjs";
 
@@ -23,8 +24,22 @@ export async function createMemoryDb(): Promise<Db> {
     exec: async (sql: string) => {
       await pg.exec(sql);
     },
+    transaction: (fn) => pg.transaction((tx) => fn(transactionDb(tx))),
     close: () => pg.close(),
   };
+}
+
+/** A PGlite transaction as a `Db`; a transaction opened inside it joins it. */
+function transactionDb(tx: Transaction): Db {
+  const db: Db = {
+    query: async <T>(sql: string, params: unknown[] = []) => (await tx.query<T>(sql, params)).rows,
+    exec: async (sql: string) => {
+      await tx.exec(sql);
+    },
+    transaction: (fn) => fn(db),
+    close: async () => {},
+  };
+  return db;
 }
 
 /**

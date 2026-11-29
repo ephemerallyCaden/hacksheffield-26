@@ -17,9 +17,6 @@ const HUD = hudModel({ level: 7, title: "Naturalist-Architect of the Porter Broo
 const STATES = ["Rest", "Walking", "Stirs", "Offline", "Miss"] as const;
 type State = (typeof STATES)[number];
 
-/** Where a notice sits: just clear of the map sheet at rest. */
-const NOTICE_BOTTOM = 200;
-
 const noop = () => {};
 
 /**
@@ -48,13 +45,16 @@ export function KitPreview({ onClose }: { onClose: () => void }) {
           <TextButton label="Close" onPress={onClose} />
         </View>
       </View>
-      {(state === "Offline" || state === "Miss") && (
-        <View style={styles.notice}>{state === "Offline" ? <ServerUnreachable onRetry={noop} /> : <GentleMiss />}</View>
-      )}
       {state === "Stirs" ? (
         <StirsSheet onOpenAr={noop} onJournal={noop} onNotNow={() => setState("Rest")} />
       ) : (
-        <MapSheet onJournal={noop} onWalk={() => setState("Walking")} onAr={noop} walking={state === "Walking"} />
+        <MapSheet
+          onJournal={noop}
+          onWalk={() => setState("Walking")}
+          onAr={noop}
+          walking={state === "Walking"}
+          notice={state === "Offline" ? <ServerUnreachable onRetry={noop} /> : state === "Miss" ? <GentleMiss /> : undefined}
+        />
       )}
     </Paper>
   );
@@ -64,5 +64,4 @@ const styles = StyleSheet.create({
   chip: { position: "absolute", right: layout.margin },
   switcher: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, paddingHorizontal: layout.margin },
   row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
-  notice: { position: "absolute", left: space.md, right: space.md, bottom: NOTICE_BOTTOM },
 });

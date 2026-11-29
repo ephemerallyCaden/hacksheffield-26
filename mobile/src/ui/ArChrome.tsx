@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { StatusBar, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from "react-native";
 import { arPrompt } from "./ar-prompt";
 import { useInsets } from "./insets";
 import { Key } from "./Key";
@@ -29,10 +29,12 @@ export function ArGate({ camera, onClose, onAllowCamera }: { camera: "checking" 
 type ArChromeProps = {
   /** How many "!" markers are placed, for the hint ("3 stir here"). */
   markers: number;
-  /** A "!" is in view, centred in the brackets: Interact wakes and the brackets turn amber. */
+  /** A "!" is on screen, or was within the last second (#20): Interact wakes and the brackets turn amber. */
   interactEnabled: boolean;
   /** Grabs the AR view in place (P2: never the camera app). Interact stays disabled without it. */
   onInteract?: () => void;
+  /** A tap on the hint: acts as Interact on the nearest "!" (#20). The hint isn't tappable without it. */
+  onHint?: () => void;
   onClose: () => void;
   onJournal: () => void;
   /** A notice stacked just above the Interact pill, such as `GentleMiss` (#20). */
@@ -45,7 +47,7 @@ type ArChromeProps = {
  * The running AR session's chrome (#39), driven by the AR mechanics (#19, #20): close, the hint, the aim brackets,
  * Interact and the journal key. Touches outside its controls fall through to the AR view.
  */
-export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJournal, notice, children }: ArChromeProps) {
+export function ArChrome({ markers, interactEnabled, onInteract, onHint, onClose, onJournal, notice, children }: ArChromeProps) {
   const awake = interactEnabled && onInteract !== undefined;
   const prompt = arPrompt({ markers, interactEnabled: awake });
   const { top, bottom } = useInsets();
@@ -62,15 +64,23 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
       <StatusBar barStyle="light-content" />
       <Aim ready={awake} />
       <CloseKey onClose={onClose} />
-      <View style={[styles.top, { top: top + space.md }]} pointerEvents="none">
-        <View style={styles.hint} accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={`${prompt.title}. ${prompt.detail}`}>
+      <View style={[styles.top, { top: top + space.md }]} pointerEvents={onHint ? "box-none" : "none"}>
+        <Pressable
+          style={styles.hint}
+          onPress={onHint}
+          disabled={!onHint}
+          accessible
+          accessibilityRole={onHint ? "button" : "text"}
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={`${prompt.title}. ${prompt.detail}`}
+        >
           <UiText variant="control" style={styles.centred}>
             {prompt.title}
           </UiText>
           <Figures variant="caption" style={styles.centred} textBreakStrategy="balanced">
             {prompt.detail}
           </Figures>
-        </View>
+        </Pressable>
       </View>
       <View style={[styles.bottom, { bottom: bottom + layout.margin }]} pointerEvents="box-none">
         {notice && (

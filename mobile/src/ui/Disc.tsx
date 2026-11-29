@@ -21,6 +21,8 @@ type Props = {
   icon: IconName;
   label: string;
   onPress?: () => void;
+  /** A hidden second action on a long press, such as the map's debug panel. */
+  onLongPress?: () => void;
   accessibilityHint?: string;
   /** Working ("Walking"): an ink arc runs round the disc and it takes no presses. */
   busy?: boolean;
@@ -29,7 +31,7 @@ type Props = {
 };
 
 /** The round 88 dp primary on the map (Walk, Open AR): hand-inked, with its icon and label inside. */
-export function Disc({ icon, label, onPress, accessibilityHint, busy = false, awake = false }: Props) {
+export function Disc({ icon, label, onPress, onLongPress, accessibilityHint, busy = false, awake = false }: Props) {
   const spin = useLoop(SPIN_MS, busy);
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
@@ -51,6 +53,7 @@ export function Disc({ icon, label, onPress, accessibilityHint, busy = false, aw
       )}
       <Pressable
         onPress={onPress}
+        onLongPress={onLongPress}
         disabled={busy}
         accessibilityRole="button"
         accessibilityLabel={label}
