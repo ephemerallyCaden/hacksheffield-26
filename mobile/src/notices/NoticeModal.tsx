@@ -1,8 +1,8 @@
 import React from "react";
-import { Button, Modal, StyleSheet, Text, View } from "react-native";
-import mapPalette from "../../../design/map/map-style.json";
-
-const { ink, ramps } = mapPalette;
+import { Modal, StyleSheet, View } from "react-native";
+import { Sheet } from "../ui/Sheet";
+import { UiText } from "../ui/Text";
+import { color, space } from "../ui/theme";
 
 export type Notice = { title: string; body: string };
 
@@ -10,45 +10,36 @@ type Props = {
   visible: boolean;
   /** One or more notices, each under its own heading, with one OK for them all. */
   notices: readonly Notice[];
-  /** A warning is drawn heavier than a notice. */
+  /** A warning is drawn heavier than a notice: it carries the kit's info mark. */
   tone?: "notice" | "warning";
   /** OK, or the back button. */
   onOk: () => void;
 };
 
-/** A plain dialog with one OK button, over whatever screen is showing. */
+/** A docked paper sheet with one OK pill, over whatever screen is showing, on the kit's ink scrim. */
 export function NoticeModal({ visible, notices, tone = "notice", onOk }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onOk}>
-      <View style={styles.backdrop}>
-        <View style={[styles.card, tone === "warning" && styles.warning]} accessibilityRole="alert">
-          {notices.map(({ title, body }) => (
-            <View key={title} style={styles.notice}>
-              <Text style={styles.title} accessibilityRole="header">
-                {title}
-              </Text>
-              <Text style={styles.body}>{body}</Text>
-            </View>
-          ))}
-          <Button title="OK" onPress={onOk} />
-        </View>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onOk}>
+      <View style={styles.scrim} accessibilityViewIsModal>
+        <Sheet icon={tone === "warning" ? "info" : undefined} primary={{ label: "OK", onPress: onOk }}>
+          <View accessibilityRole="alert" style={styles.notices}>
+            {notices.map(({ title, body }) => (
+              <View key={title} style={styles.notice}>
+                <UiText variant="headline" accessibilityRole="header">
+                  {title}
+                </UiText>
+                <UiText variant="body">{body}</UiText>
+              </View>
+            ))}
+          </View>
+        </Sheet>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: `${ink}80` },
-  card: {
-    gap: 16,
-    padding: 20,
-    borderWidth: 2,
-    borderColor: ink,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  warning: { borderWidth: 4, borderColor: ramps.terracotta.base },
-  notice: { gap: 16 },
-  title: { fontSize: 20, fontWeight: "bold", color: ink },
-  body: { fontSize: 16, lineHeight: 22, color: ink },
+  scrim: { flex: 1, backgroundColor: color.scrim },
+  notices: { gap: space.xl, paddingTop: space.md },
+  notice: { gap: space.sm },
 });

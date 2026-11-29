@@ -1,9 +1,12 @@
 import React, { useState } from "react";
-import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroSphere } from "@reactvision/react-viro";
+import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroQuad, ViroSphere, type ViroMaterial } from "@reactvision/react-viro";
 import type { Marker } from "../../../contracts/marker";
+import { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
 import { PopoutSounds } from "../feel/PopoutSounds";
 import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
+import { tierLook } from "../ui/tier";
+import { HALO_TEXTURE } from "./halo";
 
 type Props = {
   /** Where the Local pops out and stands: `popoutSpot`, on the selected marker's floor, clear of the camera. */
@@ -12,15 +15,37 @@ type Props = {
   model: number | undefined;
   /** For the log lines. */
   localId: string;
+  /** The Local's tier, for its halo; `undefined` (phase 1) is common. */
+  tier: Tier | undefined;
   /** The pop-out has settled (f36); the Local bobs from here on. */
   onSettled: () => void;
 };
 
 ViroAnimations.registerAnimations(popoutAnimations());
 
+/** The halo stands centred on the Local's middle, a third of a Local height behind it, clear of its back. */
+const HALO_AT: [number, number, number] = [0, LOCAL_HEIGHT / 2, -LOCAL_HEIGHT / 3];
+
+const haloMaterial = (tier: Tier) => `halo-${tier}`;
+
+/** Unlit and not written to depth, so the Local in front hides its middle and nothing else is hidden by it. */
+const haloMaterials: Record<string, ViroMaterial> = {};
+for (const tier of Tier.options) {
+  const halo = tierLook(tier).halo;
+  if (!halo) continue;
+  haloMaterials[haloMaterial(tier)] = {
+    diffuseTexture: HALO_TEXTURE,
+    diffuseColor: halo.color,
+    alpha: halo.alpha,
+    lightingModel: "Constant",
+    writesToDepthBuffer: false,
+  };
+}
+
 ViroMaterials.createMaterials({
   standInBody: { diffuseColor: mapPalette.ramps.highlight.shade, lightingModel: "Constant" },
   standInFace: { diffuseColor: mapPalette.ink, lightingModel: "Constant" },
+  ...haloMaterials,
 });
 
 type Phase = "loading" | "popping" | "idle";
@@ -31,7 +56,7 @@ type Phase = "loading" | "popping" | "idle";
  * camera; the inner node plays the pop-out keyframes, then the bob. Until the GLB has loaded the Local stays hidden at
  * scale 0.
  */
-export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
+export function PopoutNode({ anchor, model, localId, tier, onSettled }: Props) {
   const [failed, setFailed] = useState(false);
   const standIn = model === undefined || failed;
   const [phase, setPhase] = useState<Phase>(standIn ? "popping" : "loading");
@@ -58,6 +83,7 @@ export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
               }
         }
       >
+        <Halo tier={tier} />
         {standIn ? (
           <StandIn />
         ) : (
@@ -78,6 +104,26 @@ export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
       </ViroNode>
       <PopoutSounds running={phase === "popping"} />
     </ViroNode>
+  );
+}
+
+/**
+ * The tier's halo behind the Local (#63): one camera-facing quad in `tier.<name>.glow`, hard-edged, so it costs one
+ * textured draw and no post-processing. It rides the pop-out node, so it pops, squashes and bobs with the Local.
+ */
+function Halo({ tier = "common" }: { tier: Tier | undefined }) {
+  const { halo } = tierLook(tier);
+  if (!halo) return null;
+  const side = halo.size * LOCAL_HEIGHT;
+  return (
+    <ViroQuad
+      position={HALO_AT}
+      width={side}
+      height={side}
+      materials={[haloMaterial(tier)]}
+      transformBehaviors={["billboard"]}
+      ignoreEventHandling
+    />
   );
 }
 

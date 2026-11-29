@@ -1,0 +1,74 @@
+{
+  "playerId": "baab1501-791e-43c0-a1ff-08f8defa26d3",
+  "displayName": "Park Hill Priya",
+  "level": 4,
+  "title": "Architect-Naturalist",
+  "xp": 475,
+  "localStatus": "Sheffield Local",
+  "localsMet": [
+    {
+      "speciesId": "flower-dandelion",
+      "name": "Dandy",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "heritage-building",
+      "name": "Tockle",
+      "tier": "rare",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "traffic-cone",
+      "name": "Conekin",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "potted-plant",
+      "name": "Pottle",
+      "tier": "common",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "flower-plant-badge",
+      "name": "Sprigling Badge"
+    },
+    {
+      "id": "heritage-building-badge",
+      "name": "Tockle Badge"
+    },
+    {
+      "id": "street-furniture-badge",
+      "name": "Kerbkin Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "8719420c8ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719420d9ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942390ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942393ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942760ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942764ffffff",
+      "finds": 1
+    }
+  ]
+}

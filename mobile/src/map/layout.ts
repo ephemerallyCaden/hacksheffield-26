@@ -6,7 +6,7 @@ import type { Atlas, Board, BoardEdge, BoardHex, Side } from "./board";
 /** What the board needs to know about a tile type, from its module's `meta` (design/map/README.md → A tile module). */
 export type TileInfo = {
   variants: number;
-  /** The height edge it drops to lower land with: `cliff` or `log`. */
+  /** The height edge it drops to lower land with: `cliff`, `log` or `rise` (a soft grass bank, #378). */
   edge: string;
   /** The variant that shows a landmark, by landmark type (`church: 2`); kept for the hexes that show one. */
   landmarks?: Record<string, number>;
@@ -39,11 +39,14 @@ export type LayoutOptions = {
 const COVER = { woods: 0.2, park: 0.45, open: 0.25, dense: 0.47, paved: 0.13, sparse: 0.25, leafy: 0.2, busy: 2500 };
 
 /**
- * The tile a hex shows from its terrain and its ground cover: a green town hex becomes `grass`, or `woodland` under
- * trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as it is.
+ * The tile a hex shows from its terrain and its ground cover: a green town (or path) hex becomes `grass`, or `woodland`
+ * under trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as
+ * it is.
  */
 export function tileKind(terrain: string, cover: HexCover | undefined): { terrain: string; kind?: string } {
-  if (terrain !== "town" || !cover) return { terrain };
+  // A path hex is read by its cover as town is (#399): the terrain pack's paths are the walkable parts of town.
+  if (!cover || (terrain !== "town" && terrain !== "path")) return { terrain };
+  terrain = "town";
   if (cover.trees >= COVER.woods && cover.buildings < COVER.woods) return { terrain: "woodland" };
   if (cover.green >= COVER.park && cover.buildings < COVER.open) return { terrain: "grass" };
   if (cover.buildings >= COVER.dense) return { terrain, kind: "dense" };
@@ -58,6 +61,8 @@ const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
 /** The neighbour across each side, in board steps: columns east and half-rows south. */
 const STEPS: Record<Side, [number, number]> = { n: [0, -2], ne: [1, -1], se: [1, 1], s: [0, 2], sw: [-1, 1], nw: [-1, -1] };
 const WATER = "water";
+/** How many steps re-picking a clashing patch's variants may take before it keeps the first pick. */
+const REPICK_STEPS = 20000;
 const DEGREES = Math.PI / 180;
 
 /** FNV-1a, as tools/creatures/seed.mjs, so a hex keeps its variant. */
@@ -134,36 +139,67 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   // kind, or of any kind.
   // No hex shows the same variant as a neighbour of the same terrain picked before it, where its choices allow.
   const variants: number[] = [];
-  pack.forEach(({ h3, landmark }, n) => {
-    const used = new Set(neighbours[n].filter(([, m]) => m < n && shown[m].terrain === shown[n].terrain).map(([, m]) => variants[m]));
-    variants[n] = variantOf(h3, landmark, n, used);
+  const choices = pack.map(({ h3, landmark }, n) => choicesOf(h3, landmark, n));
+  const alike = (n: number) => neighbours[n].filter(([, m]) => shown[m].terrain === shown[n].terrain).map(([, m]) => m);
+  pack.forEach(({ h3 }, n) => {
+    const used = new Set(alike(n).filter((m) => m < n).map((m) => variants[m]));
+    const fresh = choices[n].filter((v) => !used.has(v));
+    const pool = fresh.length ? fresh : choices[n];
+    variants[n] = pool[hash(`${options.seed}:${h3}`) % pool.length];
   });
-  function variantOf(h3: string, landmark: string | undefined, n: number, used: ReadonlySet<number>): number {
+  // A hex its earlier neighbours left no fresh variant (in a wide wood or park, #399): its terrain's patch of the board
+  // is re-picked as a whole, by backtracking in seeded order, so no two side by side share a variant where any way of
+  // picking allows it.
+  const clashes = (n: number) => alike(n).some((m) => variants[m] === variants[n]);
+  const settled = new Set<number>();
+  for (const start of pack.keys()) {
+    if (settled.has(start) || choices[start].length < 2 || !clashes(start)) continue;
+    const patch = [start];
+    for (let i = 0; i < patch.length; i++) {
+      for (const m of alike(patch[i])) if (choices[m].length > 1 && !patch.includes(m)) patch.push(m);
+    }
+    for (const n of patch) settled.add(n);
+    const before = patch.map((n) => variants[n]);
+    let steps = 0;
+    const pick = (i: number): boolean => {
+      if (i === patch.length) return true;
+      if (++steps > REPICK_STEPS) return false;
+      const n = patch[i];
+      const taken = new Set(alike(n).filter((m) => choices[m].length < 2 || patch.indexOf(m) < i).map((m) => variants[m]));
+      const turn = hash(`${options.seed}:${pack[n].h3}`);
+      const order = choices[n].map((_, k) => choices[n][(turn + k) % choices[n].length]);
+      for (const v of order.filter((v) => !taken.has(v))) {
+        variants[n] = v;
+        if (pick(i + 1)) return true;
+      }
+      return false;
+    };
+    if (!pick(0)) patch.forEach((n, k) => (variants[n] = before[k]));
+  }
+  /** The variants a hex may show: its own piece, or its landmark's, or those of its kind, or of any kind. */
+  function choicesOf(h3: string, landmark: string | undefined, n: number): number[] {
     const own = options.pieces?.[h3];
-    if (own !== undefined) return own;
+    if (own !== undefined) return [own];
     const { terrain, kind } = shown[n];
     const tile = options.tiles[terrain];
     const marked = landmark && options.landmarks.includes(h3) ? tile.landmarks?.[landmark] : undefined;
-    if (marked !== undefined) return marked;
+    if (marked !== undefined) return [marked];
     const reserved = new Set(Object.values(tile.landmarks ?? {}));
     const free = Array.from({ length: tile.variants }, (_, v) => v).filter((v) => !reserved.has(v));
     const kinded = free.filter((v) => tile.kinds?.[v] === kind);
-    const choices = kinded.length ? kinded : free.length ? free : [0];
-    const fresh = choices.filter((v) => !used.has(v));
-    const pool = fresh.length ? fresh : choices;
-    return pool[hash(`${options.seed}:${h3}`) % pool.length];
+    return kinded.length ? kinded : free.length ? free : [0];
   }
 
   const raw = cells.map(({ q, half }) => ({ x: q * column, base: (half / 2) * row }));
   const ox = Math.ceil(atlas.anchor[0] - Math.min(...raw.map(({ x }) => x)));
   // A pixel spare at the top, as `y` is rounded twice (from the rounded `base`).
   const oy = Math.ceil(atlas.anchor[1] - Math.min(...raw.map(({ base }, n) => base - heights[n] * rise))) + 1;
-  // With the board's streets known, a height edge a street or path crosses is a flight of steps, and one with town on
-  // either side a low stone retaining wall; open country keeps its tile's logs or cliffs.
-  const heightEdge = (n: number, m: number, side: Side) => {
-    if (!options.streets) return options.tiles[shown[n].terrain].edge;
-    if (options.streets.get(pack[n].h3)?.includes(side)) return "steps";
-    return shown[n].terrain === "town" || shown[m].terrain === "town" ? "wall" : options.tiles[shown[n].terrain].edge;
+  // A height edge hangs from the raised hex's rim and takes its look. With the board's streets known, a town hex's edge
+  // a street or path crosses is a flight of steps, and its others a low stone retaining wall; open country keeps its
+  // tile's own edge, a path crossing it or not (#378: a grass bank, not town steps or a fence).
+  const heightEdge = (n: number, side: Side) => {
+    if (!options.streets || shown[n].terrain !== "town") return options.tiles[shown[n].terrain].edge;
+    return options.streets.get(pack[n].h3)?.includes(side) ? "steps" : "wall";
   };
   const hexes: BoardHex[] = pack.map(({ h3, landmark }, n) => {
     const { terrain } = shown[n];
@@ -173,7 +209,7 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
     for (const [side, m] of neighbours[n]) {
       if (wet(n) && !wet(m)) edges.push({ style: "shore", side, drop: 1 });
       else if (!wet(n) && wet(m)) edges.push({ style: `bank-${terrain}-${variants[n]}`, side, drop: 1 });
-      else if (!wet(n) && heights[m] < height) edges.push({ style: heightEdge(n, m, side), side, drop: height - heights[m] });
+      else if (!wet(n) && heights[m] < height) edges.push({ style: heightEdge(n, side), side, drop: height - heights[m] });
     }
     return {
       h3,

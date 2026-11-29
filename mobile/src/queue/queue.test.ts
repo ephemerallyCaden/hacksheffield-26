@@ -267,6 +267,22 @@ describe("snapshot queue after a 4xx upload error", () => {
   });
 });
 
+describe("snapshot queue with a lost snapshot file (#60)", () => {
+  it("a queued snapshot whose file is gone is marked failed and never uploaded, instead of retrying for ever", async () => {
+    const store = memoryStore();
+    const { client, fetch } = clientWith(async (url) => (isPing(url) ? pong() : Response.json(localCone)));
+    const queue = createQueue({ store, client, snapshotFile: () => null });
+    await queue.add(snapshot({ clientId: CONE_ID }));
+
+    await queue.flush();
+    await queue.flush();
+
+    expect(findPosts(fetch)).toHaveLength(0);
+    expect(await store.list()).toEqual([expect.objectContaining({ clientId: CONE_ID, state: "failed" })]);
+    expect(await queue.size()).toBe(0);
+  });
+});
+
 describe("snapshot queue upload body (#304)", () => {
   it("the multipart body flush() hands to fetch has a File-like snapshot part with bytes, name and type, never a bare { uri }", async () => {
     const store = memoryStore();

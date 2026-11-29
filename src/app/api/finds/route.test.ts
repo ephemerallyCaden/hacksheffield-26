@@ -1,13 +1,13 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { FindResult } from "../../../../contracts/find-result";
 import { HexInfoSample } from "../../../../contracts/hex-info";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
 import * as me from "@/app/api/me/route";
-import { classifySnapshot, type ClassifyOutcome } from "@/server/ai/classify";
+import { classifySnapshot } from "@/server/ai/classify";
 import { loadCatalogue } from "@/server/catalogue";
 import { getOrCreatePlayer, serverDb, type Db } from "@/server/db";
 import { handlePostFind } from "@/server/finds";
@@ -220,27 +220,6 @@ describe("POST /api/finds", () => {
 });
 
 describe("Under DEMO_MODE, a find for an unknown marker is a miss (#178)", () => {
-  function loggedLines(spies: Pick<MockInstance, "mock">[]): string[] {
-    return spies.flatMap((spy) => spy.mock.calls.map((args) => args.map(String).join(" ")));
-  }
-
-  test('Given DEMO_MODE=fixtures and marker: "unknown" (or any id with no fixture), when POST /api/finds runs, then it returns status: "miss" and logs one line saying no fixture matched', async () => {
-    for (const marker of ["unknown", "no-fixture-for-this-marker"]) {
-      const spies = [vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
-      try {
-        const res = await postFind(uuid(), fields({ marker }));
-        expect(res.status).toBe(200);
-        expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
-
-        const fixtureLines = loggedLines(spies).filter((line) => /fixture/i.test(line) && line.includes(marker));
-        expect(fixtureLines).toHaveLength(1);
-        expect(fixtureLines[0]).toMatch(/\bno\b/i);
-      } finally {
-        for (const spy of spies) spy.mockRestore();
-      }
-    }
-  });
-
   test('Given DEMO_MODE=fixtures and marker: "traffic-cone", it still returns the cone\'s Local', async () => {
     const res = await postFind(uuid(), fields({ marker: "traffic-cone" }));
     expect(res.status).toBe(200);
@@ -291,43 +270,19 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     expect(classifyMock).not.toHaveBeenCalled();
   });
 
-  test('Given a marker that is not a species (a tapped "!", e.g. unknown), then the server still classifies the snapshot with the AI as today (miss, family, screen and people flags)', async () => {
-    for (const marker of ["unknown", "screen", "synthetic-people"]) {
-      classifyMock.mockClear();
-      const res = await postFind(uuid(), fields({ marker }));
-      expect(res.status).toBe(200);
-      expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
-      expect(classifyMock).toHaveBeenCalledTimes(1);
-      expect(classifyMock.mock.calls[0]![1].marker.label).toBe(marker);
-    }
+  test("Given a marker that is a catalogue family id the detector placed (church-chapel, from the Cathedral's church and heritage building classes, #310), when it's posted to POST /api/finds, then the server resolves that family's Local (Gargle) without calling classifySnapshot", async () => {
+    failIfCalled();
 
-    const catalogue = await loadCatalogue();
-    const family = catalogue.find((entry) => entry.kind === "family")!;
-    classifyMock.mockClear();
-    classifyMock.mockResolvedValueOnce({
-      status: "classified",
-      result: {
-        object: "something odd",
-        speciesId: "none",
-        family: family.family,
-        confidence: 0.6,
-        evidence: "stub answer for a tapped marker",
-        provider: "gemini",
-        isScreen: false,
-        contentFlag: "ok",
-      },
-    } satisfies ClassifyOutcome);
-    const res = await postFind(uuid(), fields({ marker: "unknown" }));
+    const res = await postFind(uuid(), fields({ h3: CATHEDRAL_H3, marker: "church-chapel" }));
     expect(res.status).toBe(200);
     const result = FindResult.parse(await res.json());
     expect(result.status).toBe("local");
-    expect(result.local).toMatchObject({ localId: family.id, kind: "family" });
-    expect(classifyMock).toHaveBeenCalledTimes(1);
+    expect(result.local).toMatchObject({ localId: "church-chapel", kind: "family", name: "Gargle" });
+    expect(classifyMock).not.toHaveBeenCalled();
   });
 
-  test("The tier roll, badges, Waypoints, XP and place line work the same for a trusted find as for a classified one (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
+  test("The tier roll, badges, Waypoints, XP and place line work for a trusted find (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
     const catalogue = await loadCatalogue();
-    const cone = catalogue.find((entry) => entry.kind === "species" && entry.id === "traffic-cone")!;
     const facts = DIAMOND.placeFacts ?? [];
     expect(facts.length).toBeGreaterThan(0);
     const deps = { db, catalogue, seed: 42, now: () => new Date("2026-11-28T14:10:00Z") };
@@ -341,33 +296,31 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     const trusted = FindResult.parse(await trustedRes.json());
     expect(classifyMock).not.toHaveBeenCalled();
 
-    classifyMock.mockImplementation(async () => ({
-      status: "classified",
-      result: {
-        object: "traffic cone",
-        speciesId: "traffic-cone",
-        family: cone.family,
-        confidence: 0.9,
-        evidence: "stub answer for a tapped marker",
-        provider: "gemini",
-        isScreen: false,
-        contentFlag: "ok",
-      },
-    }));
-    const classifiedRes = await handlePostFind(findRequest(uuid(), fields({ h3: DIAMOND.h3, marker: "unknown" })), deps);
-    expect(classifiedRes.status).toBe(200);
-    const classified = FindResult.parse(await classifiedRes.json());
-    expect(classifyMock).toHaveBeenCalledTimes(1);
-
     expect(trusted.status).toBe("local");
-    expect(classified.status).toBe("local");
-    const economy = (r: FindResult) => {
-      const { tier, loot, waypoints, xpGained, totalXp, placeLore, stamp } = r.local!;
-      return { tier, loot, waypoints, xpGained, totalXp, placeLore, place: stamp.place };
-    };
-    expect(economy(trusted)).toEqual(economy(classified));
     expect(trusted.local?.loot.some((item) => item.kind === "badge")).toBe(true);
     expect(trusted.local?.placeLore).toBe(facts[0]!.text);
+  });
+});
+
+describe("A find whose marker isn't a species or family is a miss, never sent to the AI (#347)", () => {
+  beforeEach(() => {
+    classifyMock.mockClear();
+    classifyMock.mockImplementation(() => {
+      throw new Error("classifySnapshot must never be called from the find path");
+    });
+  });
+
+  afterEach(() => {
+    classifyMock.mockImplementation(classifier.actual);
+  });
+
+  test("Given a FindRequest whose marker is neither a catalogue species id nor a family id (e.g. a stale unknown from an older build's queue), when it's posted to POST /api/finds, then the answer is miss and classifySnapshot is never called", async () => {
+    for (const marker of ["unknown", "screen", "synthetic-people", "no-such-local"]) {
+      const res = await postFind(uuid(), fields({ marker }));
+      expect(res.status, `marker ${marker}`).toBe(200);
+      expect(FindResult.parse(await res.json()), `marker ${marker}`).toEqual({ status: "miss" });
+    }
+    expect(classifyMock).not.toHaveBeenCalled();
   });
 });
 
@@ -567,6 +520,104 @@ describe("A retried find never overwrites its first result (#175)", () => {
 
       await expect(retry(deviceId, body)).rejects.toThrow();
     });
+  });
+});
+
+describe("A find's stored result is real JSON, not a JSON string inside JSON (#391)", () => {
+  const NOW = new Date("2026-11-28T14:10:00Z");
+
+  /**
+   * The PGlite database, with parameters bound the way postgres.js binds them on real Postgres: a parameter cast
+   * to json or jsonb is always JSON-encoded, even when it is already a string (PGlite passes strings through).
+   */
+  function postgresJsBinding(inner: Db): Db {
+    const encode = (sql: string, params: unknown[] = []): unknown[] => {
+      const jsonParams = new Set([...sql.matchAll(/\$(\d+)\s*::\s*jsonb?\b/gi)].map((match) => Number(match[1]) - 1));
+      return params.map((param, i) => (jsonParams.has(i) ? JSON.stringify(param) : param));
+    };
+    return {
+      query: <T,>(sql: string, params?: unknown[]) => inner.query<T>(sql, encode(sql, params)),
+      exec: (sql: string) => inner.exec(sql),
+      transaction: <T,>(fn: (tx: Db) => Promise<T>) => inner.transaction((tx) => fn(postgresJsBinding(tx))),
+      close: () => inner.close(),
+    };
+  }
+
+  function findRequest(deviceId: string, body: Fields): Request {
+    const form = new FormData();
+    form.set("clientId", body.clientId);
+    form.set("h3", body.h3);
+    form.set("takenAt", body.takenAt);
+    form.set("simulated", String(body.simulated));
+    form.set("marker", body.marker);
+    form.set("snapshot", new Blob([SNAPSHOT], { type: "image/jpeg" }), "snapshot.jpg");
+    return new Request(URL_FINDS, { method: "POST", headers: { "X-Device-Id": deviceId, "X-App-Secret": SECRET }, body: form });
+  }
+
+  async function storedOf(clientId: string) {
+    const [row] = await db.query<{ type: string | null; result: unknown }>(
+      "select jsonb_typeof(result) as type, result from finds where client_id = $1",
+      [clientId],
+    );
+    return row;
+  }
+
+  test("POST /api/finds stores finds.result as a JSON object (jsonb_typeof(result) = 'object'), tested on PGlite through the route", async () => {
+    const body = fields();
+    const res = await handlePostFind(findRequest(uuid(), body), {
+      db: postgresJsBinding(db),
+      catalogue: await loadCatalogue(),
+      now: () => NOW,
+    });
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+
+    const stored = await storedOf(body.clientId);
+    expect(stored?.type).toBe("object");
+    expect(stored?.result).toEqual(result);
+  });
+
+  test("Rows already stored as JSON strings still read back correctly through GET /api/me and a find retry (the existing code paths keep accepting both shapes)", async () => {
+    const deviceId = uuid();
+    const body = fields();
+    const stored = {
+      status: "local",
+      local: {
+        localId: "traffic-cone",
+        kind: "species",
+        name: "Conekin",
+        tier: "common",
+        stamp: { date: "2026-11-28", gridRef: "SK 35 87" },
+        loot: [{ kind: "badge", id: "badge-traffic-cone", name: "Cone Badge", tier: "common" }],
+        placeLore: "A cone has guarded this corner since the roadworks.",
+      },
+    } as const;
+    const player = await getOrCreatePlayer(db, deviceId);
+    await db.query(
+      `insert into finds (player_id, client_id, h3, local_id, marker, simulated, taken_at, created_at, result)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, to_jsonb($9::text))`,
+      [
+        player.id,
+        body.clientId,
+        body.h3,
+        "traffic-cone",
+        body.marker,
+        body.simulated,
+        body.takenAt,
+        new Date(NOW.getTime() - 60_000).toISOString(),
+        JSON.stringify(stored),
+      ],
+    );
+    expect((await storedOf(body.clientId))?.type).toBe("string");
+
+    const res = await postFind(deviceId, body);
+    expect(res.status).toBe(200);
+    expect(FindResult.parse(await res.json())).toEqual(stored);
+
+    const profile = await profileOf(deviceId);
+    expect(profile.locals.map((local) => local.localId)).toEqual(["traffic-cone"]);
+    expect(profile.locals[0]?.placeLore).toBe(stored.local.placeLore);
   });
 });
 

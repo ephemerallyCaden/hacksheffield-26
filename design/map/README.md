@@ -27,8 +27,9 @@ Run these from the repo root.
 | `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
 | `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below) and the prop sprites, holding only the frames the board draws, repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets). Every town hex gets a piece of its own (`mobile/src/map/plan.ts`): 1–3 houses in the sparser half of town, 4–6 in the next third and 7–10 only in the densest, by building cover; streets that cross a side only where the town hex beside it has one back, so lanes join from hex to hex; houses in clusters and terraces of 2–5 whose walls touch and roofs overlap, lining the streets out to the edges and over the south-facing sides into the town in front, or round one of the board's one or two squares, with gaps between the clusters (a hex of one house has a cottage); each cluster under one roof colour (mostly brown and terracotta, slate and moss as accents), each house a narrow tall house, a house or a wide cottage under a long roof, seeded in height, width and roof shape, unlike the houses beside it; and lawns, gardens, hedges and trees in the gaps, on cobbled streets. The dashed grid is faint and breaks where a street crosses it. A path also runs through the hexes of the simulated walk, park and woods included, so it reads as one route, and no hex shows the same variant as a neighbour of its terrain. The board is laid out from the cells' H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. `tiles-ids.png` is the object-ID atlas (below), in `tiles.png`'s layout. With the real streets (`fixtures/streets/`, `pipeline/map-streets.mjs`), every land hex a shown street runs through gets a piece of its own whose paths are those streets cut to it (#332): the named ways and the unnamed footways, paths and steps at least 60 m long, thin by class (`STREET_WIDTH`, `mobile/src/map/fog.ts`), in place of the laid streets above. The town lines them with its houses and keeps everything off them, terrace edges take steps where one crosses, and `streets.png`, the fog's street mask, draws every way at the same widths, raised as each hex's tile lays them, so a street lines up when its hex is revealed. |
+| `npm run map:seed` | The explored seed a fresh install starts with revealed (#396), `mobile/assets/map/explored-seed.json` (`tools/map/explored-seed.mjs`): every board hex except the demo walk's and the hint and dead-zone hexes the server gives the board (`src/server/map.ts` over `DEMO_BOUNDS`, from the fixtures), plus neighbourhoods grown a ring at a time round the University, the city centre, Division Street, Kelham Island, Broomhill and Ecclesall Road until the seed is 12% of Sheffield's res-9 cells (`fixtures/city/sheffield.v1.json`). Run it again after the board, the walk or the rarity fixture changes. |
 
-All three are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
+All four are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
 ## map-style.json
 
@@ -53,8 +54,8 @@ All three are deterministic: the same modules and palette give the same bytes. N
   shallows fall back to `water-foam`);
 - roof colours: town houses take `town-roof` (brown), `terracotta`, `slate` or `moss`; town streets are `cobble`
   and squares `plaza`;
-- overlays (`fog`, `highlight`, `hint`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it.
-  A hint's rim is drawn in `ink` and a dead zone's hatching in its `shade`, with no fill (`MAP-STYLE.md` rule 7);
+- overlays (`fog`, `highlight`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it.
+  A dead zone's hatching is drawn in its `shade`, with no fill; a hint hex has no overlay (`MAP-STYLE.md` rule 7);
 - any prop colours.
 
 A name can't end in `-light`, `-shade` or `-glow`, the kit's own suffixes.
@@ -132,6 +133,9 @@ export default function build({ THREE, kit, tile }) {
 grass. `map:demo` renders each variant into the atlas's `sprites[id]`, in the shared frame with the pivot at the
 anchor, so the app can turn it about its base. The board's `grass` lists the clumps on the grass and moor hexes
 (seeded per hex, off the paths); the app leans them away from the player on springs (`mobile/src/map/grass.ts`).
+`props/tree.mjs` is the town's tree (#403): a town hex's trees with no house just in front of them come out of its piece
+into the board's `plants`, each a variant scaled to its size, drawn right after its hex's props and swaying about its
+base in a slow wind with gusts rolling east (`windAngle`); the rest stay baked, so no tree is drawn over a house.
 
 ## The atlas
 
@@ -174,12 +178,12 @@ The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlay
   hex (no ink: the app's post-process inks it);
 - `highlight[0]`: the player's hex, `highlight` at its `alpha` with a bright rim, drawn over the hex's ground and
   under its props;
-- `hint[0]`: a hint hex, a bold dashed ink rim just inside it; `deadzone[0]`: a dead-zone hex, faint hatching. The
-  board draws each on its hex's ground (or its fog), under every prop and the player, and the map screen puts an
-  "Uncharted?" or "No signal" speech bubble over it.
+- `deadzone[0]`: a dead-zone hex, faint hatching. The board draws it on its hex's ground (or its fog), under every
+  prop and the player, and the map screen puts a "No signal" speech bubble over it. A hint hex has no overlay: the
+  board's fireflies gather over it, and the map screen puts one "✦ Uncharted?" bubble over each group of hints.
 
 **Edge pieces** go over a tile, along one side:
-- `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.
+- `cliff`, `log` and `rise` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water. `rise` is a soft grass bank, for park and open country (grass, field, woodland; #378), not a fence. A height edge draws by where it lies: one on a hex's back sides behind anything standing in the hex, one on its front sides in front.
 - `wall` and `steps` do the same on a board that knows its streets (`map:demo`): `wall` wherever town is on either
   side, a bank of town earth sloping down from the rim to a low stone retaining wall at its foot; `steps` wherever a
   street or path crosses the side, the same with a flight of four cobbled steps down its middle.
@@ -225,7 +229,7 @@ The app draws the ID layer as it draws the board, with the same sprites, order a
 - a single object (a tall-grass clump, the player) comes from its own image tinted idColour(p × 256 + 1) with
   `dstIn` (the sprite is the source and the colour the destination, `SkCanvas::drawAtlas`), its alpha snapped;
 - the fog comes from its own image drawn `dstOut`, clearing the IDs under it, so props hidden in the fog never ink
-  through it; grounds, the glow and the hint and dead-zone markings are left out.
+  through it; grounds, the glow and the dead-zone wash are left out.
 
 p counts from 1 in draw order (behind, the grass behind, the player, the grass in front, front), and a run of edge
 pieces (one hex's cliff sides and the steps stacked under them) shares one p, so a cliff inks only round its outline.

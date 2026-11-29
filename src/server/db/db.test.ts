@@ -1,29 +1,21 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { createMemoryDb, getOrCreatePlayer, migrate, openDatabase, type Db } from "@/server/db";
+import { getOrCreatePlayer, openDatabase, type Db } from "@/server/db";
 import { resetDb } from "@/server/db/testing";
 
-let migrated: Db;
-let fixturesDb: Db;
+let db: Db;
 const fixturesLogs: string[] = [];
 
 beforeAll(async () => {
-  migrated = await createMemoryDb();
-  await migrate(migrated);
-  fixturesDb = await openDatabase({ env: { DEMO_MODE: "fixtures" }, log: (message) => fixturesLogs.push(message) });
+  db = await openDatabase({ env: { DEMO_MODE: "fixtures" }, log: (message) => fixturesLogs.push(message) });
 }, 30_000);
 
 beforeEach(async () => {
-  await resetDb(migrated);
-  await resetDb(fixturesDb);
+  await resetDb(db);
 });
 
 afterAll(async () => {
-  await Promise.all([migrated?.close(), fixturesDb?.close()]);
+  await db?.close();
 });
-
-function migratedDb(): Promise<Db> {
-  return Promise.resolve(migrated);
-}
 
 async function columnsOf(db: Db, table: string): Promise<string[]> {
   const rows = await db.query<{ column_name: string }>(
@@ -35,7 +27,6 @@ async function columnsOf(db: Db, table: string): Promise<string[]> {
 
 describe("database schema v1", () => {
   test("Given a fresh database, when the migrations run, then tables exist for players (keyed by device id), finds (with h3 and a unique client_id) and loot", async () => {
-    const db = await migratedDb();
     const tables = await db.query<{ table_name: string }>(
       "select table_name from information_schema.tables where table_schema = 'public'",
     );
@@ -46,7 +37,6 @@ describe("database schema v1", () => {
   });
 
   test("Inserting a second find with the same client_id fails, and getOrCreatePlayer(deviceId) returns the same player for the same device id", async () => {
-    const db = await migratedDb();
     const first = await getOrCreatePlayer(db, "device-a");
     const again = await getOrCreatePlayer(db, "device-a");
     const other = await getOrCreatePlayer(db, "device-b");
@@ -61,7 +51,6 @@ describe("database schema v1", () => {
   });
 
   test("No table has a latitude or longitude column", async () => {
-    const db = await migratedDb();
     const rows = await db.query<{ table_name: string; column_name: string }>(
       "select table_name, column_name from information_schema.columns where table_schema = 'public'",
     );
@@ -73,9 +62,7 @@ describe("database schema v1", () => {
   });
 
   test("Given DATABASE_URL is unset and DEMO_MODE=fixtures, the server uses an in-memory PGlite with the migrations applied, and logs 'using in-memory database'", async () => {
-    const logs = fixturesLogs;
-    const db = fixturesDb;
-    expect(logs.some((line) => line.includes("using in-memory database"))).toBe(true);
+    expect(fixturesLogs.some((line) => line.includes("using in-memory database"))).toBe(true);
     const player = await getOrCreatePlayer(db, "demo-device");
     expect(player.deviceId).toBe("demo-device");
   });

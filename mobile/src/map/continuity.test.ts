@@ -97,15 +97,12 @@ describe("a continuous town on the demo board, round 2 (#16)", () => {
     }
   });
 
-  it("steps down on steps wherever a street or path crosses a height edge, on a low stone retaining wall wherever either side is town, and keeps logs and cliffs for the open country", () => {
+  it("steps down a town hex's edge on steps wherever a street or path crosses it, on a low stone retaining wall elsewhere, and keeps the open country's own edge (#378: a grass bank, not a fence)", () => {
     const { board, streets } = demo();
-    const byCell = new Map(board.hexes.map((hex) => [hex.h3, hex]));
     for (const hex of board.hexes) {
       for (const edge of hex.edges) {
-        const next = byCell.get(hex.neighbours[edge.side]!)!;
         const crossed = (streets.get(hex.h3) ?? []).some(({ side }) => side === edge.side);
-        const town = hex.terrain === "town" || next.terrain === "town";
-        const want = crossed ? "steps" : town ? "wall" : TILES[hex.terrain as keyof typeof TILES].edge;
+        const want = hex.terrain === "town" ? (crossed ? "steps" : "wall") : TILES[hex.terrain as keyof typeof TILES].edge;
         expect(edge.style, `${hex.h3} ${edge.side}`).toBe(want);
       }
     }
@@ -144,11 +141,11 @@ describe("a continuous town on the demo board, round 2 (#16)", () => {
     }
   });
 
-  it("keeps squares rare: one or two on the demo board, each round a different centrepiece", () => {
+  it("keeps squares rare: at most one town hex in ten on the demo board, and not all round the same centrepiece", () => {
     const { plans } = demo();
     const squares = [...plans.values()].filter((plan) => plan.plaza);
     expect(squares.length).toBeGreaterThanOrEqual(1);
-    expect(squares.length).toBeLessThanOrEqual(2);
-    expect(new Set(squares.map((plan) => plan.centre?.kind)).size).toBe(squares.length);
+    expect(squares.length).toBeLessThanOrEqual(Math.ceil(plans.size / 10));
+    expect(new Set(squares.map((plan) => plan.centre?.kind)).size).toBeGreaterThanOrEqual(Math.min(2, squares.length));
   });
 });

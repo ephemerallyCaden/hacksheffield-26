@@ -1,80 +1,248 @@
 [
  {
-  "h3": "8919420c903ffff",
-  "buildings": 0.307,
-  "green": 0.047,
+  "h3": "8919420c823ffff",
+  "buildings": 0.084,
+  "green": 0.018,
+  "trees": 0,
+  "paved": 0.002,
+  "streets": 605
+ },
+ {
+  "h3": "8919420c827ffff",
+  "buildings": 0.282,
+  "green": 0.007,
+  "trees": 0,
+  "paved": 0.048,
+  "streets": 1337
+ },
+ {
+  "h3": "8919420c82bffff",
+  "buildings": 0.188,
+  "green": 0.123,
+  "trees": 0.011,
+  "paved": 0.049,
+  "streets": 1637
+ },
+ {
+  "h3": "8919420c82fffff",
+  "buildings": 0.186,
+  "green": 0.054,
   "trees": 0,
   "paved": 0.051,
+  "streets": 2049
+ },
+ {
+  "h3": "8919420c833ffff",
+  "buildings": 0.029,
+  "green": 0.708,
+  "trees": 0,
+  "paved": 0,
+  "streets": 304
+ },
+ {
+  "h3": "8919420c837ffff",
+  "buildings": 0.297,
+  "green": 0.102,
+  "trees": 0,
+  "paved": 0.008,
+  "streets": 879
+ },
+ {
+  "h3": "8919420c83bffff",
+  "buildings": 0.148,
+  "green": 0.232,
+  "trees": 0.008,
+  "paved": 0,
+  "streets": 986
+ },
+ {
+  "h3": "8919420c863ffff",
+  "buildings": 0.15,
+  "green": 0.384,
+  "trees": 0,
+  "paved": 0,
+  "streets": 940
+ },
+ {
+  "h3": "8919420c867ffff",
+  "buildings": 0.202,
+  "green": 0.121,
+  "trees": 0.001,
+  "paved": 0.004,
+  "streets": 1998
+ },
+ {
+  "h3": "8919420c86bffff",
+  "buildings": 0.174,
+  "green": 0.086,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1839
+ },
+ {
+  "h3": "8919420c86fffff",
+  "buildings": 0.194,
+  "green": 0.061,
+  "trees": 0,
+  "paved": 0.002,
+  "streets": 1672
+ },
+ {
+  "h3": "8919420c877ffff",
+  "buildings": 0.092,
+  "green": 0.268,
+  "trees": 0.14,
+  "paved": 0,
+  "streets": 2141
+ },
+ {
+  "h3": "8919420c8a7ffff",
+  "buildings": 0.087,
+  "green": 0.467,
+  "trees": 0.438,
+  "paved": 0,
+  "streets": 495
+ },
+ {
+  "h3": "8919420c8afffff",
+  "buildings": 0.003,
+  "green": 0.809,
+  "trees": 0.172,
+  "paved": 0,
+  "streets": 0
+ },
+ {
+  "h3": "8919420c903ffff",
+  "buildings": 0.311,
+  "green": 0.047,
+  "trees": 0,
+  "paved": 0.054,
   "streets": 1837
  },
  {
   "h3": "8919420c907ffff",
-  "buildings": 0.174,
-  "green": 0.31,
-  "trees": 0.06,
-  "paved": 0.066,
-  "streets": 2214
+  "buildings": 0.177,
+  "green": 0.311,
+  "trees": 0.061,
+  "paved": 0.065,
+  "streets": 2209
  },
  {
   "h3": "8919420c90bffff",
-  "buildings": 0.305,
-  "green": 0.08,
+  "buildings": 0.317,
+  "green": 0.072,
   "trees": 0,
   "paved": 0.119,
-  "streets": 2240
+  "streets": 2224
  },
  {
   "h3": "8919420c90fffff",
-  "buildings": 0.479,
-  "green": 0.015,
+  "buildings": 0.481,
+  "green": 0.014,
   "trees": 0,
-  "paved": 0.081,
-  "streets": 2630
+  "paved": 0.083,
+  "streets": 2574
+ },
+ {
+  "h3": "8919420c913ffff",
+  "buildings": 0.17,
+  "green": 0.238,
+  "trees": 0.036,
+  "paved": 0.085,
+  "streets": 2803
+ },
+ {
+  "h3": "8919420c917ffff",
+  "buildings": 0.207,
+  "green": 0.069,
+  "trees": 0.008,
+  "paved": 0.234,
+  "streets": 1829
  },
  {
   "h3": "8919420c91bffff",
-  "buildings": 0.17,
-  "green": 0.113,
+  "buildings": 0.171,
+  "green": 0.11,
   "trees": 0.006,
-  "paved": 0.089,
-  "streets": 2705
+  "paved": 0.096,
+  "streets": 2693
+ },
+ {
+  "h3": "8919420c923ffff",
+  "buildings": 0.14,
+  "green": 0.445,
+  "trees": 0.09,
+  "paved": 0.003,
+  "streets": 947
+ },
+ {
+  "h3": "8919420c927ffff",
+  "buildings": 0.114,
+  "green": 0.294,
+  "trees": 0.16,
+  "paved": 0,
+  "streets": 520
  },
  {
   "h3": "8919420c92bffff",
-  "buildings": 0.392,
-  "green": 0.039,
+  "buildings": 0.388,
+  "green": 0.048,
   "trees": 0,
-  "paved": 0.072,
-  "streets": 1521
+  "paved": 0.111,
+  "streets": 1501
+ },
+ {
+  "h3": "8919420c92fffff",
+  "buildings": 0.091,
+  "green": 0.39,
+  "trees": 0.134,
+  "paved": 0.003,
+  "streets": 1518
+ },
+ {
+  "h3": "8919420c933ffff",
+  "buildings": 0.173,
+  "green": 0.217,
+  "trees": 0.028,
+  "paved": 0.074,
+  "streets": 1435
+ },
+ {
+  "h3": "8919420c937ffff",
+  "buildings": 0.255,
+  "green": 0.086,
+  "trees": 0.055,
+  "paved": 0.015,
+  "streets": 2014
  },
  {
   "h3": "8919420c93bffff",
   "buildings": 0.308,
-  "green": 0.164,
-  "trees": 0.029,
+  "green": 0.16,
+  "trees": 0.027,
   "paved": 0.111,
-  "streets": 1083
+  "streets": 1082
  },
  {
   "h3": "8919420c943ffff",
-  "buildings": 0.273,
-  "green": 0.031,
+  "buildings": 0.274,
+  "green": 0.032,
   "trees": 0,
-  "paved": 0.03,
-  "streets": 3067
+  "paved": 0.031,
+  "streets": 3052
  },
  {
   "h3": "8919420c947ffff",
-  "buildings": 0.41,
-  "green": 0.064,
+  "buildings": 0.409,
+  "green": 0.069,
   "trees": 0.003,
-  "paved": 0.131,
+  "paved": 0.14,
   "streets": 2101
  },
  {
   "h3": "8919420c94bffff",
-  "buildings": 0.201,
-  "green": 0.211,
+  "buildings": 0.195,
+  "green": 0.21,
   "trees": 0,
   "paved": 0.005,
   "streets": 2168
@@ -82,265 +250,953 @@
  {
   "h3": "8919420c94fffff",
   "buildings": 0.399,
-  "green": 0.072,
-  "trees": 0.012,
-  "paved": 0.076,
+  "green": 0.077,
+  "trees": 0.013,
+  "paved": 0.093,
   "streets": 2096
  },
  {
-  "h3": "8919420c957ffff",
-  "buildings": 0.318,
-  "green": 0.037,
+  "h3": "8919420c953ffff",
+  "buildings": 0.38,
+  "green": 0.006,
   "trees": 0,
-  "paved": 0.083,
-  "streets": 3237
+  "paved": 0.055,
+  "streets": 1624
+ },
+ {
+  "h3": "8919420c957ffff",
+  "buildings": 0.316,
+  "green": 0.036,
+  "trees": 0,
+  "paved": 0.086,
+  "streets": 3238
+ },
+ {
+  "h3": "8919420c95bffff",
+  "buildings": 0.261,
+  "green": 0.036,
+  "trees": 0.002,
+  "paved": 0.094,
+  "streets": 2807
  },
  {
   "h3": "8919420c963ffff",
-  "buildings": 0.455,
+  "buildings": 0.459,
   "green": 0.052,
   "trees": 0,
-  "paved": 0.077,
-  "streets": 2311
+  "paved": 0.095,
+  "streets": 2346
  },
  {
   "h3": "8919420c967ffff",
-  "buildings": 0.477,
-  "green": 0.023,
+  "buildings": 0.481,
+  "green": 0.021,
   "trees": 0,
-  "paved": 0.055,
-  "streets": 2892
+  "paved": 0.061,
+  "streets": 3145
  },
  {
   "h3": "8919420c96bffff",
   "buildings": 0.465,
-  "green": 0.123,
+  "green": 0.122,
   "trees": 0.017,
-  "paved": 0.131,
-  "streets": 2290
+  "paved": 0.128,
+  "streets": 2288
  },
  {
   "h3": "8919420c96fffff",
-  "buildings": 0.531,
-  "green": 0.036,
+  "buildings": 0.528,
+  "green": 0.035,
   "trees": 0,
   "paved": 0.148,
-  "streets": 2164
+  "streets": 2167
  },
  {
   "h3": "8919420c973ffff",
-  "buildings": 0.477,
-  "green": 0.034,
+  "buildings": 0.475,
+  "green": 0.039,
   "trees": 0.005,
-  "paved": 0.079,
-  "streets": 2812
+  "paved": 0.108,
+  "streets": 2805
  },
  {
   "h3": "8919420c977ffff",
-  "buildings": 0.509,
+  "buildings": 0.504,
   "green": 0.047,
   "trees": 0,
-  "paved": 0.099,
-  "streets": 1740
+  "paved": 0.105,
+  "streets": 1739
  },
  {
   "h3": "8919420c97bffff",
-  "buildings": 0.487,
-  "green": 0.007,
+  "buildings": 0.491,
+  "green": 0.008,
   "trees": 0,
-  "paved": 0.065,
-  "streets": 2533
+  "paved": 0.063,
+  "streets": 2532
+ },
+ {
+  "h3": "8919420c983ffff",
+  "buildings": 0.456,
+  "green": 0.005,
+  "trees": 0,
+  "paved": 0.015,
+  "streets": 1419
+ },
+ {
+  "h3": "8919420c987ffff",
+  "buildings": 0.303,
+  "green": 0.048,
+  "trees": 0.024,
+  "paved": 0.096,
+  "streets": 1292
+ },
+ {
+  "h3": "8919420c98bffff",
+  "buildings": 0.253,
+  "green": 0.077,
+  "trees": 0,
+  "paved": 0.001,
+  "streets": 2047
+ },
+ {
+  "h3": "8919420c98fffff",
+  "buildings": 0.253,
+  "green": 0.108,
+  "trees": 0.007,
+  "paved": 0.177,
+  "streets": 1329
+ },
+ {
+  "h3": "8919420c993ffff",
+  "buildings": 0.195,
+  "green": 0.144,
+  "trees": 0.047,
+  "paved": 0.002,
+  "streets": 2144
+ },
+ {
+  "h3": "8919420c997ffff",
+  "buildings": 0.293,
+  "green": 0.049,
+  "trees": 0.014,
+  "paved": 0.227,
+  "streets": 1255
+ },
+ {
+  "h3": "8919420c99bffff",
+  "buildings": 0.202,
+  "green": 0.087,
+  "trees": 0,
+  "paved": 0.018,
+  "streets": 1980
+ },
+ {
+  "h3": "8919420c9a3ffff",
+  "buildings": 0.09,
+  "green": 0.311,
+  "trees": 0.13,
+  "paved": 0.071,
+  "streets": 1765
+ },
+ {
+  "h3": "8919420c9abffff",
+  "buildings": 0.112,
+  "green": 0.316,
+  "trees": 0.022,
+  "paved": 0.017,
+  "streets": 1702
+ },
+ {
+  "h3": "8919420c9afffff",
+  "buildings": 0.117,
+  "green": 0.324,
+  "trees": 0.156,
+  "paved": 0,
+  "streets": 1607
+ },
+ {
+  "h3": "8919420c9b3ffff",
+  "buildings": 0.229,
+  "green": 0.07,
+  "trees": 0.019,
+  "paved": 0.068,
+  "streets": 615
+ },
+ {
+  "h3": "8919420c9bbffff",
+  "buildings": 0.12,
+  "green": 0.219,
+  "trees": 0.055,
+  "paved": 0.086,
+  "streets": 1595
+ },
+ {
+  "h3": "8919420c9c3ffff",
+  "buildings": 0.118,
+  "green": 0.337,
+  "trees": 0.021,
+  "paved": 0.035,
+  "streets": 1240
+ },
+ {
+  "h3": "8919420c9c7ffff",
+  "buildings": 0.088,
+  "green": 0.459,
+  "trees": 0.283,
+  "paved": 0.005,
+  "streets": 681
+ },
+ {
+  "h3": "8919420c9cbffff",
+  "buildings": 0.193,
+  "green": 0.258,
+  "trees": 0.093,
+  "paved": 0.01,
+  "streets": 1587
+ },
+ {
+  "h3": "8919420c9cfffff",
+  "buildings": 0.227,
+  "green": 0.161,
+  "trees": 0.116,
+  "paved": 0.019,
+  "streets": 1236
+ },
+ {
+  "h3": "8919420c9d3ffff",
+  "buildings": 0.166,
+  "green": 0.137,
+  "trees": 0.017,
+  "paved": 0.001,
+  "streets": 1860
+ },
+ {
+  "h3": "8919420c9d7ffff",
+  "buildings": 0.162,
+  "green": 0.154,
+  "trees": 0.017,
+  "paved": 0.008,
+  "streets": 1834
+ },
+ {
+  "h3": "8919420c9dbffff",
+  "buildings": 0.243,
+  "green": 0.34,
+  "trees": 0.109,
+  "paved": 0.034,
+  "streets": 829
+ },
+ {
+  "h3": "8919420ca37ffff",
+  "buildings": 0.187,
+  "green": 0.042,
+  "trees": 0.038,
+  "paved": 0,
+  "streets": 1851
+ },
+ {
+  "h3": "8919420caa7ffff",
+  "buildings": 0.181,
+  "green": 0.22,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1473
+ },
+ {
+  "h3": "8919420caafffff",
+  "buildings": 0.143,
+  "green": 0.134,
+  "trees": 0.002,
+  "paved": 0,
+  "streets": 1468
  },
  {
   "h3": "8919420cb03ffff",
   "buildings": 0.23,
-  "green": 0.045,
+  "green": 0.044,
   "trees": 0.012,
-  "paved": 0.002,
+  "paved": 0.003,
   "streets": 1911
  },
  {
   "h3": "8919420cb07ffff",
-  "buildings": 0.209,
-  "green": 0.336,
-  "trees": 0.09,
+  "buildings": 0.213,
+  "green": 0.329,
+  "trees": 0.091,
   "paved": 0.059,
   "streets": 892
  },
  {
   "h3": "8919420cb0bffff",
   "buildings": 0.257,
-  "green": 0.103,
+  "green": 0.236,
   "trees": 0,
   "paved": 0.002,
-  "streets": 1577
+  "streets": 1575
  },
  {
   "h3": "8919420cb0fffff",
-  "buildings": 0.208,
-  "green": 0.18,
-  "trees": 0.088,
-  "paved": 0.031,
-  "streets": 1519
+  "buildings": 0.203,
+  "green": 0.182,
+  "trees": 0.09,
+  "paved": 0.03,
+  "streets": 1513
  },
  {
   "h3": "8919420cb13ffff",
-  "buildings": 0.263,
-  "green": 0.023,
-  "trees": 0.022,
+  "buildings": 0.264,
+  "green": 0.022,
+  "trees": 0.021,
   "paved": 0.015,
   "streets": 2262
  },
  {
   "h3": "8919420cb17ffff",
-  "buildings": 0.094,
-  "green": 0.647,
-  "trees": 0.236,
+  "buildings": 0.097,
+  "green": 0.648,
+  "trees": 0.233,
   "paved": 0.001,
   "streets": 1032
  },
  {
   "h3": "8919420cb1bffff",
-  "buildings": 0.258,
-  "green": 0.014,
+  "buildings": 0.247,
+  "green": 0.087,
   "trees": 0,
   "paved": 0,
-  "streets": 1660
+  "streets": 1661
  },
  {
   "h3": "8919420cb23ffff",
-  "buildings": 0.195,
-  "green": 0.159,
+  "buildings": 0.189,
+  "green": 0.246,
   "trees": 0.071,
-  "paved": 0.061,
-  "streets": 1357
+  "paved": 0.06,
+  "streets": 1360
+ },
+ {
+  "h3": "8919420cb27ffff",
+  "buildings": 0.135,
+  "green": 0.077,
+  "trees": 0,
+  "paved": 0,
+  "streets": 914
  },
  {
   "h3": "8919420cb2bffff",
   "buildings": 0.226,
-  "green": 0.118,
+  "green": 0.119,
   "trees": 0,
-  "paved": 0.045,
-  "streets": 1367
+  "paved": 0.047,
+  "streets": 1361
+ },
+ {
+  "h3": "8919420cb2fffff",
+  "buildings": 0.229,
+  "green": 0.137,
+  "trees": 0,
+  "paved": 0.018,
+  "streets": 1442
  },
  {
   "h3": "8919420cb33ffff",
-  "buildings": 0.435,
-  "green": 0.039,
+  "buildings": 0.432,
+  "green": 0.038,
   "trees": 0,
-  "paved": 0.058,
-  "streets": 1510
+  "paved": 0.057,
+  "streets": 1515
  },
  {
   "h3": "8919420cb37ffff",
-  "buildings": 0.206,
+  "buildings": 0.205,
   "green": 0.047,
   "trees": 0,
-  "paved": 0.001,
-  "streets": 1423
+  "paved": 0.002,
+  "streets": 1424
  },
  {
   "h3": "8919420cb3bffff",
-  "buildings": 0.311,
-  "green": 0.091,
-  "trees": 0.042,
-  "paved": 0.04,
-  "streets": 1295
+  "buildings": 0.314,
+  "green": 0.088,
+  "trees": 0.039,
+  "paved": 0.041,
+  "streets": 1294
+ },
+ {
+  "h3": "8919420cb43ffff",
+  "buildings": 0.233,
+  "green": 0.318,
+  "trees": 0.002,
+  "paved": 0.005,
+  "streets": 2066
+ },
+ {
+  "h3": "8919420cb47ffff",
+  "buildings": 0.266,
+  "green": 0.191,
+  "trees": 0,
+  "paved": 0.013,
+  "streets": 1965
+ },
+ {
+  "h3": "8919420cb53ffff",
+  "buildings": 0.123,
+  "green": 0.666,
+  "trees": 0.085,
+  "paved": 0,
+  "streets": 1160
+ },
+ {
+  "h3": "8919420cb57ffff",
+  "buildings": 0.298,
+  "green": 0.216,
+  "trees": 0,
+  "paved": 0.017,
+  "streets": 2264
+ },
+ {
+  "h3": "8919420cb63ffff",
+  "buildings": 0.16,
+  "green": 0.015,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1494
+ },
+ {
+  "h3": "8919420cb67ffff",
+  "buildings": 0.236,
+  "green": 0.003,
+  "trees": 0,
+  "paved": 0.009,
+  "streets": 1994
+ },
+ {
+  "h3": "8919420cb6bffff",
+  "buildings": 0.148,
+  "green": 0,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1136
+ },
+ {
+  "h3": "8919420cb6fffff",
+  "buildings": 0.162,
+  "green": 0.067,
+  "trees": 0.015,
+  "paved": 0.015,
+  "streets": 1109
+ },
+ {
+  "h3": "8919420cb73ffff",
+  "buildings": 0.178,
+  "green": 0.219,
+  "trees": 0.058,
+  "paved": 0.01,
+  "streets": 1704
  },
  {
   "h3": "8919420cb77ffff",
-  "buildings": 0.274,
-  "green": 0.017,
+  "buildings": 0.267,
+  "green": 0.029,
+  "trees": 0.014,
+  "paved": 0.039,
+  "streets": 1989
+ },
+ {
+  "h3": "8919420cb7bffff",
+  "buildings": 0.246,
+  "green": 0.004,
   "trees": 0,
-  "paved": 0.038,
-  "streets": 2008
+  "paved": 0.011,
+  "streets": 1753
+ },
+ {
+  "h3": "8919420cb83ffff",
+  "buildings": 0.227,
+  "green": 0.123,
+  "trees": 0,
+  "paved": 0.026,
+  "streets": 1813
  },
  {
   "h3": "8919420cb87ffff",
-  "buildings": 0.11,
-  "green": 0.56,
-  "trees": 0.029,
-  "paved": 0.005,
+  "buildings": 0.108,
+  "green": 0.561,
+  "trees": 0.031,
+  "paved": 0.004,
   "streets": 1005
  },
  {
+  "h3": "8919420cb8bffff",
+  "buildings": 0.166,
+  "green": 0.052,
+  "trees": 0.025,
+  "paved": 0,
+  "streets": 1608
+ },
+ {
   "h3": "8919420cb8fffff",
-  "buildings": 0.17,
-  "green": 0.265,
-  "trees": 0.045,
+  "buildings": 0.167,
+  "green": 0.263,
+  "trees": 0.047,
   "paved": 0,
   "streets": 1612
  },
  {
+  "h3": "8919420cb93ffff",
+  "buildings": 0.11,
+  "green": 0.468,
+  "trees": 0.221,
+  "paved": 0,
+  "streets": 1902
+ },
+ {
+  "h3": "8919420cb97ffff",
+  "buildings": 0.211,
+  "green": 0.06,
+  "trees": 0.006,
+  "paved": 0.111,
+  "streets": 1658
+ },
+ {
+  "h3": "8919420cb9bffff",
+  "buildings": 0.131,
+  "green": 0.431,
+  "trees": 0.173,
+  "paved": 0.006,
+  "streets": 1234
+ },
+ {
   "h3": "8919420cba3ffff",
-  "buildings": 0.237,
-  "green": 0.141,
-  "trees": 0.01,
-  "paved": 0.077,
-  "streets": 2254
+  "buildings": 0.238,
+  "green": 0.147,
+  "trees": 0.013,
+  "paved": 0.059,
+  "streets": 2252
  },
  {
   "h3": "8919420cba7ffff",
-  "buildings": 0.364,
-  "green": 0.123,
+  "buildings": 0.37,
+  "green": 0.125,
   "trees": 0.005,
-  "paved": 0.099,
-  "streets": 2569
+  "paved": 0.1,
+  "streets": 2587
  },
  {
   "h3": "8919420cbabffff",
-  "buildings": 0.226,
-  "green": 0.583,
-  "trees": 0.047,
-  "paved": 0.028,
-  "streets": 1079
+  "buildings": 0.232,
+  "green": 0.579,
+  "trees": 0.058,
+  "paved": 0.029,
+  "streets": 1088
  },
  {
   "h3": "8919420cbafffff",
-  "buildings": 0.293,
-  "green": 0.042,
+  "buildings": 0.296,
+  "green": 0.038,
   "trees": 0,
-  "paved": 0.05,
-  "streets": 2182
+  "paved": 0.047,
+  "streets": 2190
  },
  {
   "h3": "8919420cbb3ffff",
-  "buildings": 0.228,
-  "green": 0.11,
+  "buildings": 0.232,
+  "green": 0.113,
   "trees": 0,
   "paved": 0.002,
-  "streets": 2444
+  "streets": 2443
  },
  {
   "h3": "8919420cbb7ffff",
-  "buildings": 0.478,
-  "green": 0.226,
+  "buildings": 0.473,
+  "green": 0.228,
   "trees": 0,
-  "paved": 0.079,
+  "paved": 0.075,
   "streets": 1703
  },
  {
   "h3": "8919420cbbbffff",
-  "buildings": 0.136,
-  "green": 0.377,
+  "buildings": 0.14,
+  "green": 0.36,
   "trees": 0.224,
   "paved": 0.032,
   "streets": 1502
  },
  {
+  "h3": "8919420cbc3ffff",
+  "buildings": 0.212,
+  "green": 0.001,
+  "trees": 0,
+  "paved": 0.003,
+  "streets": 1587
+ },
+ {
+  "h3": "8919420cbc7ffff",
+  "buildings": 0.2,
+  "green": 0.022,
+  "trees": 0,
+  "paved": 0.006,
+  "streets": 1825
+ },
+ {
+  "h3": "8919420cbcbffff",
+  "buildings": 0.071,
+  "green": 0.63,
+  "trees": 0.246,
+  "paved": 0,
+  "streets": 639
+ },
+ {
+  "h3": "8919420cbcfffff",
+  "buildings": 0.246,
+  "green": 0.04,
+  "trees": 0,
+  "paved": 0.008,
+  "streets": 1728
+ },
+ {
+  "h3": "8919420cbd3ffff",
+  "buildings": 0.222,
+  "green": 0.017,
+  "trees": 0,
+  "paved": 0.005,
+  "streets": 1678
+ },
+ {
+  "h3": "8919420cbd7ffff",
+  "buildings": 0.259,
+  "green": 0.035,
+  "trees": 0.03,
+  "paved": 0.007,
+  "streets": 2007
+ },
+ {
+  "h3": "8919420cbdbffff",
+  "buildings": 0.203,
+  "green": 0.048,
+  "trees": 0.001,
+  "paved": 0.015,
+  "streets": 1925
+ },
+ {
+  "h3": "8919420cd2bffff",
+  "buildings": 0.102,
+  "green": 0.537,
+  "trees": 0.225,
+  "paved": 0.005,
+  "streets": 1258
+ },
+ {
+  "h3": "8919420cd2fffff",
+  "buildings": 0.349,
+  "green": 0.006,
+  "trees": 0,
+  "paved": 0.034,
+  "streets": 1263
+ },
+ {
+  "h3": "8919420cd67ffff",
+  "buildings": 0.146,
+  "green": 0.212,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1519
+ },
+ {
+  "h3": "8919420cd6bffff",
+  "buildings": 0.15,
+  "green": 0.163,
+  "trees": 0,
+  "paved": 0.03,
+  "streets": 1341
+ },
+ {
+  "h3": "8919420cd6fffff",
+  "buildings": 0.141,
+  "green": 0.43,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1201
+ },
+ {
+  "h3": "89194239443ffff",
+  "buildings": 0.065,
+  "green": 0.554,
+  "trees": 0.266,
+  "paved": 0,
+  "streets": 434
+ },
+ {
+  "h3": "8919423944bffff",
+  "buildings": 0.17,
+  "green": 0.004,
+  "trees": 0.004,
+  "paved": 0.009,
+  "streets": 1565
+ },
+ {
+  "h3": "89194239453ffff",
+  "buildings": 0.09,
+  "green": 0.126,
+  "trees": 0.002,
+  "paved": 0.028,
+  "streets": 978
+ },
+ {
+  "h3": "8919423945bffff",
+  "buildings": 0.19,
+  "green": 0.245,
+  "trees": 0.025,
+  "paved": 0.012,
+  "streets": 697
+ },
+ {
+  "h3": "891942394cbffff",
+  "buildings": 0.222,
+  "green": 0.099,
+  "trees": 0.017,
+  "paved": 0,
+  "streets": 1801
+ },
+ {
+  "h3": "891942394dbffff",
+  "buildings": 0.012,
+  "green": 0.974,
+  "trees": 0.467,
+  "paved": 0,
+  "streets": 179
+ },
+ {
+  "h3": "89194239613ffff",
+  "buildings": 0.374,
+  "green": 0.031,
+  "trees": 0,
+  "paved": 0.062,
+  "streets": 1937
+ },
+ {
+  "h3": "8919423961bffff",
+  "buildings": 0.303,
+  "green": 0.215,
+  "trees": 0,
+  "paved": 0.056,
+  "streets": 1894
+ },
+ {
+  "h3": "89194239643ffff",
+  "buildings": 0.159,
+  "green": 0.474,
+  "trees": 0.051,
+  "paved": 0.008,
+  "streets": 725
+ },
+ {
+  "h3": "8919423964bffff",
+  "buildings": 0.257,
+  "green": 0.082,
+  "trees": 0.073,
+  "paved": 0.045,
+  "streets": 1591
+ },
+ {
+  "h3": "89194239653ffff",
+  "buildings": 0.265,
+  "green": 0.074,
+  "trees": 0.005,
+  "paved": 0.075,
+  "streets": 1182
+ },
+ {
+  "h3": "89194239657ffff",
+  "buildings": 0.207,
+  "green": 0.301,
+  "trees": 0,
+  "paved": 0.003,
+  "streets": 1937
+ },
+ {
+  "h3": "8919423965bffff",
+  "buildings": 0.334,
+  "green": 0.039,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1452
+ },
+ {
+  "h3": "89194239683ffff",
+  "buildings": 0.282,
+  "green": 0.089,
+  "trees": 0.004,
+  "paved": 0.004,
+  "streets": 2666
+ },
+ {
+  "h3": "89194239687ffff",
+  "buildings": 0.246,
+  "green": 0.031,
+  "trees": 0.01,
+  "paved": 0.159,
+  "streets": 1178
+ },
+ {
+  "h3": "8919423968bffff",
+  "buildings": 0.266,
+  "green": 0.168,
+  "trees": 0,
+  "paved": 0.069,
+  "streets": 2706
+ },
+ {
+  "h3": "8919423968fffff",
+  "buildings": 0.268,
+  "green": 0.109,
+  "trees": 0.01,
+  "paved": 0.126,
+  "streets": 1317
+ },
+ {
+  "h3": "89194239693ffff",
+  "buildings": 0.387,
+  "green": 0.02,
+  "trees": 0,
+  "paved": 0.119,
+  "streets": 2218
+ },
+ {
+  "h3": "89194239697ffff",
+  "buildings": 0.19,
+  "green": 0.019,
+  "trees": 0.002,
+  "paved": 0.138,
+  "streets": 1278
+ },
+ {
+  "h3": "8919423969bffff",
+  "buildings": 0.451,
+  "green": 0.013,
+  "trees": 0,
+  "paved": 0.122,
+  "streets": 2174
+ },
+ {
+  "h3": "891942396c3ffff",
+  "buildings": 0.191,
+  "green": 0.25,
+  "trees": 0.014,
+  "paved": 0.135,
+  "streets": 2539
+ },
+ {
+  "h3": "891942396c7ffff",
+  "buildings": 0.308,
+  "green": 0.099,
+  "trees": 0,
+  "paved": 0.101,
+  "streets": 2453
+ },
+ {
+  "h3": "891942396cbffff",
+  "buildings": 0.166,
+  "green": 0.141,
+  "trees": 0.088,
+  "paved": 0.007,
+  "streets": 1725
+ },
+ {
+  "h3": "891942396cfffff",
+  "buildings": 0.258,
+  "green": 0.134,
+  "trees": 0,
+  "paved": 0.132,
+  "streets": 1708
+ },
+ {
   "h3": "891942396d3ffff",
-  "buildings": 0.28,
-  "green": 0.151,
-  "trees": 0.016,
-  "paved": 0.125,
-  "streets": 2342
+  "buildings": 0.275,
+  "green": 0.147,
+  "trees": 0.015,
+  "paved": 0.123,
+  "streets": 2341
+ },
+ {
+  "h3": "891942396d7ffff",
+  "buildings": 0.43,
+  "green": 0.024,
+  "trees": 0,
+  "paved": 0.077,
+  "streets": 2193
  },
  {
   "h3": "891942396dbffff",
-  "buildings": 0.201,
-  "green": 0.22,
-  "trees": 0.038,
-  "paved": 0.049,
-  "streets": 2612
+  "buildings": 0.218,
+  "green": 0.219,
+  "trees": 0.037,
+  "paved": 0.043,
+  "streets": 2556
+ },
+ {
+  "h3": "89194276583ffff",
+  "buildings": 0.184,
+  "green": 0.13,
+  "trees": 0,
+  "paved": 0,
+  "streets": 1694
+ },
+ {
+  "h3": "89194276587ffff",
+  "buildings": 0.341,
+  "green": 0.015,
+  "trees": 0.013,
+  "paved": 0.019,
+  "streets": 2293
+ },
+ {
+  "h3": "8919427658bffff",
+  "buildings": 0.14,
+  "green": 0.24,
+  "trees": 0.183,
+  "paved": 0.005,
+  "streets": 601
+ },
+ {
+  "h3": "8919427658fffff",
+  "buildings": 0.211,
+  "green": 0.302,
+  "trees": 0.162,
+  "paved": 0.019,
+  "streets": 1637
+ },
+ {
+  "h3": "89194276593ffff",
+  "buildings": 0.165,
+  "green": 0.224,
+  "trees": 0,
+  "paved": 0.005,
+  "streets": 1236
+ },
+ {
+  "h3": "89194276597ffff",
+  "buildings": 0.163,
+  "green": 0.458,
+  "trees": 0,
+  "paved": 0.001,
+  "streets": 1009
+ },
+ {
+  "h3": "8919427659bffff",
+  "buildings": 0.199,
+  "green": 0.038,
+  "trees": 0.008,
+  "paved": 0.02,
+  "streets": 817
+ },
+ {
+  "h3": "891942765d7ffff",
+  "buildings": 0.155,
+  "green": 0.159,
+  "trees": 0,
+  "paved": 0.018,
+  "streets": 306
  }
 ]

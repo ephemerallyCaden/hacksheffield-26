@@ -1,11 +1,14 @@
-import React, { useReducer } from "react";
+import React, { useEffect, useReducer } from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
+import { startFlushing } from "./queue/current";
 import { initialRoute, routeReducer, type Navigate, type Route } from "./route";
 import { ArScreen } from "./screens/ArScreen";
 import { CollectionScreen } from "./screens/CollectionScreen";
 import { CreditsScreen } from "./screens/CreditsScreen";
+import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { MapScreen } from "./screens/MapScreen";
+import { PlayerScreen } from "./screens/PlayerScreen";
 import { ShopScreen } from "./screens/ShopScreen";
 import { FontsProvider } from "./ui/Fonts";
 import { color } from "./ui/theme";
@@ -22,15 +25,20 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
       return <CreditsScreen navigate={navigate} />;
     case "shop":
       return <ShopScreen navigate={navigate} h3={route.h3} />;
+    case "leaderboard":
+      return <LeaderboardScreen navigate={navigate} />;
+    case "player":
+      return <PlayerScreen navigate={navigate} playerId={route.playerId} />;
   }
 }
 
 /**
  * The app shell: one screen at a time, switched by `routeReducer`, on paper and in the UI font once it loads, with the
- * system bars' real insets for the chrome.
+ * system bars' real insets for the chrome. The offline queue flushes for as long as the app runs (#60).
  */
 export function App() {
   const [route, dispatch] = useReducer(routeReducer, initialRoute);
+  useEffect(() => startFlushing(), []);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>

@@ -2,7 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
+import { Icon } from "../ui/Icon";
+import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
 import { dropLines, type PoppedLocal } from "./drop";
+import { RewardBurst } from "./RewardBurst";
 
 type Props = {
   local: PoppedLocal;
@@ -10,6 +13,8 @@ type Props = {
   open: boolean;
   onDone: () => void;
   onCollection: () => void;
+  /** Where the Local stands on screen (dp), for its rewards to burst out of (#409). */
+  origin?: { x: number; y: number };
 };
 
 const { ink, ramps } = mapPalette;
@@ -31,24 +36,35 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
   return <Animated.View style={{ opacity: t, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
-/** After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints, or "Met ×N" on a repeat. */
-export function LootDrop({ local, open, onDone, onCollection }: Props) {
+/**
+ * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (beside their icon), or
+ * "Met ×N" on a repeat. The card is bordered in its tier's colour.
+ */
+export function LootDrop({ local, open, onDone, onCollection, origin }: Props) {
   const lines = dropLines(local);
   return (
     <View style={styles.drop} pointerEvents="box-none">
+      <RewardBurst local={local} origin={origin} />
       <Rise delay={0}>
         <Text style={styles.name} accessibilityRole="header">
           {local.name}
         </Text>
       </Rise>
       {open && (
-        <View style={styles.card}>
+        <View style={[styles.card, { borderColor: tierLook(local.tier).border }]}>
           {lines.map((line, i) => (
             <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150} plink={line.kind !== "met"}>
-              <Text style={styles.line}>
-                {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
-                {line.text}
-              </Text>
+              {line.kind === "waypoints" ? (
+                <View style={styles.waypoints}>
+                  <Icon name="waypoints" color={ink} />
+                  <Text style={styles.line}>{line.text}</Text>
+                </View>
+              ) : (
+                <Text style={styles.line}>
+                  {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
+                  {line.text}
+                </Text>
+              )}
             </Rise>
           ))}
           <Rise delay={500 + lines.length * 150}>
@@ -64,10 +80,11 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
 }
 
 const styles = StyleSheet.create({
-  drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 72, paddingBottom: 120, paddingHorizontal: 24 },
+  drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 140, paddingBottom: 120, paddingHorizontal: 24 },
   name: { fontSize: 32, fontWeight: "bold", color: paper, textAlign: "center", textShadowColor: ink, textShadowRadius: 6 },
-  card: { gap: 12, padding: 16, borderWidth: 1.5, borderColor: ink, backgroundColor: paper },
+  card: { gap: 12, padding: 16, borderWidth: TIER_BORDER_WIDTH, backgroundColor: paper },
   line: { fontSize: 20, color: ink },
+  waypoints: { flexDirection: "row", alignItems: "center", gap: 8 },
   tag: { color: ramps.highlight.shade, fontWeight: "bold" },
   actions: { flexDirection: "row", justifyContent: "space-between" },
 });

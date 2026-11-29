@@ -57,29 +57,29 @@ describe("the map's revealed-hex overlay (#16)", () => {
     expect(front).toEqual([]);
   });
 
-  it("washes the hint and dead-zone hexes from GET /api/map faintly over their own hex, fogged or not (#62, MAP-STYLE rule 7)", () => {
-    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, hint: [rect(0, 70)], deadzone: [rect(0, 80)] } };
-    const { behind } = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), hints: new Set(["a"]), deadZones: new Set(["c"]) });
-    const props = behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]);
-    const hint = behind.findIndex((sprite) => sprite.rect === atlas.overlays.hint![0]);
-    expect(behind[hint]).toEqual(at(atlas.overlays.hint![0], a));
-    expect(hint).toBeLessThan(props);
-    expect(behind.at(-1)).toEqual(at(atlas.overlays.deadzone![0], c));
-    expect(behind.filter((sprite) => sprite.rect === atlas.overlays.hint![0] || sprite.rect === atlas.overlays.deadzone![0])).toHaveLength(2);
+  it("draws no rim on a hint hex, fogged or not: its hex draws as it would unhinted, and drawBoard lists each hint hex's point on the board for #386's fireflies (MAP-STYLE rule 7)", () => {
+    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, deadzone: [rect(0, 80)] } };
+    const plain = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), deadZones: new Set(["c"]) });
+    const hinted = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), hints: new Set(["a", "c"]), deadZones: new Set(["c"]) });
+    expect({ behind: hinted.behind, front: hinted.front }).toEqual({ behind: plain.behind, front: plain.front });
+    expect(hinted.hints).toEqual([
+      { x: a.x, y: a.y },
+      { x: c.x, y: c.y },
+    ]);
+    expect(plain.hints).toEqual([]);
   });
 
-  it("lays a revealed hint or dead-zone hex's wash on its ground: after its ground, before every prop and before the player (#241)", () => {
-    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, hint: [rect(0, 70)], deadzone: [rect(0, 80)] } };
-    // B is a hint and C a dead zone, both revealed, both in front of the player.
-    const { behind, front } = drawBoard(BOARD, atlas, { revealed: new Set(["a", "b", "c"]), hints: new Set(["b"]), deadZones: new Set(["c"]), player: { base: 12 } });
-    const washes = [atlas.overlays.hint![0], atlas.overlays.deadzone![0]];
-    expect(front.filter((sprite) => washes.includes(sprite.rect))).toEqual([]);
+  it("washes a dead-zone hex from GET /api/map faintly over its own hex, fogged or not, on its ground: after its ground, before every prop and before the player (#62, #241, MAP-STYLE rule 7)", () => {
+    const atlas: Atlas = { ...ATLAS, overlays: { ...ATLAS.overlays, deadzone: [rect(0, 80)] } };
+    const wash = atlas.overlays.deadzone![0];
+    const fogged = drawBoard(BOARD, atlas, { revealed: new Set(["a"]), deadZones: new Set(["c"]) });
+    expect(fogged.behind.at(-1)).toEqual(at(wash, c));
+    // C is a dead zone, revealed and in front of the player.
+    const { behind, front } = drawBoard(BOARD, atlas, { revealed: new Set(["a", "b", "c"]), deadZones: new Set(["c"]), player: { base: 12 } });
+    expect(front.filter((sprite) => sprite.rect === wash)).toEqual([]);
     const where = (frame: Rect, hex: BoardHex) => behind.findIndex((sprite) => sprite.rect === frame && sprite.x === hex.x - ATLAS.anchor[0] && sprite.y === hex.y - ATLAS.anchor[1]);
-    const firstProp = behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]);
-    for (const [wash, hex] of [[washes[0], b], [washes[1], c]] as const) {
-      expect(where(wash, hex), hex.h3).toBeGreaterThan(where(ATLAS.layers.ground.town[0], hex));
-      expect(where(wash, hex), hex.h3).toBeLessThan(firstProp);
-    }
+    expect(where(wash, c)).toBeGreaterThan(where(ATLAS.layers.ground.town[0], c));
+    expect(where(wash, c)).toBeLessThan(behind.findIndex((sprite) => sprite.rect === ATLAS.layers.props.town[0]));
   });
 
   it("lists the tall grass of revealed hexes only, before or after the player by its base (#241)", () => {
@@ -90,7 +90,8 @@ describe("the map's revealed-hex overlay (#16)", () => {
   });
 
   it("draws the props and fog of hexes in front of the player after it, and the rest before it", () => {
-    const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
+    // The player between A's front rim (13) and B (16).
+    const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 14 } });
     expect(behind).toEqual([
       at(ATLAS.layers.ground.town[0], a),
       at(ATLAS.overlays.highlight[0], a),
@@ -113,7 +114,7 @@ describe("the map's revealed-hex overlay (#16)", () => {
       hexes: [hex("a", 10, 2, { s: "b" }, [{ style: "cliff", side: "s", drop: 2 }]), ...BOARD.hexes.slice(1)],
       grass: [clump("a", 9), clump("b", 15)],
     };
-    const layers = drawBoard(board, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
+    const layers = drawBoard(board, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 14 } });
     const piece = (p: number) => ({ source: "ids", colour: p * 256 + 255, colorBlend: "modulate" });
     const one = (p: number) => ({ source: "image", colour: p * 256 + 1, colorBlend: "dstIn" });
     // Grounds and the glow take no ID; A's two cliff steps share one; the fog clears the IDs under it, its edge none.
@@ -123,5 +124,28 @@ describe("the map's revealed-hex overlay (#16)", () => {
       player: one(4),
       front: [piece(6), { source: "image", blend: "dstOut" }, null],
     });
+  });
+
+  it("draws a raised hex's north height edge behind the player standing in it, and its south edge in front (#378)", () => {
+    // B a step up, with a cliff on its north side and one on its south; the player in B, as MapScreen passes it.
+    const raised: BoardHex = { ...b, height: 1, y: b.base - ATLAS.board.rise, edges: [{ style: "cliff", side: "n", drop: 1 }, { style: "cliff", side: "s", drop: 1 }] };
+    const board: Board = { ...BOARD, hexes: [a, raised, c] };
+    const { behind, front } = drawBoard(board, ATLAS, { revealed: new Set(["a", "b", "c"]), player: { base: b.base - 0.5 } });
+    const [north, south] = [at(ATLAS.edges.cliff[0], raised), at(ATLAS.edges.cliff[3], raised)];
+    expect(behind).toContainEqual(north);
+    expect(front).not.toContainEqual(north);
+    expect(front).toContainEqual(south);
+    expect(front).toContainEqual(at(ATLAS.layers.props.town[0], raised));
+  });
+
+  it("draws each hex's trees right after its props, on the same side of the player, swaying about their base (#403)", () => {
+    const atlas: Atlas = { ...ATLAS, sprites: { tree: [rect(0, 90)] } };
+    const plant = (h3: string, base: number) => ({ h3, x: 12, y: base - 3, base, variant: 0, scale: 0.9, phase: 1 });
+    const board: Board = { ...BOARD, plants: [plant("a", 11), plant("b", 17)] };
+    const { behind, front } = drawBoard(board, atlas, { revealed: new Set(["a", "b"]), player: { base: 14 } });
+    const tree = (p: ReturnType<typeof plant>) => ({ rect: atlas.sprites!.tree[0], x: p.x - ATLAS.anchor[0] * p.scale, y: p.y - ATLAS.anchor[1] * p.scale, scale: p.scale, sway: { x: p.x, y: p.y, base: p.base, phase: p.phase } });
+    const [pa, pb] = board.plants!;
+    expect(behind[behind.indexOf(behind.find((s) => s.rect === ATLAS.layers.props.town[0])!) + 1]).toEqual(tree(pa));
+    expect(front[front.findIndex((s) => s.rect === ATLAS.layers.props.town[0]) + 1]).toEqual(tree(pb));
   });
 });

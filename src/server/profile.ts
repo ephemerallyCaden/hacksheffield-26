@@ -18,25 +18,39 @@ export type ProfileDeps = {
 };
 
 /** Shown until players can choose a name. */
-const DEFAULT_DISPLAY_NAME = "Walker";
+export const DEFAULT_DISPLAY_NAME = "Walker";
 
 type FindRow = { local_id: string; h3: string; met_at: Date | string; tier: Tier | null; result: unknown };
 type LootRow = { kind: "badge"; loot_id: string; name: string };
 
 /** The tier shown for a Local met before finds had tiers (#58): the lowest. */
-const UNTIERED: Tier = "common";
+export const UNTIERED: Tier = "common";
 
 /** The part of a find's stored `FindResult` the collection reads: the place line its pop-out showed. */
 const StoredPlaceLore = z.object({ local: z.object({ placeLore: z.string().min(1) }) });
+
+/** The part of a find's stored `FindResult` the stamp reads: the named place the find was in. */
+const StoredPlace = z.object({ local: z.object({ stamp: z.object({ place: z.string().min(1) }) }) });
 
 function isoDate(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-/** The place line of a stored find result, which the driver returns as an object or as JSON text (as in finds.ts). */
+/** A stored find result, which the driver returns as an object or as JSON text (as in finds.ts). */
+function storedResult(result: unknown): unknown {
+  return typeof result === "string" ? JSON.parse(result) : result;
+}
+
+/** The place line of a stored find result. */
 function placeLoreOf(result: unknown): string | undefined {
-  const stored = StoredPlaceLore.safeParse(typeof result === "string" ? JSON.parse(result) : result);
+  const stored = StoredPlaceLore.safeParse(storedResult(result));
   return stored.success ? stored.data.local.placeLore : undefined;
+}
+
+/** The named place of a stored find result, if the find was in one. */
+function placeOf(result: unknown): string | undefined {
+  const stored = StoredPlace.safeParse(storedResult(result));
+  return stored.success ? stored.data.local.stamp.place : undefined;
 }
 
 /** A player's progression so far: their total XP, how many Locals of each role they've met, and where. */
@@ -62,7 +76,7 @@ export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: s
   return { xp, roleCounts, met: rows.map((row) => ({ localId: row.local_id, h3: row.h3 })) };
 }
 
-/** Builds the collection for a player: each Local met, with the tier and place line of its first meeting, every badge (oldest first; item rows from before #230 are left out), and their XP, level, title and Waypoints balance. */
+/** Builds the collection for a player: each Local met, with the tier and place line of its first meeting, every badge (oldest first), and their XP, level, title and Waypoints balance. */
 export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<PlayerProfile> {
   const finds = await db.query<FindRow>(
     `select local_id, h3, coalesce(taken_at, created_at) as met_at, tier, result
@@ -72,7 +86,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     [playerId],
   );
   const lootRows = await db.query<LootRow>(
-    "select kind, loot_id, name from loot where player_id = $1 and kind = 'badge' order by created_at, id",
+    "select kind, loot_id, name from loot where player_id = $1 order by created_at, id",
     [playerId],
   );
 
@@ -89,13 +103,14 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     seen.add(find.local_id);
     if (!find.tier) untiered += 1;
     const placeLore = placeLoreOf(find.result);
+    const place = placeOf(find.result);
     locals.push({
       localId: entry.id,
       kind: entry.kind,
       name: entry.name,
       family: entry.family,
       tier: find.tier ?? UNTIERED,
-      stamp: { date: isoDate(find.met_at), gridRef: osGridRefOfCell(find.h3) },
+      stamp: { date: isoDate(find.met_at), gridRef: osGridRefOfCell(find.h3), ...(place ? { place } : {}) },
       timesMet: timesMet.get(entry.id) ?? 1,
       ...(placeLore ? { placeLore } : {}),
     });

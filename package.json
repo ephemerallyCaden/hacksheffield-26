@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "db:migrate": "node --conditions=react-server --env-file-if-exists=.env tools/db/migrate.mjs",
+    "db:seed-demo": "npm run db:migrate && node --conditions=react-server --env-file-if-exists=.env tools/db/seed-demo.mjs",
     "creatures:build": "node tools/creatures/cli.mjs build",
     "creatures:check": "node tools/creatures/cli.mjs check",
     "creatures:gallery": "node tools/creatures/cli.mjs gallery",
@@ -21,6 +22,7 @@
     "map:tiles": "node tools/map/cli.mjs tiles",
     "map:preview": "node tools/map/cli.mjs preview",
     "map:demo": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/map/cli.mjs demo",
+    "map:seed": "node --experimental-strip-types --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/map/explored-seed.mjs",
     "post:preview": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/post/preview.mjs",
     "sfx:build": "node tools/sfx/build.mjs"
   },

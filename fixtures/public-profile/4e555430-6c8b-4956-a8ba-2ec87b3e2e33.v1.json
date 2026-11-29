@@ -1,0 +1,360 @@
+{
+  "playerId": "4e555430-6c8b-4956-a8ba-2ec87b3e2e33",
+  "displayName": "SteelCityStroller",
+  "level": 10,
+  "title": "Naturalist-Artist",
+  "xp": 3074,
+  "localStatus": "Sheffield Legend",
+  "localsMet": [
+    {
+      "speciesId": "ornate-door-window",
+      "name": "Doorothy",
+      "tier": "uncommon",
+      "timesMet": 7
+    },
+    {
+      "speciesId": "cat",
+      "name": "Mochi",
+      "tier": "common",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "flower-daffodil",
+      "name": "Daffy",
+      "tier": "common",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "christmas-lights",
+      "name": "Twinkle",
+      "tier": "rare",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "traffic-cone",
+      "name": "Conekin",
+      "tier": "uncommon",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "independent-shopfront",
+      "name": "Corny",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "grindylow",
+      "name": "Grindylow",
+      "tier": "uncommon",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "potted-plant",
+      "name": "Pottle",
+      "tier": "rare",
+      "timesMet": 4
+    },
+    {
+      "speciesId": "public-sculpture-mosaic",
+      "name": "Tessa",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "cathedral-angel",
+      "name": "Seraphine",
+      "tier": "uncommon",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "water",
+      "name": "Puddles",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "viewpoint",
+      "name": "Binks",
+      "tier": "common",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "church-chapel",
+      "name": "Gargle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-bluebell",
+      "name": "Belle",
+      "tier": "common",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "heritage-building",
+      "name": "Tockle",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-furniture",
+      "name": "Kerbkin",
+      "tier": "rare",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "flower-poppy",
+      "name": "Pip",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-plant",
+      "name": "Sprigling",
+      "tier": "common",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "buildings",
+      "name": "Terry",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-dandelion",
+      "name": "Dandy",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "old-transport",
+      "name": "Trundle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "oddity",
+      "name": "Oddling",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-foxglove",
+      "name": "Foxy",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "rubber-duck",
+      "name": "Quackle",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "tree",
+      "name": "Oakley",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "plaque",
+      "name": "Memo",
+      "tier": "uncommon",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "industrial-relic",
+      "name": "Chimley",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-art-mural",
+      "name": "Canny",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "signposts",
+      "name": "Fingle",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "wildlife",
+      "name": "Pidge",
+      "tier": "rare",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "hidden-path",
+      "name": "Stiley",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-piano",
+      "name": "Plinkle",
+      "tier": "legendary",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "statue-monument",
+      "name": "Bustle",
+      "tier": "uncommon",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "bridge",
+      "name": "Humphrey",
+      "tier": "common",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "ornate-door-window-badge",
+      "name": "Doorothy Badge"
+    },
+    {
+      "id": "wildlife-badge",
+      "name": "Pidge Badge"
+    },
+    {
+      "id": "flower-plant-badge",
+      "name": "Sprigling Badge"
+    },
+    {
+      "id": "street-furniture-badge",
+      "name": "Kerbkin Badge"
+    },
+    {
+      "id": "independent-shopfront-badge",
+      "name": "Corny Badge"
+    },
+    {
+      "id": "water-badge",
+      "name": "Puddles Badge"
+    },
+    {
+      "id": "public-sculpture-mosaic-badge",
+      "name": "Tessa Badge"
+    },
+    {
+      "id": "statue-monument-badge",
+      "name": "Bustle Badge"
+    },
+    {
+      "id": "viewpoint-badge",
+      "name": "Binks Badge"
+    },
+    {
+      "id": "church-chapel-badge",
+      "name": "Gargle Badge"
+    },
+    {
+      "id": "heritage-building-badge",
+      "name": "Tockle Badge"
+    },
+    {
+      "id": "buildings-badge",
+      "name": "Terry Badge"
+    },
+    {
+      "id": "old-transport-badge",
+      "name": "Trundle Badge"
+    },
+    {
+      "id": "oddity-badge",
+      "name": "Oddling Badge"
+    },
+    {
+      "id": "tree-badge",
+      "name": "Oakley Badge"
+    },
+    {
+      "id": "plaque-badge",
+      "name": "Memo Badge"
+    },
+    {
+      "id": "industrial-relic-badge",
+      "name": "Chimley Badge"
+    },
+    {
+      "id": "street-art-mural-badge",
+      "name": "Canny Badge"
+    },
+    {
+      "id": "signposts-badge",
+      "name": "Fingle Badge"
+    },
+    {
+      "id": "hidden-path-badge",
+      "name": "Stiley Badge"
+    },
+    {
+      "id": "street-piano-badge",
+      "name": "Plinkle Badge"
+    },
+    {
+      "id": "bridge-badge",
+      "name": "Humphrey Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "8719423b6ffffff",
+      "finds": 8
+    },
+    {
+      "h3": "871942765ffffff",
+      "finds": 7
+    },
+    {
+      "h3": "8719420cbffffff",
+      "name": "Weston Park and the Diamond",
+      "finds": 6
+    },
+    {
+      "h3": "871942764ffffff",
+      "finds": 6
+    },
+    {
+      "h3": "871942390ffffff",
+      "finds": 5
+    },
+    {
+      "h3": "8719420c9ffffff",
+      "name": "The Cathedral",
+      "finds": 4
+    },
+    {
+      "h3": "8719420caffffff",
+      "finds": 4
+    },
+    {
+      "h3": "8719420d9ffffff",
+      "finds": 4
+    },
+    {
+      "h3": "871942396ffffff",
+      "finds": 4
+    },
+    {
+      "h3": "8719423b3ffffff",
+      "finds": 4
+    },
+    {
+      "h3": "871942761ffffff",
+      "finds": 4
+    },
+    {
+      "h3": "8719423b0ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719420cdffffff",
+      "finds": 2
+    }
+  ]
+}

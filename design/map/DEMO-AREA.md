@@ -22,6 +22,14 @@ The bounds of the three places (the park polygon including the museum, the Diamo
 
 It's about 1.88 km × 0.61 km, or 1.15 km².
 
+**The bigger board (#399):** that area reaching out to the city centre and Kelham Island, 150 cells (overlapping the bbox, and the ring round them). Its heart, the cells of the first bbox, keeps pieces of its own (real streets, swaying trees); the rest is drawn from the shared tile variants, its real streets in the fog. Run the pipeline with it: `python pipeline/terrain.py --bbox 53.3725,-1.504,53.3945,-1.456`, then `pipeline/rarity.py` with the same `--bbox`, then `node pipeline/map-cover.mjs <cache>` and `node pipeline/map-streets.mjs`.
+
+| South | West | North | East |
+|---|---|---|---|
+| 53.3725 | -1.504 | 53.3945 | -1.456 |
+
+It's about 3.2 km × 2.4 km.
+
 ## H3 res-9 cells
 A res-9 hex averages 0.105 km², with an edge of about 200 m and about 350 m between centres (`h3` 4.5.1).
 - **13 cells** have their centre inside the bbox, and **21 cells** overlap it. That 21 is the board size to plan for.
@@ -60,6 +68,16 @@ The full researched route (not the demo walk) crosses 7 res-9 cells, in this ord
 **Settled (2026-11-28, 23:35):** the simulated walk plays only the first leg, waypoints 1–9, Weston Park → the Diamond (≈ 725 m). It crosses 4 res-9 cells, `8919420cbabffff` (park) → `8919420cbbbffff` (woodland) → `8919420cba3ffff` (path) → `8919420cbb7ffff` (the Diamond), and ends in the Diamond's hex, where the demo table physically is. Waypoints 10–20 stay here for the map art and a later phase.
 
 The waypoints are public places, used only on the phone to fake a position. The server still sees only H3 cells (P1).
+
+## Demo routes (#435)
+For the demo video, Debug can switch "Simulate walk" from the default walk to a demo route (`mobile/src/map/demo-routes.ts`). Each sets off at the Diamond (waypoint 9) and ends on a destination hex that stirs ("Something stirs here") every time the player arrives in it from another hex, by the walk or with real location, even once revealed. Debug's **Go to the Cathedral** and **Go to the river** put the player at the route's end and open AR, for re-takes.
+
+| Route | Destination | Track | Hexes |
+|---|---|---|---|
+| **Cathedral** | Sheffield Cathedral, `8919420c973ffff` | `fixtures/tracks/cathedral-walk.json`: waypoints 9–20 above, ≈ 990 m | `8919420cbb7ffff` → `8919420c97bffff` → `8919420c973ffff` |
+| **River** | The River Don at Lady's Bridge, `8919420c903ffff` (Nursery Street Pocket Park in the rarity data, with `water` among its items) | `fixtures/tracks/river-walk.json`: the waypoints below, ≈ 1,480 m | `8919420cbb7ffff` → `8919420c97bffff` → `8919420c947ffff` → `8919420c90bffff` → `8919420c903ffff` |
+
+Both tracks put a position every 45 m or less along their waypoints, 2 s apart, as the default walk does. The River route is the shortest path along the board's OpenStreetMap streets (`fixtures/streets/demo.v1.json`) from the Diamond to the street point nearest Lady's Bridge (about 53.3867, -1.4628), kept out of the Cathedral's hex so it doesn't stir there on the way, simplified to its corners (within 4 m). Its waypoints, as lat, lng: 53.38195, -1.48218 (the Diamond) · 53.38222, -1.48074 · 53.38303, -1.47744 · 53.38326, -1.47569 · 53.38356, -1.47424 · 53.38376, -1.47361 · 53.38528, -1.47087 · 53.38536, -1.47051 · 53.38540, -1.47026 · 53.38524, -1.46879 · 53.38521, -1.46715 · 53.38546, -1.46676 · 53.38557, -1.46604 · 53.38533, -1.46450 · 53.38610, -1.46381 · 53.38674, -1.46298 (Lady's Bridge).
 
 ## Terrain per place
 These are the MAP-STYLE rules applied to OSM area fractions per hex, guessed for the mock. The real pipeline uses WorldCover and Overture.

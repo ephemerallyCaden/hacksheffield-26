@@ -27,6 +27,15 @@ describe("the app shell's route (#179)", () => {
     expect(routeReducer(shop, { type: "backToMap" })).toEqual({ screen: "map" });
   });
 
+  it("goes from the map to the leaderboard, to a player's profile, back to the leaderboard and back to the map (#371)", () => {
+    const leaderboard = routeReducer(initialRoute, { type: "openLeaderboard" });
+    expect(leaderboard).toEqual({ screen: "leaderboard" });
+    const player = routeReducer(leaderboard, { type: "openPlayer", playerId: "4e555430-6c8b-4956-a8ba-2ec87b3e2e33" });
+    expect(player).toEqual({ screen: "player", playerId: "4e555430-6c8b-4956-a8ba-2ec87b3e2e33" });
+    expect(routeReducer(player, { type: "backToLeaderboard" })).toEqual({ screen: "leaderboard" });
+    expect(routeReducer(leaderboard, { type: "backToMap" })).toEqual({ screen: "map" });
+  });
+
   it("leaves the route unchanged on an unknown action", () => {
     const ar = { screen: "ar" } as const;
     const unknown = { type: "teleport" } as unknown as RouteAction;

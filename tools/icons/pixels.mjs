@@ -63,9 +63,9 @@ export function rotate(shape, cx, cy, degrees) {
 
 /**
  * A blank `size` × `size` icon. `form(options)` starts a shading group and returns its id; `fill(shape, ramp, opts)`
- * paints over whatever is there. `render()` returns the RGBA pixels.
+ * paints over whatever is there. `render()` returns the RGBA pixels. `ink: false` leaves out every ink outline.
  */
-export function createIcon(palette, size = 32) {
+export function createIcon(palette, size = 32, { ink: inked = true } = {}) {
   const n = size * size;
   const formOf = new Int16Array(n).fill(-1);
   const paint = new Array(n).fill(null);
@@ -176,6 +176,7 @@ export function createIcon(palette, size = 32) {
       const name = p.fixed ?? (typeof p.ramp === "string" ? `${p.ramp}${TONES[step]}` : p.ramp[step]);
       rgba.set([...colour(name), 255], at * 4);
     }
+    if (!inked) return rgba;
     const inkAt = new Uint8Array(n);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {

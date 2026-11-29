@@ -22,13 +22,13 @@ export function seeBoxes(sightings: Sightings, event: ViroDetectionEvent, now: n
 }
 
 /**
- * The boxes to draw at `now` (ms): one per detected "!", its species' latest candidate box, until the species has gone
- * `BOX_HOLD_MS` unseen. A tapped "!" has no detection, so no box; none while the "!"s are hidden (the Interact grab, #20).
+ * The boxes to draw at `now` (ms): one per "!", its species' latest candidate box, until the species has gone
+ * `BOX_HOLD_MS` unseen; none while the "!"s are hidden (the Interact grab, #20).
  */
 export function markerBoxes(scene: { markers: readonly Marker[]; markersVisible: boolean }, sightings: Sightings, now: number): MarkerBox[] {
   if (!scene.markersVisible) return [];
   return scene.markers.flatMap((m) => {
-    const seen = m.source === "detected" ? sightings.get(m.label) : undefined;
+    const seen = sightings.get(m.label);
     return seen && now - seen.at < BOX_HOLD_MS ? [{ label: m.label, box: seen.box }] : [];
   });
 }
