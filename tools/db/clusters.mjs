@@ -84,3 +84,8 @@ export function demoClusters(key, count, { most = SIZE.most } = {}) {
   }
   return clusters;
 }
+
+/** The 10 to 14 clusters of a top player named by `key` (#494). */
+export function travelledClusters(key) {
+  throw new Error(`not implemented: travelledClusters(${key})`);
+}

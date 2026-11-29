@@ -1,6 +1,7 @@
 import { cellToBoundary, cellToLatLng } from "h3-js";
 import type { PublicArea } from "../../../contracts/public-profile";
 import coastJson from "../../assets/map/coast.json";
+import type { ScreenBox } from "../map/labels";
 
 /** A point on the area map's canvas, in dp from its top-left corner. */
 export type CanvasPoint = { x: number; y: number };
@@ -113,4 +114,9 @@ export function areaMap(areas: readonly PublicArea[], size: Size, camera: Camera
     }),
     coast: COAST.map((ring) => ring.map(([lng, lat]) => at([lat, lng]))),
   };
+}
+
+/** Each named area's label box, over its hex or under it, clear of the others (#494). */
+export function nameBoxes(areas: readonly MapArea[], width: number, height: number): { area: MapArea; box: ScreenBox }[] {
+  throw new Error(`not implemented: nameBoxes of ${areas.length} areas on ${width} by ${height}`);
 }
