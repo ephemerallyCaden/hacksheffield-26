@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Find · duplicate</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="23:59" data-tone="light">
+    <div class="feed" style="--pan-x: 121px; --pan-y: -60px"></div>
+    <div class="feed-scrim"></div>
+    <figure class="print" style="position: absolute; left: 82px; top: 92px">
+      <div class="print__well art" style="width: 224px; height: 224px; --sky: var(--sky-uncommon)"><img class="local local--192" src="assets/locals/traffic-cone.png" alt="Conekin" style="margin-bottom: 4px" /></div>
+      <figcaption class="print__caption"><span class="t-label">Conekin</span><span>Met · <b>23:41</b></span></figcaption>
+    </figure>
+    <section class="sheet rise" aria-labelledby="dup-title" style="padding-top: 28px">
+      <h1 id="dup-title" class="t-headline">You’ve already met this one here</h1>
+      <p class="t-body soft" style="margin-top: 8px">Conekin is in your journal from this hex, so nothing drops twice. Look for something stranger, or walk somewhere new.</p>
+      <div class="sheet__actions">
+        <button class="btn-text" data-go="journal-grid">Journal</button>
+        <button class="pill pill--primary" data-go="ar-scan">Got it</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

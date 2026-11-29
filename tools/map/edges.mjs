@@ -49,6 +49,32 @@ const EDGES = {
       return group;
     },
   },
+  /** A town's terrace edge: a bank of town earth down from the rim to a low stone retaining wall at its foot. */
+  wall: {
+    height: true,
+    ramps: [],
+    build(kit, edge, radius, step, palette) {
+      return retainingWall(kit, edge, radius, step, palette, 0);
+    },
+  },
+  /** The terrace edge with a flight of four cobbled steps down its middle, where a street or path crosses it. */
+  steps: {
+    height: true,
+    ramps: [],
+    build(kit, edge, radius, step, palette) {
+      const group = retainingWall(kit, edge, radius, step, palette, 0.034);
+      const stone = palette.cobble ? "cobble" : "cliff";
+      const [treads, run] = [4, step * 0.9 + radius * 0.045];
+      for (let i = 0; i < treads; i++) {
+        const tall = (step * (treads - i)) / treads;
+        const block = kit.box(0.062, tall, run / treads, stone);
+        block.position.copy(edge.middle).addScaledVector(edge.normal, ((i + 0.5) * run) / treads);
+        block.position.y = -step + tall / 2;
+        group.add(kit.tone(alongSide(block, edge.tangent)));
+      }
+      return group;
+    },
+  },
   /**
    * A shoreline on a water hex's side where it meets land: a ring of shallow water with a wobbly inner edge in
    * `water-shallow` if the map has it, else `water-foam`, with a big patch or two of lapping foam on it (both ground,
@@ -84,6 +110,43 @@ const EDGES = {
     },
   },
 };
+
+/**
+ * A town's terrace edge along `edge`: a bank of the town's own earth sloping down from the rim over the lower ground,
+ * and at its foot a low retaining wall of cut stone under a pale coping, broken `gap` either side of its middle (for
+ * steps). In `town`, `rock` and `cobble` if the map has them, else `cliff`.
+ */
+function retainingWall(kit, edge, radius, step, palette, gap) {
+  const { middle, normal, tangent } = edge;
+  const group = new THREE.Group();
+  const [earth, stone, coping] = ["town", "rock", "cobble"].map((ramp) => (palette[ramp] ? ramp : "cliff"));
+  const [run, foot, depth] = [step * 0.9, step * 0.38, radius * 0.045];
+  const bank = band(kit, edge, radius, [
+    { inset: 0, y: 0 },
+    { inset: -run * 0.55, y: -(step - foot) * 0.62 },
+    { inset: -run, y: -(step - foot) },
+  ], earth);
+  bank.name = GROUND;
+  group.add(kit.tone(bank));
+  const count = 6;
+  const length = (radius * 0.98) / count;
+  for (let b = 0; b < count; b++) {
+    const along = (b + 0.5) * length - radius * 0.49;
+    if (Math.abs(along) < gap + length * 0.3) continue;
+    const block = kit.box(length * 0.94, foot * 0.92, depth, stone);
+    block.position.copy(middle).addScaledVector(normal, run + depth / 2).addScaledVector(tangent, along);
+    block.position.y = -step + foot / 2;
+    group.add(kit.tone(alongSide(block, tangent)));
+  }
+  for (const hand of gap ? [-1, 1] : [0]) {
+    const span = gap ? radius * 0.49 - gap : radius * 0.98;
+    const cap = kit.box(span, step * 0.08, depth * 1.3, coping);
+    cap.position.copy(middle).addScaledVector(normal, run + depth / 2).addScaledVector(tangent, hand * (gap + span / 2));
+    cap.position.y = -step + foot;
+    group.add(kit.tone(alongSide(cap, tangent)));
+  }
+  return group;
+}
 
 /** The edge piece styles every map has, in atlas order. */
 export const EDGE_STYLES = Object.keys(EDGES);

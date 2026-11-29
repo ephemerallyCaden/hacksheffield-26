@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Find · still developing</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="00:12" data-signal="none" data-tone="light">
+    <div class="feed" style="--pan-x: 0px; --pan-y: -10px"></div>
+    <div class="feed-scrim"></div>
+    <span class="chip chip--queue" role="status" style="position: absolute; right: 20px; top: 44px; z-index: 12"><b>1</b> to develop</span>
+    <figure class="print" style="position: absolute; left: 92px; top: 108px">
+      <div class="print__well" style="width: 204px; height: 204px">
+        <div class="scene is-latent" style="position: absolute; inset: 0; background: url(ar-feed.svg) -448px -428px / 860px 1140px no-repeat"></div>
+        <i class="icon icon--l" data-icon="noSignal" style="position: absolute; right: 10px; top: 10px"></i>
+      </div>
+      <figcaption class="print__caption" style="flex-direction: column; gap: 0"><b style="font-family: var(--text); font-weight: 800">Saved</b><span>Develops back on the grid</span></figcaption>
+    </figure>
+    <section class="sheet rise" aria-labelledby="still-title" style="padding-top: 28px">
+      <h1 id="still-title" class="t-headline">Still developing…</h1>
+      <p class="t-body soft" style="margin-top: 8px">No signal here, so your snapshot is saved on the phone. It develops by itself once you’re back on the grid.</p>
+      <p class="t-label" style="display: flex; align-items: center; gap: 10px; margin-top: 16px"><span class="tag">+1 tier</span>Off the Grid bonus</p>
+      <div class="sheet__actions">
+        <button class="btn-text" data-go="journal-grid">Journal</button>
+        <button class="pill pill--primary" data-go="map-offline">Got it</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

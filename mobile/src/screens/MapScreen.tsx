@@ -1,24 +1,289 @@
-import React from "react";
-import { Button, ScrollView, StyleSheet, Text } from "react-native";
+import { useImage } from "@shopify/react-native-skia";
+import Storage from "expo-sqlite/kv-store";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Button, PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import type { MapLayers } from "../../../contracts/map-layers";
+import mapPalette from "../../../design/map/map-style.json";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import boardJson from "../../assets/map/demo-board.json";
+import atlasJson from "../../assets/map/tiles.json";
+import sheetJson from "../../assets/sprites/player-sprites.json";
+import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
+import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
+import { drawBoard } from "../map/draw";
+import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
+import { MapBoard } from "../map/MapBoard";
+import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
+import type { LatLng } from "../map/reveal";
+import { createMapSession } from "../map/session";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
 
-/** Placeholder for the pixel map (#16). */
+const { ink, ramps } = mapPalette;
+
+const API: ApiClient = { baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000", fetch, store: Storage };
+
+const board = boardJson as Board;
+const atlas = atlasJson as Atlas;
+const sheet = sheetJson as PlayerSheet;
+const BACKGROUND = atlasJson.background;
+// Every clip is drawn at the idle clip's scale, so the adventurer keeps its size as it starts and stops, and stands
+// pixel for pixel on the board while it rests (MAP-STYLE.md rule 9).
+const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
+/** About this many hex columns across the screen, at a whole number of device pixels per board pixel. */
+const COLUMNS = 5;
+/** How long the adventurer takes to run to the walk's next position: the track's step. */
+const STEP_MS = 2000;
+
+/** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
+const BOARD_CELLS = board.hexes.map((hex) => hex.h3);
+
+/** Each district with the board point its label stands on; a district with no board cells gets no label. */
+const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
+  const centre = districtCentre(district.cell, BOARD_CELLS);
+  if (!centre) return [];
+  const [lng, lat] = centre;
+  const { x, y } = locate(board, { lat, lng });
+  return [{ ...district, x, y }];
+});
+/** A district label's box, centred on its point; a longer name wraps. */
+const LABEL_WIDTH = 200;
+
+/** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
+const session = createMapSession({
+  store: Storage,
+  clock: { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
+  track: demoWalk,
+});
+void session.load();
+
+/** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
+let lastHints: MapLayers = NO_HINTS;
+
+/** The adventurer gliding from one position to the next. */
+type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
+
+function positionAt({ from, to, start, ms }: Glide, now: number): { position: LatLng; moving: boolean } {
+  const t = Math.min(1, Math.max(0, (now - start) / ms));
+  const position = { lat: from.lat + (to.lat - from.lat) * t, lng: from.lng + (to.lng - from.lng) * t };
+  return { position, moving: t < 1 && (from.lat !== to.lat || from.lng !== to.lng) };
+}
+
+/** Where the adventurer is at `now`, and its sprite frame: running while it glides, idle once it stands. */
+function poseAt(glide: Glide, now: number) {
+  const { position, moving } = positionAt(glide, now);
+  return { position, moving, frame: pose(sheet, { moving, direction: glide.direction, elapsedMs: moving ? now - glide.start : now }) };
+}
+
+/**
+ * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed
+ * over it, and the adventurer on the glowing hex it stands in. The player pans the board; "Simulate walk" walks the
+ * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR). Each
+ * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
+ */
 export function MapScreen({ navigate }: Props) {
+  const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
+  const [debug, setDebug] = useState(false);
+  const districts = useMemo(
+    () => DISTRICT_LABELS.map((district) => ({ ...district, ...districtCompletion(revealed, district.cell, BOARD_CELLS) })),
+    [revealed],
+  );
+  const [layers, setLayers] = useState(lastHints);
+  const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
+  const [failed, setFailed] = useState(false);
+  const tiles = useImage(require("../../assets/map/tiles.png"), () => setFailed(true));
+  const figure = useImage(require("../../assets/sprites/player-sprites.png"), () => setFailed(true));
+  const [now, setNow] = useState(() => Date.now());
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [drag, setDrag] = useState({ x: 0, y: 0 });
+  const glide = useRef<Glide>({ from: walker, to: walker, start: 0, ms: 1, direction: "s" });
+
+  useEffect(() => {
+    const show = (loaded: MapLayers) => {
+      lastHints = loaded;
+      setLayers(loaded);
+    };
+    void cachedHints(API.store).then((cached) => {
+      if (cached && lastHints === NO_HINTS) show(cached);
+    });
+    void loadHints(API, DEMO_BOUNDS).then(show);
+  }, []);
+
+  // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
+  useEffect(() => {
+    const time = Date.now();
+    const current = glide.current;
+    if (current.to.lat === walker.lat && current.to.lng === walker.lng) return;
+    if (!walking) {
+      glide.current = { from: walker, to: walker, start: time, ms: 1, direction: current.direction };
+      return;
+    }
+    const { position } = positionAt(current, time);
+    const [a, b] = [locate(board, position), locate(board, walker)];
+    glide.current = { from: position, to: walker, start: time, ms: STEP_MS, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
+  }, [walker, walking]);
+
+  // Each frame, redraw only when the adventurer has moved or turned to its next frame.
+  useEffect(() => {
+    let shown = "";
+    let frame = requestAnimationFrame(function tick() {
+      const time = Date.now();
+      const { position, frame: sprite } = poseAt(glide.current, time);
+      const seen = `${position.lat},${position.lng},${sprite.rect.x},${sprite.rect.y}`;
+      if (seen !== shown) {
+        shown = seen;
+        setNow(time);
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const zoom = Math.max(1, Math.round((viewport.width * PixelRatio.get()) / (COLUMNS * atlas.board.column))) / PixelRatio.get();
+  const { position, frame } = poseAt(glide.current, now);
+  const at = locate(board, position);
+  // The board changes only when a hex is revealed, the hints change, the adventurer's hex changes or it passes a row.
+  const split = board.hexes.findIndex((hex) => hex.base > at.base);
+  const sprites = useMemo(() => {
+    const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
+    return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
+  }, [revealed, at.cell, split, hinted]);
+  const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
+  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
+
+  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board.
+  const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));
+  const camera = { x: clamp(at.x + drag.x, board.size[0]), y: clamp(at.y + drag.y, board.size[1]) };
+  const offset = {
+    x: PixelRatio.roundToNearestPixel(viewport.width / 2 - camera.x * zoom),
+    y: PixelRatio.roundToNearestPixel(viewport.height / 2 - camera.y * zoom),
+  };
+
+  const dragged = useRef(drag);
+  dragged.current = drag;
+  const pan = useMemo(() => {
+    let start = { x: 0, y: 0 };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.hypot(dx, dy) > 4,
+      onPanResponderGrant: () => {
+        start = dragged.current;
+      },
+      onPanResponderMove: (_, { dx, dy }) => setDrag({ x: start.x - dx / zoom, y: start.y - dy / zoom }),
+    });
+  }, [zoom]);
+
+  function measure({ nativeEvent }: LayoutChangeEvent) {
+    setViewport({ width: nativeEvent.layout.width, height: nativeEvent.layout.height });
+  }
+
+  function walk() {
+    setDrag({ x: 0, y: 0 });
+    void session.simulateWalk();
+  }
+
+  function openAr() {
+    session.answerStir();
+    navigate({ type: "openAr" });
+  }
+
   return (
-    <ScrollView contentContainerStyle={styles.screen}>
-      <Text style={styles.title} accessibilityRole="header">Map</Text>
-      <Text>The pixel map of the demo area will appear here.</Text>
-      <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
-      <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
-      <DebugPanel />
-    </ScrollView>
+    <View style={styles.screen}>
+      <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
+        {tiles && figure && viewport.width > 0 ? (
+          <>
+            <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} background={BACKGROUND} zoom={zoom} offset={offset} />
+            {districts.map(({ cell, name, x, y, percent, charted }) => (
+              <View
+                key={cell}
+                style={[styles.district, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) }]}
+                accessible
+              >
+                {charted && (
+                  <View style={styles.flag}>
+                    <View style={styles.flagCloth} />
+                  </View>
+                )}
+                <View style={styles.districtLabel}>
+                  <Text style={styles.districtName}>{name}</Text>
+                  <Text style={styles.districtPercent}>{charted ? "Charted" : `${percent}% explored`}</Text>
+                </View>
+              </View>
+            ))}
+          </>
+        ) : (
+          <Text style={styles.status} accessibilityLiveRegion="polite">
+            {failed ? "The map could not be loaded." : "Loading the map…"}
+          </Text>
+        )}
+      </View>
+
+      {stirring !== null && (
+        <View style={styles.stir}>
+          <Text style={styles.stirText} accessibilityLiveRegion="polite">Something stirs here</Text>
+          <Button title="Open AR" onPress={openAr} />
+        </View>
+      )}
+
+      {debug && (
+        <ScrollView style={styles.debug} contentContainerStyle={styles.debugContent}>
+          <DebugPanel />
+          <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
+          <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+          <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
+        </ScrollView>
+      )}
+
+      <View style={styles.actions}>
+        <Button title="Simulate walk" onPress={walk} disabled={walking} />
+        <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
+        <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 24, paddingTop: 64, gap: 16 },
-  title: { fontSize: 28, fontWeight: "bold" },
+  screen: { flex: 1, backgroundColor: BACKGROUND },
+  status: { margin: 24, marginTop: 96, textAlign: "center", color: ink },
+  stir: {
+    position: "absolute",
+    top: 56,
+    left: 16,
+    right: 16,
+    gap: 12,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 8,
+    backgroundColor: ramps.render.light,
+  },
+  stirText: { fontSize: 20, fontWeight: "bold", color: ink, textAlign: "center" },
+  district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
+  flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
+  flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
+  districtLabel: {
+    alignItems: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 6,
+    backgroundColor: ramps.render.light,
+  },
+  districtName: { fontSize: 12, fontWeight: "bold", color: ink },
+  districtPercent: { fontSize: 11, color: ink },
+  debug: {
+    position: "absolute",
+    top: 48,
+    left: 8,
+    right: 8,
+    bottom: 96,
+    borderRadius: 8,
+    backgroundColor: ramps.render.light,
+  },
+  debugContent: { gap: 12, padding: 8 },
+  actions: { position: "absolute", left: 16, right: 16, bottom: 32, flexDirection: "row", justifyContent: "space-between" },
 });

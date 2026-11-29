@@ -1,0 +1,374 @@
+/* Off the Grid UI kit v2: the darkroom print, kept as a hand-drawn field notebook.
+   Graph paper and silver ink; the world (map, Locals, player, loot) is the only full colour.
+   One accent, safelight amber, marks the live thing and always sits with ink.
+   Strokes are inked by hand (the #ink filters that icons.js adds to the page), elevation and pressed states are
+   hatched, never blurred. Tokens mirror ../tokens.json. Sizes are dp (1 CSS px = 1 dp in the mockups). */
+
+@font-face { font-family: "Atkinson Next"; src: url("../fonts/AtkinsonHyperlegibleNext-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Atkinson Next"; src: url("../fonts/AtkinsonHyperlegibleNext-Italic.ttf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Atkinson Next"; src: url("../fonts/AtkinsonHyperlegibleNext-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Atkinson Next"; src: url("../fonts/AtkinsonHyperlegibleNext-ExtraBold.ttf"); font-weight: 800; }
+@font-face { font-family: "Atkinson Mono"; src: url("../fonts/AtkinsonHyperlegibleMono-Medium.ttf"); font-weight: 500; }
+
+:root {
+  --paper: #f2ede4;
+  --paper-bright: #fbf9f4;
+  --paper-dim: #e4dccd;
+  --ink: #1e1b17;
+  --ink-soft: #504a43;
+  --line: #cfc6b6;
+  --accent: #f2b33d;
+  --scrim: rgba(30, 27, 23, 0.55);
+  --scrim-light: rgba(242, 237, 228, 0.94);
+
+  --tier-common: #d8c8e0;  --sky-common: #e9e4ee;
+  --tier-uncommon: #3fb6f2; --sky-uncommon: #d9eef6;
+  --tier-rare: #8a6cff;     --sky-rare: #e6dcf7;
+  --tier-legendary: #ffc21a; --sky-legendary: #f8ecc8;
+
+  --text: "Atkinson Next", system-ui, sans-serif;
+  --figure: "Atkinson Mono", ui-monospace, monospace;
+
+  --margin: 20px;
+  --sheet-r: 28px;
+  --line-hair: 1px;
+  --line-bold: 2px;
+
+  --quick: 200ms;
+  --base: 400ms;
+  --develop: 1200ms;
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --in: cubic-bezier(0.6, 0, 0.8, 0.2);
+
+  --grid: url("assets/grid.png") 0 0 / 128px 128px;
+  --hatch: url("assets/hatch.png") 0 0 / 48px 48px;
+  --crosshatch: url("assets/crosshatch.png") 0 0 / 48px 48px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--text); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent); color: var(--ink); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img { display: block; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.on-dark :focus-visible, .on-dark:focus-visible { outline-color: var(--paper); }
+
+/* Graph paper: the ground of every page. Cut-outs (sheets, prints, cards) are plain paper laid on it. */
+.paper, .phone { background: url("assets/grid.png") 0 0 / 128px 128px, url("assets/grain.png") 0 0 / 256px 256px, var(--paper); }
+/* Reading pages (journal, card, profile, credits): the grid steps back so it never reads as rules through the rows. */
+.phone.is-reading { background: url("assets/grid-quiet.png") 0 0 / 128px 128px, url("assets/grain.png") 0 0 / 256px 256px, var(--paper); }
+
+/* ---------- Type ---------- */
+.t-display { font-weight: 800; font-size: 44px; line-height: 48px; letter-spacing: -0.02em; text-wrap: balance; }
+.t-headline { font-weight: 800; font-size: 28px; line-height: 34px; letter-spacing: -0.01em; text-wrap: balance; }
+.t-title { font-weight: 800; font-size: 20px; line-height: 26px; }
+.t-body { font-size: 17px; line-height: 25px; text-wrap: pretty; }
+.t-strong { font-weight: 600; }
+.t-label { font-weight: 600; font-size: 15px; line-height: 20px; letter-spacing: 0.006em; }
+.t-caption { font-size: 14px; line-height: 19px; }
+.t-figure { font-family: var(--figure); font-weight: 500; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.t-figure-s { font-family: var(--figure); font-weight: 500; font-size: 13px; line-height: 18px; letter-spacing: 0.015em; font-variant-numeric: tabular-nums; }
+/* Secondary text stays full-strength ink: rank comes from size and weight, never from fading it. */
+.soft { color: var(--ink); }
+.on-dark { color: var(--paper); }
+.on-dark .soft { color: var(--paper); }
+
+/* ---------- Icons (kit/icons.js swaps <i data-icon> for inline SVG) ---------- */
+.icon { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; }
+.icon svg { width: 100%; height: 100%; filter: url(#ink-fine); }
+.icon--s { width: 18px; height: 18px; }
+.icon--l { width: 28px; height: 28px; }
+
+/* The sparkle: a four-point star. It marks what is new or what wakes, never decoration at rest. */
+.sparkle { display: inline-block; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0C7.4 4.6 9.4 6.6 14 7C9.4 7.4 7.4 9.4 7 14C6.6 9.4 4.6 7.4 0 7C4.6 6.6 6.6 4.6 7 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0C7.4 4.6 9.4 6.6 14 7C9.4 7.4 7.4 9.4 7 14C6.6 9.4 4.6 7.4 0 7C4.6 6.6 6.6 4.6 7 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.sparkle--l { width: 22px; height: 22px; }
+.sparkle--accent { color: var(--accent); }
+
+/* ---------- Buttons ---------- */
+/* Pill: the one primary action, or its quiet sibling. 56 dp tall, never smaller than 48. */
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; min-width: 156px;
+  padding: 0 28px; border-radius: 999px; font-weight: 800; font-size: 17px; line-height: 20px; letter-spacing: 0.01em;
+  transition: transform var(--quick) var(--out), background-color var(--quick) var(--out); }
+.pill:active, .pill.is-pressed { transform: scale(0.97); }
+.pill { position: relative; isolation: isolate; }
+.pill--primary, .pill--quiet, .pill--paper { background: none; }
+.pill--primary::before, .pill--quiet::before, .pill--paper::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; filter: url(#ink); pointer-events: none; }
+.pill--primary { color: var(--paper); }
+.pill--primary::before { background: var(--ink); }
+.pill--quiet { color: var(--ink); }
+.pill--quiet::before { box-shadow: inset 0 0 0 var(--line-bold) var(--ink); }
+.pill--quiet:active::before, .pill--quiet.is-pressed::before { background: var(--hatch); }
+.pill--paper { color: var(--ink); }
+.pill--paper::before { background: var(--paper-bright); }
+.pill--large { min-height: 64px; font-size: 19px; padding: 0 32px; }
+.pill--wide { width: 100%; }
+/* Disabled is "not yet": a dashed pencil outline and pencil-grey words (the only use of inkSoft). */
+.pill[disabled], .pill.is-disabled { background: transparent; color: var(--ink-soft); font-weight: 600;
+  box-shadow: none; outline: var(--line-bold) dashed var(--ink-soft); outline-offset: -2px; cursor: default; }
+.pill.is-disabled::before { display: none; }
+.pill .sparkle { color: var(--paper); }
+.pill--paper .sparkle { color: var(--ink); }
+.pill .bang { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent);
+  color: var(--ink); font-weight: 800; font-size: 18px; line-height: 1; }
+
+/* Text button: secondary actions next to a pill. */
+.btn-text { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 64px;
+  padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 17px; }
+.btn-text:active { background: var(--hatch); }
+.btn-text[disabled] { color: var(--ink-soft); font-weight: 400; cursor: default; }
+.on-dark .btn-text:active { background: rgba(242, 237, 228, 0.14); }
+
+/* Key: a round 56 dp icon button with its label underneath; the whole column is the touch target. */
+.key { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; padding: 4px 0;
+  font-weight: 600; font-size: 15px; line-height: 20px; }
+.key__ring { position: relative; isolation: isolate; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  transition: transform var(--quick) var(--out); }
+.key__ring::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper);
+  box-shadow: inset 0 0 0 var(--line-bold) var(--ink); filter: url(#ink); }
+.key:active .key__ring, .key.is-pressed .key__ring { transform: scale(0.94); }
+.key:active .key__ring::before, .key.is-pressed .key__ring::before { background: var(--hatch), var(--paper); }
+.key--float .key__ring::before { background: var(--scrim-light); }
+.key--bare { min-width: 48px; padding: 0; }
+.key--bare .key__ring { width: 48px; height: 48px; }
+
+/* Disc: the round 88 dp primary on the map (Walk, Open AR). Ink, the label inside. */
+.disc { position: relative; isolation: isolate; display: grid; place-content: center; justify-items: center; gap: 2px; width: 88px; height: 88px;
+  border-radius: 50%; color: var(--paper); font-weight: 800; font-size: 16px; line-height: 20px;
+  transition: transform var(--quick) var(--out); }
+.disc::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--ink); filter: url(#ink); }
+.disc:active, .disc.is-pressed { transform: scale(0.95); }
+.disc.is-busy::after { content: ""; position: absolute; inset: -7px; border-radius: 50%;
+  border: 3px solid var(--paper-dim); border-top-color: var(--ink); animation: spin 1.2s linear infinite; filter: url(#ink); }
+.disc .sparkle { position: absolute; color: var(--accent); }
+.disc .sparkle--a { left: -18px; top: 6px; }
+.disc .sparkle--b { right: -14px; top: -6px; width: 12px; height: 12px; }
+.disc .sparkle--c { right: -20px; bottom: 10px; }
+.disc.is-awake::after { content: ""; position: absolute; inset: -8px; z-index: -2; border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--accent); filter: url(#ink); }
+
+/* ---------- Sheet: the paper over the map and the docked dialogs ---------- */
+/* A cut-out of plain paper laid over the graph paper: an inked top edge, no shadow. */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; isolation: isolate; padding: 20px var(--margin) 40px;
+  border-radius: var(--sheet-r) var(--sheet-r) 0 0; background: url("assets/grain.png") 0 0 / 256px 256px, var(--paper); }
+.sheet::before { content: ""; position: absolute; inset: 0 -4px -4px; z-index: -1; border-radius: inherit; pointer-events: none;
+  border-top: var(--line-bold) solid var(--ink); filter: url(#ink); }
+.sheet__keys { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.sheet__prompt { text-align: center; margin-bottom: 14px; }
+.sheet__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.sheet__actions .pill { flex: 1; }
+
+/* ---------- HUD: one quiet line over the map ---------- */
+.hud { position: absolute; left: 0; right: 0; top: 0; z-index: 9; padding: 34px var(--margin) 0; height: 116px;
+  background: linear-gradient(rgba(242, 237, 228, 0.96) 0, rgba(242, 237, 228, 0.9) 84px, rgba(242, 237, 228, 0) 116px); }
+.hud { display: block; text-align: left; }
+.hud__row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.hud__lv { position: relative; isolation: isolate; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  color: var(--paper); font-family: var(--figure); font-weight: 500; font-size: 17px; }
+.hud__lv::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--ink); filter: url(#ink); }
+.hud__title { font-weight: 800; font-size: 19px; line-height: 24px; }
+.hud__xp { margin-left: auto; font-size: 14px; }
+.hud__xp b { font-family: var(--figure); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hud .xp { margin-top: 6px; }
+
+/* XP rule: 4 dp. Ink is earned, amber is what this find just added. */
+.xp { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--paper-dim); overflow: hidden; }
+.xp__fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--xp, 50%); background: var(--ink); border-radius: 2px; }
+.xp__gain { position: absolute; top: 0; bottom: 0; left: var(--xp, 50%); width: var(--gain, 0%); background: var(--accent); }
+.xp--l { height: 8px; border-radius: 4px; }
+.xp-figures { display: flex; justify-content: space-between; margin-top: 8px; }
+
+/* ---------- Chip: one status at a time. Status only, never a button, so it needn't be a 48 dp target. ---------- */
+.chip { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px;
+  border-radius: 999px; font-weight: 600; font-size: 14px; pointer-events: none; }
+.chip::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--scrim-light);
+  box-shadow: inset 0 0 0 1.5px var(--ink); filter: url(#ink); }
+.chip b { font-family: var(--figure); font-weight: 500; }
+.chip .icon { width: 18px; height: 18px; }
+.chip--queue { padding-left: 26px; }
+.chip--queue::after { content: ""; position: absolute; left: 11px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* ---------- Snackbar: transient news with at most one action ---------- */
+.snack { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 8px 10px 18px;
+  border-radius: 16px; color: var(--paper); }
+.snack::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ink); filter: url(#ink); }
+.snack__text { flex: 1; font-size: 15px; line-height: 20px; }
+.snack__text b { display: block; font-weight: 800; font-size: 16px; }
+.snack__action { color: var(--accent); font-weight: 800; font-size: 16px; min-height: 48px; padding: 0 12px; }
+.snack .progress { margin-top: 8px; }
+
+/* Progress: an indeterminate 2 dp line. Always next to words saying what's happening. */
+.progress { position: relative; height: 2px; overflow: hidden; background: rgba(128, 118, 104, 0.35); border-radius: 1px; }
+.progress::after { content: ""; position: absolute; top: 0; bottom: 0; width: 36%; background: currentColor; border-radius: 1px;
+  animation: sweep 1.6s var(--out) infinite; }
+
+/* ---------- Top app bar for full pages ---------- */
+.appbar { display: flex; align-items: center; gap: 12px; height: 92px; padding: 28px var(--margin) 0 12px; }
+.appbar__title { font-weight: 800; font-size: 24px; line-height: 30px; letter-spacing: -0.01em; }
+.appbar__end { margin-left: auto; }
+
+/* ---------- Rows with a right-aligned measure ---------- */
+.rows { list-style: none; }
+/* Space does the dividing; .rows--ruled adds a hand-drawn rule under each row where a list needs one. */
+.row { position: relative; display: flex; align-items: baseline; gap: 12px; min-height: 48px; padding: 12px 0; }
+.rows--ruled .row::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 1.5px solid var(--line); filter: url(#ink); }
+.rows--ruled .row:last-child::after { display: none; }
+.row__label { font-size: 17px; line-height: 22px; }
+.row__sub { display: block; font-size: 14px; line-height: 19px; margin-top: 2px; }
+.row__end { margin-left: auto; font-size: 15px; white-space: nowrap; }
+.row__measure { margin-left: auto; font-family: var(--figure); font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.section-title { font-weight: 800; font-size: 20px; line-height: 26px; margin: 28px 0 4px; }
+.section-head { display: flex; align-items: baseline; gap: 12px; margin: 28px 0 12px; }
+.section-head .row__end { margin-left: auto; font-size: 15px; white-space: nowrap; }
+.row__measure { margin-left: auto; }
+
+/* ---------- Tier: a name plus marks, never colour alone ---------- */
+.tier { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.tier__marks { display: inline-flex; gap: 4px; }
+/* Marks are drawn triangles, like the notebook's pictograms: filled for each step of rarity, open for the rest. */
+.tier__marks i { width: 11px; height: 10px; background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%, 0 100%, 16% 84%, 84% 84%, 50% 22%, 16% 84%, 0 100%); }
+.tier__marks i.on { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+/* ---------- Tag: the only filled label; amber means just now ---------- */
+.tag { position: relative; isolation: isolate; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+  color: var(--ink); font-weight: 800; font-size: 13px; line-height: 1; }
+.tag::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--ink); filter: url(#ink); }
+
+/* ---------- The "!" marker (AR) ---------- */
+.marker { position: absolute; width: 52px; height: 62px; transform: translate(-50%, -100%); }
+.marker svg { width: 100%; height: 100%; overflow: visible; filter: url(#ink); }
+.marker__shape { fill: var(--paper-bright); stroke: var(--ink); stroke-width: 2.5; }
+.marker__glyph { fill: var(--ink); }
+.marker.is-ready .marker__shape { fill: var(--accent); }
+.marker.is-ready::after { content: ""; position: absolute; left: 50%; top: 24px; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+  border-radius: 50%; border: 2px solid var(--accent); animation: ping 1.6s var(--out) infinite; filter: url(#ink); }
+.marker.is-miss .marker__shape { fill: var(--scrim-light); stroke-dasharray: 5 4; }
+.marker { animation: bob 2.4s ease-in-out infinite; }
+
+/* The spot where the object meets the table. */
+.spot { position: absolute; width: 120px; height: 36px; border-radius: 50%; transform: translate(-50%, -50%);
+  border: 2px dashed rgba(251, 249, 244, 0.9); filter: url(#ink); }
+.spot.is-ready { border: 3px solid var(--accent); }
+.spot.is-miss { border-color: rgba(251, 249, 244, 0.75); }
+
+/* Aim brackets: where a "!" counts as centred. */
+.aim { position: absolute; left: 50%; top: 50%; width: 200px; height: 220px; transform: translate(-50%, -50%); }
+.aim i { position: absolute; width: 28px; height: 28px; border: 0 solid rgba(251, 249, 244, 0.95); filter: url(#ink); }
+.aim i:nth-child(1) { left: 0; top: 0; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+.aim i:nth-child(2) { right: 0; top: 0; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+.aim i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+.aim i:nth-child(4) { right: 0; bottom: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+.aim.is-ready i { border-color: var(--accent); }
+
+/* Hint: what to do in AR, on a paper pill so it reads over any feed. */
+.hint { display: inline-flex; flex-direction: column; align-items: center; padding: 10px 20px; border-radius: 22px;
+  background: var(--scrim-light); text-align: center; }
+.hint b { font-weight: 800; font-size: 17px; line-height: 22px; }
+.hint span { font-size: 14px; line-height: 19px; }
+
+/* ---------- Print: the snapshot, a fibre print with an even white border ---------- */
+/* An inked border and a cross-hatched shadow band, offset down and right. */
+.print { position: relative; isolation: isolate; display: inline-block; padding: 12px; border-radius: 4px; }
+.print::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--paper-bright);
+  box-shadow: inset 0 0 0 1.5px var(--ink); filter: url(#ink); }
+.print::after { content: ""; position: absolute; inset: 8px -8px -8px 8px; z-index: -2; border-radius: inherit; background: var(--crosshatch);
+  opacity: 0.85; }
+.print__well { position: relative; overflow: hidden; background: var(--paper-dim); }
+.print__well > img:not(.local), .print__well > .scene { width: 100%; height: 100%; object-fit: cover; }
+.print__caption { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px 0; font-size: 14px; line-height: 18px; }
+.print__caption b { font-family: var(--figure); font-weight: 500; }
+.print--s { padding: 6px; border-radius: 3px; }
+.print--s .print__caption { padding-top: 6px; }
+.print--s::after { inset: 4px -4px -4px 4px; }
+
+/* The develop: latent (barely there) → silver → colour. Never an opacity fade on its own. */
+.is-latent { filter: grayscale(1) contrast(0.35) brightness(1.55); opacity: 0.35; }
+.is-silver { filter: grayscale(1) contrast(1.05); }
+.develop { animation: develop var(--develop) var(--out) both; }
+.develop-wait { animation: develop-wait 2.4s ease-in-out infinite alternate; }
+
+/* ---------- Loot token ---------- */
+.token { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; width: 96px; text-align: center; }
+.token__disc { position: relative; isolation: isolate; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; }
+.token__disc::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper-bright);
+  box-shadow: inset 0 0 0 var(--line-bold) var(--ink); filter: url(#ink); }
+.token__disc img { width: 48px; height: 48px; image-rendering: pixelated; }
+.token__disc .tag { position: absolute; top: -6px; right: -10px; }
+.token__name { font-weight: 600; font-size: 14px; line-height: 18px; }
+.token__kind { font-size: 13px; line-height: 17px; }
+
+/* ---------- Locals: one scale, one baseline (fixed registration) ---------- */
+.local { image-rendering: pixelated; width: 128px; height: 128px; }
+.local--96 { width: 96px; height: 96px; }
+.local--192 { width: 192px; height: 192px; }
+.local--256 { width: 256px; height: 256px; }
+.local.is-unmet { filter: brightness(0); opacity: 0.1; }
+
+/* Journal tile: the Local on a hairline baseline, number and name under it. No box. */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8px; row-gap: 20px; }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 48px; border-radius: 12px; }
+button.tile:active { background: var(--hatch); }
+.tile__art { position: relative; width: 100%; height: 100px; display: flex; justify-content: center; align-items: flex-end; }
+.tile__art::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; border-bottom: 1.5px solid var(--ink); opacity: 0.55; filter: url(#ink); }
+.tile__art img { margin-bottom: -10px; }
+.tile__name { margin-top: 10px; font-weight: 600; font-size: 15px; line-height: 20px; }
+.tile__no { font-family: var(--figure); font-size: 13px; }
+.tile .tag { position: absolute; top: 4px; right: 10px; }
+.tile.is-unmet .tile__name { font-weight: 400; }
+
+/* Card art window: the Local on its tier sky inside a print border. */
+.art { position: relative; display: grid; place-items: end center; overflow: hidden; background: var(--sky, var(--sky-common)); }
+.art::after { content: ""; position: absolute; left: 50%; bottom: 22px; width: 150px; height: 26px; margin-left: -75px;
+  border-radius: 50%; background: rgba(30, 27, 23, 0.1); z-index: 0; }
+.art img { position: relative; z-index: 1; }
+
+/* ---------- The phone frame for mockups ---------- */
+.phone { position: relative; width: 412px; height: 915px; overflow: hidden; }
+/* The frame clips its own content, so nothing widens the 412 dp viewport. */
+html:has(> body.phone) { overflow: hidden; }
+body.phone { overflow: clip; }
+html:has(> body.phone.is-long) { overflow: visible; }
+.phone.is-long { height: auto; min-height: 915px; padding-bottom: 120px; }
+.status { position: absolute; left: 0; right: 0; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between;
+  height: 28px; padding: 0 22px; font-family: var(--figure); font-size: 13px; }
+.status__icons { display: flex; align-items: center; gap: 6px; }
+.status__icons svg { display: block; }
+.status.is-light { color: var(--paper); }
+.gesture { position: absolute; left: 50%; bottom: 8px; z-index: 30; width: 108px; height: 4px; margin-left: -54px; border-radius: 2px;
+  background: currentColor; opacity: 0.42; color: var(--ink); }
+.gesture.is-light { color: var(--paper); opacity: 0.7; }
+
+/* Prototype only: outline every hotspot when the player asks to see them. */
+.show-hotspots [data-go] { outline: 2px dashed var(--accent) !important; outline-offset: 2px; }
+
+/* ---------- Motion ---------- */
+@keyframes develop {
+  0% { filter: grayscale(1) contrast(0.35) brightness(1.55); opacity: 0.35; }
+  60% { filter: grayscale(1) contrast(1.05) brightness(1); opacity: 1; }
+  100% { filter: grayscale(0) contrast(1) brightness(1); opacity: 1; }
+}
+@keyframes develop-wait {
+  from { filter: grayscale(1) contrast(0.35) brightness(1.55); opacity: 0.35; }
+  to { filter: grayscale(1) contrast(0.7) brightness(1.2); opacity: 0.75; }
+}
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes settle { from { transform: translateY(-16px) scale(1.04); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes ping { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes sweep { 0% { left: -36%; } 100% { left: 100%; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.6); opacity: 0.5; } }
+.rise { animation: rise var(--base) var(--out) both; }
+.settle { animation: settle var(--base) var(--out) both; }
+.twinkle { animation: twinkle 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .marker, .twinkle, .develop-wait, .progress::after, .disc.is-busy::after, .marker.is-ready::after { animation: none !important; }
+}

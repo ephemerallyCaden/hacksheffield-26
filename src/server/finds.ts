@@ -205,6 +205,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     { catalogue, marker: { label: request.marker }, env, placeFacts },
   );
   if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+  if (existing) await db.query("delete from loot where find_id = $1", [findId]);
 
   const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
@@ -220,7 +221,6 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       catalogue,
       family: local.family,
       metFamilies: await metFamilies(db, catalogue, player.id),
-      seed,
     });
     if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));

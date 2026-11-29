@@ -14,7 +14,18 @@ export type FindInput = {
   h3: string;
   takenAt: string;
   simulated: boolean;
+  /** Taken with no signal: the find earns +1 tier. Omitted means false. */
+  offline?: boolean;
 };
+
+/**
+ * What an upload came back with: the server's answer, or how it failed.
+ * An error is `rejected` (401: the shared secret is wrong) or `refused` (400/413: this snapshot will never be accepted).
+ */
+export type FindUpload =
+  | { kind: "result"; result: FindResult }
+  | { kind: "developing" }
+  | { kind: "error"; reason: "rejected" | "refused" };
 
 /** Which screen the Interact flow shows next. */
 export type FindScreen =
@@ -30,8 +41,9 @@ const FIND_TIMEOUT_MS = 20_000;
 const MISS_TEXT = "Nothing stirs here… try something stranger.";
 const DUPLICATE_TEXT = "You've already met this one here";
 
-const DEVELOPING: FindScreen = { screen: "developing" };
-const ERROR: FindScreen = { screen: "error" };
+const DEVELOPING: FindUpload = { kind: "developing" };
+const REJECTED: FindUpload = { kind: "error", reason: "rejected" };
+const REFUSED: FindUpload = { kind: "error", reason: "refused" };
 
 function findForm(input: FindInput): FormData {
   const form = new FormData();
@@ -40,6 +52,7 @@ function findForm(input: FindInput): FormData {
   form.append("takenAt", input.takenAt);
   form.append("simulated", String(input.simulated));
   form.append("marker", input.marker);
+  if (input.offline !== undefined) form.append("offline", String(input.offline));
   if (input.snapshot instanceof Blob) {
     form.append("snapshot", input.snapshot, "snapshot.jpg");
   } else {
@@ -64,18 +77,25 @@ function errorText(body: string): string {
 function screenFor(result: FindResult): FindScreen {
   switch (result.status) {
     case "local":
-      return result.local ? { screen: "popout", local: result.local } : DEVELOPING;
+      return result.local ? { screen: "popout", local: result.local } : { screen: "developing" };
     case "miss":
       return { screen: "miss", text: MISS_TEXT };
     case "duplicate":
       return { screen: "duplicate", text: DUPLICATE_TEXT };
     case "developing":
-      return DEVELOPING;
+      return { screen: "developing" };
   }
 }
 
 /** Uploads a snapshot to `POST /api/finds` and turns the answer into a screen. Times out after 20 s (via `setTimeout`). */
 export async function submitFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
+  const upload = await uploadFind(input, client);
+  if (upload.kind === "result") return screenFor(upload.result);
+  return { screen: upload.kind };
+}
+
+/** Uploads a snapshot to `POST /api/finds` and returns the validated `FindResult`, or `developing`/`error` on failure. Times out after 20 s. */
+export async function uploadFind(input: FindInput, client: ApiClient): Promise<FindUpload> {
   const headers = await identityHeaders(client.store);
   const controller = new AbortController();
   let timedOut = false;
@@ -109,11 +129,11 @@ export async function submitFind(input: FindInput, client: ApiClient): Promise<F
 
   if (status === 401) {
     console.error("find upload rejected: check APP_SHARED_SECRET");
-    return ERROR;
+    return REJECTED;
   }
   if (status === 400 || status === 413) {
     console.error(`find upload refused (${status}): ${errorText(body)}`);
-    return ERROR;
+    return REFUSED;
   }
   if (status < 200 || status >= 300) {
     console.warn(`find upload got ${status} (${errorText(body)}); showing developing`);
@@ -132,5 +152,5 @@ export async function submitFind(input: FindInput, client: ApiClient): Promise<F
     console.warn(`find answer failed FindResult validation (${parsed.error.message}); showing developing`);
     return DEVELOPING;
   }
-  return screenFor(parsed.data);
+  return { kind: "result", result: parsed.data };
 }

@@ -1,7 +1,7 @@
 import { latLngToCell } from "h3-js";
 
 /** The H3 resolution of a revealable hex. */
-const HEX_RESOLUTION = 9;
+export const HEX_RESOLUTION = 9;
 /** The store key the revealed set lives under. */
 const REVEALED_KEY = "map.revealedHexes";
 

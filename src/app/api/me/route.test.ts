@@ -1,11 +1,18 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { FindResult } from "../../../../contracts/find-result";
+import { HexInfoSample } from "../../../../contracts/hex-info";
 import { PlayerProfile } from "../../../../contracts/player-profile";
+import { Progression } from "../../../../contracts/progression";
 import * as route from "@/app/api/me/route";
 import { parseCatalogue } from "@/server/catalogue";
 import { createMemoryDb, getOrCreatePlayer, migrate, type Db } from "@/server/db";
 import { resetDb } from "@/server/db/testing";
+import { handlePostFind } from "@/server/finds";
 import { handleGetMe } from "@/server/profile";
+import { rollTier } from "@/server/progression";
 
 const URL_ME = "http://127.0.0.1:3000/api/me";
 const DEVICE_ID = "3f2b8c1e-9d4a-4b7e-8a6f-1c2d3e4f5a6b";
@@ -104,11 +111,10 @@ describe("GET /api/me", () => {
     const duck = profile.locals.find((local) => local.localId === "rubber-duck");
     expect(duck).toMatchObject({ name: "Quackle", family: "oddity" });
 
+    // Item rows stored before #230 are left out: loot is badges only.
     expect(profile.loot.map((item) => `${item.kind}:${item.id}`).sort()).toEqual([
       "badge:oddity-badge",
       "badge:street-furniture-badge",
-      "item:hi-vis-sash",
-      "item:lost-button",
     ]);
   });
 });
@@ -168,5 +174,93 @@ describe("GET /api/me stamp grid reference (#114)", () => {
       "select table_name, column_name from information_schema.columns where table_schema = 'public'",
     );
     expect(columns.filter((column) => coordinate.test(column.column_name))).toEqual([]);
+  });
+});
+
+const PROGRESSION = Progression.parse(
+  JSON.parse(readFileSync(new URL("../../../../fixtures/progression/default.v1.json", import.meta.url), "utf8")),
+);
+const HEXES = HexInfoSample.parse(
+  JSON.parse(readFileSync(new URL("../../../../fixtures/rarity/sample.v1.json", import.meta.url), "utf8")),
+);
+// The Diamond's hex, whose place facts give the recorded place lore, and Chapel Heights, which nobody has written about.
+const DIAMOND = HEXES.find((hex) => hex.h3 === "8919420cbb7ffff")!;
+const UNWRITTEN = HEXES.find((hex) => hex.h3 === "8919420cb03ffff")!;
+const SECRET = "test-shared-secret";
+
+/** A seed that rolls the cone a different tier in each hex, so only the first meeting's tier can match. */
+function seedWithDifferentTiers(): number {
+  for (let seed = 1; seed < 1000; seed++) {
+    const tierIn = (rarity: number) =>
+      rollTier({ progression: PROGRESSION, seed, rarity, category: "street-furniture", offline: false });
+    if (tierIn(DIAMOND.rarity) !== tierIn(UNWRITTEN.rarity)) return seed;
+  }
+  throw new Error("no seed rolls different tiers in the two hexes");
+}
+
+describe("Met Locals carry their tier and place line (#245)", () => {
+  let snapshotDir: string;
+
+  beforeAll(() => {
+    snapshotDir = mkdtempSync(path.join(tmpdir(), "me-tier-"));
+  });
+
+  afterAll(() => {
+    rmSync(snapshotDir, { recursive: true, force: true });
+  });
+
+  async function interact(clientId: string, h3: string, takenAt: string, seed: number): Promise<FindResult> {
+    const form = new FormData();
+    form.set("clientId", clientId);
+    form.set("h3", h3);
+    form.set("takenAt", takenAt);
+    form.set("simulated", "true");
+    form.set("marker", "traffic-cone");
+    form.set("snapshot", new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }), "snapshot.jpg");
+    const req = new Request("http://127.0.0.1:3000/api/finds", {
+      method: "POST",
+      headers: { "X-Device-Id": DEVICE_ID, "X-App-Secret": SECRET },
+      body: form,
+    });
+    const res = await handlePostFind(req, {
+      db: sharedDb,
+      catalogue: CATALOGUE,
+      env: {
+        DEMO_MODE: "fixtures",
+        __NEXT_PRIVATE_ORIGIN: "http://127.0.0.1:3000",
+        APP_SHARED_SECRET: SECRET,
+        SNAPSHOT_DIR: snapshotDir,
+      },
+      seed,
+      now: () => new Date(takenAt),
+    });
+    expect(res.status).toBe(200);
+    return FindResult.parse(await res.json());
+  }
+
+  test("GET /api/me returns each met Local's stored tier and placeLore (from the find that first met it)", async () => {
+    const seed = seedWithDifferentTiers();
+    const first = await interact("9c4f5d6b-4e5f-4a71-9c23-4567890abcde", DIAMOND.h3, "2026-11-28T10:00:00Z", seed);
+    const later = await interact("ad5a6e7c-5f60-4b82-8d34-567890abcdef", UNWRITTEN.h3, "2026-11-28T11:00:00Z", seed);
+    expect(first.status).toBe("local");
+    expect(later.status).toBe("local");
+    expect(later.local?.tier).not.toBe(first.local?.tier);
+    expect(later.local?.placeLore).not.toBe(first.local?.placeLore);
+
+    const res = await handleGetMe(new Request(URL_ME, { headers: { "X-Device-Id": DEVICE_ID } }), {
+      db: sharedDb,
+      catalogue: CATALOGUE,
+    });
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    expect(PlayerProfile.safeParse(body).error).toBeUndefined();
+    const profile = PlayerProfile.parse(body);
+
+    expect(profile.locals).toHaveLength(1);
+    expect(profile.locals[0]).toMatchObject({
+      localId: "traffic-cone",
+      tier: first.local?.tier,
+      placeLore: first.local?.placeLore,
+    });
   });
 });
