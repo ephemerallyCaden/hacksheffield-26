@@ -73,14 +73,50 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
 }
 
 /**
- * How one sprite goes into the ID layer (design/map/README.md → The object-ID atlas), not drawn when null.
+ * How one sprite goes into the ID layer, for the post-process's ink (design/map/README.md → The object-ID atlas), with
+ * IDs as `idColour` makes them (mobile/src/render/post.ts): a piece of several objects from `tiles-ids.png` tinted
+ * `modulate` by `colour`, which gives each object `colour − 255 +` its number; one object from its own image tinted
+ * `dstIn` by `colour`, its alpha snapped; the fog from its own image drawn `dstOut`, clearing the IDs under it. Null:
+ * not in the ID layer (a ground, whose ID is 0, or a wash).
  */
 export type IdDraw = { source: "ids" | "image"; colour: number; colorBlend: "modulate" | "dstIn" } | { source: "image"; blend: "dstOut" } | null;
 
-/** The ID layer's plan for drawBoard's `layers` and the player, in draw order. */
+/** The most sprites the ID layer tells apart: each takes 256 IDs of the 24-bit range. */
+const MAX_SPRITES = 0xffff;
+
+/**
+ * The ID layer's plan for drawBoard's `layers` and the player, entry for entry, in the order MapBoard draws them:
+ * behind, the grass behind, the player, the grass in front, front. Each sprite drawn gets the next draw position `p`
+ * from 1, and its objects the IDs `p · 256 +` their number, so IDs rise back to front and the post-process inks the
+ * one in front where two meet. A run of edge pieces (one hex's cliff sides and the steps stacked under them) shares
+ * one position, so an edge inks only round its outline.
+ */
 export function drawIds(
   atlas: Atlas,
   layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } },
 ): { behind: IdDraw[]; grass: { behind: IdDraw[]; front: IdDraw[] }; player: IdDraw; front: IdDraw[] } {
-  throw new Error(`not implemented: drawIds for ${atlas.frame.join("×")}, ${layers.behind.length} sprites`);
+  const key = ({ x, y }: Rect) => `${x},${y}`;
+  // tiles.json leaves a hole (null) for each variant the board never draws.
+  const keys = (groups: Record<string, (Rect | null)[]> | undefined) =>
+    new Set(Object.values(groups ?? {}).flat().flatMap((rect) => (rect ? [key(rect)] : [])));
+  const [props, edges, fog] = [keys(atlas.layers.props), keys(atlas.edges), new Set(atlas.overlays.fog.map(key))];
+  let [p, edgeRun] = [0, false];
+  const next = () => {
+    if (++p > MAX_SPRITES) throw new Error(`the ID layer tells ${MAX_SPRITES} sprites apart; the board draws more`);
+    return p;
+  };
+  const one = (): IdDraw => ({ source: "image", colour: next() * 256 + 1, colorBlend: "dstIn" });
+  const sprite = ({ rect }: Sprite): IdDraw => {
+    const edge = edges.has(key(rect));
+    const shared = edge && edgeRun;
+    edgeRun = edge;
+    if (edge || props.has(key(rect))) return { source: "ids", colour: (shared ? p : next()) * 256 + 255, colorBlend: "modulate" };
+    return fog.has(key(rect)) ? { source: "image", blend: "dstOut" } : null;
+  };
+  const behind = layers.behind.map(sprite);
+  const grassBehind = layers.grass.behind.map(one);
+  const player = one();
+  const grassFront = layers.grass.front.map(one);
+  edgeRun = false;
+  return { behind, grass: { behind: grassBehind, front: grassFront }, player, front: layers.front.map(sprite) };
 }

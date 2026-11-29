@@ -4,8 +4,8 @@ The hand-drawn hex map (`MAP-STYLE.md`) is built from tile modules like the crea
 three.js module built with the creature kit, rendered by the creature pipeline's renderer with the same top-down 3/4
 camera as the sprites (#99). The demo map is captured smooth (`render.smooth`): antialiased, with no ink. Its pixels
 and its ink outlines come from the app's live post-process (#241), which pixelates the world layer to one art-pixel
-grid and inks it where neighbouring art pixels belong to different objects (from the object-ID atlas, below) or step
-sharply in colour or alpha. Without `render.smooth`, frames are pixel art with the renderer's own ink edge pass.
+grid and inks it where neighbouring art pixels belong to different objects, the one in front taking the line (from
+the object-ID atlas, below). Without `render.smooth`, frames are pixel art with the renderer's own ink edge pass.
 
 ## Layout
 
@@ -130,8 +130,7 @@ export default function build({ THREE, kit, tile }) {
 `build`), but each builds one prop with its pivot at the origin, such as `props/tall-grass.mjs`, a clump of tall
 grass. `map:demo` renders each variant into the atlas's `sprites[id]`, in the shared frame with the pivot at the
 anchor, so the app can turn it about its base. The board's `grass` lists the clumps on the grass and moor hexes
-(seeded per hex, off the paths), each with an object `id` of its own; the app leans them away from the player on
-springs (`mobile/src/map/grass.ts`).
+(seeded per hex, off the paths); the app leans them away from the player on springs (`mobile/src/map/grass.ts`).
 
 ## The atlas
 
@@ -200,24 +199,29 @@ post-process inks it):
 ## The object-ID atlas
 
 With `render.smooth`, every frame also comes as object IDs, in `tiles-ids.png`, in exactly `tiles.png`'s layout: the
-same rects in `tiles.json` frame the same pieces in both, and the app's `tiles.json` (`map:demo`) names it and the
-reserved IDs in `ids`. The post-process inks wherever neighbouring art pixels hold
-different IDs, which finds the silhouettes a colour threshold misses (a tree in front of a tree of the same green).
-- Each pixel is one object's ID as 24-bit RGB (`r << 16 | g << 8 | b`), opaque, or clear. There's no antialiasing and
-  no blending: a pixel is opaque where its colour frame's alpha is 128 or more, and takes the object covering most of
-  it.
-- `ids.ground` (0) is the ground: a tile's ground layer (the hex, its paths, lawns and squares), and an edge piece's
-  ground (a terrace's earth, a shoreline's shallows and foam patches).
-- Every other object has an ID of its own, unique in the atlas: each top-level part of a tile's props (a house, a
-  terrace, a tree, a hedge, a tuft), each prop sprite (a clump of tall grass, its blades sharing its ID), one per edge
-  style (so a cliff runs on round a hex and down its steps without a seam), and one for every bank.
-- `ids.fog` (1) is the fog, both frames. The fog's hatched edge, the highlight and the hint and dead-zone washes are
-  clear: they leave the IDs under them be.
-- Each tall-grass clump on the board has its own `id` (`ids.clumps` and up, past every atlas ID), since one clump
-  sprite is drawn many times.
+same rects in `tiles.json` frame the same pieces in both, and the app's `tiles.json` (`map:demo`) names it in
+`ids.image`. The post-process inks wherever neighbouring art pixels hold different IDs, on the larger ID's side, which
+finds the silhouettes a colour threshold misses (a tree in front of a tree of the same green). The encoding is
+pixel-post's (`idColour` in `mobile/src/render/post.ts`): an ID is 24-bit RGB, and on the board it is the sprite's draw
+position × 256 + the object's number in its piece, so IDs rise back to front.
+- Each object's pixels are (255, 255, n), opaque, where n is its number in its piece from 1. There's no antialiasing
+  and no blending: a pixel is opaque where its colour frame's alpha is 128 or more, and takes the object covering most
+  of it.
+- A tile's top-level parts but its ground (a house, a terrace, a tree, a hedge, a tuft) are numbered back to front: north
+  to south by where they stand, then west to east. A prop sprite (a clump of tall grass, its blades and all), a bank
+  and an edge piece's parts but its ground are object 1.
+- The ground is clear: a tile's ground layer (the hex, its paths, lawns and squares), and an edge piece's ground (a
+  terrace's earth, a shoreline's shallows and foam patches). So are the overlays, which aren't objects.
 
-To draw it, the app draws the ID atlas as it draws `tiles.png`: the same sprites, in the same order, with the same
-transforms, sampled nearest (never linear) and with no blending, into its own target. Each clump's frame is one ID,
-so draw the clumps with Skia's atlas `colors` set to each clump's `id` and `colorBlendMode` `dstIn` (the sprite is the
-source and the colour the destination, `SkCanvas::drawAtlas`), which keeps the frame's shape in the clump's ID. The
-player's sheet has no ID atlas: draw its frame the same way, in any ID the atlas doesn't use.
+The app draws the ID layer as it draws the board, with the same sprites, order and transforms, and `drawIds`
+(`mobile/src/map/draw.ts`) plans it entry for entry:
+- a props layer or an edge piece comes from `tiles-ids.png`, sampled nearest (never linear: that blends two IDs into a
+  third), tinted with Skia's atlas `colors` = idColour(p × 256 + 255) and `colorBlendMode` `modulate`, which gives
+  p × 256 + n;
+- a single object (a tall-grass clump, the player) comes from its own image tinted idColour(p × 256 + 1) with
+  `dstIn` (the sprite is the source and the colour the destination, `SkCanvas::drawAtlas`), its alpha snapped;
+- the fog comes from its own image drawn `dstOut`, clearing the IDs under it, so props hidden in the fog never ink
+  through it; grounds and washes are left out.
+
+p counts from 1 in draw order (behind, the grass behind, the player, the grass in front, front), and a run of edge
+pieces (one hex's cliff sides and the steps stacked under them) shares one p, so a cliff inks only round its outline.

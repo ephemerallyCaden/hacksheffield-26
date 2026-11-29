@@ -213,8 +213,8 @@ export function idModel(root, idOf) {
 /**
  * A frame's object IDs as RGBA, `width` × `height`, for the post-process's ink (#241): `model` (from idModel) through
  * `camera`, rendered `supersample` times larger. A pixel at least half covered takes the ID of the object covering
- * most of its samples, as 24-bit RGB, opaque; the rest are clear. So it covers what renderSprite's `smooth` frame of
- * the same meshes covers at alpha 128 or more, and IDs never blend.
+ * most of its samples, as 24-bit RGB, opaque, or is clear if that ID is negative; the rest are clear. So it covers what
+ * renderSprite's `smooth` frame of the same meshes covers at alpha 128 or more, and IDs never blend.
  */
 export function renderIds(model, camera, { width, height, supersample }) {
   const frame = rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]);
@@ -236,6 +236,7 @@ export function renderIds(model, camera, { width, height, supersample }) {
       if (covered * 2 < samples) continue;
       let [best, most] = [0, 0];
       for (const [id, count] of counts) if (count > most) [best, most] = [id, count];
+      if (best < 0) continue;
       rgba.set([(best >> 16) & 255, (best >> 8) & 255, best & 255, 255], (y * width + x) * 4);
     }
   }

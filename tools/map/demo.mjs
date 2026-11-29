@@ -11,7 +11,7 @@ import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/m
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
-import { IDS, renderAtlas } from "./atlas.mjs";
+import { renderAtlas } from "./atlas.mjs";
 import { SIDES, side } from "./hex.mjs";
 import { buildTile, loadTiles } from "./tile.mjs";
 
@@ -150,24 +150,6 @@ function renderOverlays(json, map) {
 }
 
 /**
- * The overlays' object IDs: the fog is the fog wherever it lies, and the rest (its hatched edge, the glow and the
- * washes) leave the IDs under them be.
- */
-function overlayIds(overlays) {
-  const fog = [(IDS.fog >> 16) & 255, (IDS.fog >> 8) & 255, IDS.fog & 255, 255];
-  return Object.fromEntries(
-    Object.entries(overlays).map(([id, list]) => [
-      id,
-      list.map((pixels) => {
-        const ids = new Uint8Array(pixels.length);
-        if (id === "fog") for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3]) ids.set(fog, i);
-        return ids;
-      }),
-    ]),
-  );
-}
-
-/**
  * The atlas repacked for the app with the overlays, holding only the frames the board draws (`used`: `<tile>:<variant>`
  * for grounds and props, and edge styles), in a near-square grid of frames, so neither side of the image outgrows a
  * phone's largest texture: `json` (tiles.json, with `overlays`, `sprites`, the map's `background` and, for a smooth
@@ -175,7 +157,9 @@ function overlayIds(overlays) {
  */
 function packAtlas({ json, frames, ids: objectIds }, overlays, background, used) {
   const groups = { ground: frames.ground, props: frames.props, edges: frames.edges, overlays, sprites: frames.sprites };
-  const idGroups = objectIds && { ...objectIds.frames, overlays: overlayIds(overlays) };
+  // The overlays aren't objects: clear in the ID atlas.
+  const clear = Object.fromEntries(Object.entries(overlays).map(([id, list]) => [id, list.map((pixels) => new Uint8Array(pixels.length))]));
+  const idGroups = objectIds && { ...objectIds.frames, overlays: clear };
   // Only what the board draws: its hexes' grounds and props, its edge styles, the overlays and the sprites.
   const wanted = (group, id, i) => (group === "ground" || group === "props" ? used.has(`${id}:${i}`) : group === "edges" ? used.has(id) : true);
   const pieces = Object.entries(groups).flatMap(([group, ids]) =>

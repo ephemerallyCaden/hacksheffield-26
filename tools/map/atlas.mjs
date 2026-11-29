@@ -14,8 +14,9 @@ import { buildTile } from "./tile.mjs";
 // The hex border, as map-style.json's notes ask: one pixel of ink, in dashes of 3 with gaps of 2, at tile scale.
 const [DASH, GAP] = [3, 2];
 
-/** The object IDs the atlas reserves (design/map/README.md → The object-ID atlas); its objects count up from `next`. */
-export const IDS = { ground: 0, fog: 1, next: 2 };
+// The ID atlas's encoding (design/map/README.md → The object-ID atlas): an object is (255, 255, its number in its
+// piece), and the ground is clear.
+const [OBJECT, CLEAR, MOST] = [0xffff00, -1, 255];
 
 /**
  * Where the silhouette rim of a tile's ground layer (its hex border) is drawn: on the first pixel outside the hex
@@ -56,7 +57,7 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * are props drawn on their own, such as clumps of tall grass, each piece in the shared frame with its pivot at the
  * anchor (`json.sprites[id]`, `frames.sprites[id]`). With `render.smooth`, every frame is antialiased with no ink,
  * and `ids` holds the object-ID atlas (design/map/README.md → The object-ID atlas): its `frames`, in the same shape as
- * `frames`, its `png`, in the same layout as `png`, and `next`, the first ID it left unused. Otherwise `ids` is null.
+ * `frames`, and its `png`, in the same layout as `png`. Otherwise `ids` is null.
  */
 export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites = []) {
   const { hexWidth, pixelsPerMetre, elevation, outline, supersample, step } = map.render;
@@ -99,27 +100,8 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
 
   const problems = new Map();
   const { smooth } = map.render;
-  let next = IDS.next;
-  // Each object's ID: a tile's ground is the ground; one ID each for a tile's other top-level parts (a house, a tree,
-  // a tuft), back to front, as the post-process wants them in draw order (it inks the larger ID's side); one for a
-  // sprite (a clump of tall grass, its blades and all), for an edge style's pieces but their ground (so a cliff runs
-  // on round a hex and down its steps unbroken), and one for every bank.
-  const objects = new Map();
-  const idOf = (key) => {
-    if (!objects.has(key)) objects.set(key, next++);
-    return objects.get(key);
-  };
-  const objectId = (row, piece) => (mesh) => {
-    if (row.bank) return idOf("bank");
-    if (row.whole) return idOf(piece);
-    if (inPart(mesh, piece, GROUND)) return IDS.ground;
-    if (row.group === "edges") return idOf(`edge:${row.id}`);
-    let part = mesh;
-    while (part.parent !== piece) part = part.parent;
-    return idOf(part);
-  };
-  /** Numbers a tile piece's top-level parts but its ground back to front: by where they stand, north to south, then west to east. */
-  const rankParts = (piece) => {
+  /** A tile piece's top-level parts but its ground, numbered from 1 back to front: north to south by where they stand, then west to east. */
+  const numberParts = (piece) => {
     piece.updateWorldMatrix(true, true);
     const standing = piece.children.filter((part) => {
       let found = false;
@@ -128,8 +110,23 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
       });
       return found;
     });
+    if (standing.length > MOST) throw new Error(`a piece has ${standing.length} objects; the ID atlas numbers at most ${MOST}`);
     const at = new Map(standing.map((part) => [part, new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3())]));
-    for (const part of standing.sort((a, b) => at.get(a).z - at.get(b).z || at.get(a).x - at.get(b).x)) idOf(part);
+    return new Map(standing.sort((a, b) => at.get(a).z - at.get(b).z || at.get(a).x - at.get(b).x).map((part, k) => [part, k + 1]));
+  };
+  // Each mesh's ID in its piece: the post-process inks the larger ID's side, so a tile's parts (a house, a tree, a tuft)
+  // are numbered back to front. A sprite (a clump of tall grass, its blades and all), a bank and an edge piece's parts
+  // but its ground are one object each. The ground is clear.
+  const objectId = (row, piece) => {
+    const numbers = row.group === "tiles" ? numberParts(piece) : null;
+    return (mesh) => {
+      if (row.bank || row.whole) return OBJECT | 1;
+      if (inPart(mesh, piece, GROUND)) return CLEAR;
+      if (!numbers) return OBJECT | 1;
+      let part = mesh;
+      while (part.parent !== piece) part = part.parent;
+      return OBJECT | numbers.get(part);
+    };
   };
   /**
    * The meshes of `piece` that `keep` picks, rendered with `options`, and with `smooth` their object
@@ -190,7 +187,6 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
     const [whole, grounds, props] = [[], [], []];
     for (const piece of row.pieces) {
       const isGround = (node) => inPart(node, piece, GROUND);
-      rankParts(piece);
       const ids = objectId(row, piece);
       grounds.push(await render(piece, row.id, border, isGround, ids));
       props.push(await render(piece, row.id, settings, (node) => !isGround(node), ids));
@@ -251,7 +247,6 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
           get png() {
             return encode(idFrames);
           },
-          next,
         }
       : null,
     problems,
