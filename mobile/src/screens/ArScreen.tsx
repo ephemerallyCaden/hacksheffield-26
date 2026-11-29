@@ -19,6 +19,7 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
+import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
@@ -183,6 +184,7 @@ function MarkerAr({ navigate }: Props) {
   const [queue] = useState(createPlacementQueue);
   const [surface] = useState(createSurfaceWatch);
   const recent = useRef<ViroDetectionEvent[]>([]);
+  const boxes = useRef<MarkerBoxesHandle>(null);
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -252,6 +254,7 @@ function MarkerAr({ navigate }: Props) {
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
+      boxes.current?.see(event);
       for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
     },
     [place, queue, tracker],
@@ -533,6 +536,7 @@ function MarkerAr({ navigate }: Props) {
           onDetection={onDetection}
         />
       </View>
+      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} />
 
       <ArChrome
         markers={markers.length}
