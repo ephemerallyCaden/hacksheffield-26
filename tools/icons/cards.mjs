@@ -40,7 +40,7 @@ export function opaqueBounds(rgba, width, height) {
 }
 
 /** Area-averages the `w` × `h` source window at (x0, y0) of `src` (premultiplied, `stride` px wide) down by `scale`. */
-function shrink(src, stride, x0, y0, w, h, scale) {
+export function shrink(src, stride, x0, y0, w, h, scale) {
   const [dw, dh] = [Math.ceil(w * scale), Math.ceil(h * scale)];
   const weights = (length, out) =>
     Array.from({ length: out }, (_, d) => {

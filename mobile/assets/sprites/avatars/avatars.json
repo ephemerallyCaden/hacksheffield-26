@@ -1,0 +1,95 @@
+{
+  "bust": 60,
+  "colourways": {
+    "base": {
+      "x": 0,
+      "y": 0,
+      "hood": "orange",
+      "jumper": "pink"
+    },
+    "lilac": {
+      "x": 60,
+      "y": 0,
+      "hood": "purple",
+      "jumper": "yellow"
+    },
+    "meadow": {
+      "x": 120,
+      "y": 0,
+      "hood": "green",
+      "jumper": "sky"
+    },
+    "harbour": {
+      "x": 180,
+      "y": 0,
+      "hood": "navy",
+      "jumper": "orange"
+    },
+    "heather": {
+      "x": 0,
+      "y": 60,
+      "hood": "moss",
+      "jumper": "purple"
+    },
+    "sunny": {
+      "x": 60,
+      "y": 60,
+      "hood": "yellow",
+      "jumper": "navy"
+    },
+    "seaside": {
+      "x": 120,
+      "y": 60,
+      "hood": "sky",
+      "jumper": "red"
+    },
+    "ember": {
+      "x": 180,
+      "y": 60,
+      "hood": "red",
+      "jumper": "aqua"
+    }
+  },
+  "cosmetics": {
+    "weston-park-bobble-hat": {
+      "x": 0,
+      "y": 120,
+      "slot": "hat"
+    },
+    "pressed-fern-brooch": {
+      "x": 60,
+      "y": 120,
+      "slot": "accessory"
+    },
+    "curators-cap": {
+      "x": 120,
+      "y": 120,
+      "slot": "hat"
+    },
+    "diamond-lab-coat": {
+      "x": 180,
+      "y": 120,
+      "slot": "outfit"
+    },
+    "bell-charm": {
+      "x": 0,
+      "y": 180,
+      "slot": "accessory"
+    },
+    "kelham-flat-cap": {
+      "x": 60,
+      "y": 180,
+      "slot": "hat"
+    },
+    "gargoyle-hood": {
+      "x": 120,
+      "y": 180,
+      "slot": "hat"
+    },
+    "stained-glass-cape": {
+      "x": 180,
+      "y": 180,
+      "slot": "outfit"
+    }
+  }
+}

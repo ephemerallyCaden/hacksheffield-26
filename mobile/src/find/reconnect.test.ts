@@ -178,3 +178,38 @@ describe("back on the grid, the saved prints come up to develop (#443)", () => {
     expect(reconnect.view(), "it never comes up to develop").toEqual({ show: "none" });
   });
 });
+
+describe("Later is remembered (#466)", () => {
+  it("Later on the reconnect sheet is remembered across a relaunch: the sheet doesn't come back for the same prints until a new print becomes ready", async () => {
+    const PLANT_ID = "c4d5e6f7-0a1b-4c2d-9e3f-5a6b7c8d9e0f";
+    const kv = memoryKv();
+    const { client } = serverClient();
+    const store = createCardStore(kv);
+    const queue = createQueue({ store, client, snapshotFile: jpegFile });
+    await queue.add(snapshot(CONE_ID, "traffic-cone"));
+    await queue.add(snapshot(DUCK_ID, "rubber-duck"));
+    const reconnect = createReconnect(store, kv);
+    await reconnect.load();
+    await queue.flush();
+    expect(reconnect.view()).toMatchObject({ show: "sheet", title: "2 prints ready to develop" });
+    reconnect.dismiss();
+    expect(reconnect.view()).toEqual({ show: "none" });
+
+    // A relaunch: the cards are read again at app start.
+    const relaunched = createCardStore(kv);
+    const again = createReconnect(relaunched, kv);
+    await again.load();
+    await relaunched.list();
+    expect(again.view(), "the same prints don't bring the sheet back").toEqual({ show: "none" });
+    expect(collectionCards(await relaunched.list()).saved, "they still wait in the journal").toEqual([
+      expect.objectContaining({ clientId: CONE_ID, ready: true }),
+      expect.objectContaining({ clientId: DUCK_ID, ready: true }),
+    ]);
+
+    // A new print becomes ready.
+    const later = createQueue({ store: relaunched, client, snapshotFile: jpegFile });
+    await later.add(snapshot(PLANT_ID, "potted-plant"));
+    await later.flush();
+    expect(again.view()).toMatchObject({ show: "sheet", title: "3 prints ready to develop" });
+  });
+});

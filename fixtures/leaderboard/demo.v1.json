@@ -7,7 +7,7 @@
       "title": "Naturalist-Artist",
       "xp": 3074,
       "localsMet": 34,
-      "areasExplored": 13,
+      "areasExplored": 46,
       "localStatus": "Sheffield Legend"
     },
     {
@@ -17,7 +17,7 @@
       "title": "Naturalist-Engineer",
       "xp": 3031,
       "localsMet": 30,
-      "areasExplored": 12,
+      "areasExplored": 38,
       "localStatus": "Sheffield Legend"
     },
     {
@@ -37,7 +37,7 @@
       "title": "Architect-Naturalist",
       "xp": 1300,
       "localsMet": 12,
-      "areasExplored": 10,
+      "areasExplored": 11,
       "localStatus": "Sheffield Local"
     },
     {
@@ -57,7 +57,7 @@
       "title": "Architect-Naturalist",
       "xp": 475,
       "localsMet": 4,
-      "areasExplored": 6,
+      "areasExplored": 11,
       "localStatus": "Sheffield Local"
     },
     {
@@ -67,7 +67,7 @@
       "title": "Artist-Wanderer",
       "xp": 105,
       "localsMet": 2,
-      "areasExplored": 2,
+      "areasExplored": 4,
       "localStatus": "Newcomer"
     },
     {
@@ -77,7 +77,7 @@
       "title": "Artist",
       "xp": 30,
       "localsMet": 1,
-      "areasExplored": 1,
+      "areasExplored": 3,
       "localStatus": "Newcomer"
     }
   ]

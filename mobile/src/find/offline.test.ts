@@ -62,6 +62,16 @@ function clientWith(fetchFn: FetchFn) {
   return { client, fetch };
 }
 
+/** A phone with no signal: every request fails at once, the ping included. */
+const noSignal: FetchFn = async () => {
+  throw new TypeError("Network request failed");
+};
+
+/** The uploads to `POST /api/finds`, leaving out the `/api/ping` check. */
+function findPosts(fetch: ReturnType<typeof clientWith>["fetch"]) {
+  return fetch.mock.calls.filter(([url]) => String(url) === `${BASE}/api/finds`);
+}
+
 const noWait = vi.fn(async (ms: number) => void ms);
 
 beforeEach(() => {
@@ -83,12 +93,12 @@ describe("Interact with no signal (#60)", () => {
     { isConnected: true, isInternetReachable: false },
   ])("when NetInfo says there's no internet (%o), Interact saves the snapshot in the queue with offline: true, uploads nothing, and the print shows it undeveloped", async (state) => {
     const queue = memoryQueue();
-    const { client, fetch } = clientWith(async () => Response.json(localCone));
+    const { client, fetch } = clientWith(noSignal);
 
     const screen = await developOrSave(grabbed(), { netState: async () => state, queue, client, snapshotFile: jpegFile, wait: noWait });
 
     expect(screen).toEqual({ screen: "undeveloped" });
-    expect(fetch).not.toHaveBeenCalled();
+    expect(findPosts(fetch)).toHaveLength(0);
     expect(await queue.store.list()).toEqual([
       expect.objectContaining({ clientId: DUCK_ID, snapshotUri: SNAPSHOT_URI, marker: "rubber-duck", offline: true, state: "undeveloped" }),
     ]);
@@ -150,12 +160,12 @@ describe("Off the grid, Interact saves without developing (#443)", () => {
     ] satisfies NetState[]) {
       const queue = memoryQueue();
       const onDevelop = vi.fn();
-      const { client, fetch } = clientWith(async () => Response.json(localCone));
+      const { client, fetch } = clientWith(noSignal);
 
       const screen = await developOrSave(grabbed(), { netState: async () => state, queue, client, snapshotFile: jpegFile, wait: noWait, onDevelop });
 
       expect(onDevelop, `no develop step with ${JSON.stringify(state)}`).not.toHaveBeenCalled();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(findPosts(fetch)).toHaveLength(0);
       expect(screen).toEqual({ screen: "undeveloped" });
       expect(await queue.store.list()).toEqual([expect.objectContaining({ clientId: DUCK_ID, offline: true, state: "undeveloped" })]);
     }
@@ -197,6 +207,66 @@ describe("Off the grid, Interact saves without developing (#443)", () => {
       expect(onDevelop, "the develop step started: NetInfo said there was internet").toHaveBeenCalledTimes(1);
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(screen).toEqual({ screen: "undeveloped" });
+      expect(await queue.store.list()).toEqual([expect.objectContaining({ clientId: DUCK_ID, offline: true, state: "undeveloped" })]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("NetInfo is only a hint at Interact (#464)", () => {
+  it.each<NetState>([
+    { isConnected: false, isInternetReachable: false },
+    { isConnected: true, isInternetReachable: false },
+  ])("given NetInfo reports no internet (%o) but /api/ping on the client's baseUrl answers within 4 s, Interact uploads and develops the find live, not saved off the grid and not offline: true", async (state) => {
+    const queue = memoryQueue();
+    const onDevelop = vi.fn();
+    const { client, fetch } = clientWith(async (url) =>
+      String(url) === `${BASE}/api/ping` ? Response.json({ ok: "pong" }) : Response.json(localCone),
+    );
+
+    const screen = await developOrSave(grabbed({ clientId: CONE_ID, marker: "traffic-cone" }), {
+      netState: async () => state,
+      queue,
+      client,
+      snapshotFile: jpegFile,
+      wait: noWait,
+      onDevelop,
+    });
+
+    expect(screen).toMatchObject({ screen: "popout", local: { localId: "traffic-cone", name: "Conekin" } });
+    expect(onDevelop, "the develop step started").toHaveBeenCalledTimes(1);
+    expect(String(fetch.mock.calls[0]?.[0]), "it asked the server first").toBe(`${BASE}/api/ping`);
+    const posts = findPosts(fetch);
+    expect(posts).toHaveLength(1);
+    expect((posts[0]?.[1]?.body as FormData).get("offline")).not.toBe("true");
+    expect(await queue.store.list(), "nothing saved off the grid").toEqual([]);
+  });
+
+  it("given NetInfo reports no internet and the ping gets no answer, Interact saves the find off the grid with offline: true after 4 s", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const queue = memoryQueue();
+      const { client, fetch } = clientWith(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError")));
+          }),
+      );
+
+      let screen: unknown;
+      const saving = developOrSave(grabbed(), {
+        netState: async () => ({ isConnected: false, isInternetReachable: false }),
+        queue,
+        client,
+        snapshotFile: jpegFile,
+        wait: noWait,
+      }).then((s) => (screen = s));
+      await vi.advanceTimersByTimeAsync(4_000);
+      await saving;
+
+      expect(screen).toEqual({ screen: "undeveloped" });
+      expect(findPosts(fetch)).toHaveLength(0);
       expect(await queue.store.list()).toEqual([expect.objectContaining({ clientId: DUCK_ID, offline: true, state: "undeveloped" })]);
     } finally {
       vi.useRealTimers();
