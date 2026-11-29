@@ -161,10 +161,11 @@ test_scripts_avoid_bash4_constructs() {
 test_everything_posted_is_redacted() {
   t_lib; factory_identity
   local out host local_user k1 k2 k3 tail20=abcdefghijklmnopqrst
+  local mac="/""Users/alice" linux="/""home/bob"
   host=$(hostname); host=${host%%.*}
   local_user=$(id -un)
   k1="sk""-ant-api03-$tail20$tail20" k2="gh""p_$tail20$tail20" k3="AK""IA$(echo $tail20 | tr a-z A-Z | cut -c1-16)"   # built at runtime: no key-shaped literal in the repo
-  out=$(printf '%s\n' "log $HOME/proj/x.log and /Users/alice/y and /home/bob/z on $(hostname) and $host by $local_user-x" \
+  out=$(printf '%s\n' "log $HOME/proj/x.log and $mac/y and $linux/z on $(hostname) and $host by $local_user-x" \
     "arn:aws:iam::123456789012:role/Admin account 123456789012 sha 0123456789ab0123456789ab0123456789abcdef" \
     "keys $k1 $k2 $k3" | factory_redact)
   t_not_contains "$out" "$HOME" "home path"; t_contains "$out" "~/proj/x.log" "home becomes ~"
