@@ -1,6 +1,6 @@
-# Running the phase-1 demo
+# Running the demo
 
-From a fresh terminal to the phone talking to the server in under 5 minutes. Phase 1 runs on a laptop with the phone on USB, over `adb reverse` (SPEC.md → Architecture). From phase 2 the phone talks to the deployed server over mobile data instead (`docs/deploy.md`): `adb reverse` keeps working in airplane mode and would break the offline beat.
+From a fresh terminal to the phone talking to the server in under 5 minutes. By default the release APK talks to the deployed server, `https://off-the-grid-xi.vercel.app`, over mobile data (`docs/deploy.md`), since `adb reverse` keeps working in airplane mode and would break the offline beat. The fallback is a fixtures server on a laptop with the phone on USB, over `adb reverse` (SPEC.md → Architecture).
 
 ## What you need
 - **The demo laptop**: the one at the demo table, plugged in, with Node 22.13+ and `adb`. Building the APK also needs Java 17 and the Android SDK (`mobile/README.md`).
@@ -16,7 +16,7 @@ From a fresh terminal to the phone talking to the server in under 5 minutes. Pha
 | | `DEMO_MODE` | `fixtures`: AI answers from recordings, no keys or network needed |
 | | `SNAPSHOT_DIR` | optional; default `data/snapshots/` |
 | `mobile/.env` (copy `mobile/.env.example`) | `EXPO_PUBLIC_APP_SECRET` | must equal the server's `APP_SHARED_SECRET` |
-| | `EXPO_PUBLIC_SERVER_URL` | leave at `http://127.0.0.1:3000` |
+| | `EXPO_PUBLIC_SERVER_URL` | `https://off-the-grid-xi.vercel.app` (the default); `http://127.0.0.1:3000` for the laptop fallback |
 
 The `EXPO_PUBLIC_*` values are baked into the APK when it is built, so rebuild it after changing them.
 
@@ -32,6 +32,7 @@ cd ../..
 If Gradle can't find the SDK: `export ANDROID_HOME="$HOME/Library/Android/sdk"`. If the install waits, look at the phone: accept the Play Protect / install-over-USB prompt.
 
 ## 2. Start the server (repo root)
+On the deployed server there's nothing to start: `curl -s https://off-the-grid-xi.vercel.app/api/ping` returns `{"ok":"pong"}`, then skip to the in-app check in step 3. The rest of steps 2 and 3 are the laptop fallback.
 ```sh
 npm install                       # first time only
 ```
@@ -39,14 +40,14 @@ npm install                       # first time only
 ```sh
 DEMO_MODE=fixtures npm run dev    # binds 127.0.0.1:3000
 ```
-With no `DATABASE_URL` it uses an in-memory database, wiped on restart. The log shows `[demo] DEMO_MODE=fixtures: serving recorded fixtures`, then `using in-memory database` on the first request and `[demo] using fixture data: fixtures/ai/gemini/traffic-cone.json` for each find. If `.env` has a `DATABASE_URL`, fixtures mode uses that database; `DATABASE_URL= DEMO_MODE=fixtures npm run dev` forces the in-memory one.
+With no `DATABASE_URL` it uses an in-memory database, wiped on restart. The log shows `[demo] DEMO_MODE=fixtures: serving recorded fixtures`, then `using in-memory database` on the first request and `[hexes] using fixture data: fixtures/rarity/sample.v1.json` once; a detector-placed "!" never asks the AI (#307), so a find reads no AI fixture. If `.env` has a `DATABASE_URL`, fixtures mode uses that database; `DATABASE_URL= DEMO_MODE=fixtures npm run dev` forces the in-memory one.
 
 **Real AI** (real database; `DEMO_MODE` unset, also in `.env`):
 ```sh
 npm run db:migrate                # after every git pull: prints "applied …" or "database is up to date"
 npm run dev
 ```
-Identify calls Gemini (free tier), then Groq on a 429, from this laptop. The Gemini free tier may use snapshots to improve Google's products; the app tells players before their first Interact. Without `DEMO_MODE`, `DATABASE_URL` is required.
+Identify calls Gemini (free tier), then Groq on a 429, from this laptop, but only for a marker that isn't a species or family, which the app no longer sends (#19), so no find reaches Gemini and there's no notice for it. Without `DEMO_MODE`, `DATABASE_URL` is required.
 
 Another port: `PORT=3001 DEMO_MODE=fixtures npm run dev`. Check from the laptop: `curl http://127.0.0.1:3000/api/ping` returns `{"ok":"pong"}` (use your port).
 
@@ -55,7 +56,7 @@ Another port: `PORT=3001 DEMO_MODE=fixtures npm run dev`. Check from the laptop:
 adb devices                       # the phone is listed as "device"
 adb reverse tcp:3000 tcp:3000     # phone's port, then the laptop's: tcp:3000 tcp:3001 for PORT=3001
 ```
-The app always calls `http://127.0.0.1:3000` on the phone; `adb reverse` points that at the laptop. Repeat it after the phone is unplugged or the laptop sleeps.
+Built with `EXPO_PUBLIC_SERVER_URL=http://127.0.0.1:3000`, the app calls that address on the phone; `adb reverse` points it at the laptop. Repeat it after the phone is unplugged or the laptop sleeps.
 
 Check: in the app, **Map → Debug → Check server** says "Server responded."
 
@@ -66,7 +67,7 @@ Check: in the app, **Map → Debug → Check server** says "Server responded."
 ## Reset between runs
 A second Interact on the same Local pops it out again with "Met ×2" (#305); it drops no new badge and pays no Waypoints.
 - **Fixtures, in-memory database**: stop the server (Ctrl-C) and start it again.
-- **Real database**: restarting doesn't clear it. Clear the app's data (Settings → Apps → Locals → Storage → Clear storage, or `adb shell pm clear com.locals.mobile`); the phone gets a new device id, so a new player.
+- **Real database** (the deployed server, or a laptop with `DATABASE_URL`): restarting doesn't clear it. Clear the app's data (Settings → Apps → Locals → Storage → Clear storage, or `adb shell pm clear com.locals.mobile`); the phone gets a new device id, so a new player.
 - **The map**: **Map → Debug → Forget revealed hexes**, so **Simulate walk** reveals the demo walk again. Clearing the app's data does this too.
 
 ## Troubleshooting
