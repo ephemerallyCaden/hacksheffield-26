@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Camera,
   type CircleLayerSpecification,
@@ -14,15 +14,20 @@ import Storage from "expo-sqlite/kv-store";
 import type { Feature, Point } from "geojson";
 import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
+import type { MapLayers } from "../../../contracts/map-layers";
 import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { boardCells, DEMO_BOUNDS, hexOverlay } from "../map/board";
+import { cachedHints, hintOverlay, loadHints, NO_HINTS } from "../map/hints";
 import { createMapSession } from "../map/session";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
 
 const { ink, ramps } = mapPalette;
+
+const API: ApiClient = { baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000", fetch, store: Storage };
 
 /** No tiles and no glyphs: the map works offline and draws no labels. */
 const MAP_STYLE: StyleSpecification = {
@@ -42,6 +47,19 @@ const HEX_FILL: FillLayerSpecification["paint"] = {
 
 const HEX_BORDER: LineLayerSpecification["paint"] = { "line-color": ink, "line-width": 1, "line-dasharray": [3, 2] };
 
+const HINT_AREAS: FillLayerSpecification["filter"] = ["!=", ["get", "kind"], "hatch"];
+
+/** Hints are a faint violet wash; dead zones a faint indigo one under their hatching. */
+const HINT_FILL: FillLayerSpecification["paint"] = {
+  "fill-color": ["match", ["get", "kind"], "hint", ramps.hint.base, ramps.deadzone.base],
+  "fill-opacity": ["match", ["get", "kind"], "hint", ramps.hint.alpha, ramps.deadzone.alpha],
+  "fill-antialias": false,
+};
+
+const HATCHING: LineLayerSpecification["filter"] = ["==", ["get", "kind"], "hatch"];
+
+const DEAD_ZONE_HATCH: LineLayerSpecification["paint"] = { "line-color": ramps.deadzone.shade, "line-width": 1.5 };
+
 const PLAYER: CircleLayerSpecification["paint"] = {
   "circle-radius": 9,
   "circle-color": ramps.highlight.base,
@@ -57,15 +75,31 @@ const session = createMapSession({
 });
 void session.load();
 
-/** The demo-area map: the res-9 hex board, the revealed hexes, the player, and "Simulate walk". */
+/** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
+let lastHints: MapLayers = NO_HINTS;
+
+/** The demo-area map: the res-9 hex board, the revealed hexes, the hint and dead-zone hexes, the player, and "Simulate walk". */
 export function MapScreen({ navigate }: Props) {
   const { player, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
   const hexes = useMemo(() => hexOverlay(BOARD, revealed), [revealed]);
+  const [layers, setLayers] = useState(lastHints);
+  const hints = useMemo(() => hintOverlay(layers), [layers]);
   const playerPoint = useMemo<Feature<Point>>(
     () => ({ type: "Feature", geometry: { type: "Point", coordinates: [player.lng, player.lat] }, properties: {} }),
     [player],
   );
+
+  useEffect(() => {
+    const show = (loaded: MapLayers) => {
+      lastHints = loaded;
+      setLayers(loaded);
+    };
+    void cachedHints(API.store).then((cached) => {
+      if (cached && lastHints === NO_HINTS) show(cached);
+    });
+    void loadHints(API, DEMO_BOUNDS).then(show);
+  }, []);
 
   function openAr() {
     session.answerStir();
@@ -87,6 +121,10 @@ export function MapScreen({ navigate }: Props) {
         <GeoJSONSource id="hexes" data={hexes}>
           <Layer type="fill" id="hex-fill" paint={HEX_FILL} />
           <Layer type="line" id="hex-border" paint={HEX_BORDER} />
+        </GeoJSONSource>
+        <GeoJSONSource id="hints" data={hints}>
+          <Layer type="fill" id="hint-fill" beforeId="hex-border" filter={HINT_AREAS} paint={HINT_FILL} />
+          <Layer type="line" id="dead-zone-hatch" beforeId="hex-border" filter={HATCHING} paint={DEAD_ZONE_HATCH} />
         </GeoJSONSource>
         <GeoJSONSource id="player" data={playerPoint}>
           <Layer type="circle" id="player-dot" paint={PLAYER} />
