@@ -6,6 +6,7 @@ export type PrimaryDisc = { icon: IconName; label: string; awake: boolean; opens
 
 /** The primary disc for the sheet's state: AR, the real app's main action; the amber Open AR when something stirs. */
 export function primaryDisc(sheet: MapChrome["sheet"]): PrimaryDisc {
-  void sheet;
-  throw new Error("not implemented");
+  return sheet === "stirs"
+    ? { icon: "look", label: "Open AR", awake: true, opens: "ar" }
+    : { icon: "look", label: "AR", awake: false, opens: "ar" };
 }
