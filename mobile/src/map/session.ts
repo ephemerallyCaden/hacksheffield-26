@@ -1,3 +1,4 @@
+import type { FindInput } from "../api/finds";
 import { createRevealer, type KeyValueStore, type LatLng, loadRevealed, saveRevealed } from "./reveal";
 import { type Clock, simulateWalk as walkTrack, type WalkPosition } from "./walk";
 
@@ -8,6 +9,18 @@ export interface MapState {
   /** The newest never-entered hex walked into ("Something stirs here"), until the player opens AR from it. */
   stirring: string | null;
   walking: boolean;
+  /** "Use real location" (#326): the player follows the phone's location, not the demo track. Off by default, saved on the phone. */
+  realLocation: boolean;
+  /** Why real location could not start (access refused, location off), shown under the Debug toggle; otherwise null. */
+  locationError: string | null;
+}
+
+/** The phone's location, foreground only, injected so tests feed their own fixes (T2). */
+export interface LocationSource {
+  /** Asks for foreground location access (Android's prompt); true if granted. */
+  requestPermission(): Promise<boolean>;
+  /** Calls `onFix` with each position fix until the returned function is called. */
+  watch(onFix: (position: LatLng) => void): Promise<() => void>;
 }
 
 /** The map's walk and reveal state. It lives outside the screen, so it survives the shell unmounting the map. */
@@ -30,12 +43,18 @@ export interface MapSession {
   forgetRevealed(): Promise<void>;
   /** Debug: reveals every cell given (the board) without walking or stirring, so a district can show charted. */
   revealBoard(cells: Iterable<string>): Promise<void>;
+  /** Debug: "Use real location". On, it asks for location access and each fix moves the player; off, the walk does. */
+  setRealLocation(on: boolean): Promise<void>;
+  /** Where a find made now is, as the server sees it (P1): the player's res-9 hex, and whether that position is simulated. */
+  place(): Pick<FindInput, "h3" | "simulated">;
 }
 
 export interface MapSessionOptions {
   store: KeyValueStore;
   clock: Clock;
   track: readonly WalkPosition[];
+  /** The phone's location, for "Use real location"; without one, it can't turn on. */
+  location?: LocationSource;
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
@@ -46,7 +65,7 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
   const start: LatLng = { lat: track[0].lat, lng: track[0].lng };
   const listeners = new Set<() => void>();
   let revealer = createRevealer();
-  let state: MapState = { player: start, revealed: new Set(), stirring: null, walking: false };
+  let state: MapState = { player: start, revealed: new Set(), stirring: null, walking: false, realLocation: false, locationError: null };
   let loading: Promise<void> | undefined;
   /** The track position the walk goes to next. */
   let next = 0;
@@ -135,6 +154,12 @@ export function createMapSession({ store, clock, track }: MapSessionOptions): Ma
       revealer = createRevealer({ revealed: [...revealer.revealed(), ...cells] });
       update({ revealed: new Set(revealer.revealed()) });
       await save();
+    },
+    async setRealLocation() {
+      throw new Error("not implemented");
+    },
+    place() {
+      throw new Error("not implemented");
     },
   };
 }
