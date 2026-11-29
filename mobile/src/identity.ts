@@ -29,8 +29,8 @@ async function defaultRandomBytes(): Promise<RandomBytes> {
 
 /** The phone's stable device id: a v4 UUID created on first use and kept in `store`. */
 export async function getDeviceId(store: KeyValueStore, randomBytes?: RandomBytes): Promise<string> {
-  const saved = await store.getItem(DEVICE_ID_KEY);
-  if (saved && isDeviceId(saved)) return saved;
+  const saved = await readDeviceId(store);
+  if (saved) return saved;
   const random = randomBytes ?? (await defaultRandomBytes());
   const id = uuidV4(random(16));
   await store.setItem(DEVICE_ID_KEY, id);
@@ -39,14 +39,13 @@ export async function getDeviceId(store: KeyValueStore, randomBytes?: RandomByte
 
 /** The stored device id the identity headers send, or `null` before the first request makes one; it never makes one. */
 export async function readDeviceId(store: KeyValueStore): Promise<string | null> {
-  void store;
-  throw new Error("not implemented");
+  const saved = await store.getItem(DEVICE_ID_KEY);
+  return saved && isDeviceId(saved) ? saved : null;
 }
 
 /** The Debug panel's "Device id" value (#455): the full id, or "not set yet". */
 export function describeDeviceId(id: string | null): string {
-  void id;
-  throw new Error("not implemented");
+  return id ?? "not set yet";
 }
 
 /** The shared app secret from `EXPO_PUBLIC_APP_SECRET`, or `undefined` when unset. */
