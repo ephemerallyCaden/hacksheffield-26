@@ -1,18 +1,29 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createMemoryDb, getOrCreatePlayer, migrate, openDatabase, type Db } from "@/server/db";
+import { resetDb } from "@/server/db/testing";
 
-const opened: Db[] = [];
+let migrated: Db;
+let fixturesDb: Db;
+const fixturesLogs: string[] = [];
 
-async function migratedDb(): Promise<Db> {
-  const db = await createMemoryDb();
-  opened.push(db);
-  await migrate(db);
-  return db;
-}
+beforeAll(async () => {
+  migrated = await createMemoryDb();
+  await migrate(migrated);
+  fixturesDb = await openDatabase({ env: { DEMO_MODE: "fixtures" }, log: (message) => fixturesLogs.push(message) });
+}, 30_000);
 
-afterEach(async () => {
-  await Promise.all(opened.splice(0).map((db) => db.close()));
+beforeEach(async () => {
+  await resetDb(migrated);
+  await resetDb(fixturesDb);
 });
+
+afterAll(async () => {
+  await Promise.all([migrated?.close(), fixturesDb?.close()]);
+});
+
+function migratedDb(): Promise<Db> {
+  return Promise.resolve(migrated);
+}
 
 async function columnsOf(db: Db, table: string): Promise<string[]> {
   const rows = await db.query<{ column_name: string }>(
@@ -62,9 +73,8 @@ describe("database schema v1", () => {
   });
 
   test("Given DATABASE_URL is unset and DEMO_MODE=fixtures, the server uses an in-memory PGlite with the migrations applied, and logs 'using in-memory database'", async () => {
-    const logs: string[] = [];
-    const db = await openDatabase({ env: { DEMO_MODE: "fixtures" }, log: (message) => logs.push(message) });
-    opened.push(db);
+    const logs = fixturesLogs;
+    const db = fixturesDb;
     expect(logs.some((line) => line.includes("using in-memory database"))).toBe(true);
     const player = await getOrCreatePlayer(db, "demo-device");
     expect(player.deviceId).toBe("demo-device");

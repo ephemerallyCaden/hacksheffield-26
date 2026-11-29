@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as route from "@/app/api/me/route";
 import { parseCatalogue } from "@/server/catalogue";
 import { createMemoryDb, getOrCreatePlayer, migrate, type Db } from "@/server/db";
+import { resetDb } from "@/server/db/testing";
 import { handleGetMe } from "@/server/profile";
 
 const URL_ME = "http://127.0.0.1:3000/api/me";
@@ -12,10 +13,19 @@ const CATALOGUE = parseCatalogue(
   JSON.parse(readFileSync(new URL("../../../../fixtures/local-catalogue/demo.v1.json", import.meta.url), "utf8")),
 );
 
-const opened: Db[] = [];
+let sharedDb: Db;
 
-afterEach(async () => {
-  await Promise.all(opened.splice(0).map((db) => db.close()));
+beforeAll(async () => {
+  sharedDb = await createMemoryDb();
+  await migrate(sharedDb);
+}, 30_000);
+
+beforeEach(async () => {
+  await resetDb(sharedDb);
+});
+
+afterAll(async () => {
+  await sharedDb?.close();
 });
 
 async function seedFind(
@@ -46,9 +56,7 @@ describe("GET /api/me", () => {
   });
 
   test("Given a player with 2 finds, then it returns a PlayerProfile listing both Locals and their loot, and the response validates against the contract", async () => {
-    const db = await createMemoryDb();
-    opened.push(db);
-    await migrate(db);
+    const db = sharedDb;
     const player = await getOrCreatePlayer(db, DEVICE_ID);
 
     await seedFind(
@@ -109,9 +117,7 @@ describe("GET /api/me", () => {
 const CATHEDRAL_H3 = "8919420c973ffff";
 
 async function profileWithCathedralFind(): Promise<{ db: Db; body: unknown }> {
-  const db = await createMemoryDb();
-  opened.push(db);
-  await migrate(db);
+  const db = sharedDb;
   const player = await getOrCreatePlayer(db, DEVICE_ID);
   await seedFind(
     db,

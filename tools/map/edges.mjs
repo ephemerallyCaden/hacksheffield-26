@@ -91,8 +91,8 @@ export const EDGE_STYLES = Object.keys(EDGES);
 export const HEIGHT_EDGES = EDGE_STYLES.filter((style) => EDGES[style].height);
 /** The style laid over water beside land. */
 export const SHORE = "shore";
-/** The bank a land tile slopes down to water with, in its own ground: `bank-<tile id>`. */
-export const bankStyle = (tile) => `bank-${tile}`;
+/** The bank variant `variant` of a land tile slopes down to water with, in its own ground: `bank-<tile id>-<variant>`. */
+export const bankStyle = (tile, variant) => `bank-${tile}-${variant}`;
 /** Names a tile can't take, because edge pieces use them. */
 export const RESERVED = [...EDGE_STYLES, "bank"];
 /** The map ramps the edge pieces need. */
@@ -131,24 +131,44 @@ export function buildEdge(style, k, kitStyle, radius, step) {
   return EDGES[style].build(kit, side(k, radius), radius, step, kitStyle.palette);
 }
 
+// A bank's rows, from the crest (0) to the waterline (1): how far down the slope each lies, how far it has dropped (a
+// share of the step), and how far it may wobble (a share of the radius). The drop eases in and out, and no face is
+// steeper than 45° (a run of 0.42 radius for one step, the wobble included), so the texture pass projects every face
+// from above, as it does the flat ground, and never down its side.
+const BANK_RUN = 0.42;
+const BANK_ROWS = [
+  { t: 0, drop: 0, wobble: 0.03 },
+  { t: 0.25, drop: 0.2, wobble: 0.01 },
+  { t: 0.5, drop: 0.5, wobble: 0 },
+  { t: 0.75, drop: 0.8, wobble: 0 },
+  { t: 1, drop: 1, wobble: 0 },
+];
+// A slope keeps its ground's base tone, so its pattern shows the same all the way down to the water: it never takes
+// the light tone (a cosine is at most 1), and takes the shade only where it turns well away from the key light.
+const BANK_TONE = { light: 1.01, shade: 0.6 };
+
 /**
- * The bank for side number `k` of a land tile beside water: the tile's own ground (`ground`, its ground mesh, whose
- * colour, tone and texture it takes) sloping gently down a whole `step`, from a wobbly line well inside the side to
- * the side itself at the water's level. Along a neighbouring side it meets the bank of the land next door. It is all ground, so it has no ink rim: the shoreline's foam inks the
- * waterline.
+ * The bank for side number `k` of variant `variant` of a land tile beside water: that variant's ground (`ground`, its
+ * ground mesh, whose colour, tone and texture it takes) sloping gently down a whole `step`, from a wobbly line well
+ * inside the side to the side itself at the water's level. Along a neighbouring side it meets the bank of the land
+ * next door. It is all ground, so it has no ink rim: the shoreline's foam inks the waterline. It takes about the outer
+ * half of the apothem, so decor spotted with `tile.spots(n, { inset: 0.5 })` stands on the flat top, clear of it.
+ *
+ * The texture pass lays a pattern out from the bounding box of the parts that carry it (texture.mjs), so the slope
+ * also carries an underside as big as the ground, facing down and so never drawn: its pattern then lines up with the
+ * flat ground's and runs on down the slope without a seam.
  */
-export function buildBank(tile, ground, k, kitStyle, radius, step) {
-  const kit = createKit(kitStyle, hashString(`${kitStyle.seed}:edge:${bankStyle(tile)}:${k}`));
+export function buildBank(tile, variant, ground, k, kitStyle, radius, step) {
+  const kit = createKit(kitStyle, hashString(`${kitStyle.seed}:edge:${bankStyle(tile, variant)}:${k}`));
   const { hue, ...tone } = ground.userData.tone;
-  const run = radius * 0.42;
-  const profile = [0, 0.22, 0.55, 0.85, 1];
-  const rows = profile.map((t, j) => ({
-    inset: run * (1 - t),
-    wobble: j === profile.length - 1 ? 0 : radius * (j ? 0.02 : 0.05),
-    y: -step * THREE.MathUtils.smoothstep(t, 0, 1),
-  }));
+  const run = radius * BANK_RUN;
+  const rows = BANK_ROWS.map(({ t, drop, wobble }) => ({ inset: run * (1 - t), wobble: radius * wobble, y: -step * drop }));
   const slope = band(kit, side(k, radius), radius, rows, hue);
+  const { min, max } = new THREE.Box3().setFromBufferAttribute(ground.geometry.getAttribute("position"));
+  const underside = [min.x, -step, min.z, max.x, -step, min.z, min.x, -step, max.z];
+  const positions = [...slope.geometry.getAttribute("position").array, ...underside];
+  slope.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   slope.name = GROUND;
   slope.userData.textures = ground.userData.textures;
-  return new THREE.Group().add(kit.tone(slope, tone));
+  return new THREE.Group().add(kit.tone(slope, { ...tone, ...BANK_TONE }));
 }

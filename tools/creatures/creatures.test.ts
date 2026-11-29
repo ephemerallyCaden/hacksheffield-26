@@ -1050,6 +1050,7 @@ export default function build({ THREE, kit }) {
 // A creature with two clips on named part groups: a looping bob and a one-shot squash.
 const HOPPER = `
 export const meta = { id: "hopper", name: "Hopper", object: "a test hopper", family: "oddity", notes: "" };
+export const sprites = { clips: ["bob", "squash"] };
 export const clips = {
   bob: {
     fps: 8,
@@ -1569,6 +1570,419 @@ describe("creature pipeline v3: no single-pixel noise (#98)", () => {
       const again = workspace({ patchy: layered("patchy", `"patches", { colour: "yellow" }`) }, TEXTURE_STYLE);
       npmRun(again, "creatures:build");
       expect(readFileSync(out(again, "patchy.glb")).equals(readFileSync(out(root, "patchy.glb")))).toBe(true);
+    },
+    SLOW,
+  );
+});
+
+// ---- Creature rigs and animation (#118) -------------------------------------------------------------------------
+
+// A rigged creature (design/ANIMATION.md): body, a head with the face on it, and arms with forearms at the elbows.
+const rigged = (id: string, extra = "") => `
+export const meta = { id: "${id}", name: "Rigged", object: "a test bot", family: "oddity", notes: "" };
+${extra}
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = "body";
+  const torso = kit.box(0.1, 0.12, 0.08, "orange");
+  torso.position.y = 0.06;
+  const belly = kit.box(0.06, 0.04, 0.02, "orange");
+  belly.position.set(0, 0.05, 0.045);
+  body.add(torso, belly);
+  const head = new THREE.Group();
+  head.name = "head";
+  head.position.y = 0.12;
+  const skull = kit.box(0.08, 0.06, 0.07, "sky");
+  skull.position.y = 0.03;
+  head.add(skull, kit.face({ y: 0.03, z: 0.036 }));
+  body.add(head);
+  for (const [side, sign] of [["l", -1], ["r", 1]]) {
+    const arm = new THREE.Group();
+    arm.name = "arm-" + side;
+    arm.position.set(sign * 0.05, 0.1, 0);
+    const upper = kit.box(0.03, 0.012, 0.012, "sky");
+    upper.position.x = sign * 0.015;
+    const forearm = new THREE.Group();
+    forearm.name = "forearm-" + side;
+    forearm.position.x = sign * 0.03;
+    const lower = kit.box(0.03, 0.01, 0.01, "sky");
+    lower.position.x = sign * 0.015;
+    forearm.add(lower);
+    arm.add(upper, forearm);
+    body.add(arm);
+  }
+  root.add(body);
+  return root;
+}
+`;
+
+// A creature on legs, with knees: leg-* at the hips and shin-* below them, reaching the ground.
+const LEGGED = `
+export const meta = { id: "legged", name: "Legged", object: "a test walker", family: "oddity", notes: "" };
+export const sprites = { clips: ["walk"] };
+export const clips = {
+  walk: { frames: 4, loop: true, tracks: { "shin-l": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0.6, 0, 0] }, { at: 1, rotation: [0, 0, 0] }] } },
+};
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = "body";
+  const torso = kit.box(0.1, 0.1, 0.08, "orange");
+  torso.position.y = 0.11;
+  body.add(torso, kit.face({ y: 0.12, z: 0.041 }));
+  for (const [side, sign] of [["l", -1], ["r", 1]]) {
+    const leg = new THREE.Group();
+    leg.name = "leg-" + side;
+    leg.position.set(sign * 0.025, 0.06, 0);
+    const thigh = kit.box(0.02, 0.03, 0.02, "sky");
+    thigh.position.y = -0.015;
+    const shin = new THREE.Group();
+    shin.name = "shin-" + side;
+    shin.position.y = -0.03;
+    const calf = kit.box(0.02, 0.03, 0.02, "sky");
+    calf.position.y = -0.015;
+    shin.add(calf);
+    leg.add(thigh, shin);
+    body.add(leg);
+  }
+  root.add(body);
+  return root;
+}
+`;
+
+// A forearm that isn't under its arm: the rig convention puts the elbow inside the arm.
+const LOOSE_ELBOW = rigged("loose-elbow").replace("arm.add(upper, forearm);", "arm.add(upper);\n    body.add(forearm);");
+
+const motionOf = (id: string, motion: string) => rigged(id, `export const motion = ${motion};`);
+const withClips = (id: string, clips: string) => rigged(id, `export const clips = ${clips};`);
+
+const FLOATY = withClips("floaty", `{ idle: { frames: 10, loop: true, tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.05, 0] }, { at: 1, position: [0, 0, 0] }] } } }`);
+const BLOATED = withClips("bloated", `{ react: { frames: 6, loop: false, tracks: { body: [{ at: 0, scale: [1, 1, 1] }, { at: 0.5, scale: [1.4, 1.4, 1] }, { at: 1, scale: [1, 1, 1] }] } } }`);
+const JUMPER = withClips("jumper", `{ idle: { frames: 10, loop: true, jumps: [[0.1, 0.9]], tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.05, 0] }, { at: 1, position: [0, 0, 0] }] } } }`);
+const SHORT_REACT = withClips("short-react", `{ react: { frames: 6, loop: false, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 0.9 }, { at: 1, squash: 1 }] } } }`);
+
+// Clips for per-clip sprite framing: a gentle idle and run, and a cheer with a big jump.
+const CHEERFUL = rigged(
+  "cheerful",
+  `export const sprites = { clips: ["idle", "run", "cheer"] };
+export const clips = {
+  idle: { frames: 4, loop: true, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.04 }, { at: 1, squash: 1 }] } },
+  run: { frames: 4, loop: true, tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.01, 0] }, { at: 1, position: [0, 0, 0] }] } },
+  cheer: { frames: 6, loop: false, jumps: [[0.1, 0.9]], tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.2, 0] }, { at: 1, position: [0, 0, 0] }] } },
+};`,
+);
+
+type Channel = { node: string; path: string; times: number[]; values: number[][] };
+type Clip = { name: string; extras: Record<string, unknown>; channels: Channel[] };
+
+/** A GLB's node tree (name → parent name, translation, primitive count) and its animations, read back. */
+async function glbRig(file: string) {
+  const doc = await new NodeIO().readBinary(new Uint8Array(readFileSync(file)));
+  const root = doc.getRoot();
+  const nodes = new Map<string, { parent: string | null; translation: number[]; primitives: number }>();
+  for (const scene of root.listScenes()) {
+    const visit = (node: import("@gltf-transform/core").Node, parent: string | null) => {
+      nodes.set(node.getName(), { parent, translation: node.getTranslation(), primitives: node.getMesh()?.listPrimitives().length ?? 0 });
+      for (const child of node.listChildren()) visit(child, node.getName());
+    };
+    for (const node of scene.listChildren()) visit(node, null);
+  }
+  const clips: Clip[] = root.listAnimations().map((animation) => ({
+    name: animation.getName(),
+    extras: animation.getExtras(),
+    channels: animation.listChannels().map((channel) => {
+      const sampler = channel.getSampler()!;
+      const input = sampler.getInput()!;
+      const output = sampler.getOutput()!;
+      return {
+        node: channel.getTargetNode()!.getName(),
+        path: channel.getTargetPath()!,
+        times: Array.from({ length: input.getCount() }, (_, i) => input.getScalar(i)),
+        values: Array.from({ length: output.getCount() }, (_, i) => output.getElement(i, [])),
+      };
+    }),
+  }));
+  const morphs = root.listMeshes().some((mesh) => mesh.listPrimitives().some((primitive) => primitive.listTargets().length));
+  return { nodes, clips, skins: root.listSkins().length, morphs };
+}
+
+const channelOf = (clip: Clip | undefined, node: string, path: string) => clip?.channels.find((c) => c.node === node && c.path === path);
+const RIG_PARTS = ["body", "head", "face", "arm-l", "arm-r", "forearm-l", "forearm-r"];
+
+// Two rig parts sharing one toned, textured hue: each tone's painted texture is the same, so it is one material.
+const TEXTURED_RIG = `
+export const meta = { id: "textured-rig", name: "Textured Rig", object: "a test bot", family: "oddity", notes: "" };
+export default function build({ THREE, kit }) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = "body";
+  const torso = kit.texture(kit.box(0.1, 0.12, 0.08, "orange"), "specks", { colour: "white", strength: 1, size: 0.012 });
+  torso.position.y = 0.06;
+  body.add(kit.tone(torso));
+  const head = new THREE.Group();
+  head.name = "head";
+  head.position.y = 0.12;
+  const skull = kit.texture(kit.box(0.08, 0.06, 0.07, "orange"), "specks", { colour: "white", strength: 1, size: 0.012 });
+  skull.position.y = 0.03;
+  head.add(kit.tone(skull), kit.face({ y: 0.03, z: 0.036 }));
+  body.add(head);
+  root.add(body);
+  return root;
+}
+`;
+
+// Sprite clips: a rigged module that overrides only idle and adds a sprite-only wave, and one that picks two clips.
+const ONLY_IDLE = withClips(
+  "only-idle",
+  `{ idle: { frames: 4, loop: true, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.04 }, { at: 1, squash: 1 }] } }, wave: { frames: 2, loop: true, tracks: { "arm-l": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0, 0.5] }] } } }`,
+);
+const PICKY = rigged(
+  "picky",
+  `export const clips = { run: { frames: 4, loop: true, tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.01, 0] }, { at: 1, position: [0, 0, 0] }] } } };
+export const sprites = { clips: ["run", "react"] };`,
+);
+// The textured rig's sprites, popout only: its first frame has the body at scale 0.
+const HIDDEN_START = TEXTURED_RIG.replace("export default", 'export const sprites = { clips: ["popout"] };\nexport default');
+
+describe("creature rigs and animation (#118)", () => {
+  it(
+    "rig: bake keeps a module's named rig parts as glTF nodes with their pivots, merged by material within each part; a module without rig parts builds as before",
+    async () => {
+      const root = workspace({ rigged: rigged("rigged"), "good-blob": GOOD_BLOB });
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout).rigged?.result, built.stdout).toBe("PASS");
+
+      const { nodes } = await glbRig(out(root, "rigged.glb"));
+      for (const part of RIG_PARTS) expect(nodes.has(part), part).toBe(true);
+      expect(nodes.get("body")?.parent).toBe("rigged");
+      expect(nodes.get("head")?.parent).toBe("body");
+      expect(nodes.get("face")?.parent).toBe("head");
+      expect(nodes.get("forearm-l")?.parent).toBe("arm-l");
+      expect(near(nodes.get("head")!.translation, [0, 0.12, 0])).toBe(true);
+      expect(near(nodes.get("arm-l")!.translation, [-0.05, 0.1, 0])).toBe(true);
+      expect(near(nodes.get("forearm-r")!.translation, [0.03, 0, 0])).toBe(true);
+      expect(nodes.get("body")?.primitives).toBe(1);
+
+      const plain = await glbRig(out(root, "good-blob.glb"));
+      expect([...plain.nodes.keys()]).toEqual(["good-blob", "body", "face"]);
+      expect(plain.clips).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it(
+    "clip library: idle, popout, happy and react for whichever rig parts a creature has, preserving volume, with anticipation, overshoot, settle and lagging secondary parts, tuned by export const motion and overridable",
+    async () => {
+      const root = workspace({ rigged: rigged("rigged"), slow: motionOf("slow", "{ tempo: 0.7 }"), big: motionOf("big", "{ amplitude: 1.5 }"), "short-react": SHORT_REACT });
+      npmRun(root, "creatures:build");
+      const { clips } = await glbRig(out(root, "rigged.glb"));
+      expect(clips.map((clip) => clip.name).sort()).toEqual(["happy", "idle", "popout", "react"]);
+      const clip = (name: string, list = clips) => list.find((c) => c.name === name)!;
+      for (const { channels } of clips) {
+        for (const { node } of channels) expect(RIG_PARTS, node).toContain(node);
+        expect(channels.some((c) => c.node === "body"), "the body moves").toBe(true);
+      }
+      expect(clip("happy").channels.some((c) => c.node === "arm-l")).toBe(true);
+
+      // Squash and stretch keep the body's volume.
+      for (const { channels } of clips) {
+        for (const [sx, sy, sz] of channelOf({ name: "", extras: {}, channels }, "body", "scale")?.values ?? []) {
+          if (Math.abs(sx - sy) > 1e-3) expect(Math.abs(sx * sy * sz - 1)).toBeLessThan(0.01);
+        }
+      }
+      // Pop-out: it grows in from nothing, squashes in anticipation, stretches past 1.2, then settles at rest.
+      const pop = channelOf(clip("popout"), "body", "scale")!.values.map(([, y]) => y);
+      expect(pop[0]).toBeLessThan(0.05);
+      const grown = pop.findIndex((y) => y > 0.95);
+      const squash = pop.findIndex((y, i) => i > grown && y < 0.8);
+      const stretch = pop.findIndex((y, i) => i > squash && y > 1.2);
+      expect(grown).toBeGreaterThan(0);
+      expect(squash).toBeGreaterThan(grown);
+      expect(stretch).toBeGreaterThan(squash);
+      expect(pop.at(-1)).toBeCloseTo(1, 3);
+      // Secondary parts lag the body by 2–4 frames: the arm swings to its widest after the body hops highest.
+      const hop = channelOf(clip("happy"), "body", "translation")!.values.map(([, y]) => y);
+      const swing = channelOf(clip("happy"), "arm-l", "rotation")!.values.map(([x, y, z]) => Math.hypot(x, y, z));
+      const lag = swing.indexOf(Math.max(...swing)) - hop.indexOf(Math.max(...hop));
+      expect(lag).toBeGreaterThanOrEqual(2);
+      expect(lag).toBeLessThanOrEqual(4);
+
+      const length = (list: Clip[], name: string) => Math.max(...clip(name, list).channels.flatMap((c) => c.times));
+      const slow = (await glbRig(out(root, "slow.glb"))).clips;
+      expect(length(slow, "idle") / length(clips, "idle")).toBeGreaterThan(1.3);
+      const big = (await glbRig(out(root, "big.glb"))).clips;
+      const peak = (list: Clip[]) => Math.max(...channelOf(clip("popout", list), "body", "scale")!.values.map(([, y]) => y));
+      expect(peak(big)).toBeGreaterThan(peak(clips));
+      const short = (await glbRig(out(root, "short-react.glb"))).clips;
+      expect(length(short, "react")).toBeCloseTo(5 / 30, 3);
+      expect(length(clips, "react")).toBeGreaterThan(0.25);
+    },
+    SLOW,
+  );
+
+  it(
+    "glTF export: clips are TRS animation channels on part nodes, named idle, popout, happy and react, sampled at 30 fps, with no skins or morph targets; the viro check allows exactly these and the validator reports no errors",
+    async () => {
+      const root = workspace({ rigged: rigged("rigged") });
+      npmRun(root, "creatures:build");
+      const first = readFileSync(out(root, "rigged.glb"));
+      const rig = await glbRig(out(root, "rigged.glb"));
+      expect(rig.skins).toBe(0);
+      expect(rig.morphs).toBe(false);
+      for (const { channels } of rig.clips) {
+        for (const { path: target, times } of channels) {
+          expect(["translation", "rotation", "scale"]).toContain(target);
+          expect(times[0]).toBe(0);
+          for (const t of times) expect(Math.abs(t * 30 - Math.round(t * 30))).toBeLessThan(1e-3);
+        }
+      }
+
+      // The same bytes every time.
+      npmRun(root, "creatures:build", "rigged");
+      expect(readFileSync(out(root, "rigged.glb")).equals(first)).toBe(true);
+
+      // A GLB with an animation the app doesn't know fails the viro check, naming it.
+      const doc = await new NodeIO().readBinary(new Uint8Array(first));
+      doc.getRoot().listAnimations()[0].setName("dance");
+      writeFileSync(out(root, "dancer.glb"), await new NodeIO().writeBinary(doc));
+      npmRun(root, "creatures:check");
+      const checks = (id: string) => entry(root, id).checks as (Check & { message: string })[];
+      expect(checks("rigged").find((c) => c.name === "viro")?.pass).toBe(true);
+      expect(checks("rigged").find((c) => c.name === "validator")?.pass).toBe(true);
+      const dancer = checks("dancer").find((c) => c.name === "viro");
+      expect(dancer?.pass).toBe(false);
+      expect(dancer?.message).toContain("dance");
+    },
+    SLOW,
+  );
+
+  it(
+    "motion check: fails when a clip's feet leave the ground outside a jump, or when squash and stretch don't preserve volume within 10%",
+    () => {
+      const root = workspace({ rigged: rigged("rigged"), floaty: FLOATY, bloated: BLOATED, jumper: JUMPER, "good-blob": GOOD_BLOB });
+      npmRun(root, "creatures:build");
+      npmRun(root, "creatures:check");
+      const motion = (id: string) => (entry(root, id).checks as (Check & { message: string })[]).find((c) => c.name === "motion");
+      expect(motion("rigged"), JSON.stringify(motion("rigged"))).toMatchObject({ pass: true });
+      expect(motion("jumper"), JSON.stringify(motion("jumper"))).toMatchObject({ pass: true });
+      expect(motion("good-blob")).toMatchObject({ pass: true });
+      expect(motion("floaty")?.pass).toBe(false);
+      expect(motion("floaty")?.message).toMatch(/idle/);
+      expect(motion("floaty")?.message).toMatch(/ground/);
+      expect(motion("bloated")?.pass).toBe(false);
+      expect(motion("bloated")?.message).toMatch(/react/);
+      expect(motion("bloated")?.message).toMatch(/volume/);
+    },
+    SLOW,
+  );
+
+  it(
+    "gallery: the full-screen view has clip buttons and plays the creature's clips, offline on 127.0.0.1",
+    async () => {
+      const root = workspace({ rigged: rigged("rigged") });
+      npmRun(root, "creatures:build");
+      const { base } = await startGallery(root);
+      expect(base.hostname).toBe("127.0.0.1");
+      const html = await (await fetch(new URL("gallery/index.html", base))).text();
+      const dialog = /<dialog[^>]*id="viewer"[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? "";
+      expect(dialog).toMatch(/class="clips"/);
+      const glb = /data-glb="([^"]+)"/.exec(card(html, "rigged"))?.[1];
+      const model = Buffer.from(await (await fetch(new URL(glb!, new URL("gallery/index.html", base)))).arrayBuffer());
+      const doc = await new NodeIO().readBinary(new Uint8Array(model));
+      expect(doc.getRoot().listAnimations().map((a) => a.getName()).sort()).toEqual(["happy", "idle", "popout", "react"]);
+    },
+    SLOW,
+  );
+
+  it(
+    "joints: forearm-l/-r under arm-* and shin-l/-r under leg-* work for clips, sprites and glTF; a joint outside its limb errors",
+    async () => {
+      const root = workspace({ legged: LEGGED, "loose-elbow": LOOSE_ELBOW });
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout).legged, built.stdout).toBeDefined();
+      expect(built.stdout).toMatch(/^loose-elbow\s+ERROR\s+.*forearm-l/m);
+      const { nodes, clips } = await glbRig(out(root, "legged.glb"));
+      expect(nodes.get("shin-l")?.parent).toBe("leg-l");
+      expect(nodes.get("shin-r")?.parent).toBe("leg-r");
+      const happy = clips.find((clip) => clip.name === "happy")!;
+      expect(happy.channels.some((c) => c.node === "shin-l")).toBe(true);
+      const sprites = npmRun(root, "creatures:sprites", "legged");
+      expect(sprites.code, sprites.stdout + sprites.stderr).toBe(0);
+      const sheet: SpriteSheet = JSON.parse(readFileSync(out(root, "legged-sprites.json"), "utf8"));
+      expect(Object.keys(sheet.clips)).toEqual(["walk"]);
+    },
+    SLOW,
+  );
+
+  it(
+    "per-clip sprite framing: with style.sprites.framing \"clip\", each clip is framed on its own at a constant scale, so idle and run fill about 75% of the frame and cheer keeps its jump headroom; the JSON records each clip's scale and anchor",
+    () => {
+      const style = { ...STYLE, sprites: { framing: "clip", width: 32, height: 32 } };
+      const root = workspace({ cheerful: CHEERFUL }, style);
+      const run = npmRun(root, "creatures:sprites", "cheerful");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = decodePng(new Uint8Array(readFileSync(out(root, "cheerful-sprites.png"))));
+      const meta = JSON.parse(readFileSync(out(root, "cheerful-sprites.json"), "utf8")) as {
+        clips: Record<string, { pixelsPerMetre: number; anchor: [number, number]; frames: Rect[][] }>;
+      };
+      for (const clip of Object.values(meta.clips)) {
+        expect(clip.pixelsPerMetre).toBeGreaterThan(0);
+        expect(clip.anchor).toHaveLength(2);
+      }
+      expect(meta.clips.idle.pixelsPerMetre).toBeGreaterThan(meta.clips.cheer.pixelsPerMetre * 1.3);
+      const tallest = (name: string) =>
+        Math.max(...meta.clips[name].frames.flat().map((rect) => {
+          const [top, bottom] = opaqueRows(crop(sheet, rect));
+          return bottom - top + 1;
+        }));
+      for (const name of ["idle", "run"]) {
+        expect(tallest(name) / 32, name).toBeGreaterThan(0.65);
+        expect(tallest(name) / 32, name).toBeLessThan(0.88);
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "rig: parts that share a textured, toned hue share its materials and textures, one per tone",
+    async () => {
+      const root = workspace({ "textured-rig": TEXTURED_RIG }, TEXTURE_STYLE);
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout)["textured-rig"]?.result, built.stdout).toBe("PASS");
+      const doc = await new NodeIO().readBinary(new Uint8Array(readFileSync(out(root, "textured-rig.glb"))));
+      const textured = doc.getRoot().listMaterials().filter((material) => material.getBaseColorTexture());
+      expect(textured.map((material) => material.getName()).sort()).toEqual(["orange+specks", "orange-light+specks", "orange-shade+specks"]);
+      expect(doc.getRoot().listTextures()).toHaveLength(3);
+    },
+    SLOW,
+  );
+
+  it(
+    "sprites: a rigged creature's sheet has the four library clips in order, its module's overrides in their place, then its other clips; export const sprites picks which clips, in its order",
+    () => {
+      const root = workspace({ "only-idle": ONLY_IDLE, picky: PICKY }, { ...STYLE, sprites: { directions: 1 } });
+      const run = npmRun(root, "creatures:sprites", "only-idle", "picky");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = (id: string): SpriteSheet => JSON.parse(readFileSync(out(root, `${id}-sprites.json`), "utf8"));
+      expect(Object.keys(sheet("only-idle").clips)).toEqual(["idle", "popout", "happy", "react", "wave"]);
+      expect(sheet("only-idle").clips.idle.frames[0]).toHaveLength(4);
+      expect(Object.keys(sheet("picky").clips)).toEqual(["run", "react"]);
+    },
+    SLOW,
+  );
+
+  it(
+    "sprites: a textured rigged creature's popout starts at scale 0 as an empty frame, then shows",
+    () => {
+      const root = workspace({ "textured-rig": HIDDEN_START }, { ...TEXTURE_STYLE, sprites: { directions: 1 } });
+      const run = npmRun(root, "creatures:sprites", "textured-rig");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = decodePng(new Uint8Array(readFileSync(out(root, "textured-rig-sprites.png"))));
+      const meta: SpriteSheet = JSON.parse(readFileSync(out(root, "textured-rig-sprites.json"), "utf8"));
+      const frames = meta.clips.popout.frames[0];
+      expect(crop(sheet, frames[0]).alpha.some(Boolean)).toBe(false);
+      expect(crop(sheet, frames.at(-1)!).alpha.some(Boolean)).toBe(true);
     },
     SLOW,
   );
