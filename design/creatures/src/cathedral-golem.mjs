@@ -26,7 +26,7 @@ const HOOD = { offset: 0.024, tube: 0.01 };
 /** The tracery ring in the arch head, its round pane the window-eye's glint. */
 const ROSE = { radius: 0.021, tube: 0.005, y: 0.05 };
 const SMILE = { size: 0.038, drop: 0.042, z: 0.082 };
-/** The face pivots on the window's sill, so a blink shuts the window-eye down onto it. */
+/** The face and its eyes (the window and its glint) pivot on the window's sill, so a blink shuts the window-eye down onto it. */
 const LID = { y: WINDOW.sill, z: WINDOW.z };
 const PINNACLE = { x: 0.146, shaft: 0.05, spire: 0.058, finial: 0.011 };
 const MOSS = [
@@ -244,7 +244,10 @@ export default function build({ THREE, kit }) {
   const glint = kit.sphere(ROSE.radius - ROSE.tube, "white-light", { detail: 0 });
   glint.scale.z = 0.3;
   glint.position.set(0.004, spring + ROSE.y + 0.003, WINDOW.z + 0.004);
-  face.add(glass, glint);
+  const eyes = new THREE.Group();
+  eyes.name = "eyes";
+  eyes.add(glass, glint);
+  face.add(eyes);
   const s = SMILE.size;
   for (const [bw, x, y] of [
     [0.9 * s, 0, 0],
@@ -263,7 +266,7 @@ export default function build({ THREE, kit }) {
   root.updateWorldMatrix(true, true);
   const rig = part(THREE, root, "body", new THREE.Vector3(), [stone, moss]);
   const lid = new THREE.Vector3(0, LID.y, LID.z);
-  for (const child of face.children) child.position.sub(lid);
+  for (const child of [...face.children, ...eyes.children]) if (child !== eyes) child.position.sub(lid);
   face.position.copy(lid);
   rig.attach(face);
   for (const { side, parts, base } of pinnacles) part(THREE, rig, `extra-pinnacle-${side > 0 ? "l" : "r"}`, base, parts);

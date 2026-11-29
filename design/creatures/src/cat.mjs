@@ -50,7 +50,7 @@ const NECK = [0, HEAD.y - 0.1, HEAD.z - 0.01];
 export const motion = { amplitude: 0.8, tempo: 1.1, weight: 0.8 };
 
 const IDLE = 60;
-/** The face's blink: its height squeezed to 0.1 for 2 frames from clip time `at`. */
+/** The eyes' blink: their height squeezed to 0.1 for 2 frames from clip time `at`, the mouth left still. */
 const blink = (at) => [0, 1, 2, 3].map((k) => ({ at: at + k / IDLE, scale: [1, k === 1 || k === 2 ? 0.1 : 1, 1], ease: "linear" }));
 /** An ear's twitch at clip time `at`: a quick flick back and out (`sign` = outwards), a small rebound, and still. */
 const twitch = (at, sign) => [
@@ -83,7 +83,7 @@ export const clips = {
           { at: 1, rotation: [0, 0, 0] },
         ],
       },
-      face: blink(0.62),
+      eyes: blink(0.62),
       "ear-l": twitch(0.36, -1),
       "ear-r": twitch(0.78, 1),
       "extra-tail": { offset: 6 / IDLE, keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0.12, 0.06] }, { at: 1, rotation: [0, 0, 0] }] },

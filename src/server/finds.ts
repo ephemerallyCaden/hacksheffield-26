@@ -10,7 +10,7 @@ import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catal
 import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
 import { CATEGORY_ROLE } from "../../contracts/role";
-import type { Tier } from "../../contracts/tier";
+import { Tier } from "../../contracts/tier";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { loadEnv, type EnvSource } from "@/server/env";
@@ -82,6 +82,22 @@ function resolveLocal(outcome: Extract<ClassifyOutcome, { status: "classified" }
   const species = catalogue.find((entry) => entry.kind === "species" && entry.id === speciesId);
   if (species) return species;
   return catalogue.find((entry) => entry.kind === "family" && entry.family === family) ?? null;
+}
+
+/**
+ * The tier `DEMO_FORCE_TIER` (`<speciesId>=<tier>,…`) forces for a Local, honoured only under `DEMO_MODE`, for filming
+ * (#329); null when nothing is forced.
+ */
+function forcedTier(env: EnvSource, localId: string): Tier | null {
+  const { DEMO_MODE, DEMO_FORCE_TIER } = loadEnv(env);
+  if (!DEMO_MODE || !DEMO_FORCE_TIER) return null;
+  for (const pair of DEMO_FORCE_TIER.split(",")) {
+    const [id, tier] = pair.split("=").map((part) => part.trim());
+    if (id !== localId) continue;
+    const parsed = Tier.safeParse(tier);
+    if (parsed.success) return parsed.data;
+  }
+  return null;
 }
 
 /** The species a detector-placed "!" names, trusted without asking the AI (#307); null for a tapped "!". */
@@ -158,13 +174,13 @@ async function isFirstInPlace(db: Db, playerId: string, placeName: string, env: 
   return true;
 }
 
-/** Whether another of the player's finds (never this one) already met this Local in this hex. */
-async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry, findId: string): Promise<boolean> {
-  const rows = await db.query(
-    "select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 and id <> $4 limit 1",
-    [playerId, h3, local.id, findId],
+/** How many of the player's other finds (never this one) already met this Local, in any hex. */
+async function earlierMeetings(db: Db, playerId: string, local: CatalogueEntry, findId: string): Promise<number> {
+  const [row] = await db.query<{ count: number | string }>(
+    "select count(*) as count from finds where player_id = $1 and local_id = $2 and id <> $3",
+    [playerId, local.id, findId],
   );
-  return rows.length > 0;
+  return Number(row?.count ?? 0);
 }
 
 /**
@@ -237,22 +253,25 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   let waypoints = 0;
   if (!local) {
     result = { status: "miss" };
-  } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
-    result = { status: "duplicate" };
   } else {
+    const timesMet = (await earlierMeetings(db, player.id, local, findId)) + 1;
+    const repeat = timesMet > 1;
     const seed = deps.seed ?? seedOf(request.clientId);
-    const drops = rollLoot({
-      catalogue,
-      family: local.family,
-      metFamilies: await metFamilies(db, catalogue, player.id),
-    });
-    if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
+    const drops = repeat
+      ? []
+      : rollLoot({ catalogue, family: local.family, metFamilies: await metFamilies(db, catalogue, player.id) });
+    if (!repeat && hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));
     }
     const progression = await loadProgression();
     const tierOf = (rollSeed: number): Tier =>
       rollTier({ progression, seed: rollSeed, rarity: hex.rarity, category: local.family, offline: request.offline });
     tier = tierOf(seed);
+    const forced = forcedTier(env, local.id);
+    if (forced) {
+      console.info(`[demo] tier forced: ${local.id} → ${forced}`);
+      tier = forced;
+    }
     const loot = drops.map((item, i) => ({ ...item, tier: tierOf(seed + 1 + i) }));
 
     const before = await getProgress(db, catalogue, player.id);
@@ -264,7 +283,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       isNewArea: !before.met.some((met) => cellToParent(met.h3, AREA_RESOLUTION) === area),
       repeatsOfSpecies: before.met.filter((met) => met.localId === local.id).length,
     });
-    waypoints = progression.waypointsPerTier[tier] * (request.offline ? progression.offGridMultiplier : 1);
+    waypoints = repeat ? 0 : progression.waypointsPerTier[tier] * (request.offline ? progression.offGridMultiplier : 1);
     const totalXp = before.xp + xpGained;
     const role = CATEGORY_ROLE[local.family];
     const roleCounts = { ...before.roleCounts, [role]: before.roleCounts[role] + 1 };
@@ -291,10 +310,16 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         roleCount: roleCounts[role],
         title,
         titleChanged: title !== titleFor(before.roleCounts),
+        timesMet,
+        repeat,
       },
     };
+  }
+
+  const loot = result.status === "local" ? (result.local?.loot ?? []) : [];
+  await db.transaction(async (tx) => {
     for (const item of loot) {
-      await db.query("insert into loot (player_id, find_id, kind, loot_id, name, tier) values ($1, $2, $3, $4, $5, $6)", [
+      await tx.query("insert into loot (player_id, find_id, kind, loot_id, name, tier) values ($1, $2, $3, $4, $5, $6)", [
         player.id,
         findId,
         item.kind,
@@ -303,16 +328,15 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         item.tier,
       ]);
     }
-  }
-
-  await db.query(
-    `with paid as (
-       update finds set local_id = $1, tier = $2, xp = $3, waypoints = $4, result = $5::jsonb
-        where id = $6 and result is null
-        returning player_id, waypoints
-     )
-     update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
-    [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
-  );
+    await tx.query(
+      `with paid as (
+         update finds set local_id = $1, tier = $2, xp = $3, waypoints = $4, result = $5::jsonb
+          where id = $6 and result is null
+          returning player_id, waypoints
+       )
+       update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
+      [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
+    );
+  });
   return Response.json(result);
 }

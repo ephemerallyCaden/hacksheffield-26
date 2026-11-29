@@ -61,7 +61,7 @@ The checks are:
 | `validator` | glTF-Validator reports no errors |
 | `viro` | there is one root node, named after the id, with no vertex colours and no extension but `KHR_materials_unlit`, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0`. No skins or morph targets; animations are named `idle`, `popout`, `happy` or `react` (the ones the app plays) and move rig parts by translation, rotation and scale only |
 | `palette` | the art follows AGENTS.md P3, with colours measured in OKLCH. Every ramp the body uses has a `-shade` that isn't grey (chroma ≥ 0.03), isn't near-black (lightness ≥ 0.25), and turns at least 8° in hue from its base (unless the base is itself near-neutral, like `white`). No texture layer is `grime`, `scuffs` or `grain`, has a feature `size` under 0.012 m, or uses ink or a grey (white and cream are fine). Ink (the face and outline colour) appears only in the face and the outline. Each failure names the entry. |
-| `motion` | in every animation, the lowest point stays within `baseTolerance` m of where it rests (the feet stay planted), except during the animation's `jumps`; and squash and stretch keep each part's volume within 10% (a scale whose axes differ by more than 2% must multiply to 1 ± 0.1). The face is exempt, so it can blink. Each failure names the clip. |
+| `motion` | in every animation, the lowest point stays within `baseTolerance` m of where it rests (the feet stay planted), except during the animation's `jumps`; and squash and stretch keep each part's volume within 10% (a scale whose axes differ by more than 2% must multiply to 1 ± 0.1). The face and its eyes are exempt, so they can blink. Each failure names the clip. |
 | `triangles` | the triangle count, outline aside, is within `budgets.triangles`; the outline's triangles are reported apart |
 | `materials` | the material count is within `budgets.materials` |
 | `kb` | the file size is within `budgets.kb` |
@@ -113,7 +113,7 @@ Every shape helper takes `{ glow: true }` among its options for the colour's glo
 | `kit.jitter(object, amount)` | `object`, with every vertex moved by up to `amount` m in `object`'s space (default `style.jitter`; 0 in voxel mode). It is seeded and crack-free across the meshes in `object`, and leaves any face alone. |
 | `kit.deform(object, fn)` | `object`, reshaped: `fn(vertex)` gets each vertex as a `THREE.Vector3` in `object`'s space and changes it in place, or returns a new one. Like `kit.jitter` it is deterministic and crack-free: `fn` runs once per distinct position, in a fixed order, and vertices that meet share the result, even across meshes, so `fn` may use `kit.random()`. It leaves any face alone. |
 | `kit.random()` | a seeded float in [0, 1) |
-| `kit.face({ x, y, z, tilt, spacing, size, mouth, colour })` | a `face` group: eyes and a mouth (`"smile"`, `"line"`, `"o"`, `"none"`) in the style's face type (`dots` or `pixel`), facing +Z. `tilt` leans it back, in radians, to sit on a sloped surface. Every creature needs one, because the `facing` check looks for it. |
+| `kit.face({ x, y, z, tilt, spacing, size, mouth, colour })` | a `face` group: eyes (in an `eyes` group on the eye line, the face's origin, so a blink scales only them) and a mouth (`"smile"`, `"line"`, `"o"`, `"none"`) in the style's face type (`dots` or `pixel`), facing +Z. `tilt` leans it back, in radians, to sit on a sloped surface. Every creature needs one, because the `facing` check looks for it. |
 | `kit.voxels(layers, legend, { size })` | a voxel model. `layers` runs bottom to top; each layer is an array of strings with rows from back to front and characters from left to right. `legend` maps a character to a colour, and `.` or a space is empty. It is centred, with its base at y = 0. |
 | `kit.mergeByMaterial(object)` | one mesh per material, keeping the face apart; toned parts stay toned |
 | `kit.outline(object, { thickness, colour })` | an inverted-hull outline for `object`; add it under the same parent. It goes into the GLB's `outline` node, like `style.outline.enabled`'s hull. |
@@ -149,14 +149,15 @@ are exported exactly as before.
 
 A creature is rigged when it has rigid named parts, each a group pivoting at its joint, named by the convention in
 `design/ANIMATION.md`:
-- `body` (pivot at the base centre, on the ground), `head` and `face`;
+- `body` (pivot at the base centre, on the ground), `head` and `face`, with `eyes` inside the face (pivot on the eye
+  line; `kit.face` makes it), which every blink scales so the mouth stays still;
 - `ear-l`, `ear-r`, `arm-l`, `arm-r`, `leg-l` and `leg-r`;
 - the joints `forearm-l` and `forearm-r`, inside `arm-*` and pivoting at the elbow, and `shin-l` and `shin-r`, inside
   `leg-*` and pivoting at the knee (a joint anywhere else is an error);
 - `extra-<name>`.
 
-A part name is used once. Any other track name is an error. A module whose only part is the face (made by `kit.face`)
-isn't rigged, and builds exactly as before.
+A part name is used once. Any other track name is an error. A module whose only parts are the face and its eyes (made
+by `kit.face`) isn't rigged, and builds exactly as before.
 
 A rigged creature's GLB keeps each part as its own node, under its parent part, at its pivot, with its meshes merged
 by material within the part and an `outline` child of its own. Meshes outside every part go into the `body`. The GLB
@@ -207,7 +208,8 @@ animated part's local translation, rotation (a quaternion) and scale: the TRS ke
 
 Every rigged creature gets `idle`, `popout`, `happy` and `react` (`tools/creatures/clips.mjs`), built for whichever
 parts it has, in the motion language of `design/ANIMATION.md`:
-- `idle` (loop, 2.5 s): a 1.04 breath, a head sway and a blink.
+- `idle` (loop, 2.5 s): a 1.04 breath, a head sway and a blink. Every blink scales `eyes` (or the `face` of a creature
+  without an eyes part), so the mouth stays still.
 - `popout` (one-shot, 1.2 s): it grows in from nothing, squashes to 0.7, stretches to 1.3 on the way up, lands at 0.8,
   bounces twice and settles, turning to the camera as it lands.
 - `happy` (one-shot, 0.8 s): two hops, the second smaller.

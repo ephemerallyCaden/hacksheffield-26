@@ -389,7 +389,7 @@ export const clips = {
           [24, { rotation: [0, 0, 0.04] }],
         ]),
       },
-      face: keyed(IDLE, [
+      eyes: keyed(IDLE, [
         [15, { scale: [1, 1, 1], ease: "linear" }],
         [16, { scale: [1, 0.1, 1] }],
         [17, { scale: [1, 0.1, 1], ease: "linear" }],
@@ -471,7 +471,7 @@ export const clips = {
           [18, [0, 0, 0]],
         ]),
       },
-      face: [
+      eyes: [
         { at: at(5), scale: [1, 1, 1] },
         { at: at(6), scale: [1, 0.4, 1] },
         { at: at(9), scale: [1, 0.4, 1] },

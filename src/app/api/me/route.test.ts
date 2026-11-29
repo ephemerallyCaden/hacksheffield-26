@@ -112,6 +112,47 @@ describe("GET /api/me", () => {
   });
 });
 
+describe("Meet a Local again: a repeat find pops out and counts (#308)", () => {
+  test("PlayerProfile.locals[] (MetLocal) gains timesMet, and GET /api/me returns it, counted from the player's finds of that Local", async () => {
+    const db = sharedDb;
+    const player = await getOrCreatePlayer(db, DEVICE_ID);
+    const finds = [
+      { clientId: "b1000000-0000-4000-8000-000000000001", h3: "89195da49b7ffff", localId: "traffic-cone" },
+      { clientId: "b1000000-0000-4000-8000-000000000002", h3: "89195da49b7ffff", localId: "traffic-cone" },
+      { clientId: "b1000000-0000-4000-8000-000000000003", h3: "89195da49a3ffff", localId: "traffic-cone" },
+      { clientId: "b1000000-0000-4000-8000-000000000004", h3: "89195da49a3ffff", localId: "rubber-duck" },
+    ];
+    for (const [i, find] of finds.entries()) {
+      await seedFind(db, player.id, { ...find, takenAt: `2026-11-28T1${i}:00:00Z` }, []);
+    }
+    const other = await getOrCreatePlayer(db, "4a3c9d2f-0e5b-4c8f-9b7a-2d3e4f5a6b7c");
+    await seedFind(
+      db,
+      other.id,
+      {
+        clientId: "b1000000-0000-4000-8000-000000000005",
+        h3: "89195da49b7ffff",
+        localId: "traffic-cone",
+        takenAt: "2026-11-28T15:00:00Z",
+      },
+      [],
+    );
+
+    const res = await handleGetMe(new Request(URL_ME, { headers: { "X-Device-Id": DEVICE_ID } }), {
+      db,
+      catalogue: CATALOGUE,
+    });
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    expect(PlayerProfile.safeParse(body).error).toBeUndefined();
+    const profile = PlayerProfile.parse(body);
+
+    expect(profile.locals.map((local) => local.localId).sort()).toEqual(["rubber-duck", "traffic-cone"]);
+    expect(profile.locals.find((local) => local.localId === "traffic-cone")).toMatchObject({ timesMet: 3 });
+    expect(profile.locals.find((local) => local.localId === "rubber-duck")).toMatchObject({ timesMet: 1 });
+  });
+});
+
 /** Sheffield Cathedral's res-9 cell (design/map/DEMO-AREA.md); its centre is at about E 435400, N 387480. */
 const CATHEDRAL_H3 = "8919420c973ffff";
 
