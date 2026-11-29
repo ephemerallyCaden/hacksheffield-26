@@ -1,5 +1,7 @@
 # Android assets
 
+At prebuild, `plugins/with-android-assets.js` copies every `.onnx` here into the APK's `assets/models/`, where `@reactvision/react-viro-onnx` resolves `model="<name>"` to `models/<name>.onnx`.
+
 ## `yoloe-26n-text.onnx`: the "!" marker detector (#8)
 On-device YOLOE model for `<ViroObjectDetector model="yoloe-26n-text" mode="prompt-free" />` (`@reactvision/react-viro-onnx` 1.1.0). It detects only these classes, baked into the detection head at export time:
 
