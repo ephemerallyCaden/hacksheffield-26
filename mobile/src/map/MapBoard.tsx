@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, type StyleProp, type ViewStyle } from "react-native";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
+import { PixelInk } from "../render/PixelInk";
 import type { Atlas as TileAtlas, Board } from "./board";
 import type { Sprite } from "./draw";
 import { leanTarget, springStep, sway, type GrassClump, type Spring } from "./grass";
@@ -96,25 +97,32 @@ type MapBoardProps = {
   /** Screen points per board pixel, and where the board's origin sits on screen. */
   zoom: number;
   offset: { x: number; y: number };
+  /** The canvas in dp, the art pixel in dp, and the ink, for the world's post-process (../render/PixelInk). */
+  size: { width: number; height: number };
+  pixelSize: number;
+  ink: string;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
  * The hex board from the tile atlas, with the player drawn between the hexes behind it and those in front, and the
- * tall grass leaning away from the player on springs, swaying gently, and still when the phone asks for reduced motion.
+ * tall grass leaning away from the player on springs, swaying gently, and still when the phone asks for reduced motion,
+ * pixelated and inked as one world layer.
  */
-export function MapBoard({ tiles, figure, layers, player, walker, background, zoom, offset, style }: MapBoardProps) {
+export function MapBoard({ tiles, figure, layers, player, walker, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
   const angles = useGrassAngles(walker, useReduceMotion());
   return (
     <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
-      <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
-        <Sprites image={tiles} sprites={layers.behind} />
-        <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
-        <Sprites image={figure} sprites={[player]} />
-        <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
-        <Sprites image={tiles} sprites={layers.front} />
-      </Group>
+      <PixelInk size={size} anchor={offset} pixelSize={pixelSize} ink={ink}>
+        <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
+          <Sprites image={tiles} sprites={layers.behind} />
+          <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
+          <Sprites image={figure} sprites={[player]} />
+          <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
+          <Sprites image={tiles} sprites={layers.front} />
+        </Group>
+      </PixelInk>
     </Canvas>
   );
 }
