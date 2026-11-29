@@ -66,6 +66,13 @@ describe("the map's revealed-hex overlay (#16)", () => {
     expect(behind.filter((sprite) => sprite.rect === atlas.overlays.hint![0] || sprite.rect === atlas.overlays.deadzone![0])).toHaveLength(2);
   });
 
+  it("lists the tall grass of revealed hexes only, before or after the player by its base (#241)", () => {
+    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0 });
+    const grass = [clump("a", 9), clump("b", 15), clump("c", 18)];
+    const { grass: drawn } = drawBoard({ ...BOARD, grass }, ATLAS, { revealed: new Set(["a", "b"]), player: { base: 12 } });
+    expect(drawn).toEqual({ behind: [grass[0]], front: [grass[1]] });
+  });
+
   it("draws the props and fog of hexes in front of the player after it, and the rest before it", () => {
     const { behind, front } = drawBoard(BOARD, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
     expect(behind).toEqual([

@@ -1,4 +1,5 @@
 import type { Atlas, Board, BoardHex, Rect, Side } from "./board";
+import type { GrassClump } from "./grass";
 
 /** One atlas frame drawn on the board: `rect` in the atlas, its top-left at (`x`, `y`) in board pixels, `scale` times its size. */
 export type Sprite = { rect: Rect; x: number; y: number; scale?: number };
@@ -25,7 +26,7 @@ const lowLying = (style: string) => style === "shore" || style.startsWith("bank-
  * (and the player's glow), then every hex's height edges and props, or fog over a hex not yet revealed. `behind` is
  * drawn before the player and `front` after.
  */
-export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind: Sprite[]; front: Sprite[] } {
+export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } } {
   const [ax, ay] = atlas.anchor;
   const at = (rect: Rect, x: number, y: number): Sprite => ({ rect, x: x - ax, y: y - ay });
   const sideOf = (side: Side) => atlas.sides.indexOf(side);
@@ -65,5 +66,5 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
     }
     washes(hex, into);
   }
-  return { behind, front };
+  return { behind, front, grass: { behind: [], front: [] } };
 }
