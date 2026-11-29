@@ -101,8 +101,9 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
   const { smooth } = map.render;
   let next = IDS.next;
   // Each object's ID: a tile's ground is the ground; one ID each for a tile's other top-level parts (a house, a tree,
-  // a tuft), for a sprite (a clump of tall grass, its blades and all), for an edge style's pieces but their ground (so
-  // a cliff runs on round a hex and down its steps unbroken), and one for every bank.
+  // a tuft), back to front, as the post-process wants them in draw order (it inks the larger ID's side); one for a
+  // sprite (a clump of tall grass, its blades and all), for an edge style's pieces but their ground (so a cliff runs
+  // on round a hex and down its steps unbroken), and one for every bank.
   const objects = new Map();
   const idOf = (key) => {
     if (!objects.has(key)) objects.set(key, next++);
@@ -116,6 +117,19 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
     let part = mesh;
     while (part.parent !== piece) part = part.parent;
     return idOf(part);
+  };
+  /** Numbers a tile piece's top-level parts but its ground back to front: by where they stand, north to south, then west to east. */
+  const rankParts = (piece) => {
+    piece.updateWorldMatrix(true, true);
+    const standing = piece.children.filter((part) => {
+      let found = false;
+      part.traverse((node) => {
+        if (node.isMesh && !inPart(node, piece, GROUND)) found = true;
+      });
+      return found;
+    });
+    const at = new Map(standing.map((part) => [part, new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3())]));
+    for (const part of standing.sort((a, b) => at.get(a).z - at.get(b).z || at.get(a).x - at.get(b).x)) idOf(part);
   };
   /**
    * The meshes of `piece` that `keep` picks, rendered with `options`, and with `smooth` their object
@@ -176,6 +190,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites 
     const [whole, grounds, props] = [[], [], []];
     for (const piece of row.pieces) {
       const isGround = (node) => inPart(node, piece, GROUND);
+      rankParts(piece);
       const ids = objectId(row, piece);
       grounds.push(await render(piece, row.id, border, isGround, ids));
       props.push(await render(piece, row.id, settings, (node) => !isGround(node), ids));

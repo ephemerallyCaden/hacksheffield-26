@@ -99,6 +99,21 @@ export default function build({ THREE, kit, tile }) {
 }
 `;
 
+// Three posts in a row from north (behind) to south (in front), added front first: their IDs go back to front (#241).
+const POSTS = `
+export const meta = { id: "posts", name: "Posts", variants: 1 };
+export default function build({ THREE, kit, tile }) {
+  const root = new THREE.Group();
+  root.add(tile.ground("grass"));
+  for (const z of [0.14, 0, -0.14]) {
+    const post = kit.box(0.05, 0.05, 0.05, "log");
+    post.position.set(0, 0.025, z);
+    root.add(kit.tone(post));
+  }
+  return root;
+}
+`;
+
 type Rect = { x: number; y: number; w: number; h: number };
 type Atlas = {
   frame: [number, number];
@@ -416,6 +431,30 @@ describe("object-ID atlas (#241)", () => {
         });
       }
       expect(seen.size).toBeGreaterThanOrEqual(2 + 3);
+    },
+    SLOW,
+  );
+
+  it(
+    "a tile's objects take IDs in draw order, back to front, so the post-process inks the one in front",
+    () => {
+      const smooth = { ...MAP_STYLE, render: { ...MAP_STYLE.render, smooth: true } };
+      const root = workspace({ posts: POSTS }, smooth);
+      const run = npmRun(root, "map:tiles");
+      expect(run.code, run.output).toBe(0);
+      const ids = decodePng(readFileSync(out(root, "tiles-ids.png")));
+      const meta: Atlas & { layers: { props: Record<string, Rect[]> } } = JSON.parse(readFileSync(out(root, "tiles.json"), "utf8"));
+      const frame = crop(ids, meta.layers.props.posts[0]);
+      const rows = new Map<number, number[]>();
+      for (let i = 0; i < frame.width * frame.height; i++) {
+        if (!frame.alpha[i]) continue;
+        const id = (frame.rgb[i * 3] << 16) | (frame.rgb[i * 3 + 1] << 8) | frame.rgb[i * 3 + 2];
+        rows.set(id, [...(rows.get(id) ?? []), Math.floor(i / frame.width)]);
+      }
+      expect(rows.size).toBe(3);
+      // By ID, the posts' mean rows run down the screen: north (behind) first.
+      const meanRows = [...rows].sort(([a], [b]) => a - b).map(([, ys]) => ys.reduce((sum, y) => sum + y, 0) / ys.length);
+      expect(meanRows).toEqual([...meanRows].sort((a, b) => a - b));
     },
     SLOW,
   );
