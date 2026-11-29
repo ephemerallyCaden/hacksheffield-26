@@ -27,7 +27,7 @@ Run these from the repo root.
 | `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, outline triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
 | `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. A rigged creature plays its idle there, with a button per clip in its GLB (played with three.js `AnimationMixer`: loops repeat, one-shots play once). Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
-| `npm run creatures:sprites -- <id> …` | Renders every clip of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. With no ids it does every module with clips or a rig; a rigged module without clips gets the [clip library](#the-clip-library)'s. The same input gives the same bytes. |
+| `npm run creatures:sprites -- <id> …` | Renders the clips of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. A rigged creature's sheet has the four [library clips](#the-clip-library) in order (or the module's own clips of those names), then the module's other clips; one without a rig has its module's clips. `export const sprites = { clips: ["idle", "run"] }` picks which clips, in that order. With no ids it does every module with clips or a rig. The same input gives the same bytes. |
 
 The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their
 size and background are set by `style.render`. The lighting is for painted art, and the gallery uses the same: a high
@@ -219,7 +219,8 @@ export const motion = { amplitude: 1.2, tempo: 0.9, wobble: 0.5, weight: 1.5 };
 - `wobble` (0–1, default 0): clumsy sway on the head.
 - `weight` (0.5–2, default 1): heavier is slower, hops lower and squashes less.
 
-A module clip with one of the four names replaces the library's. Its other clips go to the sprite sheets only.
+A module clip with one of the four names replaces the library's. Its other clips go to the sprite sheets only, after
+the four (or just the clips `export const sprites` lists).
 
 In the GLB, each clip is a glTF animation with a channel per moved part for translation, rotation and scale. The
 channels hold the part's pose relative to its parent part, sampled at 30 fps and interpolated linearly. Each
