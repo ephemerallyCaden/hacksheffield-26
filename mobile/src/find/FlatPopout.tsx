@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { BOB_HEIGHT, keyMs, LOCAL_HEIGHT, POPOUT_KEYS, type PopoutKey } from "./popout";
 
@@ -25,11 +25,9 @@ const EASINGS: Record<PopoutKey["easing"], (t: number) => number> = {
  */
 export function FlatPopout({ sprite, at, onSettled }: Props) {
   const first = POPOUT_KEYS[0];
-  const scaleX = useRef(new Animated.Value(first.scaleXZ)).current;
-  const scaleY = useRef(new Animated.Value(first.scaleY)).current;
-  const lift = useRef(new Animated.Value(0)).current;
-  const settled = useRef(onSettled);
-  settled.current = onSettled;
+  const [scaleX] = useState(() => new Animated.Value(first.scaleXZ));
+  const [scaleY] = useState(() => new Animated.Value(first.scaleY));
+  const [lift] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const steps = POPOUT_KEYS.slice(1).map((key, i) => {
@@ -47,7 +45,7 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
     console.log("AR-FIND flat popout");
     Animated.sequence(steps).start(({ finished }) => {
       if (!finished) return;
-      settled.current();
+      onSettled();
       bobbing.start();
     });
     return () => {
@@ -55,7 +53,7 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
       scaleY.stopAnimation();
       lift.stopAnimation();
     };
-  }, [lift, scaleX, scaleY]);
+  }, [lift, onSettled, scaleX, scaleY]);
 
   const transform = [{ translateY: lift }, { scaleX }, { scaleY }];
   return (

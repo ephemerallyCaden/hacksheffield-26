@@ -41,8 +41,6 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 
 export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
   const [p, setP] = useState(0);
   const current = useRef(0);
-  const done = useRef(onResolved);
-  done.current = onResolved;
 
   useEffect(() => {
     const start = Date.now();
@@ -54,7 +52,7 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
         current.current = from + (1 - from) * easeInOut(k);
         setP(current.current);
         if (k === 1) {
-          done.current();
+          onResolved();
           return;
         }
       } else {
@@ -65,7 +63,7 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [resolved]);
+  }, [onResolved, resolved]);
 
   return (
     <View style={styles.scrim} pointerEvents="none">
@@ -85,7 +83,7 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
 }
 
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(43, 33, 64, 0.55)" },
+  scrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(43, 33, 64, 0.55)" },
   print: { padding: 12, backgroundColor: PAPER, borderWidth: 1.5, borderColor: INK },
   well: { width: 220, height: 293, backgroundColor: PAPER, overflow: "hidden" },
   image: { width: "100%", height: "100%" },

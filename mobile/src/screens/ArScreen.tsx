@@ -66,7 +66,7 @@ const API: ApiClient = {
   store: Storage,
 };
 
-const CATALOGUE = catalogue as ReadonlyArray<{ id: string; model: string; sprite: string }>;
+const CATALOGUE = catalogue as readonly { id: string; model: string; sprite: string }[];
 
 type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 
@@ -160,10 +160,12 @@ function MarkerAr({ navigate }: Props) {
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
   const findRef = useRef(find);
-  findRef.current = find;
   const screen = useWindowDimensions();
   const screenRef = useRef(screen);
-  screenRef.current = screen;
+  useEffect(() => {
+    findRef.current = find;
+    screenRef.current = screen;
+  }, [find, screen]);
   const { beforeInteract, notice } = useFirstInteractNotice();
 
   /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */

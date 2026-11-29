@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import type { FindScreen } from "../api/finds";
 
@@ -18,7 +18,7 @@ const AMBER = "#F2A93B";
 
 /** One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5). */
 function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
-  const t = useRef(new Animated.Value(0)).current;
+  const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: 400, delay, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
   }, [delay, t]);
@@ -63,7 +63,7 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
 }
 
 const styles = StyleSheet.create({
-  drop: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between", paddingTop: 72, paddingBottom: 120, paddingHorizontal: 24 },
+  drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 72, paddingBottom: 120, paddingHorizontal: 24 },
   name: { fontSize: 32, fontWeight: "bold", color: PAPER, textAlign: "center", textShadowColor: INK, textShadowRadius: 6 },
   card: { gap: 12, padding: 16, borderWidth: 1.5, borderColor: INK, backgroundColor: PAPER },
   line: { fontSize: 20, color: INK },
