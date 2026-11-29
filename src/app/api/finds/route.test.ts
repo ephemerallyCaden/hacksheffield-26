@@ -1,13 +1,13 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { FindResult } from "../../../../contracts/find-result";
 import { HexInfoSample } from "../../../../contracts/hex-info";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
 import * as me from "@/app/api/me/route";
-import { classifySnapshot, type ClassifyOutcome } from "@/server/ai/classify";
+import { classifySnapshot } from "@/server/ai/classify";
 import { loadCatalogue } from "@/server/catalogue";
 import { getOrCreatePlayer, serverDb, type Db } from "@/server/db";
 import { handlePostFind } from "@/server/finds";
@@ -220,27 +220,6 @@ describe("POST /api/finds", () => {
 });
 
 describe("Under DEMO_MODE, a find for an unknown marker is a miss (#178)", () => {
-  function loggedLines(spies: Pick<MockInstance, "mock">[]): string[] {
-    return spies.flatMap((spy) => spy.mock.calls.map((args) => args.map(String).join(" ")));
-  }
-
-  test('Given DEMO_MODE=fixtures and marker: "unknown" (or any id with no fixture), when POST /api/finds runs, then it returns status: "miss" and logs one line saying no fixture matched', async () => {
-    for (const marker of ["unknown", "no-fixture-for-this-marker"]) {
-      const spies = [vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
-      try {
-        const res = await postFind(uuid(), fields({ marker }));
-        expect(res.status).toBe(200);
-        expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
-
-        const fixtureLines = loggedLines(spies).filter((line) => /fixture/i.test(line) && line.includes(marker));
-        expect(fixtureLines).toHaveLength(1);
-        expect(fixtureLines[0]).toMatch(/\bno\b/i);
-      } finally {
-        for (const spy of spies) spy.mockRestore();
-      }
-    }
-  });
-
   test('Given DEMO_MODE=fixtures and marker: "traffic-cone", it still returns the cone\'s Local', async () => {
     const res = await postFind(uuid(), fields({ marker: "traffic-cone" }));
     expect(res.status).toBe(200);
@@ -302,43 +281,8 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     expect(classifyMock).not.toHaveBeenCalled();
   });
 
-  test('Given a marker that is not a species (a tapped "!", e.g. unknown), then the server still classifies the snapshot with the AI as today (miss, family, screen and people flags)', async () => {
-    for (const marker of ["unknown", "screen", "synthetic-people"]) {
-      classifyMock.mockClear();
-      const res = await postFind(uuid(), fields({ marker }));
-      expect(res.status).toBe(200);
-      expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
-      expect(classifyMock).toHaveBeenCalledTimes(1);
-      expect(classifyMock.mock.calls[0]![1].marker.label).toBe(marker);
-    }
-
+  test("The tier roll, badges, Waypoints, XP and place line work for a trusted find (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
     const catalogue = await loadCatalogue();
-    const family = catalogue.find((entry) => entry.kind === "family")!;
-    classifyMock.mockClear();
-    classifyMock.mockResolvedValueOnce({
-      status: "classified",
-      result: {
-        object: "something odd",
-        speciesId: "none",
-        family: family.family,
-        confidence: 0.6,
-        evidence: "stub answer for a tapped marker",
-        provider: "gemini",
-        isScreen: false,
-        contentFlag: "ok",
-      },
-    } satisfies ClassifyOutcome);
-    const res = await postFind(uuid(), fields({ marker: "unknown" }));
-    expect(res.status).toBe(200);
-    const result = FindResult.parse(await res.json());
-    expect(result.status).toBe("local");
-    expect(result.local).toMatchObject({ localId: family.id, kind: "family" });
-    expect(classifyMock).toHaveBeenCalledTimes(1);
-  });
-
-  test("The tier roll, badges, Waypoints, XP and place line work the same for a trusted find as for a classified one (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
-    const catalogue = await loadCatalogue();
-    const cone = catalogue.find((entry) => entry.kind === "species" && entry.id === "traffic-cone")!;
     const facts = DIAMOND.placeFacts ?? [];
     expect(facts.length).toBeGreaterThan(0);
     const deps = { db, catalogue, seed: 42, now: () => new Date("2026-11-28T14:10:00Z") };
@@ -352,33 +296,31 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     const trusted = FindResult.parse(await trustedRes.json());
     expect(classifyMock).not.toHaveBeenCalled();
 
-    classifyMock.mockImplementation(async () => ({
-      status: "classified",
-      result: {
-        object: "traffic cone",
-        speciesId: "traffic-cone",
-        family: cone.family,
-        confidence: 0.9,
-        evidence: "stub answer for a tapped marker",
-        provider: "gemini",
-        isScreen: false,
-        contentFlag: "ok",
-      },
-    }));
-    const classifiedRes = await handlePostFind(findRequest(uuid(), fields({ h3: DIAMOND.h3, marker: "unknown" })), deps);
-    expect(classifiedRes.status).toBe(200);
-    const classified = FindResult.parse(await classifiedRes.json());
-    expect(classifyMock).toHaveBeenCalledTimes(1);
-
     expect(trusted.status).toBe("local");
-    expect(classified.status).toBe("local");
-    const economy = (r: FindResult) => {
-      const { tier, loot, waypoints, xpGained, totalXp, placeLore, stamp } = r.local!;
-      return { tier, loot, waypoints, xpGained, totalXp, placeLore, place: stamp.place };
-    };
-    expect(economy(trusted)).toEqual(economy(classified));
     expect(trusted.local?.loot.some((item) => item.kind === "badge")).toBe(true);
     expect(trusted.local?.placeLore).toBe(facts[0]!.text);
+  });
+});
+
+describe("A find whose marker isn't a species or family is a miss, never sent to the AI (#347)", () => {
+  beforeEach(() => {
+    classifyMock.mockClear();
+    classifyMock.mockImplementation(() => {
+      throw new Error("classifySnapshot must never be called from the find path");
+    });
+  });
+
+  afterEach(() => {
+    classifyMock.mockImplementation(classifier.actual);
+  });
+
+  test("Given a FindRequest whose marker is neither a catalogue species id nor a family id (e.g. a stale unknown from an older build's queue), when it's posted to POST /api/finds, then the answer is miss and classifySnapshot is never called", async () => {
+    for (const marker of ["unknown", "screen", "synthetic-people", "no-such-local"]) {
+      const res = await postFind(uuid(), fields({ marker }));
+      expect(res.status, `marker ${marker}`).toBe(200);
+      expect(FindResult.parse(await res.json()), `marker ${marker}`).toEqual({ status: "miss" });
+    }
+    expect(classifyMock).not.toHaveBeenCalled();
   });
 });
 
