@@ -24,7 +24,7 @@ import { MapBoard } from "../map/MapBoard";
 import { SHEFFIELD, cityCompletion } from "../map/city";
 import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
-import type { LatLng } from "../map/reveal";
+import { glidePose, positionAt, type Glide } from "../map/glide";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
@@ -93,22 +93,8 @@ let bubbleTimes: BubbleTimes = new Map();
 /** The HUD last drawn, so coming back from AR or the journal shows it at once while the profile reloads. */
 let lastHud: HudModel | undefined;
 
-/** The adventurer gliding from one position to the next. */
-type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
-
-function positionAt({ from, to, start, ms }: Glide, now: number): { position: LatLng; moving: boolean } {
-  const t = Math.min(1, Math.max(0, (now - start) / ms));
-  const position = { lat: from.lat + (to.lat - from.lat) * t, lng: from.lng + (to.lng - from.lng) * t };
-  return { position, moving: t < 1 && (from.lat !== to.lat || from.lng !== to.lng) };
-}
-
-/** Where the adventurer is at `now`, and its sprite frame: running while it glides, idle once it stands. */
-function poseAt(glide: Glide, clock: number) {
-  // A render can run before the next tick with a clock older than a glide that has just started: treat it as the start.
-  const now = Math.max(clock, glide.start);
-  const { position, moving } = positionAt(glide, now);
-  return { position, moving, frame: pose(sheet, { moving, direction: glide.direction, elapsedMs: moving ? now - glide.start : now }) };
-}
+/** Where the adventurer is at `now`, and its sprite frame, on the shipped sheet. */
+const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
 
 /**
  * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed

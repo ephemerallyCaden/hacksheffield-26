@@ -10,7 +10,7 @@ import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catal
 import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
 import { CATEGORY_ROLE } from "../../contracts/role";
-import type { Tier } from "../../contracts/tier";
+import { Tier } from "../../contracts/tier";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { loadEnv, type EnvSource } from "@/server/env";
@@ -82,6 +82,22 @@ function resolveLocal(outcome: Extract<ClassifyOutcome, { status: "classified" }
   const species = catalogue.find((entry) => entry.kind === "species" && entry.id === speciesId);
   if (species) return species;
   return catalogue.find((entry) => entry.kind === "family" && entry.family === family) ?? null;
+}
+
+/**
+ * The tier `DEMO_FORCE_TIER` (`<speciesId>=<tier>,…`) forces for a Local, honoured only under `DEMO_MODE`, for filming
+ * (#329); null when nothing is forced.
+ */
+function forcedTier(env: EnvSource, localId: string): Tier | null {
+  const { DEMO_MODE, DEMO_FORCE_TIER } = loadEnv(env);
+  if (!DEMO_MODE || !DEMO_FORCE_TIER) return null;
+  for (const pair of DEMO_FORCE_TIER.split(",")) {
+    const [id, tier] = pair.split("=").map((part) => part.trim());
+    if (id !== localId) continue;
+    const parsed = Tier.safeParse(tier);
+    if (parsed.success) return parsed.data;
+  }
+  return null;
 }
 
 /** The species a detector-placed "!" names, trusted without asking the AI (#307); null for a tapped "!". */
@@ -253,6 +269,11 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     const tierOf = (rollSeed: number): Tier =>
       rollTier({ progression, seed: rollSeed, rarity: hex.rarity, category: local.family, offline: request.offline });
     tier = tierOf(seed);
+    const forced = forcedTier(env, local.id);
+    if (forced) {
+      console.info(`[demo] tier forced: ${local.id} → ${forced}`);
+      tier = forced;
+    }
     const loot = drops.map((item, i) => ({ ...item, tier: tierOf(seed + 1 + i) }));
 
     const before = await getProgress(db, catalogue, player.id);
