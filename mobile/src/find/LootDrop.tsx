@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
-import type { FindScreen } from "../api/finds";
-import { dropLines } from "./drop";
-
-type Local = Extract<FindScreen, { screen: "popout" }>["local"];
+import { dropLines, type PoppedLocal } from "./drop";
 
 type Props = {
-  local: Local;
+  local: PoppedLocal;
   /** `false` while the Local is still popping out: only its name shows once it settles. */
   open: boolean;
   onDone: () => void;
