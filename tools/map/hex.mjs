@@ -4,6 +4,15 @@ import * as THREE from "three";
 /** The six sides of a flat-top hex, clockwise from north (−Z) seen from above. */
 export const SIDES = ["n", "ne", "se", "s", "sw", "nw"];
 
+/**
+ * The name of a ground mesh. The atlas renders a tile's or an edge piece's ground (what `tile.ground` makes, and the
+ * banks and shallows of a shoreline) as its own layer, with no solid ink rim, and everything else as props.
+ */
+export const GROUND = "ground";
+
+/** The tile id of water: land beside it gets a bank and the water a shoreline, never a height edge. */
+export const WATER = "water";
+
 const apothemOf = (radius) => (radius * Math.sqrt(3)) / 2;
 
 /** The corners of a flat-top hex of circumradius `radius`, anticlockwise from +X seen from above. */

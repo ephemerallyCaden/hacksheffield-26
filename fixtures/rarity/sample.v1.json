@@ -1,0 +1,635 @@
+[
+ {
+  "h3": "8919420c903ffff",
+  "rarity": 12,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "water",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "Nursery Street Pocket Park",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c907ffff",
+  "rarity": 33,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "signposts",
+   "public-sculpture-mosaic",
+   "statue-monument"
+  ],
+  "placeName": "Wharf House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c90bffff",
+  "rarity": 36,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings",
+   "public-sculpture-mosaic",
+   "signposts"
+  ],
+  "placeName": "Love Square",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c90fffff",
+  "rarity": 7,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "buildings",
+   "street-art-mural"
+  ],
+  "placeName": "Fitzalan Square",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c91bffff",
+  "rarity": 52,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "water",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "The Cathedral of Higher Praises Community Church",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c92bffff",
+  "rarity": 10,
+  "tier": "common",
+  "items": [
+   "street-furniture",
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "water",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Hallam Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c93bffff",
+  "rarity": 48,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "tree",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "buildings",
+   "water"
+  ],
+  "placeName": "Park Hill Residents Community Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c943ffff",
+  "rarity": 57,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "public-sculpture-mosaic",
+   "street-furniture",
+   "heritage-building",
+   "buildings"
+  ],
+  "placeName": "Krynkl",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c947ffff",
+  "rarity": 50,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "University of Sheffield International College",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c94bffff",
+  "rarity": 86,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "independent-shopfront"
+  ],
+  "placeName": "Shell",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c94fffff",
+  "rarity": 45,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "statue-monument",
+   "church-chapel"
+  ],
+  "placeName": "Edward Street Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c957ffff",
+  "rarity": 29,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "street-furniture",
+   "street-art-mural",
+   "water"
+  ],
+  "placeName": "City Life",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c963ffff",
+  "rarity": 2,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "buildings",
+   "water"
+  ],
+  "placeName": "Peace Gardens",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c967ffff",
+  "rarity": 19,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings",
+   "public-sculpture-mosaic",
+   "street-art-mural"
+  ],
+  "placeName": "Furnival Square",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c96bffff",
+  "rarity": 14,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "signposts",
+   "buildings",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Devonshire Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c96fffff",
+  "rarity": 26,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings",
+   "street-art-mural",
+   "signposts"
+  ],
+  "placeName": "Pound's Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c973ffff",
+  "rarity": 5,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "street-furniture",
+   "plaque",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Sheffield Cathedral",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c977ffff",
+  "rarity": 0,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "water",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "Winter Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c97bffff",
+  "rarity": 38,
+  "tier": "common",
+  "items": [
+   "tree",
+   "public-sculpture-mosaic",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "street-art-mural"
+  ],
+  "placeName": "Ryan Vintage",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb03ffff",
+  "rarity": 100,
+  "tier": "legendary",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Chapel Heights",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb07ffff",
+  "rarity": 64,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Weston Park Museum",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb0bffff",
+  "rarity": 95,
+  "tier": "legendary",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture"
+  ],
+  "placeName": "Cobden View",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb0fffff",
+  "rarity": 83,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "buildings"
+  ],
+  "placeName": "Sheffield University Management School",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb13ffff",
+  "rarity": 79,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "D.A.R.T. Electrical",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb17ffff",
+  "rarity": 69,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings"
+  ],
+  "placeName": "Crookes Valley Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb1bffff",
+  "rarity": 98,
+  "tier": "legendary",
+  "items": [
+   "tree",
+   "buildings"
+  ],
+  "placeName": "Westways Primary School",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb23ffff",
+  "rarity": 62,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "water"
+  ],
+  "placeName": "Sheffield Hallam University, Faculty of Development and Society",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb2bffff",
+  "rarity": 60,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront"
+  ],
+  "placeName": "Broompark Congregational Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb33ffff",
+  "rarity": 40,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "The Doctor's Orders",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb37ffff",
+  "rarity": 90,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Sheffield Institute for Translational Neuroscience",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb3bffff",
+  "rarity": 74,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "St Mark's",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb77ffff",
+  "rarity": 67,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Taptonholme",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb87ffff",
+  "rarity": 88,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "tree",
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "Ponderosa",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb8fffff",
+  "rarity": 93,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Northfield Nursing Home",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cba3ffff",
+  "rarity": 21,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "signposts"
+  ],
+  "placeName": "Leavygreave Road Pocket Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cba7ffff",
+  "rarity": 24,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "buildings",
+   "statue-monument",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Gell Street Pocket Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbabffff",
+  "rarity": 17,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "statue-monument",
+   "water",
+   "independent-shopfront"
+  ],
+  "placeName": "Weston Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbafffff",
+  "rarity": 43,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "independent-shopfront",
+   "statue-monument",
+   "church-chapel"
+  ],
+  "placeName": "Chris Cannings Memorial Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbb3ffff",
+  "rarity": 81,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Anne Knight and the Dawning of the Women's Movement In The Uk.",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbb7ffff",
+  "rarity": 31,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "buildings",
+   "heritage-building",
+   "public-sculpture-mosaic",
+   "signposts"
+  ],
+  "placeName": "Turner Museum of Glass",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbbbffff",
+  "rarity": 76,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "Bartolom\u00e9 House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396d3ffff",
+  "rarity": 55,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "church-chapel",
+   "buildings",
+   "street-furniture",
+   "street-art-mural"
+  ],
+  "placeName": "Vicky Vitty Broomhall Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396dbffff",
+  "rarity": 71,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "church-chapel"
+  ],
+  "placeName": "Headford Garden",
+  "gem": false,
+  "deadZoneHint": false
+ }
+]

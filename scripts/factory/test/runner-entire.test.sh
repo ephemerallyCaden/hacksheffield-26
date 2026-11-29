@@ -112,19 +112,30 @@ test_graph_off_takes_the_graph_rule_from_every_role_and_capture_on_is_unchanged(
   t_eq "$(jq -r '.hooks // "none"' "$s")" none "FACTORY_ENTIRE_GRAPH=0: review still gets no hooks"
 }
 
-test_roles_allowed_the_graph_are_told_to_start_code_discovery_with_it() {
+test_graph_on_every_role_must_start_code_discovery_with_a_graph_query_and_graph_off_says_nothing() { # #130
   FACTORY_ENTIRE_GRAPH=1; export FACTORY_ENTIRE_GRAPH
   . scripts/factory/config.sh && . scripts/factory/lib.sh
   FACTORY_ISSUE=1 FACTORY_BRANCH=agent/1-greet-users
   local r p want
   for r in tests build review; do
     p=$(factory_system_prompt "$r")
-    for want in 'Start with `entire graph query' '`entire graph def' '`entire graph neighbors' '`entire graph impact' 'fall back to Read/Grep for that one query'; do
-      t_contains "$p" "$want" "$r prompt"
+    for want in \
+      'Your first code-discovery call MUST be `entire graph query --repo . --profile full --head --format agent --max-context-bytes 4096 --query "<the issue title>"`' \
+      'before you Read, Grep or Glob any source file' \
+      'MUST also go through the graph: `entire graph def' '`entire graph neighbors' '`entire graph impact' \
+      'Use Grep only for literal strings, config keys and file names' 'fall back to Read/Grep for that one query'; do
+      t_contains "$p" "$want" "graph on: $r prompt"
     done
   done
   t_contains "$(factory_system_prompt build)" "You are a headless factory agent" "build prompt keeps the factory text"
   t_contains "$(factory_system_prompt review)" "You review one pull request" "review prompt keeps reviewer.md"
+  FACTORY_ENTIRE_GRAPH=0
+  for r in tests build review; do
+    p=$(factory_system_prompt "$r")
+    for want in 'entire graph' 'code-discovery call MUST' 'Use Grep only'; do
+      t_not_contains "$p" "$want" "graph off: $r prompt"
+    done
+  done
 }
 
 test_tripwire_hit_stops_every_worker_and_files_p0() {

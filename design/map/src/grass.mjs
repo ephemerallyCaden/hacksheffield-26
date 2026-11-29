@@ -6,7 +6,7 @@ export default function build({ THREE, kit, tile }) {
   const ground = tile.ground("grass");
   kit.texture(ground, "patches", { colour: "grass-light" });
   root.add(ground);
-  for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4))) {
+  for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4), { inset: 0.5 })) {
     const tuft = new THREE.Group();
     for (let blade = 0; blade < 3; blade++) {
       const leaf = kit.leaf(0.11, 0.045, "grass", { curl: 0.5 });

@@ -114,11 +114,13 @@ function merged(groups) {
  * Meshes inside an "outline" subtree (from `kit.outline`) go to `outline`. With `outline: { thickness, material }`,
  * `outline` also gets an inverted hull `thickness` metres out round every body mesh but glowing ones, in `material`,
  * each hull made from its whole mesh so it stays closed across tone and texture seams. With `skip(node)`, the subtrees
- * of nodes it picks are left out (a rig part's own bake leaves out the parts inside it).
+ * of nodes it picks are left out (a rig part's own bake leaves out the parts inside it). A root scaled to nothing
+ * bakes to nothing.
  * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body, outline: typeof body }}
  */
 export function bake(root, { paint = true, outline, skip } = {}) {
   root.updateWorldMatrix(true, true);
+  if (root.matrixWorld.determinant() === 0) return { body: [], face: [], outline: [] };
   const inverse = root.matrixWorld.clone().invert();
   const body = new Map();
   const face = new Map();

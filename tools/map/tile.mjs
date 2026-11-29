@@ -6,14 +6,12 @@ import * as THREE from "three";
 import { z } from "zod";
 import { createKit } from "../creatures/kit.mjs";
 import { hashString, seededRandom, withSeededRandom } from "../creatures/seed.mjs";
-import { EDGE_STYLES, HEIGHT_EDGES } from "./edges.mjs";
-import { corners, insideHex } from "./hex.mjs";
+import { HEIGHT_EDGES, RESERVED } from "./edges.mjs";
+import { GROUND, corners, insideHex } from "./hex.mjs";
 
 // Ground tones: up-facing facets take the base tone, facets tipped towards the key light the light one, facets
 // tipped away the shade, so a little relief paints the fill in three tones.
 const GROUND_TONE = { light: 0.84, shade: 0.74 };
-/** The name `tile.ground` gives its mesh: the atlas renders the ground and the props on it as separate layers. */
-export const GROUND = "ground";
 const RINGS = 3;
 
 /**
@@ -69,7 +67,7 @@ const Meta = z.object({
   id: z
     .string()
     .regex(/^[a-z][a-z0-9-]*$/, "tile ids are lower-case words joined by hyphens")
-    .refine((id) => !EDGE_STYLES.includes(id), `a tile can't be called ${EDGE_STYLES.join(", ")}: those are edge pieces`),
+    .refine((id) => !RESERVED.includes(id), `a tile can't be called ${RESERVED.join(", ")}: those are edge pieces`),
   name: z.string().min(1),
   variants: z.number().int().min(1).max(16).default(1),
   edge: z.enum(HEIGHT_EDGES).default(HEIGHT_EDGES[0]),
