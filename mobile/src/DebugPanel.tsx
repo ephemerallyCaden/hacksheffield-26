@@ -1,19 +1,21 @@
 import React, { useState } from "react";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
-import { Button, Linking, PermissionsAndroid, StyleSheet, Text, View } from "react-native";
+import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Text, View } from "react-native";
 import { ItemCategory } from "../../contracts/item-category";
 import { describePermissions } from "./permissions";
+import { KitPreview } from "./ui/KitPreview";
 
 const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
 const { CAMERA, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION } = PermissionsAndroid.PERMISSIONS;
 
-/** The scaffold's server, permission and ARCore checks (#9), shown on the map screen. */
+/** The scaffold's server, permission and ARCore checks (#9), and the UI kit preview (#39), shown on the map screen. */
 export function DebugPanel() {
   const [connection, setConnection] = useState("Server connection has not been checked.");
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
   const [ar, setAr] = useState("ARCore availability has not been checked.");
+  const [kitPreview, setKitPreview] = useState(false);
 
   async function checkServer() {
     setChecking(true);
@@ -66,6 +68,10 @@ export function DebugPanel() {
         onPress={() => Linking.openURL("https://play.google.com/store/apps/details?id=com.google.ar.core")
           .catch(() => setAr("Could not open Google Play Services for AR."))}
       />
+      <Button title="Open the UI kit preview" onPress={() => setKitPreview(true)} />
+      <Modal visible={kitPreview} animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setKitPreview(false)}>
+        <KitPreview onClose={() => setKitPreview(false)} />
+      </Modal>
     </View>
   );
 }

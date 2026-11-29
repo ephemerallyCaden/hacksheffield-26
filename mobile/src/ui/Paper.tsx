@@ -1,15 +1,23 @@
 import React, { type ReactNode } from "react";
-import { ImageBackground, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Texture } from "./Texture";
 import { color } from "./theme";
 
-const GRAIN = require("../../assets/ui/grain.png");
+type Props = {
+  /** Graph paper on a page ground (`gridQuiet` on reading pages); sheets, prints and cards have none. */
+  ground?: "grid" | "gridQuiet";
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+};
 
-/** The fibre-paper ground of every page and sheet: `paper` with the kit's grain tiled at 256 dp. */
-export function Paper({ style, children }: { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+/** Fibre paper: `paper` with the kit's grain, and the graph paper under page content. */
+export function Paper({ ground, style, children }: Props) {
   return (
-    <ImageBackground source={GRAIN} resizeMode="repeat" style={[styles.paper, style]}>
+    <View style={[styles.paper, style]}>
+      <Texture name="grain" />
+      {ground && <Texture name={ground} />}
       {children}
-    </ImageBackground>
+    </View>
   );
 }
 

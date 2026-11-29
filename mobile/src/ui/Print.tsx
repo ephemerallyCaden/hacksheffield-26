@@ -1,9 +1,13 @@
 import React, { type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { UiText } from "./Text";
-import { color, motion, radius, shadow, space } from "./theme";
+import { Figures, UiText } from "./Text";
+import { Texture } from "./Texture";
+import { color, elevation, motion, radius, space } from "./theme";
 
 const { latent } = motion.develop;
+/** The band is cross-hatching at 85% (DESIGN.md → Elevation & Depth). */
+const BAND_OPACITY = 0.85;
+const BAND = elevation.print.offset;
 
 type Props = {
   /** The image well's side in dp. */
@@ -16,17 +20,25 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The snapshot as a fibre print: an even white border, a soft shadow, a caption. The Local stands on the well's floor. */
+/**
+ * The snapshot as a fibre print: an even white border with an inked outline, a cross-hatched band for its shadow, and a
+ * caption. The Local stands on the well's floor.
+ */
 export function Print({ size, sky = color.paperDim, caption, captionEnd, children }: Props) {
   return (
-    <View style={styles.print}>
-      <View style={[styles.well, { width: size, height: size, backgroundColor: sky }]}>{children}</View>
-      {(caption || captionEnd) && (
-        <View style={styles.caption}>
-          {caption && <UiText variant="label">{caption}</UiText>}
-          {captionEnd && <UiText variant="figureSmall" tone="soft">{captionEnd}</UiText>}
-        </View>
-      )}
+    <View style={styles.slot}>
+      <View style={styles.band}>
+        <Texture name="crosshatch" radius={radius.print} opacity={BAND_OPACITY} />
+      </View>
+      <View style={styles.print}>
+        <View style={[styles.well, { width: size, height: size, backgroundColor: sky }]}>{children}</View>
+        {(caption || captionEnd) && (
+          <View style={styles.caption}>
+            {caption && <UiText variant="label">{caption}</UiText>}
+            {captionEnd && <Figures variant="caption">{captionEnd}</Figures>}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -49,12 +61,14 @@ export function Latent({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  slot: { alignSelf: "center" },
+  band: { position: "absolute", top: BAND, left: BAND, right: -BAND, bottom: -BAND },
   print: {
-    alignSelf: "center",
-    padding: space.md,
+    padding: space.md - elevation.print.outline,
     borderRadius: radius.print,
+    borderWidth: elevation.print.outline,
+    borderColor: color.ink,
     backgroundColor: color.paperBright,
-    boxShadow: shadow.print,
   },
   well: { overflow: "hidden", alignItems: "center", justifyContent: "flex-end" },
   caption: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space.sm, paddingTop: 10, paddingHorizontal: 2 },

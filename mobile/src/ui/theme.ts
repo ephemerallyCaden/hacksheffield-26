@@ -1,20 +1,22 @@
 import tokens from "../../../design/ui/tokens.json";
 
 /** The darkroom-print tokens, straight from `design/ui/tokens.json` so the app and the kit can't drift. Sizes are dp. */
-export const { color, scheme, tier, space, layout, size, line, radius, elevation } = tokens;
+export const { color, scheme, tier, space, layout, size, line, radius, elevation, ink } = tokens;
 
 type FontRole = Exclude<keyof typeof tokens.font, "files">;
 type TypeSpec = { font: string; size: number; lineHeight: number; letterSpacing: number };
 
 /**
  * The control and chrome steps `design/ui/kit/ui.css` uses that `tokens.type` doesn't name yet: pill and hint labels,
- * the large pill and the HUD title, the disc and snackbar labels, the app bar's title, tags and the HUD's level figure.
+ * the large pill and the HUD title, the disc and snackbar labels, the app bar's title, chips, tags and the HUD's level
+ * figure.
  */
 const kitType = {
   control: { font: "textBold", size: 17, lineHeight: 22, letterSpacing: 0.2 },
   controlLarge: { font: "textBold", size: 19, lineHeight: 24, letterSpacing: 0.2 },
   controlSmall: { font: "textBold", size: 16, lineHeight: 20, letterSpacing: 0 },
   pageTitle: { font: "textBold", size: 24, lineHeight: 30, letterSpacing: -0.2 },
+  chip: { font: "textSemiBold", size: 14, lineHeight: 18, letterSpacing: 0 },
   tag: { font: "textBold", size: 13, lineHeight: 16, letterSpacing: 0 },
   level: { font: "figure", size: 17, lineHeight: 20, letterSpacing: 0 },
 } satisfies Record<string, TypeSpec>;
@@ -59,8 +61,3 @@ export function withAlpha(hex: string, alpha: number): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-
-const boxShadow = ({ offsetY, blur, color: tint }: { offsetY: number; blur: number; color: string }) => `0px ${offsetY}px ${blur}px ${tint}`;
-
-/** The two soft shadows as `boxShadow` values: the sheet's, cast upward, and a print's or snackbar's. */
-export const shadow = { sheet: boxShadow(elevation.sheet), print: boxShadow(elevation.print) };

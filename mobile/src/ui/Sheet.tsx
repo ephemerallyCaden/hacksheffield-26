@@ -1,15 +1,20 @@
-import React, { type ReactNode } from "react";
+import React, { useMemo, type ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
+import { Ink, useBoxSize } from "./Ink";
+import { inkTopEdge } from "./wobble";
 import { Paper } from "./Paper";
 import { Pill } from "./Pill";
 import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
 import { gestureInset } from "./insets";
-import { color, layout, radius, shadow, space } from "./theme";
+import { color, elevation, layout, radius, space } from "./theme";
 import { useEnter } from "./useMotion";
 
 const RISE = 24;
+const EDGE = elevation.sheet.line;
+/** The edge's band reaches down the corners to the sides. */
+const EDGE_DEPTH = radius.sheet + EDGE;
 
 type Action = { label: string; onPress?: () => void; accessibilityHint?: string };
 
@@ -26,12 +31,23 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The paper sheet docked to the bottom of the screen: over the map, and for every docked dialog. It rises in on arrival. */
+/**
+ * The paper sheet docked to the bottom of the screen: over the map, and for every docked dialog. A plain-paper cut-out
+ * with a hand-inked top edge and no shadow. It rises in on arrival.
+ */
 export function Sheet({ title, body, icon, secondary, primary, centred = false, children }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [RISE, 0] });
+  const [box, onLayout] = useBoxSize();
+  const width = box?.width;
+  const edge = useMemo(() => (width === undefined ? undefined : [{ d: inkTopEdge(width, radius.sheet, EDGE), color: color.ink }]), [width]);
   return (
-    <Animated.View style={[styles.dock, { opacity: enter, transform: [{ translateY }] }]} accessibilityLabel={title} accessibilityRole="summary">
+    <Animated.View
+      style={[styles.dock, { opacity: enter, transform: [{ translateY }] }]}
+      onLayout={onLayout}
+      accessibilityLabel={title}
+      accessibilityRole="summary"
+    >
       <Paper style={[styles.sheet, title !== undefined && styles.titled]}>
         {icon && (
           <View style={[styles.icon, centred && styles.centre]}>
@@ -44,7 +60,7 @@ export function Sheet({ title, body, icon, secondary, primary, centred = false, 
           </UiText>
         )}
         {body && (
-          <UiText variant="body" tone="soft" style={[styles.body, centred && styles.centredText]}>
+          <UiText variant="body" style={[styles.body, centred && styles.centredText]}>
             {body}
           </UiText>
         )}
@@ -56,6 +72,7 @@ export function Sheet({ title, body, icon, secondary, primary, centred = false, 
           </View>
         )}
       </Paper>
+      {width !== undefined && edge && <Ink width={width} height={EDGE_DEPTH} paths={edge} />}
     </Animated.View>
   );
 }
@@ -66,9 +83,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    boxShadow: shadow.sheet,
   },
   sheet: {
     overflow: "hidden",

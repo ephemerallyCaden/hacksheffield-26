@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { clamp01, type Hud as HudModel } from "./hud";
 import { statusBarHeight } from "./insets";
-import { UiText } from "./Text";
+import { Figures, UiText } from "./Text";
 import { color, layout, line, space, withAlpha } from "./theme";
 
 const LEVEL = 36;
@@ -35,9 +35,9 @@ export function Hud({ hud, onPress }: Props) {
         <UiText variant="controlLarge" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {hud.title}
         </UiText>
-        <UiText variant="figureSmall" tone="soft" numberOfLines={1}>
+        <Figures variant="caption" numberOfLines={1}>
           {hud.figure}
-        </UiText>
+        </Figures>
       </View>
       <XpBar fill={hud.fill} />
     </Pressable>

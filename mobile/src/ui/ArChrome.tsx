@@ -7,7 +7,7 @@ import { Loading } from "./Loading";
 import { Paper } from "./Paper";
 import { Pill } from "./Pill";
 import { NoCamera } from "./states";
-import { UiText } from "./Text";
+import { Figures, UiText } from "./Text";
 import { color, layout, size, space, withAlpha } from "./theme";
 
 const EDGE = 14;
@@ -20,7 +20,7 @@ const AIM = { width: 200, height: 220, corner: 28, stroke: 3 };
 /** AR mode's chrome before AR runs: "Starting AR…" while the camera permission is asked, or the no-camera sheet. */
 export function ArGate({ camera, onClose, onAllowCamera }: { camera: "checking" | "denied"; onClose: () => void; onAllowCamera: () => void }) {
   return (
-    <Paper style={StyleSheet.absoluteFill}>
+    <Paper ground="grid" style={StyleSheet.absoluteFill}>
       {camera === "checking" ? <Loading label="Starting AR…" /> : <NoCamera onNotNow={onClose} onAllow={onAllowCamera} />}
       <CloseKey onClose={onClose} />
     </Paper>
@@ -67,9 +67,9 @@ export function ArChrome({ markers, interactEnabled, onInteract, onClose, onJour
           <UiText variant="control" style={styles.centred}>
             {prompt.title}
           </UiText>
-          <UiText variant="caption" tone="soft" style={styles.centred} textBreakStrategy="balanced">
+          <Figures variant="caption" style={styles.centred} textBreakStrategy="balanced">
             {prompt.detail}
-          </UiText>
+          </Figures>
         </View>
       </View>
       <View style={styles.bottom} pointerEvents="box-none">

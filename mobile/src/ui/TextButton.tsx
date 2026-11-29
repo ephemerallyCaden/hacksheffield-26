@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { UiText } from "./Text";
+import { Texture } from "./Texture";
 import { color, radius, size, withAlpha } from "./theme";
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
   accessibilityHint?: string;
 };
 
-/** The quiet secondary action beside a pill ("Not now", "Journal"), or a snackbar's action. 48 dp tall. */
+/** The quiet secondary action beside a pill ("Not now", "Journal"), or a snackbar's action. 48 dp tall, hatched when pressed. */
 export function TextButton({ label, onPress, disabled = false, onInk = false, accessibilityLabel, accessibilityHint }: Props) {
   return (
     <Pressable
@@ -23,15 +24,20 @@ export function TextButton({ label, onPress, disabled = false, onInk = false, ac
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.button, pressed && !disabled && (onInk ? styles.pressedOnInk : styles.pressed)]}
+      style={({ pressed }) => [styles.button, pressed && !disabled && onInk && styles.pressedOnInk]}
     >
-      <UiText
-        variant={onInk ? "controlSmall" : disabled ? "body" : "bodyStrong"}
-        tone={disabled ? "soft" : onInk ? "accent" : "ink"}
-        numberOfLines={1}
-      >
-        {label}
-      </UiText>
+      {({ pressed }) => (
+        <>
+          {pressed && !disabled && !onInk && <Texture name="hatch" radius={radius.pill} />}
+          <UiText
+            variant={onInk ? "controlSmall" : disabled ? "body" : "bodyStrong"}
+            tone={disabled ? "pencil" : onInk ? "accent" : "ink"}
+            numberOfLines={1}
+          >
+            {label}
+          </UiText>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -45,6 +51,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { backgroundColor: color.paperDim },
   pressedOnInk: { backgroundColor: withAlpha(color.paper, 0.14) },
 });

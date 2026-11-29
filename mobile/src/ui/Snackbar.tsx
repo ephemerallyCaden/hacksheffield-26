@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import { Progress } from "./Loading";
 import { UiText } from "./Text";
 import { TextButton } from "./TextButton";
-import { color, shadow, space } from "./theme";
+import { color, space } from "./theme";
 import { useEnter } from "./useMotion";
 
 const SETTLE = 16;
@@ -17,7 +17,7 @@ type Props = {
   working?: boolean;
 };
 
-/** Transient news on ink, with at most one action. It settles in from above and is announced politely. */
+/** Transient news on ink, with at most one action and no shadow. It settles in from above and is announced politely. */
 export function Snackbar({ title, detail, action, working = false }: Props) {
   const enter = useEnter("base");
   const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [-SETTLE, 0] });
@@ -59,7 +59,6 @@ const styles = StyleSheet.create({
     paddingRight: space.sm,
     borderRadius: 16,
     backgroundColor: color.ink,
-    boxShadow: shadow.print,
   },
   copy: { flex: 1 },
   progress: { marginTop: space.sm },

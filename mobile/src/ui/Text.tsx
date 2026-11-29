@@ -1,12 +1,13 @@
-import React from "react";
-import { Text, type TextProps } from "react-native";
+import React, { useMemo } from "react";
+import { StyleSheet, Text, type TextProps } from "react-native";
+import { figureRuns } from "./figures";
 import { useFontsLoaded } from "./Fonts";
 import { color, textStyle, type TypeStyle } from "./theme";
 
-/** The text colours a tone names. */
+/** The text colours a tone names. All text is full ink; `pencil` is for disabled labels only. */
 export const toneColor = {
   ink: color.ink,
-  soft: color.inkSoft,
+  pencil: color.inkSoft,
   onInk: color.onInk,
   onAccent: color.onAccent,
   accent: color.accent,
@@ -27,3 +28,27 @@ export function UiText({ variant = "body", tone = "ink", style, maxFontSizeMulti
     />
   );
 }
+
+/** Words in the text face with their numerals in tabular mono at the same size ("**224 / 350** XP", "Met · **23:41**"). */
+export function Figures({ children, ...props }: Omit<Props, "children"> & { children: string }) {
+  const figure = useFontsLoaded() ? figureStyles.loaded : figureStyles.system;
+  const runs = useMemo(() => figureRuns(children), [children]);
+  return (
+    <UiText {...props}>
+      {runs.map((run, i) =>
+        run.figure ? (
+          <Text key={i} style={figure}>
+            {run.text}
+          </Text>
+        ) : (
+          run.text
+        ),
+      )}
+    </UiText>
+  );
+}
+
+const figureStyles = StyleSheet.create({
+  loaded: { fontFamily: textStyle("figure", true).fontFamily, fontVariant: ["tabular-nums"] },
+  system: { fontVariant: ["tabular-nums"] },
+});

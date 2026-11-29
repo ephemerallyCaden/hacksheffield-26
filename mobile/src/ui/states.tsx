@@ -83,7 +83,7 @@ export function StillDeveloping({ snapshot, queued, onJournal, onDone }: StillDe
             </Latent>
           )}
           <View style={styles.wellCentre}>
-            <Icon name="noSignal" size={28} color={color.inkSoft} />
+            <Icon name="noSignal" size={28} />
           </View>
         </Print>
       }
