@@ -34,3 +34,21 @@ describe("failed cards in the collection", () => {
     expect(await createQueue({ store, client, snapshotFile: () => new Blob() }).size()).toBe(1);
   });
 });
+
+describe("undeveloped cards in the journal (#60)", () => {
+  it("each undeveloped card shows as a saved print with Develop now; a failed one shows without it, and a developed one isn't listed", () => {
+    const developed: Card = {
+      ...snapshot("c4d5e6f7-0a1b-4c2d-9e3f-4a5b6c7d8e9f", "potted-plant"),
+      state: "developed",
+      result: { status: "miss" },
+    };
+
+    const { saved } = collectionCards([waiting, developed, failed]);
+
+    expect(saved).toEqual([
+      expect.objectContaining({ clientId: waiting.clientId, snapshotUri: waiting.snapshotUri, title: "Undeveloped", developNow: true }),
+      expect.objectContaining({ clientId: failed.clientId, snapshotUri: failed.snapshotUri, title: "Couldn't develop", developNow: false }),
+    ]);
+    expect(saved[0].line, "an Off the Grid snapshot carries its bonus").toContain("+1 tier");
+  });
+});

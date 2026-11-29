@@ -11,10 +11,11 @@ export type QueuedSnapshot = Omit<FindInput, "snapshot"> & { snapshotUri: string
 /**
  * A card in the collection: `undeveloped` until the server answers with anything but `developing`,
  * or `failed` once the server refuses the snapshot (400/413) and it will never be uploaded again.
+ * A developed card's Local pops out once, on its "!" in AR mode (#60), and is then `poppedOut`.
  */
 export type Card =
   | (QueuedSnapshot & { state: "undeveloped" })
-  | (QueuedSnapshot & { state: "developed"; result: FindResult })
+  | (QueuedSnapshot & { state: "developed"; result: FindResult; poppedOut?: boolean })
   | (QueuedSnapshot & { state: "failed" });
 
 /** The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`. */
