@@ -1,3 +1,5 @@
+import { keyMs, POPOUT_KEYS } from "../find/popout";
+
 /** A sound in `mobile/assets/sfx/`, synthesized by `tools/sfx/build.mjs` (#288). */
 export type Sfx = "tick.wav" | "click.wav" | "thump.wav" | "squeak.wav" | "bump.wav" | "plink.wav";
 
@@ -7,7 +9,28 @@ export type Hit = { haptic: readonly number[]; sound: Sfx };
 /** The beats of a find; the pop-out has two, the squeak at its overshoot and the bump on landing. */
 export type Beat = "wake" | "interact" | "resolve" | "overshoot" | "land" | "loot";
 
-export const BEATS = {} as Record<Beat, Hit>;
+/** Each beat's buzz and sound, from the lightest (a "!" waking) to the heaviest (the print resolving). */
+export const BEATS: Record<Beat, Hit> = {
+  /** A "!" wakes Interact: a light tick. */
+  wake: { haptic: [0, 10], sound: "tick.wav" },
+  /** Interact is pressed: a soft click, never a shutter (P2). */
+  interact: { haptic: [0, 14], sound: "click.wav" },
+  /** The print resolves into a Local: a thump. */
+  resolve: { haptic: [0, 45], sound: "thump.wav" },
+  /** The Local peaks above its object: a squeak. */
+  overshoot: { haptic: [0, 18], sound: "squeak.wav" },
+  /** The Local lands in front of its object: a bump. */
+  land: { haptic: [0, 32], sound: "bump.wav" },
+  /** A badge or Waypoints token lands in the loot: a plink. */
+  loot: { haptic: [0, 8], sound: "plink.wav" },
+};
+
+/** motion.md §3: the overshoot is the pop-out's highest key, and the land is the first key back on the ground after it. */
+const overshoot = POPOUT_KEYS.reduce((top, key) => (key.lift > top.lift ? key : top));
+const land = POPOUT_KEYS.find((key) => key.frame > overshoot.frame && key.lift === 0)!;
 
 /** When the pop-out's beats fall, in ms after it starts. */
-export const POPOUT_CUES: readonly { beat: Beat; at: number }[] = [];
+export const POPOUT_CUES: readonly { beat: Beat; at: number }[] = [
+  { beat: "overshoot", at: keyMs(overshoot) },
+  { beat: "land", at: keyMs(land) },
+];

@@ -1,4 +1,5 @@
-import type { Beat, Sfx } from "./beats";
+import type { AudioMode } from "expo-audio";
+import { BEATS, POPOUT_CUES, type Beat, type Sfx } from "./beats";
 
 /** What the phone does for a beat: React Native's `Vibration` and expo-audio, bound in `device.ts`. */
 export type FeelPlatform = {
@@ -13,9 +14,53 @@ export type Feel = {
   play: (beat: Beat, scene?: (sound: Sfx) => void) => void;
 };
 
-export const AUDIO_MODE: { playsInSilentMode?: boolean } = {};
+/**
+ * expo-audio's mode for the flat sounds: they mix with other apps' audio, and on Android `playsInSilentMode: false`
+ * suppresses them while the ringer is silent or on vibrate.
+ */
+export const AUDIO_MODE: Partial<AudioMode> = { playsInSilentMode: false, interruptionMode: "mixWithOthers" };
 
+/**
+ * The feel of a find (#288): each beat buzzes and plays its sound, fire-and-forget. `play` returns at once, and a
+ * failed haptic or sound is logged, never thrown (C2). Viro's sounds don't follow the silent mode, so a sound goes to
+ * the AR scene only while the last flat sound was heard; otherwise it plays flat, where the platform mutes it.
+ */
 export function createFeel(platform: FeelPlatform): Feel {
-  void platform;
-  throw new Error("not implemented");
+  let heard = false;
+  const fail = (beat: Beat, what: string, error: unknown) => platform.log(`FEEL ${beat} ${what} failed: ${String(error)}`);
+
+  return {
+    play(beat, scene) {
+      const { haptic, sound } = BEATS[beat];
+      try {
+        platform.vibrate(haptic);
+      } catch (error) {
+        fail(beat, "haptic", error);
+      }
+      if (scene && heard) {
+        scene(sound);
+        return;
+      }
+      if (scene) platform.log(`FEEL ${beat}: the last sound wasn't heard (silent mode?), so ${sound} plays flat`);
+      try {
+        platform.playSound(sound).then(
+          (wasHeard) => {
+            heard = wasHeard;
+          },
+          (error: unknown) => fail(beat, "sound", error),
+        );
+      } catch (error) {
+        fail(beat, "sound", error);
+      }
+    },
+  };
+}
+
+/**
+ * Plays the pop-out's beats on its keys from now (`POPOUT_CUES`): the squeak at the overshoot, the bump on landing.
+ * `scene` plays their sounds from the Local in AR. Returns a function that cancels the cues still to come.
+ */
+export function cuePopout(feel: Feel, scene?: (sound: Sfx) => void): () => void {
+  const timers = POPOUT_CUES.map(({ beat, at }) => setTimeout(() => feel.play(beat, scene), at));
+  return () => timers.forEach((timer) => clearTimeout(timer));
 }
