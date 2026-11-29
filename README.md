@@ -37,6 +37,7 @@ AGENTS.md                    house rules every agent and the reviewer check (W/T
 CLAUDE.md                    project context for Claude; imports AGENTS.md; keep under 100 lines
 HACKATHON.md                 roles, timeline, issue-writing guide, what to do when stuck
 docs/factory.md              the contract: labels, call sequence, gate, review schema, stop rules
+docs/demo.md                 run the phase-1 demo: server, phone over USB, reset between runs
 factory.config               your stack's commands and the factory's limits
 scripts/factory/
   run.sh                     a worker: pick → claim → tests → build → gate → PR → review → merge
