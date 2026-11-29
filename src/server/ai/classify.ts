@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions";
 import { GeminiInteraction, GroqChatCompletion, ModelClassification } from "../../../contracts/ai-response";
+import { classifyPrompt, classifySchema, MAX_LORE_WORDS } from "../../../contracts/classify-prompt";
 import type { ClassifyResult } from "../../../contracts/classify-result";
 import type { PlaceFact } from "../../../contracts/hex-info";
 import { ItemCategory } from "../../../contracts/item-category";
@@ -43,66 +44,6 @@ const GROQ_MODEL = "qwen/qwen3.8-27b";
 const DEVELOPING: ClassifyOutcome = { status: "developing" };
 
 type Species = { id: string; family: ItemCategory; matchHint: string };
-
-const MAX_LORE_WORDS = 20;
-
-/**
- * ClassifyResult without `provider`, as a JSON schema; the species enum comes from the given catalogue.
- * `placeLore` is asked for only when there are place facts to write it from.
- */
-function responseSchema(species: Species[], withLore: boolean) {
-  const schema = {
-    type: "object",
-    properties: {
-      object: { type: "string", description: "What the main object is, in at most 4 words" },
-      speciesId: { type: "string", enum: ["none", ...species.map((entry) => entry.id)] },
-      family: { type: "string", enum: ["none", ...ItemCategory.options] },
-      confidence: { type: "number", minimum: 0, maximum: 1 },
-      evidence: { type: "string", description: "One short sentence: what in the image supports the answer" },
-      isScreen: { type: "boolean" },
-      contentFlag: { type: "string", enum: ["ok", "people", "unsafe"] },
-    },
-    required: ["object", "speciesId", "family", "confidence", "evidence", "isScreen", "contentFlag"],
-    additionalProperties: false,
-  };
-  if (!withLore) return schema;
-  return {
-    ...schema,
-    properties: {
-      ...schema.properties,
-      placeLore: { type: "string", description: `The creature's line about the place, at most ${MAX_LORE_WORDS} words` },
-    },
-    required: [...schema.required, "placeLore"],
-  };
-}
-
-function prompt(species: Species[], facts: PlaceFact[]): string {
-  return [
-    "You identify the main real-world object in a snapshot taken from a phone's AR view.",
-    "Answer only with JSON that matches the given schema.",
-    "",
-    'Species (pick the one that matches the main object, or "none"):',
-    ...species.map((entry) => `- ${entry.id}: ${entry.matchHint}`),
-    "",
-    `Families (the category of the main object, or "none"): ${ItemCategory.options.join(", ")}.`,
-    "",
-    "Rules:",
-    '- speciesId must be "none" unless the main object clearly is that species. Never guess a species.',
-    '- If the image shows a screen (a monitor, phone or TV displaying something), set isScreen true, and speciesId and family "none".',
-    '- If there is no clear object (a blank wall, a blur, darkness), set speciesId and family "none".',
-    '- contentFlag is "people" if a person is the main subject, "unsafe" for unsafe content, otherwise "ok".',
-    "- confidence is 0 to 1. evidence is one short sentence.",
-    ...(facts.length === 0
-      ? []
-      : [
-          `- placeLore is one line, at most ${MAX_LORE_WORDS} words, that the creature living in this object says about where it was found.`,
-          "  Use only the place facts below. Never add anything that isn't in them.",
-          "",
-          "Place facts:",
-          ...facts.map((fact) => `- ${fact.text}`),
-        ]),
-  ].join("\n");
-}
 
 /**
  * Parses the model's JSON answer. A `placeLore` that is missing, unasked for or over the word limit is dropped
@@ -192,8 +133,8 @@ export async function classifySnapshot(snapshot: Snapshot, options: ClassifyOpti
 
   const providers = options.providers ?? sdkProviders(env);
   const timeoutMs = options.timeoutMs ?? PROVIDER_TIMEOUT_MS;
-  const text = prompt(species, facts);
-  const schema = responseSchema(species, withLore);
+  const text = classifyPrompt(species, ItemCategory.options, facts);
+  const schema = classifySchema(species, ItemCategory.options, withLore);
 
   const attempts: { provider: ClassifyResult["provider"]; run: () => Promise<string> }[] = [
     {
