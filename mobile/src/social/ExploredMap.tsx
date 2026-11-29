@@ -1,5 +1,5 @@
 import { Canvas, Path, Skia, type SkPath } from "@shopify/react-native-skia";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { PanResponder, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { PublicArea } from "../../../contracts/public-profile";
 import mapPalette from "../../../design/map/map-style.json";
@@ -75,40 +75,51 @@ export function ExploredMap({ areas, label }: Props) {
   const [moved, setMoved] = useState<Camera | null>(null);
   const camera = moved ?? (width > 0 ? ukCamera(size) : null);
 
-  // One finger drags the map; two pinch it about their midpoint.
-  const live = useRef({ camera, size, areas });
-  live.current = { camera, size, areas };
-  const gestures = useMemo(() => {
-    let start: Camera | null = null;
-    let pinch: { spread: number; mid: CanvasPoint; camera: Camera } | null = null;
+  // One finger drags the map; two pinch it about their midpoint. Each move applies only what changed since the last.
+  // The handlers keep their own note of the canvas and the areas (for the bounds), so they need no refs.
+  const [gestures] = useState(() => {
+    let canvas = { width: 0, height: 0 };
+    let bounded: readonly PublicArea[] = [];
+    let last = { dx: 0, dy: 0 };
+    let spreadWas: number | null = null;
     const spread = (touches: readonly { locationX: number; locationY: number }[]) =>
       Math.hypot(touches[0]!.locationX - touches[1]!.locationX, touches[0]!.locationY - touches[1]!.locationY);
-    const settle = (next: Camera) => setMoved(clampCamera(next, live.current.size, live.current.areas));
-    return PanResponder.create({
+    const move = (next: (camera: Camera) => Camera) =>
+      setMoved((was) => (canvas.width > 0 ? clampCamera(next(was ?? ukCamera(canvas)), canvas, bounded) : was));
+    const responder = PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
-        start = live.current.camera;
-        pinch = null;
+        last = { dx: 0, dy: 0 };
+        spreadWas = null;
       },
       onPanResponderMove: ({ nativeEvent: { touches } }, { dx, dy }) => {
-        const { camera: now, size: canvas } = live.current;
-        if (!start || !now) return;
         if (touches.length >= 2) {
           const [a, b] = [touches[0]!, touches[1]!];
-          if (!pinch) {
-            const mid = { x: (a.locationX + b.locationX) / 2 - canvas.width / 2, y: (a.locationY + b.locationY) / 2 - canvas.height / 2 };
-            pinch = { spread: spread(touches), mid, camera: now };
-            return;
-          }
-          settle(zoomAbout(pinch.camera, spread(touches) / Math.max(1, pinch.spread), pinch.mid));
+          const now = spread(touches);
+          const was = spreadWas;
+          spreadWas = now;
+          if (was === null || was === 0) return;
+          const at = { x: (a.locationX + b.locationX) / 2 - canvas.width / 2, y: (a.locationY + b.locationY) / 2 - canvas.height / 2 };
+          move((c) => zoomAbout(c, now / was, at));
           return;
         }
-        if (!pinch) settle(panBy(start, dx, dy));
+        if (spreadWas !== null) return;
+        const step = { dx: dx - last.dx, dy: dy - last.dy };
+        last = { dx, dy };
+        move((c) => panBy(c, step.dx, step.dy));
       },
     });
-  }, []);
+    return {
+      handlers: responder.panHandlers,
+      note: (size: { width: number; height: number }, areas: readonly PublicArea[]) => {
+        canvas = size;
+        bounded = areas;
+      },
+    };
+  });
+  useEffect(() => gestures.note(size, areas), [areas, gestures, size]);
 
   const drawn = useMemo(() => {
     if (!camera || width === 0) return null;
@@ -134,7 +145,7 @@ export function ExploredMap({ areas, label }: Props) {
       accessibilityRole="image"
       accessibilityLabel={label}
       accessibilityHint="Drag to move the map; pinch to zoom"
-      {...gestures.panHandlers}
+      {...gestures.handlers}
     >
       {drawn && (
         <>
