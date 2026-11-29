@@ -44,8 +44,7 @@ const STREETS = atlas.streets;
 const HEX_SHAPE = { radius: atlasJson.hex.width / 2, squash: atlas.board.row / (Math.sqrt(3) * (atlasJson.hex.width / 2)) };
 // With the fog, unrevealed hexes are blank paper: their fog and its hatched edge aren't drawn.
 const FOG_FRAMES = new Set([...atlas.overlays.fog, ...atlas.overlays["fog-edge"]]);
-const MARK_FRAMES = new Set([...(atlas.overlays.hint ?? []), ...(atlas.overlays.deadzone ?? [])]);
-const HINT_FRAMES = new Set(atlas.overlays.hint ?? []);
+const MARK_FRAMES = new Set(atlas.overlays.deadzone ?? []);
 // Leaves and petals drift over these terrains (#386).
 const GREEN = new Set(["grass", "woodland", "moor", "field"]);
 const BOARD_HEXES = (boardJson as Board).hexes;
@@ -317,7 +316,7 @@ function useReduceMotion(): boolean {
 type MapBoardProps = {
   tiles: SkImage;
   figure: SkImage;
-  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } };
+  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] }; hints: { x: number; y: number }[] };
   player: Sprite;
   /** The player's point on the board (from `locate`), which the tall grass parts round. */
   walker?: { x: number; y?: number; base: number };
@@ -414,15 +413,14 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   }, [drawn, fogged]);
   // Where the ambient particles start (#386): the revealed green and town hexes and the hint hexes, and the view.
   const scene = useRef<AmbientScene>({ view: { x: 0, y: 0, width: 0, height: 0 }, green: [], hints: [], town: [], walker: null });
-  const [ax, ay] = atlas.anchor;
   const sources = useMemo(() => {
     const shown = BOARD_HEXES.filter((hex) => !revealed || revealed.has(hex.h3));
     return {
       green: shown.filter((hex) => GREEN.has(hex.terrain)).map((hex) => ({ x: hex.x, y: hex.y })),
       town: shown.filter((hex) => hex.terrain === "town").map((hex) => ({ x: hex.x, y: hex.y - 22 * ART })),
-      hints: [...drawn.behind, ...drawn.front].filter((sprite) => HINT_FRAMES.has(sprite.rect)).map((sprite) => ({ x: sprite.x + ax, y: sprite.y + ay })),
+      hints: drawn.hints,
     };
-  }, [revealed, drawn, ax, ay]);
+  }, [revealed, drawn.hints]);
   useEffect(() => {
     Object.assign(scene.current, sources, { view: { x: -offset.x / zoom, y: -offset.y / zoom, width: size.width / zoom, height: size.height / zoom } });
   }, [sources, offset.x, offset.y, zoom, size.width, size.height]);
