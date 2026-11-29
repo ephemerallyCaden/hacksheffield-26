@@ -11,8 +11,15 @@ type Easing = "EaseIn" | "EaseOut" | "Bounce";
 /** One key of the pop-out, as `design/motion.md` §3 tabulates it: frames at 30 fps, `lift` in Local heights, `forward` in metres. */
 export type PopoutKey = { frame: number; scaleY: number; scaleXZ: number; lift: number; forward: number; yaw: number; easing: Easing };
 
-/** A Local is about 50 cm tall, and the app never rescales it (`design/creatures/STYLE.md` rule 2). */
+/** A Local's model is about 50 cm tall (`design/creatures/STYLE.md` rule 2); in AR it shows at `LOCAL_SCALE`. */
 export const LOCAL_HEIGHT = 0.5;
+
+/**
+ * In AR a Local shows at half its native size, about 25 cm tall: the art owner's decision (2026-11-29), which overrides
+ * `design/creatures/STYLE.md` rule 2 ("the app never rescales it") for AR. The pop-out's outer node applies it, so the
+ * keyframes' hops, settle step and bob scale with the Local.
+ */
+export const LOCAL_SCALE = 0.5;
 
 /** The yaw (degrees) the Local turns from, to face the camera between f14 and f20 (motion.md §3, "Turn"). */
 const TURN_FROM = 60;

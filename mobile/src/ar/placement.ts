@@ -1,6 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
+import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST } from "../find/popout";
 import { candidatesBySpecies, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
@@ -19,6 +20,18 @@ const MARKER_TAP_RADIUS = 48;
 const TAP_SLOP = 10;
 const TAP_MAX_MS = 500;
 
+/** A resting Local's front stays at least this far (m) from the camera: any nearer and it fills the lens with colour. */
+const POPOUT_CLEARANCE = 0.4;
+
+/** The most of the view's height (radians) a resting Local spans: a phone's portrait AR view is about 60° tall. */
+const VIEW_FIT = (50 * Math.PI) / 180;
+
+/** How far (m) a Local's spot moves at a time while it looks for room. */
+const ROOM_STEP = 0.01;
+
+/** A popped-out Local rests this far (m) in front of its spot, towards the camera: the settle step at `LOCAL_SCALE` (motion.md §3). */
+const REST_FORWARD = POPOUT_REST.position[2] * LOCAL_SCALE;
+
 const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
 
 /** The fields we read from Viro's hit-test results; the Android bridge also sends `type`, `rotation`, `scale` and `_hitResultId`. */
@@ -26,6 +39,9 @@ const HitTestResults = z.array(z.object({ transform: z.object({ position: Vec3 }
 
 /** What `arSceneNavigator.project(point)` resolves to on Android: the point on screen, in px. */
 const Projection = z.object({ screenPosition: z.tuple([z.number(), z.number()]) });
+
+/** The field we read from `ViroARScene.getCameraOrientationAsync()`, which also resolves `rotation`, `forward` and `up`. */
+const CameraOrientation = z.object({ position: Vec3 });
 
 /** Where a marker's "!" renders: `MARKER_LIFT` above its anchor. */
 export function markerPosition(anchor: Anchor): Anchor {
@@ -71,19 +87,12 @@ export function createPlacementQueue(): PlacementQueue {
   };
 }
 
+/** The straight-line distance (m) between two world positions. */
+export const distance = (a: Anchor, b: Anchor) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
 /** Adds a marker unless its species already has one; returns the same array when nothing is added. */
 export function addMarker(markers: Marker[], marker: Marker): Marker[] {
   return markers.some((m) => m.label === marker.label) ? markers : [...markers, marker];
-}
-
-/** Where each marker's "!" is on screen now (dp), from `project()` results (px); a "!" that didn't project is left out. */
-function onScreen<M>(projected: { marker: M; projection: unknown }[], pixelRatio: number): { marker: M; x: number; y: number }[] {
-  return projected.flatMap(({ marker, projection }) => {
-    const parsed = Projection.safeParse(projection);
-    if (!parsed.success) return [];
-    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
-    return [{ marker, x, y }];
-  });
 }
 
 /**
@@ -93,7 +102,10 @@ function onScreen<M>(projected: { marker: M; projection: unknown }[], pixelRatio
 export function tapTarget<M>(tap: Point, projected: { marker: M; projection: unknown }[], pixelRatio: number): M | null {
   let best: M | null = null;
   let bestDistance = MARKER_TAP_RADIUS;
-  for (const { marker, x, y } of onScreen(projected, pixelRatio)) {
+  for (const { marker, projection } of projected) {
+    const parsed = Projection.safeParse(projection);
+    if (!parsed.success) continue;
+    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
     const d = Math.hypot(x - tap.x, y - tap.y);
     if (d <= bestDistance) {
       best = marker;
@@ -112,9 +124,11 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   screen: ScreenSize,
   pixelRatio: number,
 ): M | null {
-  const inView = onScreen(projected, pixelRatio)
-    .filter(({ x, y }) => x >= 0 && y >= 0 && x <= screen.width && y <= screen.height)
-    .map(({ marker, x, y }) => ({ marker, confidence: marker.confidence, box: { x, y, width: 0, height: 0 } }));
+  const inView: { marker: M; confidence: number; box: Marker["box"] }[] = [];
+  for (const { marker, projection } of projected) {
+    const at = screenPoint(projection, screen, pixelRatio);
+    if (at) inView.push({ marker, confidence: marker.confidence, box: { ...at, width: 0, height: 0 } });
+  }
   return selectMarker(inView, screen)?.marker ?? null;
 }
 
@@ -148,6 +162,62 @@ export function interactTarget<M extends Pick<Marker, "confidence">>(
   const marker = interactMarker(projected, screen, pixelRatio);
   if (marker) return { marker };
   return noSurface ? "flat" : null;
+}
+
+/** Where a `project()` result (px) lands on the screen (dp), or `null` when it's off the screen or didn't project. */
+export function screenPoint(projection: unknown, screen: ScreenSize, pixelRatio: number): Point | null {
+  const parsed = Projection.safeParse(projection);
+  if (!parsed.success) return null;
+  const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
+  return x < 0 || y < 0 || x > screen.width || y > screen.height ? null : { x, y };
+}
+
+/** A Local's size in metres: its height, and how far across it stands on the floor (front to back and side to side). */
+export type LocalSize = { height: number; footprint: number };
+
+/** Every Local as AR shows it: its native 50 cm by 35 cm across at `LOCAL_SCALE`. */
+export const LOCAL_SIZE: LocalSize = { height: LOCAL_HEIGHT * LOCAL_SCALE, footprint: 0.35 * LOCAL_SCALE };
+
+/** The unit direction across the floor (x, z) from `from` to `to`, and how far; straight up or down, Viro's first forward (-z). */
+function acrossFloor(from: Anchor, to: Anchor) {
+  const dx = to[0] - from[0];
+  const dz = to[2] - from[2];
+  const far = Math.hypot(dx, dz);
+  return far > 0 ? { far, x: dx / far, z: dz / far } : { far, x: 0, z: -1 };
+}
+
+/**
+ * Where a Local popping out of the object at `anchor` stands: on the anchor's floor height, pushed away from the
+ * `camera` along the floor until its resting front is `POPOUT_CLEARANCE` from the lens and it spans at most `VIEW_FIT`
+ * of the view's height. Then, while it's within a footprint of a Local already `standing`, it slides sideways (right
+ * first, never further back, where the other Local would hide it). It never rescales the Local to fit: `size` is the
+ * size AR shows it at (`LOCAL_SIZE`).
+ */
+export function popoutSpot(anchor: Anchor, camera: Anchor, standing: readonly Anchor[], size: LocalSize): Anchor {
+  const floor = anchor[1];
+  const below = floor - camera[1];
+  const away = acrossFloor(camera, anchor);
+  const inset = REST_FORWARD + size.footprint / 2;
+  let reach = Math.max(away.far, POPOUT_CLEARANCE + inset);
+  while (Math.atan2(below + size.height, reach - inset) - Math.atan2(below, reach - inset) > VIEW_FIT) reach += ROOM_STEP;
+  const push = reach - away.far;
+  const at = (side: number): Anchor => [anchor[0] + away.x * push - away.z * side, floor, anchor[2] + away.z * push + away.x * side];
+  const crowded = (spot: Anchor) => standing.some((s) => Math.hypot(s[0] - spot[0], s[2] - spot[2]) < size.footprint);
+  let spot = at(0);
+  for (let i = 1; crowded(spot); i++) spot = at((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * ROOM_STEP);
+  return spot;
+}
+
+/** The middle of a Local at rest: `REST_FORWARD` from its `spot` towards the `camera`, half its height up. */
+export function restCentre(spot: Anchor, camera: Anchor): Anchor {
+  const back = acrossFloor(spot, camera);
+  return [spot[0] + back.x * REST_FORWARD, spot[1] + LOCAL_SIZE.height / 2, spot[2] + back.z * REST_FORWARD];
+}
+
+/** The camera's world position from `getCameraOrientationAsync()`, or `null` when it didn't resolve to one. */
+export function cameraPosition(orientation: unknown): Anchor | null {
+  const parsed = CameraOrientation.safeParse(orientation);
+  return parsed.success ? parsed.data.position : null;
 }
 
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */

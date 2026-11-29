@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { Cosmetic } from "../contracts/cosmetic";
+import { District } from "../contracts/district";
 import { ItemCategory } from "../contracts/item-category";
 import { LocalCatalogue } from "../contracts/local-catalogue";
+import { Progression } from "../contracts/progression";
 import { parseCatalogue } from "@/server/catalogue";
 
 const read = (...parts: string[]): string => readFileSync(path.join(process.cwd(), ...parts), "utf8");
@@ -194,5 +197,67 @@ describe("shipped catalogue", () => {
       entry.kind === "family" ? { ...entry, loot: [{ id: "hi-vis-sash", name: "Hi-Vis Sash", icon: "icons/hi-vis-sash.png" }] } : entry,
     );
     expect(LocalCatalogue.safeParse(withLoot).success, "a family entry with loot fails").toBe(false);
+  });
+});
+
+/** The demo districts (SPEC.md → Economy), by res-7 cell, with the name the map labels each one with. */
+const DEMO_DISTRICTS: Record<string, string> = {
+  "8719420cbffffff": "Weston Park and the Diamond",
+  "8719420c9ffffff": "The Cathedral",
+};
+
+const economy = JSON.parse(read("catalogue", "economy.v1.json")) as { districts: unknown[]; cosmetics: unknown[] };
+const shopDistricts = (): District[] => economy.districts.map((entry) => District.parse(entry));
+const shopCosmetics = (): Cosmetic[] => economy.cosmetics.map((entry) => Cosmetic.parse(entry));
+
+describe("shipped shop content (#232)", () => {
+  test("catalogue/economy.v1.json validates: every district against District, every cosmetic against Cosmetic, and every cosmetic's district is one of the listed districts", () => {
+    expect(Object.keys(economy).sort()).toEqual(["cosmetics", "districts"]);
+    for (const entry of economy.districts) expect(District.safeParse(entry).error, JSON.stringify(entry)).toBeUndefined();
+    for (const entry of economy.cosmetics) expect(Cosmetic.safeParse(entry).error, JSON.stringify(entry)).toBeUndefined();
+
+    const listed = shopDistricts().map((district) => district.h3);
+    const cosmetics = shopCosmetics();
+    expect(cosmetics.length).toBeGreaterThan(0);
+    for (const cosmetic of cosmetics) expect(listed, `${cosmetic.id} district`).toContain(cosmetic.district);
+    const ids = cosmetics.map((cosmetic) => cosmetic.id);
+    expect(new Set(ids).size, `cosmetic ids: ${ids.join(", ")}`).toBe(ids.length);
+  });
+
+  test("it lists the 2 demo districts by name, each with its own shop selling 3–5 cosmetics, and Weston Park still sells the bobble hat", () => {
+    const districts = shopDistricts();
+    expect(Object.fromEntries(districts.map((district) => [district.h3, district.name]))).toEqual(DEMO_DISTRICTS);
+    expect(districts).toHaveLength(2);
+    expect(new Set(districts.map((district) => district.shopId)).size, "one shop per district").toBe(2);
+
+    const cosmetics = shopCosmetics();
+    for (const [h3, name] of Object.entries(DEMO_DISTRICTS)) {
+      const sold = cosmetics.filter((cosmetic) => cosmetic.district === h3).length;
+      expect(sold, `${name} sells at least 3`).toBeGreaterThanOrEqual(3);
+      expect(sold, `${name} sells at most 5`).toBeLessThanOrEqual(5);
+    }
+    const bobbleHat = cosmetics.find((cosmetic) => cosmetic.id === "weston-park-bobble-hat");
+    expect(bobbleHat?.district).toBe("8719420cbffffff");
+    expect(bobbleHat?.slot).toBe("hat");
+  });
+
+  test("prices suit Progression's Waypoints: in each shop a common Local buys the cheapest cosmetic after about 3 finds, and the dearest needs a rare or several finds (no single common or uncommon find buys it, even Off the Grid)", () => {
+    const progression = Progression.parse(JSON.parse(read("fixtures", "progression", "default.v1.json")));
+    const { common, uncommon, rare } = progression.waypointsPerTier;
+    const bestUncommonFind = uncommon * progression.offGridMultiplier;
+
+    const cosmetics = shopCosmetics();
+    for (const [h3, name] of Object.entries(DEMO_DISTRICTS)) {
+      const prices = cosmetics.filter((cosmetic) => cosmetic.district === h3).map((cosmetic) => cosmetic.price);
+      expect(prices.length, `${name} has prices`).toBeGreaterThan(0);
+
+      const commonFinds = Math.ceil(Math.min(...prices) / common);
+      expect(commonFinds, `${name}: common finds to buy the cheapest`).toBeGreaterThanOrEqual(2);
+      expect(commonFinds, `${name}: common finds to buy the cheapest`).toBeLessThanOrEqual(4);
+
+      const dearest = Math.max(...prices);
+      expect(dearest, `${name}: no single common or uncommon find buys the dearest`).toBeGreaterThan(bestUncommonFind);
+      expect(dearest, `${name}: one rare find buys the dearest`).toBeLessThanOrEqual(rare);
+    }
   });
 });
