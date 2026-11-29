@@ -1,5 +1,6 @@
 import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
 import catalogue from "../../../catalogue/locals.v1.json";
+import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 
 /** A "!" the tracker has decided to place; #19 adds `anchor` from `performARHitTestWithPoint`. */
@@ -12,33 +13,54 @@ export type ScreenSize = { width: number; height: number };
 export interface MarkerTracker {
   /** Feed one `onDetections` event; returns only the markers this event newly created. */
   push(event: ViroDetectionEvent): DetectedMarker[];
+  /** Whether a label has a "!" now: created, and not expired since. */
+  has(label: string): boolean;
+  /** Keeps a label's "!" from expiring until `release`. */
+  hold(label: string): void;
+  /** Lets a held label's "!" expire again; its misses count from here. */
+  release(label: string): void;
 }
 
 /** A species needs to be seen in this many of the last `WINDOW` events to get a marker. */
 const HITS = 3;
 const WINDOW = 5;
 
+/** A "!" whose species isn't a candidate in this many events in a row expires (#310): 2 s at the detector's 5 fps. */
+export const MARKER_EXPIRY_EVENTS = 10;
+
 /**
- * Which detections can become a "!" (#228): each species' confidence floor (a species not listed never gets one
- * from the detector), and the band the box centre's x, normalised to the camera frame, must lie in. Tuned on the
- * demo phone's frames with `tools/detector/eval-frames.py` (`--floor`, `--band`).
+ * Which detections can become a "!" (#228, #310): each marker id's confidence floor (an id not listed never gets one
+ * from the detector), and the band the box centre's x, normalised to the camera frame, must lie in. Tuned with
+ * `tools/detector/eval-frames.py` on the demo phone's frames and `eval-photos.py` on the Commons photo sets.
  */
 export const MARKER_CANDIDATES: { floors: Readonly<Record<string, number>>; band: readonly [number, number] } = {
-  floors: { "traffic-cone": 0.25, "potted-plant": 0.25 },
+  floors: { "traffic-cone": 0.25, "potted-plant": 0.35, "church-chapel": 0.25, grindylow: 0.3 },
   band: [0.2, 0.8],
 };
 
 const SPECIES_IDS: ReadonlySet<string> = new Set(
-  (catalogue as ReadonlyArray<{ id: string; kind: string }>).filter((e) => e.kind === "species").map((e) => e.id),
+  (catalogue as readonly CatalogueEntry[]).filter((e) => e.kind === "species").map((e) => e.id),
 );
 
-/** Maps a detector class name to a catalogue species id, or `null` when no species lives in it. */
+/**
+ * Detector classes whose Local isn't the species of the same name (#327), each a catalogue species or family id. The
+ * Cathedral scores higher as `heritage building` than as `church`, so both are the church family's (Gargle).
+ */
+const CLASS_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["church", "church-chapel"],
+  ["heritage building", "church-chapel"],
+  ["river", "grindylow"],
+]);
+
+/**
+ * Maps a detector class name to the catalogue id of the Local living in it, or `null` when none does: its alias's
+ * species or family, else the species of the same name in kebab-case.
+ */
 export function speciesIdForClass(className: string): string | null {
-  const id = className
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const name = className.trim().toLowerCase();
+  const alias = CLASS_ALIASES.get(name);
+  if (alias !== undefined) return alias;
+  const id = name.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return SPECIES_IDS.has(id) ? id : null;
 }
 
@@ -69,25 +91,44 @@ export function candidatesBySpecies(event: ViroDetectionEvent): Map<string, Viro
   return best;
 }
 
-/** Debounces detections: a species gets one marker once it's a candidate in 3 of the last 5 events. */
+/**
+ * Debounces detections: a species gets one marker once it's a candidate in 3 of the last 5 events, and loses it once
+ * it isn't one in `MARKER_EXPIRY_EVENTS` events in a row (unless held), after which 3-of-5 can give it a new one.
+ */
 export function createMarkerTracker(): MarkerTracker {
   const recent: Set<string>[] = [];
-  const marked = new Set<string>();
+  /** Each marked label's misses: the events in a row it hasn't been a candidate in. */
+  const misses = new Map<string, number>();
+  const held = new Set<string>();
   return {
     push(event) {
       const best = candidatesBySpecies(event);
       recent.push(new Set(best.keys()));
       if (recent.length > WINDOW) recent.shift();
+      for (const [label, count] of misses) {
+        const next = best.has(label) || held.has(label) ? 0 : count + 1;
+        if (next >= MARKER_EXPIRY_EVENTS) misses.delete(label);
+        else misses.set(label, next);
+      }
       const created: DetectedMarker[] = [];
       for (const [label, d] of best) {
-        if (marked.has(label)) continue;
+        if (misses.has(label)) continue;
         const seen = recent.filter((labels) => labels.has(label)).length;
         const box = screenBox(d);
         if (seen < HITS || !box) continue;
-        marked.add(label);
+        misses.set(label, 0);
         created.push({ label, confidence: d.confidence, box, source: "detected" });
       }
       return created;
+    },
+    has(label) {
+      return misses.has(label);
+    },
+    hold(label) {
+      held.add(label);
+    },
+    release(label) {
+      held.delete(label);
     },
   };
 }
