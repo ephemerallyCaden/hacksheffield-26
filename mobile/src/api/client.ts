@@ -5,6 +5,6 @@ export type ApiClient = {
   /** The API origin, e.g. `http://127.0.0.1:3000` over `adb reverse` in phase 1. */
   baseUrl: string;
   fetch: typeof fetch;
-  /** Holds the device id sent as `X-Device-Id`. */
+  /** The app's persistent key-value store: the device id sent as `X-Device-Id`, and cached answers. */
   store: KeyValueStore;
 };

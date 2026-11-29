@@ -59,6 +59,26 @@
       "base": "#96603f",
       "shade": "#6d3f4d"
     },
+    "cobble": {
+      "light": "#ecd9a8",
+      "base": "#d4b47e",
+      "shade": "#b07a6e"
+    },
+    "plaza": {
+      "light": "#f4cfa4",
+      "base": "#e2a67f",
+      "shade": "#b9706f"
+    },
+    "slate": {
+      "light": "#7485b1",
+      "base": "#57608e",
+      "shade": "#4b3f6c"
+    },
+    "moss": {
+      "light": "#9a9f4c",
+      "base": "#6e843d",
+      "shade": "#2f6b4f"
+    },
     "terracotta": {
       "light": "#e7a06a",
       "base": "#c76a40",

@@ -7,6 +7,9 @@ export const meta = {
     "Shy, curious and cuddly: a chunky ginger cat sitting tight, its big round chubby-cheeked head most of the creature and tilted in curiosity, with blunt triangular ears with pink insides, three bold tabby stripes over its crown, small low dot eyes, cream whisker pads with a pink nose, a shy pink blush, a cream bib, cream sock paws and a short curled tail with a cream tip.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { r: 0.15, scale: [1.14, 0.93, 1], y: 0.318, z: 0.03, cheeks: 0.1, plate: 0.78, tuck: 0.06, turn: 0.1, roll: 0.08 };
 const BODY = { r: 0.12, deep: 0.95, hips: 0.12, y: 0.14, z: -0.01, bib: 0.5, bibLow: -0.45 };
 const HAUNCH = { r: 0.072, scale: [0.78, 0.95, 1.15], x: 0.1, y: 0.085, z: -0.02 };

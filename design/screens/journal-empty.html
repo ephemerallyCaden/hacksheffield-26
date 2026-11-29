@@ -2,90 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
-    <title>Off the Grid · Field journal (empty)</title>
+    <meta name="viewport" content="width=412" />
+    <title>Field journal (empty) · Off the Grid</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="journal-assets/screen.css" />
-    <style>
-      .jh { display: flex; align-items: flex-end; justify-content: space-between; }
-      .jh__title { display: flex; align-items: center; gap: 10px; }
-      .jh__count { display: grid; justify-items: end; gap: 4px; }
-      .jh__count .n { font: 24px/24px var(--font-label); letter-spacing: 1px; }
-      .jh__count .n b { font-weight: 400; color: var(--ink-soft); }
-      .jh__row { display: flex; align-items: center; margin-top: 8px; }
-      .jbody { padding: 18px 16px 24px; }
-      .grp + .grp { margin-top: 18px; }
-      .first { position: absolute; left: 16px; right: 16px; bottom: 150px; z-index: 5; }
-      .first__who { position: absolute; right: 6px; top: -150px; width: 160px; height: 160px; }
-      .first__ring { position: absolute; right: 46px; top: -36px; width: 80px; height: 44px; }
-    </style>
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone">
-    <div class="screen">
-      <div class="status"><span class="t-tag">21:04</span><span class="t-tag">Sheffield · S1</span></div>
-
-      <header class="top">
-        <div class="jh">
-          <div class="jh__title">
-            <img class="px" src="../ui/kit/assets/icon-journal.png" width="32" height="32" alt="" />
-            <h1 class="t-title">Field journal</h1>
-          </div>
-          <div class="jh__count"><span class="t-tag t-soft">Locals met</span><span class="n">0<b>/15</b></span></div>
-        </div>
-        <div class="jh__row">
-          <div class="pips" aria-label="No Locals met yet">
-            <img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" /><img class="px" src="journal-assets/pip-unmet.png" alt="" />
-          </div>
-        </div>
-      </header>
-
-      <main class="jbody">
-        <!-- With no title yet, roles follow the catalogue order. -->
-        <section class="grp role-engineer">
-          <div class="sec-head">
-            <span class="role-chip"><img class="px" src="journal-assets/gem-engineer.png" alt="" />Engineer</span>
-            <span class="t-tag t-soft">Street furniture</span>
-            <span class="sec-head__count">0<b>/3</b></span>
-          </div>
-          <div class="board">
-            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-traffic-cone-48-silhouette.png" alt="" /><span class="jslot__name"><b>001</b> ???</span></div>
-            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-street-furniture-48-silhouette.png" alt="" /><span class="jslot__name"><b>004</b> ???</span></div>
-            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-christmas-lights-48-silhouette.png" alt="" /><span class="jslot__name"><b>013</b> ???</span></div>
-          </div>
-        </section>
-
-        <section class="grp role-wanderer">
-          <div class="sec-head">
-            <span class="role-chip"><img class="px" src="journal-assets/gem-wanderer.png" alt="" />Wanderer</span>
-            <span class="t-tag t-soft">Oddities</span>
-            <span class="sec-head__count">0<b>/2</b></span>
-          </div>
-          <div class="board">
-            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-rubber-duck-48-silhouette.png" alt="" /><span class="jslot__name"><b>002</b> ???</span></div>
-            <div class="jslot is-unmet"><img class="px plate" src="../ui/kit/assets/plate-fog-56.png" alt="" /><img class="px who" src="../ui/kit/assets/creature-oddity-48-silhouette.png" alt="" /><span class="jslot__name"><b>005</b> ???</span></div>
-          </div>
-        </section>
-      </main>
-
-      <div class="first">
-        <img class="px first__ring" src="../ui/kit/assets/ring.png" alt="" />
-        <img class="px first__who" src="../ui/kit/assets/player-idle-s.png" alt="" />
-        <div class="panel">
-          <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" style="width: 32px" /><span class="t-label">First page</span></div>
-          <p class="t-title">A blank journal</p>
-          <p class="t-body t-soft" style="margin-top: 6px">Every Local you meet gets a page here, stamped with the place you met it. Walk somewhere new, then press Interact on a "!".</p>
-          <div class="panel__actions">
-            <button class="btn btn--secondary">Not now</button>
-            <button class="btn"><img class="px" src="../ui/kit/assets/icon-walk.png" alt="" />Explore</button>
-          </div>
-        </div>
+  <body class="phone is-reading" data-time="21:04">
+    <header class="appbar"><button class="key key--bare" data-go="map-rest" aria-label="Back"><span class="key__ring"><i class="icon" data-icon="back"></i></span></button><h1 class="appbar__title">Field journal</h1><span class="appbar__end t-label"><b class="t-figure">0 / 15</b> met</span></header>
+    <main class="page__body" aria-hidden="true">
+      <div class="section-head" style="margin-top: 12px"><h2 class="t-title">Engineer</h2><span class="t-caption soft">Street furniture</span><span class="row__measure">0 / 3</span></div>
+      <div class="tiles">
+          <div class="tile is-unmet"><span class="tile__art"><img class="local local--96 is-unmet" src="assets/locals/traffic-cone.png" alt="" /></span><span class="tile__name">???</span><span class="tile__no">001</span></div>
+          <div class="tile is-unmet"><span class="tile__art"><img class="local local--96 is-unmet" src="assets/locals/street-furniture.png" alt="" /></span><span class="tile__name">???</span><span class="tile__no">004</span></div>
+          <div class="tile is-unmet"><span class="tile__art"><img class="local local--96 is-unmet" src="assets/locals/christmas-lights.png" alt="" /></span><span class="tile__name">???</span><span class="tile__no">013</span></div>
       </div>
-
-      <nav class="hud">
-        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-map.png" alt="" /></button><span class="t-tag">Map</span></div>
-        <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
-        <div class="hud__key"><button class="btn btn--icon is-pressed" aria-current="page"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
-      </nav>
-    </div>
+      <div class="section-head"><h2 class="t-title">Wanderer</h2><span class="t-caption soft">Oddities</span><span class="row__measure">0 / 2</span></div>
+      <div class="tiles">
+          <div class="tile is-unmet"><span class="tile__art"><img class="local local--96 is-unmet" src="assets/locals/rubber-duck.png" alt="" /></span><span class="tile__name">???</span><span class="tile__no">002</span></div>
+          <div class="tile is-unmet"><span class="tile__art"><img class="local local--96 is-unmet" src="assets/locals/oddity.png" alt="" /></span><span class="tile__name">???</span><span class="tile__no">005</span></div>
+      </div>
+    </main>
+    <section class="sheet rise" aria-labelledby="empty-title" style="padding-top: 28px">
+      <h2 id="empty-title" class="t-headline">A blank journal</h2>
+      <p class="t-body soft" style="margin-top: 8px">Every Local you meet gets a page here, stamped with the place you met it. Walk somewhere new, then press Interact on a “!”.</p>
+      <div class="sheet__actions">
+        <button class="btn-text" data-go="map-rest">Not now</button>
+        <button class="pill pill--primary" data-go="map-rest">Explore</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

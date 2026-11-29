@@ -6,6 +6,9 @@ export const meta = {
   notes: "Bold and bouncy: four big round crinkled red petals in a deep cup, a deep violet centre ringed with pale stamen dots, and the grin on the lilac seed pod in the middle, chin up and head cocked; leaf arms flung out in a ta-da on a short thick stem, feet planted wide.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { y: 0.325, tilt: 0.1, roll: 0.1, turn: 0.2 };
 /**
  * The corolla is one continuous scalloped cup: four round lobes (petals) with a notch between each pair, cupped

@@ -24,20 +24,17 @@ const paths = {
 };
 const rel = (file) => path.relative(root, file);
 
-/** Every icon the catalogue needs, per family: its badge (named as src/server/loot.ts names it), then its loot. */
+/** Every icon the catalogue needs, per family: its badge (named as src/server/loot.ts names it). */
 function iconTargets(catalogue) {
   return catalogue
     .filter((entry) => entry.kind === "family")
-    .map((family) => [
-      { id: `${family.family}-badge`, icon: `icons/${family.family}-badge.png` },
-      ...family.loot.map(({ id, icon }) => ({ id: path.basename(icon, ".png"), icon, loot: id })),
-    ]);
+    .map((family) => [{ id: `${family.family}-badge`, icon: `icons/${family.family}-badge.png` }]);
 }
 
 const CELL = 4; // contact-sheet scale
 const BACKGROUNDS = ["#dfe8d8", "#2a2f72"];
 
-/** Each family on a row (badge, then items) at 4×, on a light and a dark ground, then all of them at 1×. */
+/** Each family on a row (its badge) at 4×, on a light and a dark ground, then all of them at 1×. */
 function contactSheet(rows, size) {
   const cell = size * CELL + 8;
   const perRow = Math.max(...rows.map((r) => r.length));

@@ -1,22 +1,21 @@
-import React, { useMemo, useState, useSyncExternalStore } from "react";
-import {
-  Camera,
-  type CircleLayerSpecification,
-  type FillLayerSpecification,
-  type InitialViewState,
-  GeoJSONSource,
-  Layer,
-  type LineLayerSpecification,
-  Map,
-  type StyleSpecification,
-} from "@maplibre/maplibre-react-native";
+import { useImage } from "@shopify/react-native-skia";
 import Storage from "expo-sqlite/kv-store";
-import type { Feature, Point } from "geojson";
-import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Button, PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import type { MapLayers } from "../../../contracts/map-layers";
 import mapPalette from "../../../design/map/map-style.json";
 import demoWalk from "../../../fixtures/tracks/demo-walk.json";
+import boardJson from "../../assets/map/demo-board.json";
+import atlasJson from "../../assets/map/tiles.json";
+import sheetJson from "../../assets/sprites/player-sprites.json";
+import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
-import { boardCells, DEMO_BOUNDS, hexOverlay } from "../map/board";
+import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { drawBoard } from "../map/draw";
+import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
+import { MapBoard } from "../map/MapBoard";
+import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
+import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
 import type { Navigate } from "../route";
 
@@ -24,30 +23,19 @@ type Props = { navigate: Navigate };
 
 const { ink, ramps } = mapPalette;
 
-/** No tiles and no glyphs: the map works offline and draws no labels. */
-const MAP_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {},
-  layers: [{ id: "paper", type: "background", paint: { "background-color": ramps.fog.light } }],
-};
+const API: ApiClient = { baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000", fetch, store: Storage };
 
-const BOARD = boardCells(DEMO_BOUNDS);
-
-const CAMERA: InitialViewState = { bounds: DEMO_BOUNDS, padding: { top: 120, right: 16, bottom: 120, left: 16 } };
-
-const HEX_FILL: FillLayerSpecification["paint"] = {
-  "fill-color": ["case", ["get", "revealed"], ramps.grass.base, ramps.fog.base],
-  "fill-antialias": false,
-};
-
-const HEX_BORDER: LineLayerSpecification["paint"] = { "line-color": ink, "line-width": 1, "line-dasharray": [3, 2] };
-
-const PLAYER: CircleLayerSpecification["paint"] = {
-  "circle-radius": 9,
-  "circle-color": ramps.highlight.base,
-  "circle-stroke-color": ink,
-  "circle-stroke-width": 2,
-};
+const board = boardJson as Board;
+const atlas = atlasJson as Atlas;
+const sheet = sheetJson as PlayerSheet;
+const BACKGROUND = atlasJson.background;
+// Every clip is drawn at the idle clip's scale, so the adventurer keeps its size as it starts and stops, and stands
+// pixel for pixel on the board while it rests (MAP-STYLE.md rule 9).
+const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
+/** About this many hex columns across the screen, at a whole number of device pixels per board pixel. */
+const COLUMNS = 5;
+/** How long the adventurer takes to run to the walk's next position: the track's step. */
+const STEP_MS = 2000;
 
 /** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
 const session = createMapSession({
@@ -57,15 +45,124 @@ const session = createMapSession({
 });
 void session.load();
 
-/** The demo-area map: the res-9 hex board, the revealed hexes, the player, and "Simulate walk". */
+/** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
+let lastHints: MapLayers = NO_HINTS;
+
+/** The adventurer gliding from one position to the next. */
+type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
+
+function positionAt({ from, to, start, ms }: Glide, now: number): { position: LatLng; moving: boolean } {
+  const t = Math.min(1, Math.max(0, (now - start) / ms));
+  const position = { lat: from.lat + (to.lat - from.lat) * t, lng: from.lng + (to.lng - from.lng) * t };
+  return { position, moving: t < 1 && (from.lat !== to.lat || from.lng !== to.lng) };
+}
+
+/** Where the adventurer is at `now`, and its sprite frame: running while it glides, idle once it stands. */
+function poseAt(glide: Glide, now: number) {
+  const { position, moving } = positionAt(glide, now);
+  return { position, moving, frame: pose(sheet, { moving, direction: glide.direction, elapsedMs: moving ? now - glide.start : now }) };
+}
+
+/**
+ * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed
+ * over it, and the adventurer on the glowing hex it stands in. The player pans the board; "Simulate walk" walks the
+ * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR).
+ */
 export function MapScreen({ navigate }: Props) {
-  const { player, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
+  const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
-  const hexes = useMemo(() => hexOverlay(BOARD, revealed), [revealed]);
-  const playerPoint = useMemo<Feature<Point>>(
-    () => ({ type: "Feature", geometry: { type: "Point", coordinates: [player.lng, player.lat] }, properties: {} }),
-    [player],
-  );
+  const [layers, setLayers] = useState(lastHints);
+  const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
+  const [failed, setFailed] = useState(false);
+  const tiles = useImage(require("../../assets/map/tiles.png"), () => setFailed(true));
+  const figure = useImage(require("../../assets/sprites/player-sprites.png"), () => setFailed(true));
+  const [now, setNow] = useState(() => Date.now());
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [drag, setDrag] = useState({ x: 0, y: 0 });
+  const glide = useRef<Glide>({ from: walker, to: walker, start: 0, ms: 1, direction: "s" });
+
+  useEffect(() => {
+    const show = (loaded: MapLayers) => {
+      lastHints = loaded;
+      setLayers(loaded);
+    };
+    void cachedHints(API.store).then((cached) => {
+      if (cached && lastHints === NO_HINTS) show(cached);
+    });
+    void loadHints(API, DEMO_BOUNDS).then(show);
+  }, []);
+
+  // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
+  useEffect(() => {
+    const time = Date.now();
+    const current = glide.current;
+    if (current.to.lat === walker.lat && current.to.lng === walker.lng) return;
+    if (!walking) {
+      glide.current = { from: walker, to: walker, start: time, ms: 1, direction: current.direction };
+      return;
+    }
+    const { position } = positionAt(current, time);
+    const [a, b] = [locate(board, position), locate(board, walker)];
+    glide.current = { from: position, to: walker, start: time, ms: STEP_MS, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
+  }, [walker, walking]);
+
+  // Each frame, redraw only when the adventurer has moved or turned to its next frame.
+  useEffect(() => {
+    let shown = "";
+    let frame = requestAnimationFrame(function tick() {
+      const time = Date.now();
+      const { position, frame: sprite } = poseAt(glide.current, time);
+      const seen = `${position.lat},${position.lng},${sprite.rect.x},${sprite.rect.y}`;
+      if (seen !== shown) {
+        shown = seen;
+        setNow(time);
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const zoom = Math.max(1, Math.round((viewport.width * PixelRatio.get()) / (COLUMNS * atlas.board.column))) / PixelRatio.get();
+  const { position, frame } = poseAt(glide.current, now);
+  const at = locate(board, position);
+  // The board changes only when a hex is revealed, the hints change, the adventurer's hex changes or it passes a row.
+  const split = board.hexes.findIndex((hex) => hex.base > at.base);
+  const sprites = useMemo(() => {
+    const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
+    return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
+  }, [revealed, at.cell, split, hinted]);
+  const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
+  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
+
+  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board.
+  const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));
+  const camera = { x: clamp(at.x + drag.x, board.size[0]), y: clamp(at.y + drag.y, board.size[1]) };
+  const offset = {
+    x: PixelRatio.roundToNearestPixel(viewport.width / 2 - camera.x * zoom),
+    y: PixelRatio.roundToNearestPixel(viewport.height / 2 - camera.y * zoom),
+  };
+
+  const dragged = useRef(drag);
+  dragged.current = drag;
+  const pan = useMemo(() => {
+    let start = { x: 0, y: 0 };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.hypot(dx, dy) > 4,
+      onPanResponderGrant: () => {
+        start = dragged.current;
+      },
+      onPanResponderMove: (_, { dx, dy }) => setDrag({ x: start.x - dx / zoom, y: start.y - dy / zoom }),
+    });
+  }, [zoom]);
+
+  function measure({ nativeEvent }: LayoutChangeEvent) {
+    setViewport({ width: nativeEvent.layout.width, height: nativeEvent.layout.height });
+  }
+
+  function walk() {
+    setDrag({ x: 0, y: 0 });
+    void session.simulateWalk();
+  }
 
   function openAr() {
     session.answerStir();
@@ -74,24 +171,15 @@ export function MapScreen({ navigate }: Props) {
 
   return (
     <View style={styles.screen}>
-      <Map
-        style={StyleSheet.absoluteFill}
-        mapStyle={MAP_STYLE}
-        touchRotate={false}
-        touchPitch={false}
-        compass={false}
-        logo={false}
-        attribution={false}
-      >
-        <Camera initialViewState={CAMERA} maxBounds={DEMO_BOUNDS} />
-        <GeoJSONSource id="hexes" data={hexes}>
-          <Layer type="fill" id="hex-fill" paint={HEX_FILL} />
-          <Layer type="line" id="hex-border" paint={HEX_BORDER} />
-        </GeoJSONSource>
-        <GeoJSONSource id="player" data={playerPoint}>
-          <Layer type="circle" id="player-dot" paint={PLAYER} />
-        </GeoJSONSource>
-      </Map>
+      <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
+        {tiles && figure && viewport.width > 0 ? (
+          <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} background={BACKGROUND} zoom={zoom} offset={offset} />
+        ) : (
+          <Text style={styles.status} accessibilityLiveRegion="polite">
+            {failed ? "The map could not be loaded." : "Loading the map…"}
+          </Text>
+        )}
+      </View>
 
       {stirring !== null && (
         <View style={styles.stir}>
@@ -109,7 +197,7 @@ export function MapScreen({ navigate }: Props) {
       )}
 
       <View style={styles.actions}>
-        <Button title="Simulate walk" onPress={() => void session.simulateWalk()} disabled={walking} />
+        <Button title="Simulate walk" onPress={walk} disabled={walking} />
         <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
         <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
       </View>
@@ -118,7 +206,8 @@ export function MapScreen({ navigate }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ramps.fog.light },
+  screen: { flex: 1, backgroundColor: BACKGROUND },
+  status: { margin: 24, marginTop: 96, textAlign: "center", color: ink },
   stir: {
     position: "absolute",
     top: 56,

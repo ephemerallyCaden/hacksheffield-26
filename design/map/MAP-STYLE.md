@@ -20,7 +20,7 @@ A top-down 3/4 view of a hex board:
 6. **Decor:** each tile gets 0–4 seeded decor props from its terrain type (tufts, leaves, flowers, rocks). The seed comes from the hex id, so a hex always looks the same.
 7. **Fog:** unexplored hexes are covered by a soft parchment fog with an ink-hatched edge. Hidden-gem hints and dead-zone hints are faint overlays, never exact points (secrecy, P1).
 8. **Highlight:** the player's current hex glows warm yellow, as in the reference.
-9. **Pixel scale:** tiles and the player sprite are rendered at the same pixel density (the player sprite is 128×128 px; a hex is 128 px wide, at 230.4 px/m), with nearest sampling.
+9. **Pixel scale:** tiles and the player sprite are rendered at the same pixel density (the player sprite is 128×128 px; a hex is 128 px wide, at 230.4 px/m), with nearest sampling. The player token on the map is drawn at its own sprite density, not the map's: the idle clip at 1:1 in whole pixels (about 80 px tall), and every other clip at idle's scale.
 
 ## Terrain types → data (from the dataset audit)
 | Tile type | Look | Data rule (per hex, modal class or flags) |

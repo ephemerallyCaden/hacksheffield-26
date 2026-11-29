@@ -14,7 +14,12 @@ const Style = z
     mode: z.enum(["lowpoly", "voxel"]),
     seed: z.number().int(),
     palette: z.record(z.string().regex(/^[a-z][a-z0-9-]*$/, "palette names are lower-case words"), hex),
-    material: z.object({ roughness: z.number().min(0).max(1), metalness: z.number().min(0).max(1) }),
+    material: z.object({
+      roughness: z.number().min(0).max(1),
+      metalness: z.number().min(0).max(1),
+      // KHR_materials_unlit on every GLB material: Viro renders it with Constant lighting, so the baked tones show flat in AR (#241).
+      unlit: z.boolean().default(false),
+    }),
     segments: z.object({
       radial: z.number().int().min(3).max(32),
       height: z.number().int().min(1).max(8),
@@ -46,6 +51,8 @@ const Style = z
         elevation: z.number().min(0).max(90).default(35),
         supersample: z.number().int().min(1).max(8).default(4),
         outline: z.number().int().min(0).max(4).default(1),
+        // Smooth frames with no ink, for the app's live pixel-and-ink post-process (#241), instead of baked pixel art.
+        smooth: z.boolean().default(false),
         // "sheet": one scale for the whole sheet; "clip": each clip framed on its own to fill `fill` of the frame.
         framing: z.enum(["sheet", "clip"]).default("sheet"),
         fill: z.number().min(0.25).max(1).default(0.75),

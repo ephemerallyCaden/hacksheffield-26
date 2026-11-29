@@ -18,7 +18,7 @@ export type ProfileDeps = {
 const DEFAULT_DISPLAY_NAME = "Walker";
 
 type FindRow = { local_id: string; h3: string; met_at: Date | string };
-type LootRow = { kind: "badge" | "item"; loot_id: string; name: string };
+type LootRow = { kind: "badge"; loot_id: string; name: string };
 
 function isoDate(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
@@ -47,7 +47,7 @@ export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: s
   return { xp, roleCounts, met: rows.map((row) => ({ localId: row.local_id, h3: row.h3 })) };
 }
 
-/** Builds the collection for a player: each Local met (first meeting wins), every loot drop (oldest first), and their XP, level and title. */
+/** Builds the collection for a player: each Local met (first meeting wins), every badge (oldest first; item rows from before #230 are left out), and their XP, level and title. */
 export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<PlayerProfile> {
   const finds = await db.query<FindRow>(
     `select local_id, h3, coalesce(taken_at, created_at) as met_at
@@ -57,7 +57,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     [playerId],
   );
   const lootRows = await db.query<LootRow>(
-    "select kind, loot_id, name from loot where player_id = $1 order by created_at, id",
+    "select kind, loot_id, name from loot where player_id = $1 and kind = 'badge' order by created_at, id",
     [playerId],
   );
 

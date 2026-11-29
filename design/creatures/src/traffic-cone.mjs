@@ -6,6 +6,9 @@ export const meta = {
   notes: "Clumsy and cheery: a stubby, softly bulging cone on a rounded square skirt, leaning as if about to trip, in chunky cream boots, with a slightly lopsided smile on its lower band and warm a few large painted spots and sparkles on the orange.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout", "happy"] };
+
 /** Radial segments of the moulded shell: the skirt, the body and its dome all share them, so their rims line up. */
 const N = 32;
 const LEG_TOP = 0.116;

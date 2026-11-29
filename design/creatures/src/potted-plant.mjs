@@ -6,6 +6,9 @@ export const meta = {
   notes: "Sleepy, gentle and content: a stubby terracotta pot with a dotted, rolled rim and a drowsy smile on its front, four fat leaves flopping on top of mossy soil like a messy hairdo, two leaf arms draped over the rim, dozing with a slight sideways lean on rounded clay pot feet.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const LEG_TOP = 0.056;
 const LEAN = -0.09;
 const SEGMENTS = 16;

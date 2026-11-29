@@ -75,7 +75,7 @@ describe("shipped catalogue", () => {
     expect(new Set(models).size, `family models: ${models.join(", ")}`).toBe(models.length);
   });
 
-  test("has exactly one family entry for each of the 22 ItemCategory values, each with 2–3 loot items, and families without their own model use the shared fallback model", () => {
+  test("has exactly one family entry for each of the 22 ItemCategory values, and families without their own model use the shared fallback model", () => {
     const catalogue = parseCatalogue(raw);
     const families = catalogue.filter((entry) => entry.kind === "family");
     for (const category of ItemCategory.options) {
@@ -83,15 +83,10 @@ describe("shipped catalogue", () => {
     }
     expect(families).toHaveLength(ItemCategory.options.length);
 
-    const lootIds = families.flatMap((entry) => entry.loot.map((item) => item.id));
-    expect(new Set(lootIds).size, "loot ids are unique").toBe(lootIds.length);
     for (const entry of families) {
-      expect(entry.loot.length, `${entry.id} loot`).toBeGreaterThanOrEqual(2);
-      expect(entry.loot.length, `${entry.id} loot`).toBeLessThanOrEqual(3);
       if (!(entry.id in FAMILY_MODELS)) {
         expect(entry.model, `${entry.id} model`).toBe("family-fallback");
       }
-      for (const item of entry.loot) expect(item.icon, `${item.id} icon`).toBe(`icons/${item.id}.png`);
     }
   });
 
@@ -187,5 +182,17 @@ describe("shipped catalogue", () => {
       expect(brief?.Object, `${entry.id} brief Object names one specific object`).toMatch(/^an? /);
       expect(brief?.Object, `${entry.id} brief Object names one specific object`).not.toMatch(/\bany\b/);
     }
+  });
+
+  test("LocalCatalogue family entries no longer carry a loot list, and catalogue/locals.v1.json drops them", () => {
+    const entries = raw as Array<Record<string, unknown>>;
+    const families = entries.filter((entry) => entry.kind === "family");
+    expect(families.length).toBeGreaterThan(0);
+    for (const family of families) expect(Object.keys(family), `${String(family.id)} has no loot`).not.toContain("loot");
+
+    const withLoot = entries.map((entry) =>
+      entry.kind === "family" ? { ...entry, loot: [{ id: "hi-vis-sash", name: "Hi-Vis Sash", icon: "icons/hi-vis-sash.png" }] } : entry,
+    );
+    expect(LocalCatalogue.safeParse(withLoot).success, "a family entry with loot fails").toBe(false);
   });
 });
