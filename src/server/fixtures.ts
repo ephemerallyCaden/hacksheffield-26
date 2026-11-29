@@ -21,6 +21,6 @@ export async function loadFixture<T>(
     throw new Error(`Not a fixture path: ${relativePath}`);
   }
   const data = schema.parse(JSON.parse(await readFile(file, "utf8")));
-  console.info(`[demo] using fixture data: fixtures/${path.relative(FIXTURES_DIR, file).split(path.sep).join("/")}`);
+  console.info(`[demo] using fixture data: fixtures/${path.relative(FIXTURES_DIR, file).replaceAll("\\", "/")}`);
   return data;
 }
