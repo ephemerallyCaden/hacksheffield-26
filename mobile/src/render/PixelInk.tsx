@@ -1,7 +1,7 @@
 import { Group, Skia, type SkPicture, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import React, { useMemo, type ReactNode } from "react";
 import { PixelRatio } from "react-native";
-import { gridOrigin, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
+import { FOG_DEFAULTS, gridOrigin, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
 import { PIXEL_INK } from "./shader";
 
 function compile(): SkRuntimeEffect | null {
@@ -29,6 +29,11 @@ type PixelInkProps = Pick<PostParams, "pixelSize" | "ink"> &
      * `idColour`), the ground left empty. Without it, the ink follows the world's colours and coverage.
      */
     ids?: SkPicture | null;
+    /**
+     * The fog of war (#312), in the children's coordinates too: `mask`, opaque where the fog covers, and `streets`, the
+     * real streets' coverage as alpha. Fogged blocks are paper with the streets in soft grey, never inked.
+     */
+    fog?: { mask: SkPicture; streets: SkPicture } | null;
     children: ReactNode;
   };
 
@@ -46,21 +51,24 @@ export function PixelInk({
   outlineWidth = POST_DEFAULTS.outlineWidth,
   edgeThreshold = POST_DEFAULTS.edgeThreshold,
   ids,
+  fog,
   children,
 }: PixelInkProps) {
   const ratio = PixelRatio.get();
   const [ox, oy] = gridOrigin(anchor, pixelSize, ratio);
   const layer = useMemo(() => {
     if (!EFFECT) return null;
-    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids));
+    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids), fog ? FOG_DEFAULTS : null);
     const builder = Skia.RuntimeShaderBuilder(EFFECT);
     for (const [name, value] of Object.entries(uniforms)) builder.setUniform(name, value);
     // How far from a pixel the shader reads: the centre of a block up to two blocks away.
     const reach = 3 * uniforms.pixelSize[0];
     const paint = Skia.Paint();
-    paint.setImageFilter(Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, reach, ["world", "ids"], [null, ids ? idFilter(ids, width, height, ratio) : null]));
+    const input = (picture: SkPicture | null | undefined) => (picture ? idFilter(picture, width, height, ratio) : null);
+    const children = ["world", "ids", "fog", "streets"];
+    paint.setImageFilter(Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, reach, children, [null, input(ids), input(fog?.mask), input(fog?.streets)]));
     return paint;
-  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids]);
+  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids, fog]);
 
   if (!layer) return <>{children}</>;
   // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp.
@@ -73,7 +81,7 @@ export function PixelInk({
   );
 }
 
-/** The ID layer `ids` (in dp) as the filter's input, in the layer's device pixels. */
+/** A layer for the filter (the ID layer, or the fog's masks), in dp, as its input in the layer's device pixels. */
 function idFilter(ids: SkPicture, width: number, height: number, ratio: number) {
   const recorder = Skia.PictureRecorder();
   const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width * ratio, height * ratio));

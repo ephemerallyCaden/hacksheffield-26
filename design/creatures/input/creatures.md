@@ -312,3 +312,14 @@ Families are the fallback Local for any object of that category that isn't a kno
 - Must have: sky blue, which no other Local is; big painted yellow daisies; a real keyboard; the lid tipped up like a hat, seated on its hinge
 - Avoid: realistic wood grain, a grand-piano shape, thin legs, lettering or brand marks, polka dots, the keyboard as a mouth
 - Notes: Art owner decisions (2026-11-29) replace the first brief's purple, polka dots and keyboard grin. Motion: in `idle` it bounces as if humming and a few keys dip in sequence, as if it's playing to itself (the keys are `extra-*` parts); in `happy` it does a little two-hop flourish.
+
+## grindylow
+- Kind: species
+- Object: a river or brook (the Porter Brook / River Don kind)
+- Family: water
+- Name: Grindylow
+- Personality: mischievous, curious, splashy
+- Look: The legendary river find, after the Yorkshire and Lancashire water sprite, but cute: a round, soft, slightly squat light-blue body, like an axolotl crossed with an octopus, with frilly pink gill frills at the sides of its head and a little lily pad draped on top. It stands on 8 chunky, tapered, blunt-tipped tentacles curling out from under the body; their tips curl up to show a lighter underside with a row of a few large, faintly glowing suction-cup dots.
+- Must have: light blue, in its own `aqua` ramp (sky blue is Plinkle's); the tentacles as the star feature, each a rig part (`extra-tentacle-1` to `-8`); a different face, an approved exception to STYLE rule 8: big glossy round ink eyes, each with two white shine highlights, a small cat-like "w" mouth and two tiny aqua-light cheek freckles
+- Avoid: creepy folklore: sharp teeth, menacing eyes, a dark palette; specks or small sucker dots (P3)
+- Notes: Hues: aqua, pink, green, white, plus ink and the pink sucker glow (`kit.glow`). Motion: `idle` is a slow, overlapping tentacle wave, each tentacle phase-offset, with a buoyant bob as if treading water; `popout` is a big splashy burst with the tentacles flaring out, then settling; `happy` is a spin with the tentacles whipping.

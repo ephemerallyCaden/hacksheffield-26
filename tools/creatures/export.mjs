@@ -3,7 +3,7 @@ import { KHRMaterialsUnlit } from "@gltf-transform/extensions";
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { rig, span } from "./animate.mjs";
-import { bake, isRigged, rigParts } from "./bake.mjs";
+import { bake, FACE_PARTS, isRigged, rigParts } from "./bake.mjs";
 import { paintTextures } from "./texture.mjs";
 
 /**
@@ -127,7 +127,7 @@ function rigTree(root, found, outline) {
   const entries = new Map();
   for (const source of found) {
     const parent = parentOf(source);
-    const rim = source.name === "face" ? undefined : outline;
+    const rim = FACE_PARTS.has(source.name) ? undefined : outline;
     const baked = bake(source, { outline: rim, skip: isPart });
     entries.set(source, { name: source.name, source, parent: parent && entries.get(parent), trs: local(source, parent, root), ...baked });
   }

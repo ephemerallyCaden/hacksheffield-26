@@ -125,21 +125,21 @@ describe("XP, level-up and title (#68)", () => {
     expect(profile.roleCounts).toMatchObject({ [CONE_ROLE]: 1 });
   });
 
-  test("A duplicate gives no XP, and the same species in a new hex gives less XP than the first time", async () => {
+  test("The same species again, in the same hex or a new one, gives less XP than the first time", async () => {
     const seed = seedWithSameTier();
     const first = await find({ h3: HEX_A!.h3, seed });
     expect(first.status).toBe("local");
     const firstXp = first.local!.xpGained!;
     expect(firstXp).toBeGreaterThan(0);
 
-    const duplicate = await find({ h3: HEX_A!.h3, seed });
-    expect(duplicate.status).toBe("duplicate");
-    expect(duplicate.local?.xpGained ?? 0).toBe(0);
-    expect(PlayerProfile.parse(await me()).xp).toBe(firstXp);
+    const repeat = await find({ h3: HEX_A!.h3, seed });
+    expect(repeat.status).toBe("local");
+    expect(repeat.local!.xpGained!).toBeLessThan(firstXp);
+    expect(PlayerProfile.parse(await me()).xp).toBe(firstXp + repeat.local!.xpGained!);
 
     const again = await find({ h3: HEX_B!.h3, seed });
     expect(again.status).toBe("local");
     expect(again.local!.xpGained!).toBeLessThan(firstXp);
-    expect(again.local!.totalXp).toBe(firstXp + again.local!.xpGained!);
+    expect(again.local!.totalXp).toBe(firstXp + repeat.local!.xpGained! + again.local!.xpGained!);
   });
 });

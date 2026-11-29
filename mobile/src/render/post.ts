@@ -20,6 +20,10 @@ export type PostParams = {
   ink: string;
 };
 
+/** The fog of war's look (#312): its paper, and the real streets showing through it in soft grey, at up to `strength`. */
+export const FOG_DEFAULTS = { paper: "#f2ede4", street: "#a9a49b", strength: 0.3 };
+export type FogParams = typeof FOG_DEFAULTS;
+
 type Point = { x: number; y: number };
 
 /** The art pixel in layer pixels: a whole number of them, at least one. */
@@ -46,13 +50,25 @@ export function gridOrigin(anchor: Point, pixelSize: number, ratio: number): [nu
   return [corner(anchor.x), corner(anchor.y)];
 }
 
+/** "#rrggbb" as an opaque [r, g, b, a], each 0 to 1. */
+function rgba(colour: string, name: string): number[] {
+  if (!/^#[0-9a-f]{6}$/i.test(colour)) throw new Error(`the ${name} must be a colour as #rrggbb, got ${JSON.stringify(colour)}`);
+  return [...[1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16) / 255), 1];
+}
+
 /**
- * The shader's uniforms by name (shader.ts), in layer pixels: a layer `size` dp, its grid's corner at `origin`, and
- * whether its `ids` child is an ID layer.
+ * The shader's uniforms by name (shader.ts), in layer pixels: a layer `size` dp, its grid's corner at `origin`,
+ * whether its `ids` child is an ID layer, and the fog of war's look if its `fog` and `streets` children are set.
  */
-export function postUniforms(size: { width: number; height: number }, origin: [number, number], params: PostParams, ratio: number, withIds = false): Record<string, number[]> {
-  if (!/^#[0-9a-f]{6}$/i.test(params.ink)) throw new Error(`the ink must be a colour as #rrggbb, got ${JSON.stringify(params.ink)}`);
-  const ink = [1, 3, 5].map((at) => Number.parseInt(params.ink.slice(at, at + 2), 16) / 255);
+export function postUniforms(
+  size: { width: number; height: number },
+  origin: [number, number],
+  params: PostParams,
+  ratio: number,
+  withIds = false,
+  fog: FogParams | null = null,
+): Record<string, number[]> {
+  const ink = rgba(params.ink, "ink").slice(0, 3);
   return {
     size: [size.width * ratio, size.height * ratio],
     origin,
@@ -61,6 +77,10 @@ export function postUniforms(size: { width: number; height: number }, origin: [n
     edgeThreshold: [params.edgeThreshold],
     useIds: [withIds ? 1 : 0],
     ink: [...ink, 1],
+    useFog: [fog ? 1 : 0],
+    paper: rgba((fog ?? FOG_DEFAULTS).paper, "paper"),
+    street: rgba((fog ?? FOG_DEFAULTS).street, "street"),
+    streetStrength: [(fog ?? FOG_DEFAULTS).strength],
   };
 }
 

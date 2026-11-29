@@ -419,10 +419,11 @@ export default function build({ THREE, kit }) {
   const lights = [];
 
   const placed = [];
+  const eyeGlass = [];
   eyeAt.forEach((i, n) => {
     const where = eyeStrand.points[i];
     const axis = V((n ? 1 : -1) * EYES.splay, EYES.lift, 1).normalize();
-    bulb(where, axis, EYES.colour, EYE_BULB, face);
+    eyeGlass.push(bulb(where, axis, EYES.colour, EYE_BULB, face));
     const tip = EYE_BULB.glass[EYE_BULB.glass.length - 1][1];
     placed.push({ ends: capsule(where, axis, [0, tip]), girth: EYE_BULB.girth, colour: EYES.colour });
   });
@@ -486,7 +487,7 @@ export default function build({ THREE, kit }) {
   root.add(body);
   body.position.y = -new THREE.Box3().setFromObject(body, true).min.y;
 
-  // The rig: the face pivots between the eyes, and each bulb's glass on top of its socket, which stays clamped on the
+  // The rig: the face and its eyes pivot between the eye bulbs, and each bulb's glass on top of its socket, which stays clamped on the
   // wire. The wire-loop legs pivot on the ground at the base centre, where their feet stand: a textured part's patches
   // are projected in the part's own space, so a pivot anywhere else would move the tangle's patches. The parts are
   // world-aligned, so the rest pose is unchanged.
@@ -495,6 +496,12 @@ export default function build({ THREE, kit }) {
   const between = eyes[0].clone().add(eyes[1]).multiplyScalar(0.5);
   face.position.copy(between);
   for (const child of face.children) child.position.sub(between);
+  // The eye bulbs' glass, in the face's own "eyes" part, so a blink shuts them and leaves the smile. It is made only
+  // now: a new Group draws on the seeded Math.random, and the bulbs above must keep their places.
+  const eyeBulbs = new THREE.Group();
+  eyeBulbs.name = "eyes";
+  face.add(eyeBulbs);
+  eyeBulbs.add(...eyeGlass);
   for (const { side, s } of legs) {
     const { wire } = traced.find((t) => t.s === s);
     rigPart(THREE, side < 0 ? "leg-l" : "leg-r", body, body.getWorldPosition(V()).toArray()).attach(wire);
@@ -542,7 +549,7 @@ export const clips = {
         { at: 0.75, squash: 1.04 },
         { at: 1, squash: 1 },
       ],
-      face: [40, 41, 42, 43].map((f, i) => ({ at: f / IDLE, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" })),
+      eyes: [40, 41, 42, 43].map((f, i) => ({ at: f / IDLE, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" })),
       ...Object.fromEntries(Array.from({ length: LIGHTS }, (_, i) => [`extra-bulb-${i + 1}`, flicker(i)])),
     },
   },
