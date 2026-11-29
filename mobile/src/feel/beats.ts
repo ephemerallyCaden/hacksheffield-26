@@ -35,6 +35,15 @@ export function shakeTick(progress: number): readonly number[] {
   return [0, Math.round(TICK_SLOWEST + (TICK_QUICKEST - TICK_SLOWEST) * k)];
 }
 
+/** The wait between a pulsed beat's buzzes, in ms: long enough that each reads as its own. */
+const PULSE_GAP_MS = 100;
+
+/** A beat's haptic played `times` over (at least once), `PULSE_GAP_MS` apart: the resolve's pulses per tier step (#290). */
+export function pulsed(haptic: readonly number[], times: number): readonly number[] {
+  const [, ...buzz] = haptic;
+  return Array.from({ length: Math.max(1, times) }, (_, i) => (i === 0 ? haptic : [PULSE_GAP_MS, ...buzz])).flat();
+}
+
 /** motion.md §3: the overshoot is the pop-out's highest key, and the land is the first key back on the ground after it. */
 const overshoot = POPOUT_KEYS.reduce((top, key) => (key.lift > top.lift ? key : top));
 const land = POPOUT_KEYS.find((key) => key.frame > overshoot.frame && key.lift === 0)!;

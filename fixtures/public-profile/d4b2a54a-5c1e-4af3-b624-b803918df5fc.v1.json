@@ -1,0 +1,42 @@
+{
+  "playerId": "d4b2a54a-5c1e-4af3-b624-b803918df5fc",
+  "displayName": "Gleadless Gem",
+  "level": 2,
+  "title": "Artist-Wanderer",
+  "xp": 105,
+  "localStatus": "Newcomer",
+  "localsMet": [
+    {
+      "speciesId": "street-piano",
+      "name": "Plinkle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "viewpoint",
+      "name": "Binks",
+      "tier": "common",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "street-piano-badge",
+      "name": "Plinkle Badge"
+    },
+    {
+      "id": "viewpoint-badge",
+      "name": "Binks Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "8719420c8ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719423b2ffffff",
+      "finds": 1
+    }
+  ]
+}

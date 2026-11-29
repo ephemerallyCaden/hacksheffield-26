@@ -603,6 +603,7 @@ function MarkerAr({ navigate }: Props) {
             uri={find.uri}
             caption={find.still ? "Still developing…" : "Developing…"}
             resolved={find.local !== undefined}
+            tier={find.local?.tier}
             onResolved={popOut}
           />
         ) : find.step === "saved" ? (

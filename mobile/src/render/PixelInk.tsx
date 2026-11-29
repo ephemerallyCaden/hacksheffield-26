@@ -34,6 +34,8 @@ type PixelInkProps = Pick<PostParams, "pixelSize" | "ink"> &
      * real streets' coverage as alpha. Fogged blocks are paper with the streets in soft grey, never inked.
      */
     fog?: { mask: SkPicture; streets: SkPicture } | null;
+    /** How long the fog has been moving, in seconds (#386): its edge breathes and its paper drifts. 0 holds it still. */
+    time?: number;
     children: ReactNode;
   };
 
@@ -52,13 +54,17 @@ export function PixelInk({
   edgeThreshold = POST_DEFAULTS.edgeThreshold,
   ids,
   fog,
+  time = 0,
   children,
 }: PixelInkProps) {
   const ratio = PixelRatio.get();
   const [ox, oy] = gridOrigin(anchor, pixelSize, ratio);
   const layer = useMemo(() => {
     if (!EFFECT) return null;
-    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids), fog ? FOG_DEFAULTS : null);
+    // The board's origin in art pixels, so the fog's noise stays on the board as it pans.
+    const pixel = Math.max(1, Math.round(pixelSize * ratio));
+    const boardCell: [number, number] = [Math.round((anchor.x * ratio - ox) / pixel), Math.round((anchor.y * ratio - oy) / pixel)];
+    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids), fog ? { ...FOG_DEFAULTS, time, boardCell } : null);
     const builder = Skia.RuntimeShaderBuilder(EFFECT);
     for (const [name, value] of Object.entries(uniforms)) builder.setUniform(name, value);
     // How far from a pixel the shader reads: the centre of a block up to two blocks away.
@@ -68,7 +74,7 @@ export function PixelInk({
     const children = ["world", "ids", "fog", "streets"];
     paint.setImageFilter(Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, reach, children, [null, input(ids), input(fog?.mask), input(fog?.streets)]));
     return paint;
-  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids, fog]);
+  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids, fog, time, anchor.x, anchor.y]);
 
   if (!layer) return <>{children}</>;
   // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp.
