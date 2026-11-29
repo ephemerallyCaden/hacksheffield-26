@@ -6,6 +6,7 @@ import { Cosmetic } from "../../contracts/cosmetic";
 import { District } from "../../contracts/district";
 import { PlayerProfile } from "../../contracts/player-profile";
 import { PurchaseRequest, PurchaseResult } from "../../contracts/purchase";
+import { FIXTURE_CONTRACTS } from "../../contracts/registry";
 import { parseCatalogue } from "@/server/catalogue";
 import { createMemoryDb, getOrCreatePlayer, migrate, type Db } from "@/server/db";
 import { resetDb } from "@/server/db/testing";
@@ -107,6 +108,22 @@ async function me(deviceId: string): Promise<PlayerProfile> {
 }
 
 describe("District shops (#233)", () => {
+  test("the registered Shop contract validates a fixture and the live shop response (#314)", async () => {
+    const response = await shop(device(), PURCHASE.h3);
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    const registered = FIXTURE_CONTRACTS.find(({ dir }) => dir === "shop");
+    expect(registered).toBeDefined();
+    const fixture = read("fixtures/shop/weston-park.v1.json");
+    expect(payload).toEqual(fixture);
+    expect(registered?.schema.safeParse(payload).success).toBe(true);
+    expect(registered?.schema.safeParse({ ...payload, unexpected: true }).success).toBe(false);
+    expect(registered?.schema.safeParse({
+      ...payload,
+      cosmetics: [{ ...BOBBLE_HAT, owned: "false" }],
+    }).success).toBe(false);
+  });
+
   test("GET /api/shop?h3=<res-9 cell> returns the shop of that cell's res-7 district (its cosmetics, prices, and which ones the player owns), or 404 when the district has no shop", async () => {
     expect(cellToParent(PURCHASE.h3, 7)).toBe(WESTON.h3);
     expect(CATHEDRAL.h3).not.toBe(WESTON.h3);
