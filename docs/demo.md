@@ -1,6 +1,6 @@
 # Running the demo
 
-From a fresh terminal to the phone talking to the server in under 5 minutes. By default the release APK talks to the deployed server, `https://off-the-grid-xi.vercel.app`, over mobile data (`docs/deploy.md`), since `adb reverse` keeps working in airplane mode and would break the offline beat. The fallback is a fixtures server on a laptop with the phone on USB, over `adb reverse` (SPEC.md → Architecture).
+From a fresh terminal to the phone talking to the server in under 5 minutes. The demo's release APK is built with `EXPO_PUBLIC_SERVER_URL=https://off-the-grid-xi.vercel.app`, so it talks to the deployed server over mobile data (`docs/deploy.md`), since `adb reverse` keeps working in airplane mode and would break the offline beat. The fallback is a fixtures server on a laptop with the phone on USB, over `adb reverse` (SPEC.md → Architecture).
 
 ## What you need
 - **The demo laptop**: the one at the demo table, plugged in, with Node 22.13+ and `adb`. Building the APK also needs Java 17 and the Android SDK (`mobile/README.md`).
@@ -16,7 +16,7 @@ From a fresh terminal to the phone talking to the server in under 5 minutes. By 
 | | `DEMO_MODE` | `fixtures`: AI answers from recordings, no keys or network needed |
 | | `SNAPSHOT_DIR` | optional; default `data/snapshots/` |
 | `mobile/.env` (copy `mobile/.env.example`) | `EXPO_PUBLIC_APP_SECRET` | must equal the server's `APP_SHARED_SECRET` |
-| | `EXPO_PUBLIC_SERVER_URL` | `https://off-the-grid-xi.vercel.app` (the default); `http://127.0.0.1:3000` for the laptop fallback |
+| | `EXPO_PUBLIC_SERVER_URL` | `https://off-the-grid-xi.vercel.app` for the demo build; `http://127.0.0.1:3000` (the code's and the example file's default) for the laptop fallback |
 
 The `EXPO_PUBLIC_*` values are baked into the APK when it is built, so rebuild it after changing them.
 
