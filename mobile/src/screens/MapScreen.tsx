@@ -23,6 +23,7 @@ import { createMapSession } from "../map/session";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
+import { useShopHere } from "../shop/useShopHere";
 
 type Props = { navigate: Navigate };
 
@@ -183,6 +184,7 @@ export function MapScreen({ navigate }: Props) {
     () => nextGoal({ cell: at.cell, stirring, revealed, hints: layers.hints, districts: DEMO_DISTRICTS, board }),
     [at.cell, stirring, revealed, layers],
   );
+  const shopHere = useShopHere(API, at.cell);
   const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
   // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
   // doesn't shimmer as it runs.
@@ -328,6 +330,7 @@ export function MapScreen({ navigate }: Props) {
       <View style={styles.actions}>
         <Button title="Simulate walk" onPress={walk} disabled={walking} />
         <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
+        {shopHere && <Button title="Shop" onPress={() => navigate({ type: "openShop", h3: at.cell })} />}
         <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
       </View>
 
