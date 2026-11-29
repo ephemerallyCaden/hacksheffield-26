@@ -538,5 +538,37 @@
         ]
       }
     ]
+  },
+  {
+    "heading": "Sound effects",
+    "blocks": [
+      {
+        "kind": "table",
+        "columns": [
+          "Sound",
+          "Used for",
+          "Licence and credit"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "text": "tick.wav, click.wav, thump.wav, squeak.wav, bump.wav, plink.wav"
+              }
+            ],
+            [
+              {
+                "text": "the beats of a find: a \"!\" waking, Interact, the print resolving, the Local popping out and landing, and each badge or Waypoints token"
+              }
+            ],
+            [
+              {
+                "text": "Our own, synthesized by tools/sfx/build.mjs from sine waves and seeded noise, with no recordings or samples; MIT, like the rest of the repository"
+              }
+            ]
+          ]
+        ]
+      }
+    ]
   }
 ]
