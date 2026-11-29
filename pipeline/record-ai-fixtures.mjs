@@ -1,6 +1,9 @@
 // Records real Gemini and Groq classify responses for #13. Human-run with your own keys; nothing here runs in the gate.
 //
-//   node --env-file=.env pipeline/record-ai-fixtures.mjs [--out <dir>] [--only gemini|groq] [<name> …]
+//   node --env-file=.env pipeline/record-ai-fixtures.mjs [--out <dir>] [--only gemini|groq] [--place <h3>] [<name> …]
+//
+// --place <h3> (#73) also sends that hex's placeFacts from fixtures/rarity/sample.v1.json, asks for a placeLore line
+// made from those facts only, and saves the response as <name>-place-lore.json.
 //
 // Reads fixtures/snapshots/<name>.jpg (made by pipeline/prepare-snapshots.mjs) and catalogue/locals.v1.json, and
 // writes each provider's raw SDK response to <out>/<provider>/<name>.json (default out: fixtures/ai). Keys come
@@ -19,10 +22,12 @@ const DEFAULT_NAMES = ["traffic-cone", "rubber-duck", "potted-plant", "post-box"
 const argv = process.argv.slice(2);
 let outDir = path.join("fixtures", "ai");
 let only = null;
+let place = null;
 const names = [];
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === "--out") outDir = argv[++i];
   else if (argv[i] === "--only") only = argv[++i];
+  else if (argv[i] === "--place") place = argv[++i];
   else names.push(argv[i]);
 }
 if (names.length === 0) names.push(...DEFAULT_NAMES);
@@ -52,6 +57,8 @@ const schema = {
   additionalProperties: false,
 };
 
+const facts = place === null ? [] : placeFacts(place);
+
 const prompt = [
   "You identify the main real-world object in a snapshot taken from a phone's AR view.",
   "Answer only with JSON that matches the given schema.",
@@ -67,7 +74,19 @@ const prompt = [
   "- If there is no clear object (a blank wall, a blur, darkness), set speciesId and family \"none\".",
   "- contentFlag is \"people\" if a person is the main subject, \"unsafe\" for unsafe content, otherwise \"ok\".",
   "- confidence is 0 to 1. evidence is one short sentence.",
+  ...(place === null ? [] : [
+    "- placeLore is one line, at most 20 words, that the creature living in this object says about where it was found.",
+    "  Use only the place facts below. Never add anything that isn't in them.",
+    "",
+    "Place facts:",
+    ...facts.map((fact) => `- ${fact.text}`),
+  ]),
 ].join("\n");
+
+if (place !== null) {
+  schema.properties.placeLore = { type: "string", description: "The creature's line about the place, at most 20 words" };
+  schema.required.push("placeLore");
+}
 
 // Image input to interactions.create is only in v1beta ("The value 'image' is not supported … in v1").
 const gemini = only === "groq" ? null : new GoogleGenAI({ apiKey: required("GEMINI_API_KEY"), apiVersion: "v1beta" });
@@ -115,7 +134,7 @@ for (const name of names) {
 }
 
 async function record(provider, name, call) {
-  const out = path.join(outDir, provider, `${name}.json`);
+  const out = path.join(outDir, provider, `${name}${place === null ? "" : "-place-lore"}.json`);
   try {
     const response = await call();
     // @google/genai attaches the HTTP response headers; they're transport noise, not the API's answer.
@@ -132,10 +151,21 @@ function summary(provider, response) {
   const text = provider === "gemini" ? response?.output_text : response?.choices?.[0]?.message?.content;
   try {
     const r = JSON.parse(text);
-    return `speciesId=${r.speciesId} family=${r.family} isScreen=${r.isScreen} contentFlag=${r.contentFlag} confidence=${r.confidence}`;
+    const lore = r.placeLore === undefined ? "" : ` placeLore="${r.placeLore}"`;
+    return `speciesId=${r.speciesId} family=${r.family} isScreen=${r.isScreen} contentFlag=${r.contentFlag} confidence=${r.confidence}${lore}`;
   } catch {
     return `no JSON text found (check the saved response's shape)`;
   }
+}
+
+function placeFacts(h3) {
+  const hexes = JSON.parse(readFileSync(path.join("fixtures", "rarity", "sample.v1.json"), "utf8"));
+  const hex = hexes.find((entry) => entry.h3 === h3);
+  if (!hex?.placeFacts?.length) {
+    console.error(`${h3} has no placeFacts in fixtures/rarity/sample.v1.json`);
+    process.exit(2);
+  }
+  return hex.placeFacts;
 }
 
 function required(key) {
