@@ -10,7 +10,7 @@ const HINTS_KEY = "map.hints";
 const HINTS_TIMEOUT_MS = 5_000;
 
 /** `GET /api/map` refuses a box over 5 km across; ask in pieces of at most this. */
-const MAX_PIECE_KM = 4;
+const MAX_PIECE_KM = 4.8;
 const KM_PER_DEGREE = 111.32;
 
 /** `bounds` cut into a grid of boxes each at most MAX_PIECE_KM across, together covering it. */
