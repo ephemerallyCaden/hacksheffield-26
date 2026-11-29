@@ -216,6 +216,14 @@ Try to make it a check first (V5). Only if nothing mechanical can catch it, copy
 
 Once a check enforces a rule, cut the rule here down to one line that points at the check.
 
+### Recall decisions from `main`
+
+Brain memories are stamped with the branch where they were recorded. From an
+`agent/` or `human/` worktree, use `entire brain recall "<question>" --branch main --json`
+for decisions recorded on `main`. Run `entire brain brief "<task>" --json` from
+the current worktree for its task context. Brain's `brief` command has no branch
+option, so use `recall` separately when the answer needs memories from `main`.
+
 <!-- entire-agent:begin -->
 Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
 @.entire/agent-guide.md
