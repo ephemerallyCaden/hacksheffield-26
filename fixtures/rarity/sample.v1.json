@@ -61,7 +61,17 @@
   ],
   "placeName": "Fitzalan Square",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "This part of Sheffield has been the market quarter since medieval times.",
+    "source": "https://en.wikipedia.org/wiki/Fitzalan_Square"
+   },
+   {
+    "text": "Fitzalan Square is named after the Fitzalan Market Hall, which stood near the site from 1786 to 1930.",
+    "source": "https://en.wikipedia.org/wiki/Fitzalan_Square"
+   }
+  ]
  },
  {
   "h3": "8919420c91bffff",
@@ -93,7 +103,17 @@
   ],
   "placeName": "Hallam Green",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Sheaf Square lies near where the Porter Brook meets the River Sheaf.",
+    "source": "https://en.wikipedia.org/wiki/Sheaf_Square"
+   },
+   {
+    "text": "Pond Tilt Forge and its dam were built here in 1732, and filled in in 1856 for the railway station.",
+    "source": "https://en.wikipedia.org/wiki/Sheaf_Square"
+   }
+  ]
  },
  {
   "h3": "8919420c93bffff",
@@ -184,7 +204,17 @@
   ],
   "placeName": "City Life",
   "gem": false,
-  "deadZoneHint": true
+  "deadZoneHint": true,
+  "placeFacts": [
+   {
+    "text": "Kelham Island Museum, an industrial museum beside the River Don, opened in 1982.",
+    "source": "https://en.wikipedia.org/wiki/Kelham_Island_Museum"
+   },
+   {
+    "text": "It is home to a Bessemer converter, the main way of making steel from the 1850s to the 1950s.",
+    "source": "https://en.wikipedia.org/wiki/Kelham_Island_Museum"
+   }
+  ]
  },
  {
   "h3": "8919420c963ffff",
@@ -232,7 +262,17 @@
   ],
   "placeName": "Devonshire Green",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Devonshire Green covers about 9,000 square metres and is the only large green space in Sheffield city centre.",
+    "source": "https://en.wikipedia.org/wiki/Devonshire_Green"
+   },
+   {
+    "text": "It is bordered by Devonshire Street, Fitzwilliam Street, Eldon Street and Wellington Street.",
+    "source": "https://en.wikipedia.org/wiki/Devonshire_Green"
+   }
+  ]
  },
  {
   "h3": "8919420c96fffff",
@@ -264,7 +304,21 @@
   ],
   "placeName": "Sheffield Cathedral",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "The oldest part of Sheffield Cathedral dates from about 1200; the newest was finished in 1966.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Cathedral"
+   },
+   {
+    "text": "It was a parish church until the Diocese of Sheffield was created in 1914.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Cathedral"
+   },
+   {
+    "text": "It is one of five Grade I listed buildings in Sheffield.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Cathedral"
+   }
+  ]
  },
  {
   "h3": "8919420c977ffff",
@@ -280,7 +334,21 @@
   ],
   "placeName": "Winter Garden",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Sheffield's Winter Garden is the largest urban glasshouse in Europe.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Winter_Garden"
+   },
+   {
+    "text": "It is home to more than 2,000 plants from around the world.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Winter_Garden"
+   },
+   {
+    "text": "Queen Elizabeth II officially opened it on 22 May 2003.",
+    "source": "https://en.wikipedia.org/wiki/Sheffield_Winter_Garden"
+   }
+  ]
  },
  {
   "h3": "8919420c97bffff",
@@ -323,7 +391,17 @@
   ],
   "placeName": "Weston Park Museum",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Weston Park Museum is Sheffield's largest museum, in a Grade II* listed building.",
+    "source": "https://en.wikipedia.org/wiki/Weston_Park_Museum"
+   },
+   {
+    "text": "Until 2006 it was called Sheffield City Museum and Mappin Art Gallery.",
+    "source": "https://en.wikipedia.org/wiki/Weston_Park_Museum"
+   }
+  ]
  },
  {
   "h3": "8919420cb0bffff",
@@ -375,7 +453,17 @@
   ],
   "placeName": "Crookes Valley Park",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Crookes Valley Park lies just under two kilometres west of Sheffield city centre.",
+    "source": "https://en.wikipedia.org/wiki/Crookes_Valley_Park"
+   },
+   {
+    "text": "It is one of the three Crookesmoor parks, with Weston Park and the Ponderosa.",
+    "source": "https://en.wikipedia.org/wiki/Crookes_Valley_Park"
+   }
+  ]
  },
  {
   "h3": "8919420cb1bffff",
@@ -453,7 +541,17 @@
   ],
   "placeName": "St Mark's",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "The Church of St Mark is the Church of England parish church of Broomhill, dedicated to St Mark the Evangelist.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill"
+   },
+   {
+    "text": "Since 2000 it has served the joined parishes of Broomhill and Broomhall.",
+    "source": "https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill"
+   }
+  ]
  },
  {
   "h3": "8919420cb77ffff",
@@ -480,7 +578,17 @@
   ],
   "placeName": "Ponderosa",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "The Ponderosa covers over 10 hectares between Upperthorpe and Netherthorpe.",
+    "source": "https://en.wikipedia.org/wiki/Ponderosa_(Sheffield)"
+   },
+   {
+    "text": "Its name started as an informal one given by local children, and the council now recognises it.",
+    "source": "https://en.wikipedia.org/wiki/Ponderosa_(Sheffield)"
+   }
+  ]
  },
  {
   "h3": "8919420cb8fffff",
@@ -508,7 +616,21 @@
   ],
   "placeName": "Leavygreave Road Pocket Park",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "The Arts Tower opened in 1965 and, at 78 metres, is the second-tallest building in Sheffield.",
+    "source": "https://en.wikipedia.org/wiki/Arts_Tower"
+   },
+   {
+    "text": "English Heritage called the Arts Tower the most elegant university tower block in Britain of its period.",
+    "source": "https://en.wikipedia.org/wiki/Arts_Tower"
+   },
+   {
+    "text": "The Information Commons on Leavygreave Road opened in 2007, with over 1,300 study spaces.",
+    "source": "https://en.wikipedia.org/wiki/Information_Commons,_Sheffield"
+   }
+  ]
  },
  {
   "h3": "8919420cba7ffff",
@@ -540,7 +662,21 @@
   ],
   "placeName": "Weston Park",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Weston Park is a public park of just over 5 hectares, immediately west of Sheffield city centre.",
+    "source": "https://en.wikipedia.org/wiki/Weston_Park,_Sheffield"
+   },
+   {
+    "text": "It is one of the three Crookesmoor parks, with Crookes Valley Park and the Ponderosa.",
+    "source": "https://en.wikipedia.org/wiki/Weston_Park,_Sheffield"
+   },
+   {
+    "text": "It sits beside the University of Sheffield's Firth Court, across the road from Sheffield Children's Hospital.",
+    "source": "https://en.wikipedia.org/wiki/Weston_Park,_Sheffield"
+   }
+  ]
  },
  {
   "h3": "8919420cbafffff",
@@ -585,7 +721,21 @@
   ],
   "placeName": "Turner Museum of Glass",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "The Diamond was completed in September 2015 for \u00a381 million, the University of Sheffield's largest ever capital investment.",
+    "source": "https://en.wikipedia.org/wiki/The_Diamond,_Sheffield"
+   },
+   {
+    "text": "It houses specialist engineering facilities, seminar rooms and open-plan study spaces.",
+    "source": "https://en.wikipedia.org/wiki/The_Diamond,_Sheffield"
+   },
+   {
+    "text": "It stands on Leavygreave Road, between the Jessop Wing and St George's Church.",
+    "source": "https://en.wikipedia.org/wiki/The_Diamond,_Sheffield"
+   }
+  ]
  },
  {
   "h3": "8919420cbbbffff",
@@ -600,7 +750,21 @@
   ],
   "placeName": "Bartolom\u00e9 House",
   "gem": false,
-  "deadZoneHint": false
+  "deadZoneHint": false,
+  "placeFacts": [
+   {
+    "text": "Bartolom\u00e9 House opened in 1881 as the Winter Street Hospital for Infectious Diseases.",
+    "source": "https://en.wikipedia.org/wiki/Bartolom%C3%A9_House"
+   },
+   {
+    "text": "It became a tuberculosis hospital in 1912, then St George's Hospital, which closed in 1990.",
+    "source": "https://en.wikipedia.org/wiki/Bartolom%C3%A9_House"
+   },
+   {
+    "text": "It is named after Dr Mariano Martin de Bartolom\u00e9, president of the Sheffield Medical School for 22 years, and now houses the School of Law.",
+    "source": "https://en.wikipedia.org/wiki/Bartolom%C3%A9_House"
+   }
+  ]
  },
  {
   "h3": "891942396d3ffff",
