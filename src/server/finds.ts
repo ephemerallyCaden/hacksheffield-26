@@ -221,7 +221,6 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       catalogue,
       family: local.family,
       metFamilies: await metFamilies(db, catalogue, player.id),
-      seed,
     });
     if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));
