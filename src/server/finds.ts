@@ -2,13 +2,14 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getResolution, isValidCell } from "h3-js";
+import { cellToParent, getResolution, isValidCell } from "h3-js";
 import { FindRequest } from "../../contracts/find-request";
 import { FindResult } from "../../contracts/find-result";
 import type { PlaceFact } from "../../contracts/hex-info";
 import type { CatalogueEntry, LocalCatalogue } from "../../contracts/local-catalogue";
 import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
+import { CATEGORY_ROLE } from "../../contracts/role";
 import type { Tier } from "../../contracts/tier";
 import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
 import { getOrCreatePlayer, type Db } from "@/server/db";
@@ -17,12 +18,16 @@ import { osGridRefOfCell } from "@/server/gridref";
 import { getHexInfo } from "@/server/hexes";
 import { rollLoot } from "@/server/loot";
 import { requirePlayer } from "@/server/player";
+import { getProgress } from "@/server/profile";
 import { loadProgression, rollTier } from "@/server/progression";
+import { levelFor, titleFor, xpFor } from "@/server/xp";
 
 /** The largest snapshot accepted (SPEC: multipart JPEG ≤ 1 MB). */
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 
 const FIND_RESOLUTION = 9;
+/** The res-7 area a find counts towards for the new-area XP bonus (the same area other players see, P1). */
+const AREA_RESOLUTION = 7;
 const DEFAULT_SNAPSHOT_DIR = path.join(process.cwd(), "data", "snapshots");
 
 export type FindDeps = {
@@ -204,6 +209,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
   let tier: Tier | null = null;
+  let xpGained = 0;
   if (!local) {
     result = { status: "miss" };
   } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
@@ -224,6 +230,20 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       rollTier({ progression, seed: rollSeed, rarity: hex.rarity, category: local.family, offline: request.offline });
     tier = tierOf(seed);
     const loot = drops.map((item, i) => ({ ...item, tier: tierOf(seed + 1 + i) }));
+
+    const before = await getProgress(db, catalogue, player.id);
+    const area = cellToParent(request.h3, AREA_RESOLUTION);
+    xpGained = xpFor({
+      progression,
+      tier,
+      isNewFamily: !before.met.some((met) => catalogue.find((entry) => entry.id === met.localId)?.family === local.family),
+      isNewArea: !before.met.some((met) => cellToParent(met.h3, AREA_RESOLUTION) === area),
+      repeatsOfSpecies: before.met.filter((met) => met.localId === local.id).length,
+    });
+    const totalXp = before.xp + xpGained;
+    const role = CATEGORY_ROLE[local.family];
+    const roleCounts = { ...before.roleCounts, [role]: before.roleCounts[role] + 1 };
+    const title = titleFor(roleCounts);
     result = {
       status: "local",
       local: {
@@ -238,6 +258,13 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         },
         loot,
         placeLore: placeLoreOf(outcome.result.placeLore, placeFacts),
+        xpGained,
+        totalXp,
+        ...levelFor({ progression, totalXp, xpGained }),
+        role,
+        roleCount: roleCounts[role],
+        title,
+        titleChanged: title !== titleFor(before.roleCounts),
       },
     };
     for (const item of loot) {
@@ -252,9 +279,10 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     }
   }
 
-  await db.query("update finds set local_id = $1, tier = $2, result = $3::jsonb where id = $4", [
+  await db.query("update finds set local_id = $1, tier = $2, xp = $3, result = $4::jsonb where id = $5", [
     result.status === "local" ? result.local?.localId : null,
     tier,
+    xpGained,
     JSON.stringify(result),
     findId,
   ]);
