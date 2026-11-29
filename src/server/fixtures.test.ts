@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import path from "node:path";
+import { describe, expect, test, vi } from "vitest";
 import { TierStyles } from "../../contracts/tier";
 import { loadFixture } from "@/server/fixtures";
 
@@ -16,5 +17,17 @@ describe("loadFixture", () => {
 
   test("refuses a path outside fixtures/", async () => {
     await expect(loadFixture("../package.json", TierStyles, DEMO)).rejects.toThrow("Not a fixture path");
+  });
+
+  test("logs the fixture as fixtures/<dir>/<file>.json with forward slashes, even where path.relative returns backslashes (Windows, #420)", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const relative = vi.spyOn(path, "relative").mockReturnValueOnce("tier\\styles.v1.json");
+    try {
+      await loadFixture("tier/styles.v1.json", TierStyles, DEMO);
+      expect(info).toHaveBeenCalledWith("[demo] using fixture data: fixtures/tier/styles.v1.json");
+    } finally {
+      info.mockRestore();
+      relative.mockRestore();
+    }
   });
 });
