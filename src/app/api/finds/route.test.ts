@@ -12,6 +12,8 @@ import { loadCatalogue } from "@/server/catalogue";
 import { getOrCreatePlayer, serverDb, type Db } from "@/server/db";
 import { handlePostFind } from "@/server/finds";
 import { resetDb } from "@/server/db/testing";
+import { loadProgression } from "@/server/progression";
+import { xpFor } from "@/server/xp";
 
 /** The AI classifier, wrapped so a test can see whether a find asked it and swap its answer (#307). */
 const classifier = vi.hoisted(() => ({ actual: null as unknown as typeof classifySnapshot }));
@@ -175,19 +177,24 @@ describe("POST /api/finds", () => {
     expect(profile.loot).toHaveLength(firstResult.local?.loot.length ?? -1);
   });
 
-  test("The same species in the same hex for the same player returns duplicate with no loot", async () => {
+  test('FindResult drops the duplicate status: a repeat meeting (the same Local again, in the same hex or another) returns status: "local" with the Local, and local.timesMet (this meeting included: 2 on the second meeting) and local.repeat: true', async () => {
     const deviceId = uuid();
 
     const first = FindResult.parse(await (await postFind(deviceId, fields())).json());
     expect(first.status).toBe("local");
+    expect(first.local).toMatchObject({ localId: "traffic-cone", timesMet: 1 });
 
-    const res = await postFind(deviceId, fields());
-    expect(res.status).toBe(200);
-    const again = FindResult.parse(await res.json());
-    expect(again).toEqual({ status: "duplicate" });
+    const sameHex = await postFind(deviceId, fields());
+    expect(sameHex.status).toBe(200);
+    const second = FindResult.parse(await sameHex.json());
+    expect(second.status).toBe("local");
+    expect(second.local).toMatchObject({ localId: "traffic-cone", name: "Conekin", timesMet: 2, repeat: true });
 
-    const profile = await profileOf(deviceId);
-    expect(profile.loot).toHaveLength(first.local?.loot.length ?? -1);
+    const otherHex = await postFind(deviceId, fields({ h3: CATHEDRAL_H3 }));
+    expect(otherHex.status).toBe(200);
+    const third = FindResult.parse(await otherHex.json());
+    expect(third.status).toBe("local");
+    expect(third.local).toMatchObject({ localId: "traffic-cone", name: "Conekin", timesMet: 3, repeat: true });
   });
 
   test("When nothing matches it returns miss", async () => {
@@ -560,5 +567,68 @@ describe("A retried find never overwrites its first result (#175)", () => {
 
       await expect(retry(deviceId, body)).rejects.toThrow();
     });
+  });
+});
+
+describe("Meet a Local again: a repeat find pops out and counts (#308)", () => {
+  const SAMPLE = HexInfoSample.parse(
+    JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/rarity/sample.v1.json"), "utf8")),
+  );
+  const FIRST_PLACE = SAMPLE.find((hex) => hex.h3 === "8919420c903ffff")!;
+  const OTHER_PLACE = SAMPLE.find((hex) => hex.h3 === "8919420c907ffff")!;
+
+  async function meet(deviceId: string, h3: string, seed: number): Promise<FindResult> {
+    const form = new FormData();
+    form.set("clientId", uuid());
+    form.set("h3", h3);
+    form.set("takenAt", TAKEN_AT);
+    form.set("simulated", "true");
+    form.set("marker", "traffic-cone");
+    form.set("snapshot", new Blob([SNAPSHOT], { type: "image/jpeg" }), "snapshot.jpg");
+    const req = new Request(URL_FINDS, {
+      method: "POST",
+      headers: { "X-Device-Id": deviceId, "X-App-Secret": SECRET },
+      body: form,
+    });
+    const res = await handlePostFind(req, {
+      db,
+      catalogue: await loadCatalogue(),
+      seed,
+      now: () => new Date("2026-11-28T14:10:00Z"),
+    });
+    expect(res.status).toBe(200);
+    return FindResult.parse(await res.json());
+  }
+
+  test("A repeat meeting drops no new badge and pays no Waypoints (SPEC → Rewards: Waypoints are for new Locals), and XP follows the existing repeat decay", async () => {
+    expect(FIRST_PLACE.placeName).not.toBe(OTHER_PLACE.placeName);
+    const progression = await loadProgression();
+    const deviceId = uuid();
+
+    const first = await meet(deviceId, FIRST_PLACE.h3, 7);
+    expect(first.status).toBe("local");
+    expect(first.local?.loot.some((item) => item.kind === "badge")).toBe(true);
+    expect(first.local?.waypoints).toBeGreaterThan(0);
+    const before = await profileOf(deviceId);
+
+    const inAnotherPlace = await meet(deviceId, OTHER_PLACE.h3, 8);
+    expect(inAnotherPlace.status).toBe("local");
+    expect(inAnotherPlace.local?.loot).toEqual([]);
+    expect(inAnotherPlace.local?.waypoints ?? 0).toBe(0);
+
+    const inTheSameHex = await meet(deviceId, OTHER_PLACE.h3, 9);
+    expect(inTheSameHex.status).toBe("local");
+    expect(inTheSameHex.local?.loot).toEqual([]);
+    expect(inTheSameHex.local?.waypoints ?? 0).toBe(0);
+    const tier = inTheSameHex.local?.tier;
+    expect(tier).toBeDefined();
+    expect(inTheSameHex.local?.xpGained).toBe(
+      xpFor({ progression, tier: tier!, isNewFamily: false, isNewArea: false, repeatsOfSpecies: 2 }),
+    );
+
+    const after = await profileOf(deviceId);
+    expect(after.waypoints ?? 0).toBe(before.waypoints ?? 0);
+    expect(after.loot).toEqual(before.loot);
+    expect(after.xp).toBe(first.local!.xpGained! + inAnotherPlace.local!.xpGained! + inTheSameHex.local!.xpGained!);
   });
 });

@@ -108,7 +108,7 @@ describe("submitFind", () => {
     expect(retry.form.get("marker")).toBe("unknown");
   });
 
-  it("maps local to popout, developing to developing, miss and duplicate to their text screens", async () => {
+  it("maps local to popout, developing to developing and miss to its text screen", async () => {
     expect(await submitFind(input(), clientWith(answer(localCone)).client)).toEqual({
       screen: "popout",
       local: localCone.local,
@@ -119,10 +119,6 @@ describe("submitFind", () => {
     expect(await submitFind(input(), clientWith(answer(missResult)).client)).toEqual({
       screen: "miss",
       text: "Nothing stirs here… try something stranger.",
-    });
-    expect(await submitFind(input(), clientWith(answer({ status: "duplicate" })).client)).toEqual({
-      screen: "duplicate",
-      text: "You've already met this one here",
     });
   });
 
