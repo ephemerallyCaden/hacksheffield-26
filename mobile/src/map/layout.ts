@@ -39,7 +39,7 @@ function hash(text: string): number {
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** The least-squares fit t ≈ c + m₀a + m₁b, for `a` and `b` centred on 0. */
-function fit(a: number[], b: number[], t: number[]): { c: number; m: [number, number] } {
+function leastSquares(a: number[], b: number[], t: number[]): { c: number; m: [number, number] } {
   const dot = (u: number[], v: number[]) => u.reduce((sum, value, i) => sum + value * v[i], 0);
   const [aa, ab, bb, at, bt] = [dot(a, a), dot(a, b), dot(b, b), dot(a, t), dot(b, t)];
   const det = aa * bb - ab * ab;
@@ -67,7 +67,7 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   const [px, py] = [plane.map(([x]) => x), plane.map(([, y]) => y)];
   const [mx, my] = [mean(px), mean(py)];
   const [cx, cy] = [px.map((x) => x - mx), py.map((y) => y - my)];
-  const [toEast, toNorth] = [fit(cx, cy, east), fit(cx, cy, dLat)];
+  const [toEast, toNorth] = [leastSquares(cx, cy, east), leastSquares(cx, cy, dLat)];
   // Mirror the plane if H3's turns the other way round from the ground's; then the plane's turn onto the ground.
   const mirror = toEast.m[0] * toNorth.m[1] - toEast.m[1] * toNorth.m[0] < 0 ? -1 : 1;
   const turn = Math.atan2(toNorth.m[0] - mirror * toEast.m[1], toEast.m[0] + mirror * toNorth.m[1]);
@@ -137,8 +137,8 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   const bottom = Math.max(...hexes.map((hex, n) => hex.y + depth[n] * rise));
   hexes.sort((a, b) => a.base - b.base || a.x - b.x);
 
-  const gx = fit(dLat, dLng, raw.map(({ x }) => x + ox));
-  const gy = fit(dLat, dLng, raw.map(({ base }) => base + oy));
+  const gx = leastSquares(dLat, dLng, raw.map(({ x }) => x + ox));
+  const gy = leastSquares(dLat, dLng, raw.map(({ base }) => base + oy));
   return {
     name: options.name,
     size: [Math.max(...hexes.map((hex) => hex.x)) + atlas.frame[0] - atlas.anchor[0], Math.ceil(bottom) + atlas.frame[1] - atlas.anchor[1]],
