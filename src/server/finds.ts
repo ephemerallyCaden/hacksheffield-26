@@ -158,13 +158,13 @@ async function isFirstInPlace(db: Db, playerId: string, placeName: string, env: 
   return true;
 }
 
-/** Whether another of the player's finds (never this one) already met this Local in this hex. */
-async function isDuplicate(db: Db, playerId: string, h3: string, local: CatalogueEntry, findId: string): Promise<boolean> {
-  const rows = await db.query(
-    "select 1 from finds where player_id = $1 and h3 = $2 and local_id = $3 and id <> $4 limit 1",
-    [playerId, h3, local.id, findId],
+/** How many of the player's other finds (never this one) already met this Local, in any hex. */
+async function earlierMeetings(db: Db, playerId: string, local: CatalogueEntry, findId: string): Promise<number> {
+  const [row] = await db.query<{ count: number | string }>(
+    "select count(*) as count from finds where player_id = $1 and local_id = $2 and id <> $3",
+    [playerId, local.id, findId],
   );
-  return rows.length > 0;
+  return Number(row?.count ?? 0);
 }
 
 /**
@@ -237,16 +237,14 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   let waypoints = 0;
   if (!local) {
     result = { status: "miss" };
-  } else if (await isDuplicate(db, player.id, request.h3, local, findId)) {
-    result = { status: "duplicate" };
   } else {
+    const timesMet = (await earlierMeetings(db, player.id, local, findId)) + 1;
+    const repeat = timesMet > 1;
     const seed = deps.seed ?? seedOf(request.clientId);
-    const drops = rollLoot({
-      catalogue,
-      family: local.family,
-      metFamilies: await metFamilies(db, catalogue, player.id),
-    });
-    if (hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
+    const drops = repeat
+      ? []
+      : rollLoot({ catalogue, family: local.family, metFamilies: await metFamilies(db, catalogue, player.id) });
+    if (!repeat && hex.placeName && (await isFirstInPlace(db, player.id, hex.placeName, env))) {
       drops.push(placeBadge(hex.placeName));
     }
     const progression = await loadProgression();
@@ -264,7 +262,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
       isNewArea: !before.met.some((met) => cellToParent(met.h3, AREA_RESOLUTION) === area),
       repeatsOfSpecies: before.met.filter((met) => met.localId === local.id).length,
     });
-    waypoints = progression.waypointsPerTier[tier] * (request.offline ? progression.offGridMultiplier : 1);
+    waypoints = repeat ? 0 : progression.waypointsPerTier[tier] * (request.offline ? progression.offGridMultiplier : 1);
     const totalXp = before.xp + xpGained;
     const role = CATEGORY_ROLE[local.family];
     const roleCounts = { ...before.roleCounts, [role]: before.roleCounts[role] + 1 };
@@ -291,6 +289,8 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         roleCount: roleCounts[role],
         title,
         titleChanged: title !== titleFor(before.roleCounts),
+        timesMet,
+        repeat,
       },
     };
     for (const item of loot) {
