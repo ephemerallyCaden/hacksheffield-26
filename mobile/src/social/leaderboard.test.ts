@@ -19,7 +19,7 @@ const ME = BOARD.entries[3]!.playerId;
 const RISEN: Leaderboard = { entries: [{ ...BOARD.entries[3]!, xp: 3100 }, ...BOARD.entries.filter((_, i) => i !== 3)] };
 
 /** A client whose `fetch` answers each call with the next board, or drops the connection at "offline". */
-function clientAnswering(...answers: Array<Leaderboard | "offline">): ApiClient {
+function clientAnswering(...answers: (Leaderboard | "offline")[]): ApiClient {
   const backing = new Map([["locals.deviceId", "0b6c1f4e-2d3a-4c5b-8e9f-1a2b3c4d5e6f"]]);
   const fetch = async () => {
     const next = answers.shift();

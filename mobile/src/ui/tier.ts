@@ -33,9 +33,17 @@ export function tierLook(tier: Tier = "common"): TierLook {
   return { border: borders.get(tier)!, halo: halo && { color: tierTokens[tier].glow, ...halo } };
 }
 
-/** The flat pop-out's halo, as an image style. */
-export type FlatHalo = { position: "absolute"; left: number; top: number; width: number; height: number; tintColor: string; opacity: number };
+/** The flat pop-out's halo as an image style: the AR halo's texture, tinted and placed in the Local's box. */
+type FlatHalo = { position: "absolute"; left: number; top: number; width: number; height: number; tintColor: string; opacity: number };
 
+/**
+ * The halo behind a flat Local `height` dp tall, standing in a box `height` dp square (#413): sized in Local heights as
+ * in AR and centred on the Local's middle, in its tier's glow; `null` for common.
+ */
 export function flatHalo(tier: Tier | undefined, height: number): FlatHalo | null {
-  throw new Error(`not implemented: ${tier} ${height}`);
+  const { halo } = tierLook(tier);
+  if (!halo) return null;
+  const side = halo.size * height;
+  const offset = (height - side) / 2;
+  return { position: "absolute", left: offset, top: offset, width: side, height: side, tintColor: halo.color, opacity: halo.alpha };
 }
