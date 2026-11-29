@@ -1,7 +1,7 @@
 import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
 import { describe, expect, it } from "vitest";
 import { Marker } from "../../../contracts/marker";
-import { createMarkerTracker } from "./markers";
+import { createMarkerTracker, MARKER_CANDIDATES } from "./markers";
 import { addMarker, anchorFromHitTest, createPlacementQueue, isTap, markerAtTap, markerPosition, tappedMarker } from "./placement";
 
 function detection(label: string, box: { x: number; y: number; width: number; height: number }, confidence = 0.8): ViroDetectedObject {
@@ -53,6 +53,28 @@ describe("placing '!' markers in AR (#19)", () => {
     expect(toHitTest(cone(44)), "retried with the newest box").toEqual([["traffic-cone", 44]]);
     queue.settle("traffic-cone", true);
     expect(toHitTest(cone(46)), "placed: never hit-tested again").toEqual([]);
+  });
+
+  it("after a no-surface miss, the queue's retry hit-tests only a filtered box", () => {
+    const tracker = createMarkerTracker();
+    const queue = createPlacementQueue();
+    const toHitTest = (...detections: ViroDetectedObject[]) => {
+      const event: ViroDetectionEvent = { detections };
+      return queue.next(event, tracker.push(event)).map((m) => [m.label, m.box.x]);
+    };
+    const cone = detection("traffic cone", { x: 160, y: 500, width: 80, height: 120 }, 0.6);
+    // An orange office chair at the view's left edge, scored as a traffic cone (#228 run 2).
+    const chair = detection("traffic cone", { x: 0, y: 450, width: 40, height: 200 }, 0.83);
+    const faintCone = detection("traffic cone", { x: 120, y: 500, width: 80, height: 120 }, MARKER_CANDIDATES.floors["traffic-cone"] - 0.01);
+    const movedCone = detection("traffic cone", { x: 180, y: 500, width: 80, height: 120 }, 0.4);
+
+    expect(toHitTest(cone)).toEqual([]);
+    expect(toHitTest(cone)).toEqual([]);
+    expect(toHitTest(cone)).toEqual([["traffic-cone", 160]]);
+    queue.settle("traffic-cone", false);
+    expect(toHitTest(chair), "never retried on the chair").toEqual([]);
+    expect(toHitTest(faintCone), "never retried on a detection under the floor").toEqual([]);
+    expect(toHitTest(chair, movedCone), "retried on the cone, not the more confident chair").toEqual([["traffic-cone", 180]]);
   });
 
   it("drops a tapped marker labelled by labelForTap, with that object's latest box, or unknown at the tap", () => {

@@ -5,17 +5,16 @@ import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-
 import { describe, expect, it } from "vitest";
 import { DetectionRecording } from "../../../contracts/detection";
 import { Marker } from "../../../contracts/marker";
-import { createMarkerTracker, hitTestPoint, labelForTap, selectMarker, speciesIdForClass } from "./markers";
+import { createMarkerTracker, hitTestPoint, labelForTap, MARKER_CANDIDATES, selectMarker, speciesIdForClass } from "./markers";
 
 const DETECT_DIR = path.join(import.meta.dirname, "..", "..", "..", "fixtures", "detect");
 const recordings = readdirSync(DETECT_DIR)
   .filter((name) => name.endsWith(".json"))
   .map((name) => ({ name, recording: DetectionRecording.parse(JSON.parse(readFileSync(path.join(DETECT_DIR, name), "utf8"))) }));
 
-// The demo objects' detector class names and the catalogue species they hold.
+// The demo objects the detector gives a "!", by detector class name, and the catalogue species they hold (#228: no rubber duck).
 const DEMO_SPECIES: Record<string, string> = {
   "traffic cone": "traffic-cone",
-  "rubber duck": "rubber-duck",
   "potted plant": "potted-plant",
 };
 
@@ -43,8 +42,12 @@ function detection(label: string, box: { x: number; y: number; width: number; he
 
 const marker = (label: string, box: Marker["box"], confidence: number) => ({ label, box, confidence, source: "detected" as const });
 
+/** A traffic cone 80 dp wide on the 400 dp test screen, its box centred at `centre` (normalised x). */
+const coneAt = (centre: number, confidence: number) =>
+  detection("traffic cone", { x: (centre - 0.1) * 400, y: 500, width: 80, height: 120 }, confidence);
+
 describe("deciding when a detected object gets a '!' (#44)", () => {
-  it("gives a label a marker only once it appears in 3 of the last 5 detections, one each for the cone, the duck and the plant", () => {
+  it("gives a label a marker only once it appears in 3 of the last 5 detections, one each for the cone and the plant", () => {
     expect(recordings.length).toBeGreaterThan(0);
     for (const { name, recording } of recordings) {
       const tracker = createMarkerTracker();
@@ -59,7 +62,7 @@ describe("deciding when a detected object gets a '!' (#44)", () => {
       for (const m of all) {
         expect(Marker.omit({ anchor: true }).parse(m).source, name).toBe("detected");
       }
-      expect(all.map((m) => (m as { label: string }).label).sort(), name).toEqual(["potted-plant", "rubber-duck", "traffic-cone"]);
+      expect(all.map((m) => (m as { label: string }).label).sort(), name).toEqual(["potted-plant", "traffic-cone"]);
       expect(Object.fromEntries(emittedAt), name).toEqual(Object.fromEntries(expectedFirstMarkerAt(recording.events)));
     }
   });
@@ -116,5 +119,27 @@ describe("deciding when a detected object gets a '!' (#44)", () => {
     ];
     expect(labelForTap({ x: 80, y: 560 }, recent)).toBe("unknown");
     expect(labelForTap({ x: 290, y: 160 }, recent)).toBe("traffic-cone");
+  });
+});
+
+describe("only a confident detection near the middle of the view gets a '!' (#228)", () => {
+  it("a detection below its class's floor never counts toward 3-of-5", () => {
+    const floor = MARKER_CANDIDATES.floors["traffic-cone"];
+    const sure = { detections: [coneAt(0.5, floor)] };
+    const faint = { detections: [coneAt(0.5, floor - 0.01)] };
+    const tracker = createMarkerTracker();
+    const created = [faint, faint, faint, faint, faint, sure, faint, sure, sure].map((e) => tracker.push(e).length);
+    // Only the 6th, 8th and 9th events count, so the third count in the last 5 comes at the 9th.
+    expect(created).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  });
+
+  it("a box whose centre is outside the band never creates a '!'", () => {
+    const [min, max] = MARKER_CANDIDATES.band;
+    const tracker = createMarkerTracker();
+    const edges = [min - 0.01, max + 0.01, min - 0.01, max + 0.01, min - 0.01].map((centre) => ({ detections: [coneAt(centre, 0.9)] }));
+    expect(edges.flatMap((e) => tracker.push(e))).toEqual([]);
+    const middle = { detections: [coneAt(0.5, 0.9)] };
+    const created = [middle, middle, middle].flatMap((e) => tracker.push(e));
+    expect(created.map((m) => [m.label, m.box.x])).toEqual([["traffic-cone", 160]]);
   });
 });
