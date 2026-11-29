@@ -12,11 +12,19 @@ export type ScreenSize = { width: number; height: number };
 export interface MarkerTracker {
   /** Feed one `onDetections` event; returns only the markers this event newly created. */
   push(event: ViroDetectionEvent): DetectedMarker[];
+  /** Whether a label has a "!" now: created, and not expired since. */
+  has(label: string): boolean;
+  /** Keeps a label's "!" from expiring until `release`: while its find is in progress, and for good once its Local has popped out. */
+  hold(label: string): void;
+  release(label: string): void;
 }
 
 /** A species needs to be seen in this many of the last `WINDOW` events to get a marker. */
 const HITS = 3;
 const WINDOW = 5;
+
+/** A "!" whose species isn't a candidate in this many events in a row expires (#310): 2 s at the detector's 5 fps. */
+export const MARKER_EXPIRY_EVENTS = 10;
 
 /**
  * Which detections can become a "!" (#228): each species' confidence floor (a species not listed never gets one
@@ -96,6 +104,15 @@ export function createMarkerTracker(): MarkerTracker {
         created.push({ label, confidence: d.confidence, box, source: "detected" });
       }
       return created;
+    },
+    has() {
+      throw new Error("not implemented");
+    },
+    hold() {
+      throw new Error("not implemented");
+    },
+    release() {
+      throw new Error("not implemented");
     },
   };
 }
