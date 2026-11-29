@@ -1,0 +1,622 @@
+[
+ {
+  "id": "c000",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:22.9.16 Elephants in Sheffield 078 (29244803913).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:22.9.16_Elephants_in_Sheffield_078_(29244803913).jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/22.9.16_Elephants_in_Sheffield_078_%2829244803913%29.jpg/960px-22.9.16_Elephants_in_Sheffield_078_%2829244803913%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.05,
+   1,
+   0.87
+  ]
+ },
+ {
+  "id": "c002",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:A perambulation around Sheffield's Anglican Cathedral (37) - geograph.org.uk - 2983153.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_perambulation_around_Sheffield%27s_Anglican_Cathedral_(37)_-_geograph.org.uk_-_2983153.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/2/25/A_perambulation_around_Sheffield%27s_Anglican_Cathedral_%2837%29_-_geograph.org.uk_-_2983153.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.1,
+   1,
+   0.88
+  ]
+ },
+ {
+  "id": "c003",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:A perambulation around Sheffield's Anglican Cathedral (42) - geograph.org.uk - 2983561.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_perambulation_around_Sheffield%27s_Anglican_Cathedral_(42)_-_geograph.org.uk_-_2983561.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/f/f8/A_perambulation_around_Sheffield%27s_Anglican_Cathedral_%2842%29_-_geograph.org.uk_-_2983561.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.1,
+   1,
+   0.92
+  ]
+ },
+ {
+  "id": "c004",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:A perambulation around Sheffield's Anglican Cathedral (44) - geograph.org.uk - 2983567.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_perambulation_around_Sheffield%27s_Anglican_Cathedral_(44)_-_geograph.org.uk_-_2983567.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/e/e7/A_perambulation_around_Sheffield%27s_Anglican_Cathedral_%2844%29_-_geograph.org.uk_-_2983567.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.55,
+   0,
+   1,
+   0.8
+  ]
+ },
+ {
+  "id": "c008",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:Cathedral 1 (3542675928).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_1_(3542675928).jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Cathedral_1_%283542675928%29.jpg/960px-Cathedral_1_%283542675928%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.15,
+   1,
+   0.88
+  ]
+ },
+ {
+  "id": "c019",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:Cathedral Church of St Peter and St Paul, Sheffield - geograph.org.uk - 1482120.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_Church_of_St_Peter_and_St_Paul,_Sheffield_-_geograph.org.uk_-_1482120.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Cathedral_Church_of_St_Peter_and_St_Paul%2C_Sheffield_-_geograph.org.uk_-_1482120.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.05,
+   0.03,
+   1,
+   0.92
+  ]
+ },
+ {
+  "id": "c020",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:Cathedral Church of St Peter and St Paul, Sheffield-2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_Church_of_St_Peter_and_St_Paul,_Sheffield-2.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Cathedral_Church_of_St_Peter_and_St_Paul%2C_Sheffield-2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.05,
+   0.03,
+   1,
+   0.92
+  ]
+ },
+ {
+  "id": "c034",
+  "kind": "pos",
+  "fold": "A",
+  "title": "File:Sheffield - Cathedral - 14.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sheffield_-_Cathedral_-_14.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Sheffield_-_Cathedral_-_14.jpg/960px-Sheffield_-_Cathedral_-_14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 4.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.05,
+   0.08,
+   0.95,
+   1.0
+  ]
+ },
+ {
+  "id": "c001",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:A perambulation around Sheffield's Anglican Cathedral (11) - geograph.org.uk - 2982895.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_perambulation_around_Sheffield%27s_Anglican_Cathedral_(11)_-_geograph.org.uk_-_2982895.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/c8/A_perambulation_around_Sheffield%27s_Anglican_Cathedral_%2811%29_-_geograph.org.uk_-_2982895.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0,
+   1,
+   0.95
+  ]
+ },
+ {
+  "id": "c005",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Approaching Sheffield Cathedral - geograph.org.uk - 2883618.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Approaching_Sheffield_Cathedral_-_geograph.org.uk_-_2883618.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Approaching_Sheffield_Cathedral_-_geograph.org.uk_-_2883618.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.05,
+   0.35,
+   1,
+   0.88
+  ]
+ },
+ {
+  "id": "c009",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Cathedral 2 (3542672756).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_2_(3542672756).jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Cathedral_2_%283542672756%29.jpg/960px-Cathedral_2_%283542672756%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.12,
+   0,
+   1,
+   0.9
+  ]
+ },
+ {
+  "id": "c010",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Cathedral Church of St Peter and St Paul, Sheffield - geograph.org.uk - 2934487.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_Church_of_St_Peter_and_St_Paul,_Sheffield_-_geograph.org.uk_-_2934487.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Cathedral_Church_of_St_Peter_and_St_Paul%2C_Sheffield_-_geograph.org.uk_-_2934487.jpg/960px-Cathedral_Church_of_St_Peter_and_St_Paul%2C_Sheffield_-_geograph.org.uk_-_2934487.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.05,
+   1,
+   0.88
+  ]
+ },
+ {
+  "id": "c011",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Cathedral of St Peter & Paul, Sheffield.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cathedral_of_St_Peter_%26_Paul,_Sheffield.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Cathedral_of_St_Peter_%26_Paul%2C_Sheffield.jpg/960px-Cathedral_of_St_Peter_%26_Paul%2C_Sheffield.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY 4.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.05,
+   1,
+   0.88
+  ]
+ },
+ {
+  "id": "c016",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:In front of Sheffield Cathedral in late summer - geograph.org.uk - 2055236.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:In_front_of_Sheffield_Cathedral_in_late_summer_-_geograph.org.uk_-_2055236.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/In_front_of_Sheffield_Cathedral_in_late_summer_-_geograph.org.uk_-_2055236.jpg/960px-In_front_of_Sheffield_Cathedral_in_late_summer_-_geograph.org.uk_-_2055236.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0,
+   1,
+   0.8
+  ]
+ },
+ {
+  "id": "c024",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Outside Sheffield Cathedral - geograph.org.uk - 2883621.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Outside_Sheffield_Cathedral_-_geograph.org.uk_-_2883621.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Outside_Sheffield_Cathedral_-_geograph.org.uk_-_2883621.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.1,
+   0.05,
+   0.8,
+   1.0
+  ]
+ },
+ {
+  "id": "c028",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Sheffield - Cathedral - 13.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sheffield_-_Cathedral_-_13.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Sheffield_-_Cathedral_-_13.jpg/960px-Sheffield_-_Cathedral_-_13.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 4.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0.05,
+   0.05,
+   1,
+   0.9
+  ]
+ },
+ {
+  "id": "c033",
+  "kind": "pos",
+  "fold": "B",
+  "title": "File:Sheffield Anglican cathedral from the north-west - geograph.org.uk - 3986924.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sheffield_Anglican_cathedral_from_the_north-west_-_geograph.org.uk_-_3986924.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/7/77/Sheffield_Anglican_cathedral_from_the_north-west_-_geograph.org.uk_-_3986924.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "vpe_box": [
+   0,
+   0.15,
+   1,
+   0.75
+  ]
+ },
+ {
+  "id": "hc018",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:Old Cathedral Vicarage.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Old_Cathedral_Vicarage.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Old_Cathedral_Vicarage.jpg/960px-Old_Cathedral_Vicarage.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 3.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "hc023",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:Gateway to Sheffield Cathedral - geograph.org.uk - 4283279.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gateway_to_Sheffield_Cathedral_-_geograph.org.uk_-_4283279.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Gateway_to_Sheffield_Cathedral_-_geograph.org.uk_-_4283279.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "hr013",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:52 'Peace Elephant' - Lady's Bridge - geograph.org.uk - 5063757.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:52_%27Peace_Elephant%27_-_Lady%27s_Bridge_-_geograph.org.uk_-_5063757.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/52_%27Peace_Elephant%27_-_Lady%27s_Bridge_-_geograph.org.uk_-_5063757.jpg/960px-52_%27Peace_Elephant%27_-_Lady%27s_Bridge_-_geograph.org.uk_-_5063757.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "hr014",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:Bear ^ Lady's Bridge - geograph.org.uk - 7047931.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bear_%5E_Lady%27s_Bridge_-_geograph.org.uk_-_7047931.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Bear_%5E_Lady%27s_Bridge_-_geograph.org.uk_-_7047931.jpg/960px-Bear_%5E_Lady%27s_Bridge_-_geograph.org.uk_-_7047931.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "hr005",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:A621, Abbeydale Road - geograph.org.uk - 7538744.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A621,_Abbeydale_Road_-_geograph.org.uk_-_7538744.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/A621%2C_Abbeydale_Road_-_geograph.org.uk_-_7538744.jpg/960px-A621%2C_Abbeydale_Road_-_geograph.org.uk_-_7538744.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "oc022",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:Church Street, Sheffield - geograph.org.uk - 1470113.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Church_Street,_Sheffield_-_geograph.org.uk_-_1470113.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Church_Street%2C_Sheffield_-_geograph.org.uk_-_1470113.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "or016",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:Blonk Bridge - geograph.org.uk - 4956615.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blonk_Bridge_-_geograph.org.uk_-_4956615.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Blonk_Bridge_-_geograph.org.uk_-_4956615.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "or003",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:A bike ride on Abbeydale Road - geograph.org.uk - 7418511.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418511.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418511.jpg/960px-A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418511.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "or004",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:A bike ride on Abbeydale Road - geograph.org.uk - 7418519.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418519.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418519.jpg/960px-A_bike_ride_on_Abbeydale_Road_-_geograph.org.uk_-_7418519.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": []
+ },
+ {
+  "id": "hp016",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:Austrian Embassy, Budapest, Bencz\u00far utca 16.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Austrian_Embassy,_Budapest,_Bencz%C3%BAr_utca_16.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Austrian_Embassy%2C_Budapest%2C_Bencz%C3%BAr_utca_16.jpg/960px-Austrian_Embassy%2C_Budapest%2C_Bencz%C3%BAr_utca_16.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 4.0",
+  "aim": [
+   0.58,
+   0.8
+  ],
+  "gt": []
+ },
+ {
+  "id": "hp008",
+  "kind": "neg",
+  "group": "heritage",
+  "title": "File:1LaCure.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:1LaCure.JPG",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/1LaCure.JPG/960px-1LaCure.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 4.0",
+  "aim": [
+   0.4,
+   0.7
+  ],
+  "gt": []
+ },
+ {
+  "id": "op004",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:3706San Pedro San Juan, Morong, Rizal 34.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:3706San_Pedro_San_Juan,_Morong,_Rizal_34.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/3706San_Pedro_San_Juan%2C_Morong%2C_Rizal_34.jpg/960px-3706San_Pedro_San_Juan%2C_Morong%2C_Rizal_34.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC0",
+  "aim": [
+   0.4,
+   0.8
+  ],
+  "gt": []
+ },
+ {
+  "id": "op012",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:2020-08-17 things places in south korea IMG 0780.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2020-08-17_things_places_in_south_korea_IMG_0780.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/2020-08-17_things_places_in_south_korea_IMG_0780.jpg/960px-2020-08-17_things_places_in_south_korea_IMG_0780.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC0",
+  "aim": [
+   0.75,
+   0.7
+  ],
+  "gt": []
+ },
+ {
+  "id": "op002",
+  "kind": "neg",
+  "group": "ordinary",
+  "title": "File:20170611 - Belmopan Hector Silva Airstrip 02.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:20170611_-_Belmopan_Hector_Silva_Airstrip_02.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/20170611_-_Belmopan_Hector_Silva_Airstrip_02.jpg/960px-20170611_-_Belmopan_Hector_Silva_Airstrip_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 4.0",
+  "aim": [
+   0.15,
+   0.7
+  ],
+  "gt": []
+ },
+ {
+  "id": "b000",
+  "kind": "neg",
+  "title": "File:\"Ghost sign\", City Wharf, Sheffield - geograph.org.uk - 2883867.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22Ghost_sign%22,_City_Wharf,_Sheffield_-_geograph.org.uk_-_2883867.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/a/ac/%22Ghost_sign%22%2C_City_Wharf%2C_Sheffield_-_geograph.org.uk_-_2883867.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "heritage"
+ },
+ {
+  "id": "b004",
+  "kind": "neg",
+  "title": "File:1 Haymarket, Sheffield - geograph.org.uk - 3882988.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:1_Haymarket,_Sheffield_-_geograph.org.uk_-_3882988.jpg",
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/2/24/1_Haymarket%2C_Sheffield_-_geograph.org.uk_-_3882988.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "heritage"
+ },
+ {
+  "id": "b001",
+  "kind": "neg",
+  "title": "File:\"The Cheese-Grater\", Sheffield, Charles Street car park - geograph.org.uk - 3037892.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22The_Cheese-Grater%22,_Sheffield,_Charles_Street_car_park_-_geograph.org.uk_-_3037892.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/%22The_Cheese-Grater%22%2C_Sheffield%2C_Charles_Street_car_park_-_geograph.org.uk_-_3037892.jpg/960px-%22The_Cheese-Grater%22%2C_Sheffield%2C_Charles_Street_car_park_-_geograph.org.uk_-_3037892.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "ordinary"
+ },
+ {
+  "id": "b002",
+  "kind": "neg",
+  "title": "File:\"The Cheese-Grater\", Sheffield, Charles Street car park, detail - geograph.org.uk - 3037894.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22The_Cheese-Grater%22,_Sheffield,_Charles_Street_car_park,_detail_-_geograph.org.uk_-_3037894.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/%22The_Cheese-Grater%22%2C_Sheffield%2C_Charles_Street_car_park%2C_detail_-_geograph.org.uk_-_3037894.jpg/960px-%22The_Cheese-Grater%22%2C_Sheffield%2C_Charles_Street_car_park%2C_detail_-_geograph.org.uk_-_3037894.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "ordinary"
+ },
+ {
+  "id": "b003",
+  "kind": "neg",
+  "title": "File:\"The Cheesegrater\", Sheffield - geograph.org.uk - 3759440.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%22The_Cheesegrater%22,_Sheffield_-_geograph.org.uk_-_3759440.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/%22The_Cheesegrater%22%2C_Sheffield_-_geograph.org.uk_-_3759440.jpg/960px-%22The_Cheesegrater%22%2C_Sheffield_-_geograph.org.uk_-_3759440.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY-SA 2.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "ordinary"
+ },
+ {
+  "id": "s005",
+  "kind": "pos",
+  "title": "File:St Marie's Cathedral, Sheffield.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:St_Marie%27s_Cathedral,_Sheffield.jpg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/St_Marie%27s_Cathedral%2C_Sheffield.jpg/960px-St_Marie%27s_Cathedral%2C_Sheffield.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "licence": "CC BY 4.0",
+  "aim": [
+   0.5,
+   0.5
+  ],
+  "gt": [],
+  "group": "another cathedral (St Marie's)"
+ }
+]
