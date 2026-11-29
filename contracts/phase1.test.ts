@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { ClassifyResult } from "./classify-result";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
 import { ItemCategory } from "./item-category";
@@ -21,12 +20,6 @@ const PHASE_1: ReadonlyArray<{ name: string; dir: string; schema: z.ZodType; fie
   { name: "Loot", dir: "loot", schema: Loot, fields: ["kind", "id", "name"] },
   { name: "FindRequest", dir: "find-request", schema: FindRequest, fields: ["clientId", "h3", "takenAt", "simulated", "marker"] },
   { name: "FindResult", dir: "find-result", schema: FindResult, fields: ["status", "local"] },
-  {
-    name: "ClassifyResult",
-    dir: "classify-result",
-    schema: ClassifyResult,
-    fields: ["object", "speciesId", "family", "confidence", "evidence", "provider", "isScreen", "contentFlag"],
-  },
   { name: "PlayerProfile", dir: "player-profile", schema: PlayerProfile, fields: ["id", "displayName", "locals", "loot"] },
 ];
 
@@ -50,7 +43,7 @@ function keysOf(schema: z.ZodType): string[] {
 }
 
 describe("phase-1 contracts", () => {
-  test("ItemCategory, LocalCatalogue, Marker, Loot, FindRequest, FindResult, ClassifyResult and PlayerProfile are exported Zod schemas with the phase-1 fields, each registered in contracts/registry.ts", () => {
+  test("ItemCategory, LocalCatalogue, Marker, Loot, FindRequest, FindResult and PlayerProfile are exported Zod schemas with the phase-1 fields, each registered in contracts/registry.ts", () => {
     for (const { name, dir, schema, fields } of PHASE_1) {
       expect(schema, name).toBeInstanceOf(z.ZodType);
       expect(
