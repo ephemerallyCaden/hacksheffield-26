@@ -10,8 +10,11 @@ const PROFILE = PlayerProfile.parse(demoProfile);
 
 type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+const DEVICE_ID = "5b0e3c2a-7f41-4d8e-a6b9-2c4d6e8f0a1b";
+
+/** A phone's store that already has its device id, as `GET /api/me` sends it. */
 function memoryStore(): KeyValueStore {
-  const data = new Map<string, string>();
+  const data = new Map<string, string>([["locals.deviceId", DEVICE_ID]]);
   return {
     getItem: async (key) => data.get(key) ?? null,
     setItem: async (key, value) => {
