@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CosmeticSlot } from "./cosmetic";
 import { Stamp } from "./find-result";
 import { ItemCategory } from "./item-category";
 import { LocalKind } from "./local-catalogue";
@@ -26,5 +27,11 @@ export const PlayerProfile = z.strictObject({
   level: z.number().int().min(1).optional(),
   title: z.string().min(1).optional(),
   roleCounts: z.record(Role, z.number().int().min(0)).optional(),
+  /** Phase 3: the player's Waypoints balance. */
+  waypoints: z.number().int().min(0).optional(),
+  /** Phase 3: the ids of the cosmetics the player owns. */
+  cosmetics: z.array(z.string().min(1)).optional(),
+  /** Phase 3: the cosmetic id worn in each slot; an empty slot is absent. */
+  equipped: z.partialRecord(CosmeticSlot, z.string().min(1)).optional(),
 });
 export type PlayerProfile = z.infer<typeof PlayerProfile>;

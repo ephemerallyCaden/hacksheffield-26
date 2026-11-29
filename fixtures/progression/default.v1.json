@@ -34,5 +34,7 @@
   "repeatDecay": 0.5,
   "newFamilyBonus": 1,
   "newAreaBonus": 1,
-  "levelThresholds": [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000]
+  "levelThresholds": [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000],
+  "waypointsPerTier": { "common": 5, "uncommon": 10, "rare": 25, "legendary": 60 },
+  "offGridMultiplier": 2
 }

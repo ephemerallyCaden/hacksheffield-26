@@ -1,8 +1,10 @@
 import type { z } from "zod";
 import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-response";
 import { ClassifyResult } from "./classify-result";
+import { Cosmetic } from "./cosmetic";
 import { CoverPack } from "./cover";
 import { DetectionRecording } from "./detection";
+import { District } from "./district";
 import { FindRequest } from "./find-request";
 import { FindResult } from "./find-result";
 import { HexInfo, HexInfoSample } from "./hex-info";
@@ -13,6 +15,7 @@ import { MapLayers } from "./map-layers";
 import { Marker } from "./marker";
 import { PlayerProfile } from "./player-profile";
 import { Progression } from "./progression";
+import { PurchaseRequest, PurchaseResult } from "./purchase";
 import { TerrainPack } from "./terrain";
 import { TierStyles } from "./tier";
 import { DemoTrack } from "./track";
@@ -37,6 +40,10 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "rarity", schema: HexInfoSample },
   { dir: "map-layers", schema: MapLayers },
   { dir: "progression", schema: Progression },
+  { dir: "district", schema: District },
+  { dir: "cosmetic", schema: Cosmetic },
+  { dir: "purchase-request", schema: PurchaseRequest },
+  { dir: "purchase-result", schema: PurchaseResult },
   { dir: "terrain", schema: TerrainPack },
   { dir: "cover", schema: CoverPack },
   { dir: "tracks", schema: DemoTrack },

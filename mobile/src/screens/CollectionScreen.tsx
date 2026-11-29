@@ -53,7 +53,6 @@ export function CollectionScreen({ navigate }: Props) {
             ))}
           </Section>
           <LootSection title="Badges" rows={state.view.badges} />
-          <LootSection title="Items" rows={state.view.items} />
         </ScrollView>
       ) : (
         <View style={styles.status}>
