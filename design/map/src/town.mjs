@@ -206,6 +206,54 @@ function church(THREE, kit) {
   return group;
 }
 
+/**
+ * The landmark at the Diamond, the University of Sheffield's: a wide glass block (slate glass, its ground floor darker
+ * glazing) under a faceted glass peak, its walls under a bold diagonal lattice of light stone fins.
+ */
+function diamond(THREE, kit) {
+  const group = new THREE.Group();
+  const [w, d, h, ground] = [0.24, 0.15, 0.12, 0.026];
+  group.add(place(kit.box(w, ground, d, "window"), 0, ground / 2, 0));
+  group.add(place(kit.box(w, h - ground, d, "slate"), 0, ground + (h - ground) / 2, 0));
+  group.add(stack(THREE, kit, [
+    { y: h, x: w / 2 + 0.004, z: d / 2 + 0.004 },
+    { y: h + 0.05, x: w * 0.3, z: d * 0.3 },
+    { y: h + 0.095, x: 0.02, z: 0.008 },
+  ], "slate", 0.5));
+  // The lattice: bands at ±45° across each wall above the ground floor, cut to the wall.
+  const [band, step] = [0.008, 0.05];
+  const lattice = (span, [v0, v1], put) => {
+    for (const slope of [1, -1]) {
+      for (let c = -span - (v1 - v0); c <= span + (v1 - v0); c += step) {
+        // The line u = c + slope × (v − v0), cut to |u| ≤ span and v0 ≤ v ≤ v1.
+        const [p, q] = [(-span - c) / slope, (span - c) / slope];
+        const [lo, hi] = [Math.max(v0, v0 + Math.min(p, q)), Math.min(v1, v0 + Math.max(p, q))];
+        const length = (hi - lo) * Math.SQRT2;
+        if (length < 0.02) continue;
+        const v = (lo + hi) / 2;
+        put(c + slope * (v - v0), v, length, slope);
+      }
+    }
+  };
+  const rows = [ground, h];
+  lattice(w / 2, rows, (u, v, length, slope) => {
+    for (const side of [1, -1]) {
+      const fin = kit.box(length, band, 0.004, "render");
+      fin.rotation.z = slope * side * (Math.PI / 4);
+      group.add(place(fin, u * side, v, side * (d / 2 + 0.002)));
+    }
+  });
+  lattice(d / 2, rows, (u, v, length, slope) => {
+    for (const side of [1, -1]) {
+      const fin = kit.box(0.004, band, length, "render");
+      fin.rotation.x = -slope * side * (Math.PI / 4);
+      group.add(place(fin, side * (w / 2 + 0.002), v, u * side));
+    }
+  });
+  group.add(place(kit.box(w + 0.008, 0.006, d + 0.008, "render"), 0, h, 0));
+  return group;
+}
+
 /** A round garden tree, `size` its crown's radius: a short trunk under two or three canopy balls. */
 export function tree(THREE, kit, size) {
   const group = new THREE.Group();
@@ -285,7 +333,7 @@ const CAP_TONE = { light: 0.84, shade: 0.74 };
  * - `bushes`: { at, colour, size }, and `trees`: { at, size };
  * - `path`: the points it winds through, `width` wide (a lane's, if not given);
  * - `plaza`: { at, x, z }, a paved square, and `fountain`: where one stands on it;
- * - `church`: { at, turn }.
+ * - `church`: { at, turn }; `diamond`: { at, turn }, the Diamond's landmark.
  * Every house centre stays within about half the apothem of the middle, clear of any bank.
  */
 const LAYOUTS = [
@@ -479,7 +527,7 @@ export default function build({ THREE, kit, tile }) {
   kit.texture(ground, "patches", { colour: "grass", size: tile.plan ? 0.1 : 0.08, density: tile.plan ? 0.5 : 0.35 });
   root.add(ground);
   const layout = tile.plan ?? LAYOUTS[tile.variant];
-  const { terraces = [], plaza: square, fountain: spout, centre, houses, bushes, trees = [], hedges = [], lawns = [], church: landmark } = layout;
+  const { terraces = [], plaza: square, fountain: spout, centre, houses, bushes, trees = [], hedges = [], lawns = [], church: landmark, diamond: gem } = layout;
   const lanes = layout.paths ?? (layout.path ? [{ points: layout.path, width: layout.width }] : []);
   const tops = terraces.map(({ height }) => height + TERRACE_CAP);
   const add = (piece, [x, z], { y = 0, turn = 0, tone } = {}) => {
@@ -500,6 +548,7 @@ export default function build({ THREE, kit, tile }) {
   if (centre?.kind === "tree") add(tree(THREE, kit, 0.04), centre.at);
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
+  if (gem) add(diamond(THREE, kit), gem.at, { turn: gem.turn, tone: WALL_TONE });
   // The cathedral stands clear: no house, tree or bush of the plan on its footprint, a capsule along its nave and tower.
   const clear = ({ at: [x, z] }) => {
     if (!landmark) return true;
