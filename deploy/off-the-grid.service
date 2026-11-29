@@ -1,0 +1,19 @@
+# systemd unit for the server (docs/deploy.md). Install as /etc/systemd/system/off-the-grid.service.
+# The app reads its keys from /opt/off-the-grid/.env (mode 600, never committed).
+[Unit]
+Description=Off the Grid server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=deploy
+WorkingDirectory=/opt/off-the-grid
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# `npm start` is `next start -H 127.0.0.1`: reachable only through Caddy.
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
