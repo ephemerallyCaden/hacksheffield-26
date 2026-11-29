@@ -4,7 +4,7 @@
   "level": 6,
   "title": "Artist-Naturalist",
   "xp": 823,
-  "localStatus": "Sheffield Legend",
+  "localStatus": "Sheffield Local",
   "localsMet": [
     {
       "speciesId": "potted-plant",
@@ -136,38 +136,6 @@
     {
       "h3": "871942765ffffff",
       "finds": 1
-    },
-    {
-      "h3": "8719586b4ffffff",
-      "finds": 3
-    },
-    {
-      "h3": "87195879affffff",
-      "finds": 2
-    },
-    {
-      "h3": "87195ab69ffffff",
-      "finds": 2
-    },
-    {
-      "h3": "8719586b0ffffff",
-      "finds": 1
-    },
-    {
-      "h3": "871951b75ffffff",
-      "finds": 1
-    },
-    {
-      "h3": "871951b71ffffff",
-      "finds": 3
-    },
-    {
-      "h3": "871951b73ffffff",
-      "finds": 2
-    },
-    {
-      "h3": "871951b55ffffff",
-      "finds": 2
     }
   ]
 }
