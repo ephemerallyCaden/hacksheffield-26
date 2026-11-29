@@ -1,6 +1,7 @@
 import { cellToBoundary, cellToLatLng } from "h3-js";
 import type { PublicArea } from "../../../contracts/public-profile";
 import coastJson from "../../assets/map/coast.json";
+import type { ScreenBox } from "../map/labels";
 
 /** A point on the area map's canvas, in dp from its top-left corner. */
 export type CanvasPoint = { x: number; y: number };
@@ -31,11 +32,23 @@ const MARGIN = 12;
 const AREA_PAD = 1;
 /** However far out the map is, an area's hex is drawn at least this wide, so it never vanishes. */
 const MIN_HEX = 9;
+/** An area's name label: a box this wide, centred over or under its hex, wrapping to two lines. */
+export const NAME_WIDTH = 136;
+export const NAME_HEIGHT = 40;
+/** A hex is named once it's this wide (dp). */
+const NAMED_FROM = 14;
+/** Room between a label and the canvas edge. */
+const EDGE = 4;
 
 /** The coast's rings, [lng, lat], from Natural Earth (public domain; see ATTRIBUTION.md). */
 const COAST: [number, number][][] = coastJson.rings.map(({ ring }) => ring as [number, number][]);
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+const overlaps = (a: ScreenBox, b: ScreenBox) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** How wide a hex's outline is on the canvas (dp). */
+export const widthOf = (outline: CanvasPoint[]) => Math.max(...outline.map(({ x }) => x)) - Math.min(...outline.map(({ x }) => x));
+/** Whether a point is on a `width` by `height` canvas. */
+export const onCanvas = ({ x, y }: CanvasPoint, width: number, height: number) => x >= 0 && x <= width && y >= 0 && y <= height;
 
 /** Where `lat`, `lng` lands on a `size` canvas through `camera`. */
 export function project(lat: number, lng: number, camera: Camera, size: Size): CanvasPoint {
@@ -113,4 +126,23 @@ export function areaMap(areas: readonly PublicArea[], size: Size, camera: Camera
     }),
     coast: COAST.map((ring) => ring.map(([lng, lat]) => at([lat, lng]))),
   };
+}
+
+/**
+ * Each named area's label box, over its hex or, where that would cover another label, under it; kept on the canvas. A
+ * name with no room either way, or on a hex too small to read, goes unlabelled (the map's accessibility label names it).
+ */
+export function nameBoxes(areas: readonly MapArea[], width: number, height: number): { area: MapArea; box: ScreenBox }[] {
+  const placed: { area: MapArea; box: ScreenBox }[] = [];
+  for (const area of areas) {
+    if (!area.name || widthOf(area.outline) < NAMED_FROM || !onCanvas(area.centre, width, height)) continue;
+    const ys = area.outline.map((point) => point.y);
+    const left = Math.min(Math.max(EDGE, area.centre.x - NAME_WIDTH / 2), width - NAME_WIDTH - EDGE);
+    const over = Math.max(EDGE, Math.min(...ys) - NAME_HEIGHT);
+    const under = Math.min(height - NAME_HEIGHT - EDGE, Math.max(...ys));
+    const boxAt = (top: number): ScreenBox => ({ left, top, right: left + NAME_WIDTH, bottom: top + NAME_HEIGHT });
+    const box = [boxAt(over), boxAt(under)].find((candidate) => !placed.some((other) => overlaps(candidate, other.box)));
+    if (box) placed.push({ area, box });
+  }
+  return placed;
 }

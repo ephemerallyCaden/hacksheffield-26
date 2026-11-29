@@ -3,56 +3,39 @@ import React, { useEffect, useMemo, useState } from "react";
 import { PanResponder, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { PublicArea } from "../../../contracts/public-profile";
 import mapPalette from "../../../design/map/map-style.json";
-import type { ScreenBox } from "../map/labels";
 import { useBoxSize } from "../ui/Ink";
 import { Figures, UiText } from "../ui/Text";
 import { elevation, radius } from "../ui/theme";
-import { areaMap, clampCamera, panBy, ukCamera, zoomAbout, type Camera, type CanvasPoint, type MapArea } from "./area-map";
+import {
+  areaMap,
+  clampCamera,
+  NAME_HEIGHT,
+  NAME_WIDTH,
+  nameBoxes,
+  onCanvas,
+  panBy,
+  ukCamera,
+  widthOf,
+  zoomAbout,
+  type Camera,
+  type CanvasPoint,
+} from "./area-map";
 
 const { ink, ramps } = mapPalette;
 
 /** The map is at least this tall, or half the screen, whichever is more (#451). */
 const LEAST_HEIGHT = 320;
-/** A district's name label: a box this wide, centred over or under its hex, wrapping to two lines. */
-const NAME_WIDTH = 136;
-const NAME_HEIGHT = 40;
 /** A find count's box, centred on its hex. */
 const COUNT = 24;
-/** A hex is named once it's this wide, and shows its count once it's this wide (dp). */
-const NAMED_FROM = 14;
+/** A hex shows its count once it's this wide (dp). */
 const COUNTED_FROM = 26;
-/** Room between a label and the canvas edge. */
-const EDGE = 4;
 /** An area with the player's most finds is washed this strongly; one with a single find, the least. */
 const WASH = { least: 0.35, most: 0.9 };
-
-const overlaps = (a: ScreenBox, b: ScreenBox) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const widthOf = (outline: CanvasPoint[]) => Math.max(...outline.map(({ x }) => x)) - Math.min(...outline.map(({ x }) => x));
-const onCanvas = ({ x, y }: CanvasPoint, width: number, height: number) => x >= 0 && x <= width && y >= 0 && y <= height;
 
 function pathOf(rings: CanvasPoint[][]): SkPath {
   const builder = Skia.PathBuilder.Make();
   for (const ring of rings) builder.addPoly(ring, true);
   return builder.build();
-}
-
-/**
- * Each named area's label box, over its hex or, where that would cover another label, under it; kept on the canvas. A
- * name with no room either way, or on a hex too small to read, goes unlabelled (the map's accessibility label names it).
- */
-function nameBoxes(areas: readonly MapArea[], width: number, height: number): { area: MapArea; box: ScreenBox }[] {
-  const placed: { area: MapArea; box: ScreenBox }[] = [];
-  for (const area of areas) {
-    if (!area.name || widthOf(area.outline) < NAMED_FROM || !onCanvas(area.centre, width, height)) continue;
-    const ys = area.outline.map((point) => point.y);
-    const left = Math.min(Math.max(EDGE, area.centre.x - NAME_WIDTH / 2), width - NAME_WIDTH - EDGE);
-    const over = Math.max(EDGE, Math.min(...ys) - NAME_HEIGHT);
-    const under = Math.min(height - NAME_HEIGHT - EDGE, Math.max(...ys));
-    const boxAt = (top: number): ScreenBox => ({ left, top, right: left + NAME_WIDTH, bottom: top + NAME_HEIGHT });
-    const box = [boxAt(over), boxAt(under)].find((candidate) => !placed.some((other) => overlaps(candidate, other.box)));
-    if (box) placed.push({ area, box });
-  }
-  return placed;
 }
 
 type Props = {
@@ -65,7 +48,7 @@ type Props = {
 /**
  * The map of the res-7 areas a player has met Locals in (#371, #451): each a hex washed by how many finds it holds,
  * over the coast of the UK, Ireland and Western Europe. It opens on the UK and Ireland; one finger drags it and two
- * pinch it, from a city's streets out to Western Europe. Close in, the hexes show their finds and the districts' names.
+ * pinch it, from a city's streets out to Western Europe. Close in, the hexes show their finds and their places' names.
  */
 export function ExploredMap({ areas, label }: Props) {
   const [box, onLayout] = useBoxSize();

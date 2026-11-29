@@ -19,6 +19,12 @@ export const apiClient: ApiClient = {
 /** Expo's fetch uploads a form part only as a Blob or an object with `bytes()`, such as expo-file-system's File. */
 export const snapshotFile = (uri: string) => new File(uri);
 
+/** Deletes a saved snapshot's file, if it's still there. */
+function deleteSnapshot(uri: string) {
+  const file = snapshotFile(uri);
+  if (file.exists) file.delete();
+}
+
 /** Queued snapshots live in the document directory: Android may clear the cache directory the grab is saved in. */
 const SAVED_SNAPSHOTS = new Directory(Paths.document, "saved-snapshots");
 
@@ -54,8 +60,8 @@ const clock: Clock = {
 /**
  * The offline queue (#60), once for the app: its cards live in expo-sqlite's kv-store and its snapshots in the document
  * directory, so a snapshot saved with no signal survives a restart. Module scope, like `mapSession`: AR mode, the
- * journal and the reconnect sheet all read it. Saving a snapshot flushes at once, which starts the 3 s retries while it waits; one whose file
- * is gone is marked failed.
+ * journal and the reconnect sheet all read it. Releasing a snapshot Interact held (#481) flushes at once, which starts
+ * the 3 s retries while it waits; one whose file is gone is marked failed.
  */
 export const savedCards = createCardStore(Storage);
 const queue = createQueue({
@@ -65,12 +71,20 @@ const queue = createQueue({
     const file = snapshotFile(uri);
     return file.exists ? file : null;
   },
+  keepSnapshot,
+  deleteSnapshot,
 });
 export const offlineQueue: SnapshotQueue = {
   ...queue,
-  async add(snapshot) {
-    await queue.add(await keepSnapshot(snapshot));
-    triggers.developNow();
+  async hold(snapshot) {
+    const held = await queue.hold(snapshot);
+    return {
+      ...held,
+      release() {
+        held.release();
+        triggers.developNow();
+      },
+    };
   },
 };
 
@@ -81,11 +95,7 @@ export const offlineQueue: SnapshotQueue = {
 export const reconnect = createReconnect(savedCards, Storage);
 
 /** Debug's Clear saved prints (#466): every queued card and its snapshot file go; the device id and the map stay. */
-export const clearPrints = () =>
-  clearSavedPrints(savedCards, (uri) => {
-    const file = snapshotFile(uri);
-    if (file.exists) file.delete();
-  });
+export const clearPrints = () => clearSavedPrints(savedCards, deleteSnapshot);
 
 /** NetInfo's connectivity state now. */
 export const netState = (): Promise<NetState> => NetInfo.fetch();

@@ -1,6 +1,7 @@
 import bartolomeWalk from "../../../fixtures/tracks/bartolome-walk.json";
 import cathedralWalk from "../../../fixtures/tracks/cathedral-walk.json";
 import riverWalk from "../../../fixtures/tracks/river-walk.json";
+import winterGardenWalk from "../../../fixtures/tracks/winter-garden-walk.json";
 import type { WalkPosition } from "./walk";
 
 /**
@@ -19,7 +20,8 @@ export interface DemoRoute {
 /**
  * The demo routes, Debug's choices besides the default walk (design/map/DEMO-AREA.md → Demo routes). A new one is a
  * track under `fixtures/tracks/` and an entry here. Bartolomé House is the default walk's first stop, the stage's hex, so
- * Go to brings the player back there after a relaunch (#466).
+ * Go to brings the player back there after a relaunch (#466). The Winter Garden is where the demo video finds a flower
+ * Local (#493).
  */
 const CATHEDRAL: DemoRoute = { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk };
 
@@ -27,6 +29,7 @@ export const DEMO_ROUTES: readonly DemoRoute[] = [
   { id: "bartolome", name: "Bartolomé House", destination: "8919420cbbbffff", track: bartolomeWalk },
   CATHEDRAL,
   { id: "river", name: "the river", destination: "8919420c903ffff", track: riverWalk },
+  { id: "winter-garden", name: "the Winter Garden", destination: "8919420c977ffff", track: winterGardenWalk },
 ];
 
 /** The walk "Simulate walk" follows until Debug picks a demo route (#492): the Cathedral route, from the Diamond. */

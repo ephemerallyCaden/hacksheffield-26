@@ -53,7 +53,7 @@ export function createCardStore(kv: KeyValueStore): CardStore {
   let loaded: Promise<Map<string, Card>> | undefined;
   let writing: Promise<void> = Promise.resolve();
   const listeners = new Set<(cards: Card[]) => void>();
-  /** The client ids `clear` removed, this session. */
+  /** The client ids `clear` or `remove` removed, this session. */
   const cleared = new Set<string>();
 
   function load(): Promise<Map<string, Card>> {
@@ -76,7 +76,7 @@ export function createCardStore(kv: KeyValueStore): CardStore {
   return {
     async save(card) {
       if (cleared.has(card.clientId)) {
-        console.warn(`queue: find ${card.clientId} was cleared; dropping its ${card.state} card`);
+        console.warn(`queue: find ${card.clientId} was removed; dropping its ${card.state} card`);
         return;
       }
       const cards = await load();
@@ -86,6 +86,12 @@ export function createCardStore(kv: KeyValueStore): CardStore {
 
     async list() {
       return [...(await load()).values()];
+    },
+
+    async remove(clientId) {
+      const cards = await load();
+      cleared.add(clientId);
+      if (cards.delete(clientId)) await persist(cards);
     },
 
     watch(listener) {

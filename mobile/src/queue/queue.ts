@@ -18,10 +18,14 @@ export type Card =
   | (QueuedSnapshot & { state: "developed"; result: FindResult; poppedOut?: boolean })
   | (QueuedSnapshot & { state: "failed" });
 
-/** The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`. */
+/**
+ * The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`, and
+ * `remove` deletes it.
+ */
 export type QueueStore = {
   save(card: Card): Promise<void>;
   list(): Promise<Card[]>;
+  remove(clientId: string): Promise<void>;
 };
 
 /**
@@ -30,17 +34,36 @@ export type QueueStore = {
  */
 export type FlushOutcome = "done" | "offline" | "rejected";
 
+/** A card saved for Interact's live attempt (#481): no flush uploads it until `release`, so that upload is its only one. */
+export type HeldCard = {
+  /** The snapshot as saved: its file kept, at the kept file's URI. */
+  snapshot: QueuedSnapshot;
+  /** Saves the card's new state; it stays held. */
+  save(card: Card): Promise<void>;
+  /** Removes the card and its kept file: the server refused it (400/413), so it never develops and doesn't come up again. */
+  drop(): Promise<void>;
+  /** Ends the hold: from now on a flush uploads the card while it's undeveloped. */
+  release(): void;
+};
+
 export type SnapshotQueue = {
-  /** Saves the snapshot as an `undeveloped` card before any network call. */
+  /** Saves the snapshot as an `undeveloped` card before any network call, its file kept first. */
   add(snapshot: QueuedSnapshot): Promise<void>;
+  /** `add`, held for the caller's own upload (Interact, #481): no flush uploads the card until it's released. */
+  hold(snapshot: QueuedSnapshot): Promise<HeldCard>;
   /**
    * Pings `/api/ping` (4 s timeout); if it answers, uploads each card that is still undeveloped in the store by then,
-   * one at a time (#464). A 400/413 marks that card `failed`; an upload with no answer ends the flush; a 401 stops
-   * every later flush until the app restarts.
+   * one at a time (#464), except a held one (#481). A 400/413 marks that card `failed`; an upload with no answer ends
+   * the flush; a 401 stops every later flush until the app restarts.
    */
   flush(): Promise<FlushOutcome>;
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
+  /**
+   * AR mode popped out the Local of find `clientId` (#481): marks its developed card revealed (`poppedOut`), so the
+   * reconnect sheet never brings it up. A failed save is logged, and the card may then come up again.
+   */
+  revealed(clientId: string): Promise<void>;
 };
 
 const PING_TIMEOUT_MS = 4_000;
@@ -78,8 +101,17 @@ export function createQueue(deps: {
    * when the file is gone.
    */
   snapshotFile: (uri: string) => SnapshotFile | null;
+  /**
+   * Copies a snapshot being saved out of the cache, which Android may clear, resolving with it at the copy's URI
+   * (current.ts: into the document directory). Without it a snapshot is saved where it is.
+   */
+  keepSnapshot?: (snapshot: QueuedSnapshot) => Promise<QueuedSnapshot>;
+  /** Deletes a dropped card's kept file (current.ts: from the document directory). Without it the file stays. */
+  deleteSnapshot?: (uri: string) => void;
 }): SnapshotQueue {
   const { store, client, snapshotFile } = deps;
+  const keepSnapshot = deps.keepSnapshot ?? (async (snapshot: QueuedSnapshot) => snapshot);
+  /** The cards a flush is uploading, or a `hold` keeps for its caller's own upload. */
   const inFlight = new Set<string>();
   let rejected = false;
 
@@ -106,6 +138,13 @@ export function createQueue(deps: {
     return "done";
   }
 
+  /** Keeps the snapshot's file, then saves it as an `undeveloped` card; resolves with the snapshot as saved. */
+  async function saveUndeveloped(snapshot: QueuedSnapshot): Promise<QueuedSnapshot> {
+    const kept = await keepSnapshot(snapshot);
+    await store.save({ ...kept, state: "undeveloped" });
+    return kept;
+  }
+
   /** The undeveloped cards no flush has claimed, as the store has them now. */
   async function unclaimed(): Promise<Card[]> {
     return (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
@@ -113,7 +152,28 @@ export function createQueue(deps: {
 
   return {
     async add(snapshot) {
-      await store.save({ ...snapshot, state: "undeveloped" });
+      await saveUndeveloped(snapshot);
+    },
+
+    async hold(snapshot) {
+      const { clientId } = snapshot;
+      // Claimed before it's saved, so no flush ever sees it unclaimed.
+      inFlight.add(clientId);
+      try {
+        const kept = await saveUndeveloped(snapshot);
+        return {
+          snapshot: kept,
+          save: (card) => store.save(card),
+          async drop() {
+            await store.remove(clientId);
+            deps.deleteSnapshot?.(kept.snapshotUri);
+          },
+          release: () => void inFlight.delete(clientId),
+        };
+      } catch (error) {
+        inFlight.delete(clientId);
+        throw error;
+      }
     },
 
     async flush() {
@@ -141,6 +201,19 @@ export function createQueue(deps: {
 
     async size() {
       return (await store.list()).filter((card) => card.state === "undeveloped").length;
+    },
+
+    async revealed(clientId) {
+      try {
+        const card = (await store.list()).find((saved) => saved.clientId === clientId);
+        if (card?.state !== "developed") {
+          console.warn(`queue: find ${clientId} has no developed card to mark revealed`);
+          return;
+        }
+        await store.save({ ...card, poppedOut: true });
+      } catch (error) {
+        console.warn(`queue: could not mark find ${clientId} revealed (${String(error)}); it may come up on the reconnect sheet`);
+      }
     },
   };
 }

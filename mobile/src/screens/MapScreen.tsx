@@ -15,6 +15,8 @@ import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { useWorn } from "../character/useWorn";
 import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
+import { feel } from "../feel/device";
+import { footstepFor } from "../feel/sounds";
 import { boardBounds, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { defaultZoom, pinchZoom, zoomAbout } from "../map/camera";
@@ -85,6 +87,10 @@ const STEP_MS = 2000;
 const BOARD_CELLS = board.hexes.map((hex) => hex.h3);
 const BOARD_BOUNDS = boardBounds(board);
 const HEXES = new Map(board.hexes.map((hex) => [hex.h3, hex]));
+/** The hexes whose tall grass rustles as the adventurer runs into them (#241, #497). */
+const GRASS_CELLS = new Set((board.grass ?? []).map((clump) => clump.h3));
+/** A footstep on each run cycle (8 frames at 20 fps), on the hex's ground (#497). */
+const FOOTSTEP_MS = 400;
 
 /** Each district with the board point its label stands on; a district with no board cells gets no label. */
 const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
@@ -120,6 +126,9 @@ const standing = (x: number, bottom: number, width: number, height: number): Scr
 let lastHints: MapLayers = NO_HINTS;
 /** When each hint's speech bubble appeared, so a remount (back from AR) doesn't show the bubbles again (#62). */
 let bubbleTimes: BubbleTimes = new Map();
+
+/** The stir and the count of revealed hexes last heard, so coming back from AR doesn't play them again (#497). */
+const heard = { stirring: null as string | null, revealed: -1 };
 
 /** The HUD last drawn, so coming back from AR or the journal shows it at once while the profile reloads. */
 let lastHud: HudModel | undefined;
@@ -234,10 +243,19 @@ export function MapScreen({ navigate }: Props) {
   useEffect(() => {
     let shown = "";
     let last = Date.now();
+    let stepAt = 0;
+    let stepCell = "";
     let frame = requestAnimationFrame(function tick() {
       const time = Date.now();
-      const { position, frame: sprite } = poseAt(glide.current, time);
-      const target = followTarget(locate(board, position), manual.current, time);
+      const { position, moving, frame: sprite } = poseAt(glide.current, time);
+      const spot = locate(board, position);
+      if (moving && time - stepAt >= FOOTSTEP_MS) {
+        stepAt = time;
+        feel.cue(footstepFor(HEXES.get(spot.cell)?.terrain ?? ""));
+      }
+      if (moving && spot.cell !== stepCell && GRASS_CELLS.has(spot.cell)) feel.cue("rustle.wav");
+      stepCell = spot.cell;
+      const target = followTarget(spot, manual.current, time);
       const eased = followStep(follow.current, target, (time - last) / 1000, touching.current || cutCamera.current);
       follow.current = eased;
       last = time;
@@ -251,6 +269,16 @@ export function MapScreen({ navigate }: Props) {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  // "Something stirs here" and a newly revealed hex each have a sound; the explored hexes a launch starts with don't.
+  useEffect(() => {
+    if (stirring !== null && stirring !== heard.stirring) feel.cue("stirs.wav");
+    heard.stirring = stirring;
+  }, [stirring]);
+  useEffect(() => {
+    if (heard.revealed >= 0 && revealed.size > heard.revealed) feel.cue("reveal.wav");
+    heard.revealed = revealed.size;
+  }, [revealed]);
 
   const zoom = pinched ?? defaultZoom(viewport.width, atlas.board);
   const ratio = PixelRatio.get();

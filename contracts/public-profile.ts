@@ -24,7 +24,7 @@ export type PublicBadge = z.infer<typeof PublicBadge>;
 /** A res-7 area (~1.2 km) a player has met Locals in: never the res-9 hex of a find, nor any revealed hex (P1). */
 export const PublicArea = z.strictObject({
   h3: H3Cell(7),
-  /** The district's name, when the area is a named district. */
+  /** The area's name: a named district's, or that of the place (a city or neighbourhood) at its centre (#494). */
   name: z.string().min(1).optional(),
   /** How many of the player's finds are in this area. */
   finds: z.number().int().min(1),

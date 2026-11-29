@@ -6,11 +6,13 @@ import type { District } from "../../contracts/district";
 import { Leaderboard } from "../../contracts/leaderboard";
 import type { LocalCatalogue } from "../../contracts/local-catalogue";
 import { Progression } from "../../contracts/progression";
+import { PublicProfile } from "../../contracts/public-profile";
 import type { Tier } from "../../contracts/tier";
 import { loadCatalogue } from "@/server/catalogue";
 import { createMemoryDb, getOrCreatePlayer, migrate, type Db } from "@/server/db";
 import { resetDb } from "@/server/db/testing";
-import { handleGetLeaderboard } from "@/server/leaderboard";
+import { handleGetLeaderboard, handleGetPublicProfile } from "@/server/leaderboard";
+import { LONDON, PLACES } from "@/server/places.mjs";
 import { loadShops } from "@/server/shop";
 import { xpFor } from "@/server/xp";
 import { ABROAD, UK_CITIES } from "./clusters.mjs";
@@ -69,8 +71,8 @@ afterAll(async () => {
   await db?.close();
 });
 
-/** The cities #451's clusters gather round. */
-const CLUSTER_CENTRES = [...UK_CITIES, ...ABROAD].map(([, lat, lng]) => [lat, lng] as [number, number]);
+/** The places the clusters gather round: #451's cities, and #494's neighbourhoods and mainland Europe. */
+const CLUSTER_CENTRES = PLACES.map(([, lat, lng]) => [lat, lng] as [number, number]);
 
 describe("npm run db:seed-demo (#370)", () => {
   test("npm run db:seed-demo adds about 30 demo players: Sheffield-flavoured names, levels 1–10 with the top few near 10, XP by the Progression rules, finds over real res-7 areas around Sheffield, and a mix of Locals and tiers", async () => {
@@ -142,5 +144,47 @@ describe("npm run db:seed-demo (#370)", () => {
     await removeDemo(db);
     expect({ counts: await counts(), board: await board() }).toEqual(before);
     expect(before.board.map((entry) => entry.playerId)).toEqual([realId]);
+  });
+});
+
+/** #451's cities, and each place's region of the UK (or "Abroad"). */
+const CITIES_451 = new Set([...UK_CITIES, ...ABROAD].map(([name]) => name));
+const REGION = new Map(PLACES.map(([name, , , region]) => [name, region]));
+const SPAIN = ["Madrid", "Barcelona"];
+const GERMANY = ["Berlin", "Munich"];
+
+async function profileOf(playerId: string) {
+  const res = await handleGetPublicProfile(new Request(`http://127.0.0.1:3000/api/players/${playerId}`), playerId, { db, catalogue, districts });
+  return PublicProfile.parse(await res.json());
+}
+
+describe("the leaderboard's top players have been further (#494)", () => {
+  test("The top 5 demo players by XP each have 10–14 clusters, named in their public profiles: at least 5 UK regions, several London neighbourhoods, and 2–3 abroad with one in Spain and one in Germany; the other demo players keep #451's", async () => {
+    await seedDemo(db);
+    for (const [rank, entry] of (await board()).entries()) {
+      const { areas } = await profileOf(entry.playerId);
+      const places = areas.flatMap(({ h3, name }) =>
+        name && greatCircleDistance(cellToLatLng(h3), SHEFFIELD_CENTRE, "km") > 15 ? [name] : [],
+      );
+      const who = `${rank + 1}. ${entry.displayName}`;
+      expect(places.filter((name) => !REGION.has(name)), `${who}: only places' names`).toEqual([]);
+      expect(new Set(places).size, `${who}: each place named once`).toBe(places.length);
+      if (rank >= 5) {
+        expect(places.filter((name) => !CITIES_451.has(name)), `${who} keeps #451's cities`).toEqual([]);
+        const most = entry.level >= 8 ? 6 : entry.level >= 5 ? 4 : entry.level >= 3 ? 2 : 1;
+        expect(places.length, `${who} keeps #451's clusters`).toBeLessThanOrEqual(most);
+        continue;
+      }
+      expect(places.length, `${who}'s clusters`).toBeGreaterThanOrEqual(10);
+      expect(places.length, `${who}'s clusters`).toBeLessThanOrEqual(14);
+      const uk = new Set(places.map((name) => REGION.get(name)).filter((region) => region !== "Abroad"));
+      expect(uk.size, `${who}'s UK regions`).toBeGreaterThanOrEqual(5);
+      expect(places.filter((name) => LONDON.some(([place]) => place === name)).length, `${who}'s London neighbourhoods`).toBeGreaterThanOrEqual(2);
+      const abroad = places.filter((name) => REGION.get(name) === "Abroad");
+      expect(abroad.length, `${who} abroad`).toBeGreaterThanOrEqual(2);
+      expect(abroad.length, `${who} abroad`).toBeLessThanOrEqual(3);
+      expect(abroad.filter((name) => SPAIN.includes(name)), `${who} in Spain`).not.toEqual([]);
+      expect(abroad.filter((name) => GERMANY.includes(name)), `${who} in Germany`).not.toEqual([]);
+    }
   });
 });
