@@ -21,8 +21,13 @@ export interface DemoRoute {
  * track under `fixtures/tracks/` and an entry here. Bartolomé House is the default walk's first stop, the stage's hex, so
  * Go to brings the player back there after a relaunch (#466).
  */
+const CATHEDRAL: DemoRoute = { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk };
+
 export const DEMO_ROUTES: readonly DemoRoute[] = [
   { id: "bartolome", name: "Bartolomé House", destination: "8919420cbbbffff", track: bartolomeWalk },
-  { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk },
+  CATHEDRAL,
   { id: "river", name: "the river", destination: "8919420c903ffff", track: riverWalk },
 ];
+
+/** The walk "Simulate walk" follows until Debug picks a demo route (#492): the Cathedral route, from the Diamond. */
+export const DEFAULT_WALK: DemoRoute = CATHEDRAL;
