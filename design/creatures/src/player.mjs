@@ -15,6 +15,9 @@ const SIDES = [
 const HIP_X = 0.046;
 const TORSO = { y: 0.19, z: 0.012, r: 0.108, scale: [1, 0.84, 0.94] };
 const SHOULDER = { x: 0.106, y: 0.252, z: 0.01, out: 0.26 };
+/** The elbow, from the shoulder, and the knee, below the hip at the top of the boot. */
+const ELBOW = { x: 0.004, y: 0.042 };
+const KNEE = 0.055;
 const NECK = { y: 0.262, z: 0.006, tilt: -0.06 };
 /** The hood: a rounded box (a superellipsoid of `power`), a little narrower at the chin. */
 const HOOD = { y: 0.118, z: 0.006, radii: [0.156, 0.122, 0.128], power: 2.7, taper: 0.07, flat: 0.86 };
@@ -51,10 +54,12 @@ export default function build({ THREE, kit }) {
   const boots = [];
 
   for (const [side, sign] of SIDES) {
-    const trousers = placed(kit.cylinder(0.034, 0.031, 0.072, "stone"), [0, -0.028, 0]);
-    const shaft = placed(kit.cylinder(0.035, 0.037, 0.034, "navy"), [0, -0.072, 0]);
-    const toe = placed(kit.sphere(0.047, "navy"), [0, -0.1, 0.014], [0.96, 0.6, 1.32]);
-    const leg = part(`leg-${side}`, [trousers, shaft, toe]);
+    const thigh = placed(kit.cylinder(0.034, 0.032, KNEE + 0.008, "stone"), [0, 0.004 - KNEE / 2, 0]);
+    const kneecap = placed(kit.sphere(0.03, "stone"), [0, -KNEE, 0]);
+    const shaft = placed(kit.cylinder(0.035, 0.037, 0.034, "navy"), [0, -0.017, 0]);
+    const toe = placed(kit.sphere(0.047, "navy"), [0, -0.045, 0.014], [0.96, 0.6, 1.32]);
+    const shin = part(`shin-${side}`, [shaft, toe], [0, -KNEE, 0]);
+    const leg = part(`leg-${side}`, [thigh, kneecap, shin]);
     leg.rotation.y = sign * 0.06;
     leg.updateMatrixWorld(true);
     const sole = new THREE.Box3().setFromObject(leg, true).min.y;
@@ -68,10 +73,12 @@ export default function build({ THREE, kit }) {
 
   const sleeves = [];
   for (const [side, sign] of SIDES) {
-    const sleeve = placed(kit.sphere(0.037, "pink"), [sign * 0.004, -0.03, 0], [0.9, 1.3, 0.9]);
-    const mitten = placed(kit.sphere(0.03, "orange"), [sign * 0.006, -0.07, 0.006], [1, 0.95, 1]);
-    sleeves.push(sleeve);
-    const arm = part(`arm-${side}`, [sleeve, mitten], [sign * SHOULDER.x, SHOULDER.y, SHOULDER.z]);
+    const sleeve = placed(kit.sphere(0.037, "pink"), [sign * 0.003, -0.02, 0], [0.9, 1.05, 0.9]);
+    const cuff = placed(kit.sphere(0.034, "pink"), [0, -0.01, 0], [0.94, 0.95, 0.94]);
+    const mitten = placed(kit.sphere(0.03, "orange"), [sign * 0.002, -0.028, 0.006], [1, 0.95, 1]);
+    sleeves.push(sleeve, cuff);
+    const forearm = part(`forearm-${side}`, [cuff, mitten], [sign * ELBOW.x, -ELBOW.y, 0]);
+    const arm = part(`arm-${side}`, [sleeve, forearm], [sign * SHOULDER.x, SHOULDER.y, SHOULDER.z]);
     arm.rotation.z = sign * SHOULDER.out;
     body.add(arm);
   }
@@ -130,40 +137,134 @@ const twoSteps = (frames, step, last) => {
 
 const RUN = 12;
 const LEAN = 0.1;
-/** One leg over a whole run cycle, from its contact: x rotation (negative swings forward) and its length (knee fold). */
-const RUN_LEG = keyed(RUN, [
-  [0, { rotation: [-0.6, 0, 0], scale: [1, 1, 1], ease: "out" }],
-  [1, { rotation: [-0.26, 0, 0], scale: [1, 1, 1] }],
-  [2, { rotation: [0.05, 0, 0], scale: [1, 1, 1] }],
-  [3.5, { rotation: [0.42, 0, 0], scale: [1, 1, 1], ease: "out" }],
-  [5, { rotation: [0.62, 0, 0], scale: [1, 0.8, 1] }],
-  [7, { rotation: [0.05, 0, 0], scale: [1, 0.72, 1] }],
-  [9, { rotation: [-0.72, 0, 0], scale: [1, 0.84, 1] }],
-  [11, { rotation: [-0.7, 0, 0], scale: [1, 1, 1], ease: "in" }],
-  [12, { rotation: [-0.6, 0, 0], scale: [1, 1, 1] }],
+/**
+ * One leg over a whole run cycle, from its contact: the thigh's x rotation (negative swings it forward) and the knee's
+ * (positive folds the boot back). The knee bends on the contact and passing and straightens on the push-off. On the
+ * recovery the heel kicks up behind while the body is in the air, then the knee comes through high, so the big boot
+ * clears the ground.
+ */
+const RUN_THIGH = keyed(RUN, [
+  [0, { rotation: [-0.45, 0, 0], ease: "out" }],
+  [1, { rotation: [-0.25, 0, 0] }],
+  [2, { rotation: [0, 0, 0] }],
+  [3, { rotation: [0.38, 0, 0] }],
+  [4, { rotation: [0.5, 0, 0], ease: "out" }],
+  [5, { rotation: [0.45, 0, 0] }],
+  [6, { rotation: [0.22, 0, 0] }],
+  [7, { rotation: [-0.72, 0, 0], ease: "out" }],
+  [8, { rotation: [-0.9, 0, 0] }],
+  [9, { rotation: [-0.85, 0, 0] }],
+  [10, { rotation: [-0.75, 0, 0] }],
+  [11, { rotation: [-0.6, 0, 0], ease: "in" }],
+  [12, { rotation: [-0.45, 0, 0] }],
+]);
+const RUN_KNEE = keyed(RUN, [
+  [0, { rotation: [0.3, 0, 0], ease: "out" }],
+  [1, { rotation: [0.55, 0, 0] }],
+  [2, { rotation: [0.4, 0, 0] }],
+  [3, { rotation: [0.1, 0, 0] }],
+  [4, { rotation: [0.6, 0, 0] }],
+  [5, { rotation: [1.3, 0, 0] }],
+  [6, { rotation: [1.55, 0, 0] }],
+  [7, { rotation: [1.05, 0, 0] }],
+  [8, { rotation: [1.1, 0, 0] }],
+  [9, { rotation: [0.7, 0, 0] }],
+  [10, { rotation: [0.4, 0, 0] }],
+  [11, { rotation: [0.3, 0, 0], ease: "in" }],
+  [12, { rotation: [0.3, 0, 0] }],
 ]);
 /** One arm over a run cycle, swinging with the opposite leg: forward at the other leg's contact. */
 const runArm = (sign) =>
   keyed(RUN, [
-    [0, { rotation: [-0.85, 0, sign * 0.38] }],
-    [6, { rotation: [0.65, 0, sign * 0.18] }],
-    [12, { rotation: [-0.85, 0, sign * 0.38] }],
+    [0, { rotation: [-0.95, 0, sign * 0.45] }],
+    [6, { rotation: [0.85, 0, sign * 0.24] }],
+    [12, { rotation: [-0.95, 0, sign * 0.45] }],
+  ]);
+/** Its elbow (negative x bends the mitten forward): 70–90°, most at the front of the swing, where the mitten crosses in, trailing the arm. */
+const runElbow = (sign) =>
+  keyed(RUN, [
+    [0, { rotation: [-1.55, 0, -sign * 0.4] }],
+    [6, { rotation: [-1.22, 0, -sign * 0.1] }],
+    [12, { rotation: [-1.55, 0, -sign * 0.4] }],
   ]);
 
 const IDLE = 24;
+/** The knees give a little on the breath down: the thigh tips forward and the boot stays flat under it. */
+const IDLE_THIGH = keyed(IDLE, [
+  [0, { rotation: [-0.12, 0, 0] }],
+  [12, { rotation: [0, 0, 0] }],
+  [24, { rotation: [-0.12, 0, 0] }],
+]);
+const IDLE_KNEE = keyed(IDLE, [
+  [0, { rotation: [0.21, 0, 0] }],
+  [12, { rotation: [0, 0, 0] }],
+  [24, { rotation: [0.21, 0, 0] }],
+]);
+const IDLE_ELBOW = keyed(IDLE, [
+  [0, { rotation: [-0.06, 0, 0] }],
+  [12, { rotation: [-0.16, 0, 0] }],
+  [24, { rotation: [-0.06, 0, 0] }],
+]);
+
 const CHEER = 20;
 const at = (frame) => frame / (CHEER - 1);
+/** [frame, rotation] pairs → one-shot keys. */
+const turns = (poses) => poses.map(([frame, rotation]) => ({ at: at(frame), rotation }));
 const cheerArm = (sign) =>
-  [
+  turns([
     [0, [0, 0, 0]],
     [3, [0.55, 0, -sign * 0.12]],
-    [5, [-0.45, 0, sign * 1.5]],
-    [7, [-0.3, 0, sign * 2.15]],
-    [10, [-0.15, 0, sign * 1.75]],
-    [12, [-0.25, 0, sign * 2.05]],
+    [5, [-0.5, 0, sign * 1.45]],
+    [7, [-0.75, 0, sign * 2.0]],
+    [10, [-0.4, 0, sign * 1.6]],
+    [12, [-0.6, 0, sign * 1.85]],
     [15, [-0.05, 0, sign * 0.9]],
     [19, [0, 0, 0]],
-  ].map(([frame, rotation]) => ({ at: at(frame), rotation }));
+  ]);
+/** The elbows stay bent through the swing up and straighten last, after the arms are up. */
+const cheerElbow = (sign) =>
+  turns([
+    [0, [0, 0, 0]],
+    [3, [-0.7, 0, 0]],
+    [5, [-1.2, 0, -sign * 0.7]],
+    [7, [-0.5, 0, -sign * 0.3]],
+    [9, [0, 0, 0]],
+    [10, [-0.15, 0, 0]],
+    [12, [0, 0, 0]],
+    [15, [-0.35, 0, 0]],
+    [19, [0, 0, 0]],
+  ]);
+/** The thighs: forward in the deep anticipation crouch, back on the push-off, up in the tuck, then absorbing each landing. */
+const cheerThigh = (tuck) =>
+  turns([
+    [0, [0, 0, 0]],
+    [3, [-0.7, 0, 0]],
+    [5, [0.12, 0, 0]],
+    [7, [-0.75 * tuck, 0, 0]],
+    [8, [-0.7 * tuck, 0, 0]],
+    [9.5, [-0.2, 0, 0]],
+    [10, [-0.55, 0, 0]],
+    [12, [-0.08, 0, 0]],
+    [13.5, [-0.24, 0, 0]],
+    [15, [-0.04, 0, 0]],
+    [16.5, [-0.1, 0, 0]],
+    [19, [0, 0, 0]],
+  ]);
+const cheerKnee = (tuck) =>
+  turns([
+    [0, [0, 0, 0]],
+    [3, [0.82, 0, 0]],
+    [5, [0.04, 0, 0]],
+    [7, [1.5 * tuck, 0, 0]],
+    [8, [1.45 * tuck, 0, 0]],
+    [9.5, [0.3, 0, 0]],
+    [10, [0.65, 0, 0]],
+    [12, [0.1, 0, 0]],
+    [13.5, [0.28, 0, 0]],
+    [15, [0.05, 0, 0]],
+    [16.5, [0.12, 0, 0]],
+    [19, [0, 0, 0]],
+  ]);
 
 export const clips = {
   run: {
@@ -174,18 +275,22 @@ export const clips = {
       body: twoSteps(
         RUN,
         [
-          [0, { position: [0, -0.002, 0], squash: 0.95, rotation: [LEAN, 0, 0], ease: "out" }],
-          [1, { position: [0, 0.005, 0], squash: 0.86, rotation: [LEAN + 0.03, 0, 0.045] }],
-          [2, { position: [0, 0.016, 0], squash: 1.0, rotation: [LEAN, 0, 0.025], ease: "out" }],
-          [3.5, { position: [0, 0.038, 0], squash: 1.08, rotation: [LEAN - 0.02, 0, 0], ease: "in" }],
-          [5, { position: [0, 0.026, 0], squash: 1.02, rotation: [LEAN, 0, 0], ease: "in" }],
+          [0, { position: [0, -0.003, 0], squash: 0.95, rotation: [LEAN, 0, 0], ease: "out" }],
+          [1, { position: [0, 0.011, 0], squash: 0.86, rotation: [LEAN + 0.03, 0, 0.045] }],
+          [2, { position: [0, 0.012, 0], squash: 1.0, rotation: [LEAN, 0, 0.025], ease: "out" }],
+          [3, { position: [0, 0.007, 0], squash: 1.08, rotation: [LEAN - 0.02, 0, 0], ease: "out" }],
+          [4.5, { position: [0, 0.03, 0], squash: 1.02, rotation: [LEAN, 0, 0], ease: "in" }],
         ],
-        { position: [0, -0.002, 0], squash: 0.95, rotation: [LEAN, 0, 0] },
+        { position: [0, -0.003, 0], squash: 0.95, rotation: [LEAN, 0, 0] },
       ),
-      "leg-r": { offset: 0, keys: RUN_LEG },
-      "leg-l": { offset: 0.5, keys: RUN_LEG },
+      "leg-r": { offset: 0, keys: RUN_THIGH },
+      "shin-r": { offset: 0, keys: RUN_KNEE },
+      "leg-l": { offset: 0.5, keys: RUN_THIGH },
+      "shin-l": { offset: 0.5, keys: RUN_KNEE },
       "arm-l": { offset: 1 / RUN, keys: runArm(1) },
+      "forearm-l": { offset: 2.5 / RUN, keys: runElbow(1) },
       "arm-r": { offset: 0.5 + 1 / RUN, keys: runArm(-1) },
+      "forearm-r": { offset: 0.5 + 2.5 / RUN, keys: runElbow(-1) },
       head: {
         offset: 2 / RUN,
         keys: twoSteps(
@@ -230,12 +335,16 @@ export const clips = {
     loop: true,
     tracks: {
       body: keyed(IDLE, [
-        [0, { squash: 0.96, rotation: [0, 0, 0] }],
+        [0, { position: [0, 0, 0], squash: 0.96, rotation: [0, 0, 0] }],
         [6, { rotation: [0, 0, 0.02] }],
-        [12, { squash: 1.04, rotation: [0, 0, 0] }],
+        [12, { position: [0, 0, 0], squash: 1.04, rotation: [0, 0, 0] }],
         [18, { rotation: [0, 0, -0.02] }],
-        [24, { squash: 0.96, rotation: [0, 0, 0] }],
+        [24, { position: [0, 0, 0], squash: 0.96, rotation: [0, 0, 0] }],
       ]),
+      "leg-l": IDLE_THIGH,
+      "leg-r": IDLE_THIGH,
+      "shin-l": IDLE_KNEE,
+      "shin-r": IDLE_KNEE,
       head: {
         offset: 3 / IDLE,
         keys: keyed(IDLE, [
@@ -262,6 +371,8 @@ export const clips = {
           [24, { rotation: [0, 0, 0.03] }],
         ]),
       },
+      "forearm-l": { offset: 4 / IDLE, keys: IDLE_ELBOW },
+      "forearm-r": { offset: 4 / IDLE, keys: IDLE_ELBOW },
       "extra-backpack": {
         offset: 4 / IDLE,
         keys: keyed(IDLE, [
@@ -290,38 +401,37 @@ export const clips = {
     fps: 15,
     frames: CHEER,
     loop: false,
+    jumps: [
+      [at(4), at(10)],
+      [at(10.5), at(13.5)],
+      [at(14), at(16.5)],
+    ],
     tracks: {
-      body: [
-        { at: at(0), position: [0, 0, 0], squash: 1, rotation: [0, 0, 0] },
-        { at: at(3), position: [0, 0, 0], squash: 0.78, rotation: [0.06, 0, 0], ease: "out" },
-        { at: at(5), position: [0, 0.045, 0], squash: 1.22, rotation: [-0.04, 0, 0], ease: "out" },
-        { at: at(7), position: [0, 0.075, 0], squash: 1.06, rotation: [-0.1, 0, 0] },
-        { at: at(8), position: [0, 0.07, 0], squash: 1.02, rotation: [-0.1, 0, 0], ease: "in" },
-        { at: at(10), position: [0, 0, 0], squash: 0.8, rotation: [0.04, 0, 0], ease: "out" },
-        { at: at(12), position: [0, 0.034, 0], squash: 1.07, rotation: [-0.04, 0, 0], ease: "in" },
-        { at: at(13.5), position: [0, 0, 0], squash: 0.9, rotation: [0.02, 0, 0], ease: "out" },
-        { at: at(15), position: [0, 0.015, 0], squash: 1.03, rotation: [0, 0, 0], ease: "in" },
-        { at: at(16.5), position: [0, 0, 0], squash: 0.96, rotation: [0, 0, 0] },
-        { at: at(19), position: [0, 0, 0], squash: 1, rotation: [0, 0, 0] },
-      ],
+      body: {
+        offset: 0,
+        arc: false,
+        keys: [
+          { at: at(0), position: [0, 0, 0], squash: 1, rotation: [0, 0, 0] },
+          { at: at(3), position: [0, -0.0055, -0.037], squash: 0.78, rotation: [0.06, 0, 0], ease: "out" },
+          { at: at(5), position: [0, 0.045, 0], squash: 1.22, rotation: [-0.04, 0, 0], ease: "out" },
+          { at: at(7), position: [0, 0.075, 0], squash: 1.06, rotation: [-0.1, 0, 0] },
+          { at: at(8), position: [0, 0.07, 0], squash: 1.02, rotation: [-0.1, 0, 0], ease: "in" },
+          { at: at(10), position: [0, -0.0043, -0.03], squash: 0.8, rotation: [0.04, 0, 0], ease: "out" },
+          { at: at(12), position: [0, 0.034, 0], squash: 1.07, rotation: [-0.04, 0, 0], ease: "in" },
+          { at: at(13.5), position: [0, -0.0006, -0.013], squash: 0.9, rotation: [0.02, 0, 0], ease: "out" },
+          { at: at(15), position: [0, 0.015, 0], squash: 1.03, rotation: [0, 0, 0], ease: "in" },
+          { at: at(16.5), position: [0, 0, -0.005], squash: 0.96, rotation: [0, 0, 0] },
+          { at: at(19), position: [0, 0, 0], squash: 1, rotation: [0, 0, 0] },
+        ],
+      },
       "arm-l": { offset: 1 / (CHEER - 1), keys: cheerArm(1) },
       "arm-r": { offset: 1 / (CHEER - 1), keys: cheerArm(-1) },
-      "leg-l": [
-        { at: at(0), rotation: [0, 0, 0], scale: [1, 1, 1] },
-        { at: at(3), rotation: [-0.06, 0, 0], scale: [1, 1, 1] },
-        { at: at(5), rotation: [0.15, 0, 0.05], scale: [1, 1, 1] },
-        { at: at(7), rotation: [-0.35, 0, 0.1], scale: [1, 0.86, 1] },
-        { at: at(9), rotation: [-0.05, 0, 0], scale: [1, 1, 1] },
-        { at: at(10), rotation: [0, 0, 0], scale: [1, 1, 1] },
-      ],
-      "leg-r": [
-        { at: at(0), rotation: [0, 0, 0], scale: [1, 1, 1] },
-        { at: at(3), rotation: [-0.06, 0, 0], scale: [1, 1, 1] },
-        { at: at(5), rotation: [0.25, 0, -0.05], scale: [1, 1, 1] },
-        { at: at(7), rotation: [0.45, 0, -0.1], scale: [1, 0.8, 1] },
-        { at: at(9), rotation: [0.05, 0, 0], scale: [1, 1, 1] },
-        { at: at(10), rotation: [0, 0, 0], scale: [1, 1, 1] },
-      ],
+      "forearm-l": { offset: 2 / (CHEER - 1), keys: cheerElbow(1) },
+      "forearm-r": { offset: 2 / (CHEER - 1), keys: cheerElbow(-1) },
+      "leg-l": cheerThigh(1),
+      "shin-l": cheerKnee(1),
+      "leg-r": cheerThigh(0.88),
+      "shin-r": cheerKnee(0.88),
       head: {
         offset: 2 / (CHEER - 1),
         keys: [
@@ -337,29 +447,29 @@ export const clips = {
       },
       "extra-backpack": {
         offset: 3 / (CHEER - 1),
-        keys: [
-          { at: at(0), rotation: [0, 0, 0] },
-          { at: at(3), rotation: [0.04, 0, 0] },
-          { at: at(5), rotation: [-0.08, 0, 0] },
-          { at: at(7), rotation: [0.26, 0, 0] },
-          { at: at(10), rotation: [-0.06, 0, 0] },
-          { at: at(12), rotation: [0.12, 0, 0] },
-          { at: at(14), rotation: [-0.02, 0, 0] },
-          { at: at(16), rotation: [0.03, 0, 0] },
-          { at: at(18), rotation: [0, 0, 0] },
-        ],
+        keys: turns([
+          [0, [0, 0, 0]],
+          [3, [0.04, 0, 0]],
+          [5, [-0.08, 0, 0]],
+          [7, [0.26, 0, 0]],
+          [10, [-0.06, 0, 0]],
+          [12, [0.12, 0, 0]],
+          [14, [-0.02, 0, 0]],
+          [16, [0.03, 0, 0]],
+          [18, [0, 0, 0]],
+        ]),
       },
       "extra-map": {
         offset: 4 / (CHEER - 1),
-        keys: [
-          { at: at(0), rotation: [0, 0, 0] },
-          { at: at(5), rotation: [-0.12, 0, 0.1] },
-          { at: at(7), rotation: [0.25, 0, -0.18] },
-          { at: at(10), rotation: [-0.1, 0, 0.08] },
-          { at: at(12), rotation: [0.1, 0, -0.06] },
-          { at: at(15), rotation: [-0.03, 0, 0.02] },
-          { at: at(18), rotation: [0, 0, 0] },
-        ],
+        keys: turns([
+          [0, [0, 0, 0]],
+          [5, [-0.12, 0, 0.1]],
+          [7, [0.25, 0, -0.18]],
+          [10, [-0.1, 0, 0.08]],
+          [12, [0.1, 0, -0.06]],
+          [15, [-0.03, 0, 0.02]],
+          [18, [0, 0, 0]],
+        ]),
       },
       face: [
         { at: at(5), scale: [1, 1, 1] },
@@ -370,3 +480,5 @@ export const clips = {
     },
   },
 };
+
+export const sprites = { clips: ["idle", "run", "cheer"] };
