@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Off the Grid · field journal UI kit</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      /* Page layout for the specimen only; the components live in ui.css. */
+      html { background: var(--paper); }
+      body.page {
+        margin: 0;
+        width: 412px;
+        color: var(--ink);
+        background: var(--paper) url("assets/hex-paper.png") 0 0 / 120px 40px;
+        image-rendering: pixelated;
+        -webkit-font-smoothing: none;
+        font: 19px/25px var(--font-display);
+      }
+      p { margin: 0; }
+
+      /* The hero: the map screen, 412 x 915 dp. */
+      .screen {
+        position: relative;
+        height: 915px;
+        overflow: hidden;
+        background: var(--offline-d) url("assets/map-preview.png") -470px -20px / 1454px auto no-repeat;
+      }
+      .screen__player { position: absolute; left: 126px; top: 360px; width: 160px; height: 160px; }
+      .screen__ring { position: absolute; left: 166px; top: 480px; width: 80px; height: 44px; }
+      .profile {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        gap: 10px 14px;
+        align-items: center;
+        padding: 34px 16px 14px;
+        background: var(--paper);
+        box-shadow: 0 var(--u) 0 0 var(--ink), inset 0 calc(-2 * var(--u)) 0 0 var(--fog-s), 0 calc(3 * var(--u)) 0 0 var(--shadow-map);
+      }
+      .profile .level { grid-row: span 2; }
+      .profile__status { position: absolute; left: 16px; right: 16px; top: 8px; display: flex; justify-content: space-between; }
+      .screen__chips { position: absolute; right: 16px; top: 148px; display: grid; gap: 10px; justify-items: end; }
+      .screen__prompt { position: absolute; left: 16px; right: 16px; bottom: 150px; }
+
+      /* Kit pages */
+      .kit { padding: 8px 16px 40px; }
+      .kit__title { display: grid; gap: 8px; justify-items: start; padding: 32px 0 8px; }
+      .sec { padding-top: 36px; }
+      .sec__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; padding-bottom: 8px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px) bottom / 100% 2px no-repeat; }
+      .sec__no { font: 12px/1 var(--font-label); color: var(--paper-l); background: var(--leather); padding: 4px 6px 3px; box-shadow: var(--rim); letter-spacing: 1px; }
+      .sec__title { margin: 0; font: 28px/1 var(--font-display); }
+      .row { display: flex; flex-wrap: wrap; gap: 16px 12px; align-items: flex-end; }
+      .cap { font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
+      .stack { display: grid; gap: 6px; justify-items: center; }
+      .stack--start { justify-items: start; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; }
+      .note { font: 19px/25px var(--font-display); color: var(--ink-soft); margin-top: 14px; }
+
+      .ramp { display: grid; gap: 4px; }
+      .ramp__chips { display: flex; box-shadow: var(--rim); width: max-content; }
+      .ramp__chips i { display: block; width: 40px; height: 32px; }
+      .ramp__hex { font: 12px/14px var(--font-label); color: var(--ink-soft); letter-spacing: 0.5px; }
+
+      .spec { display: grid; gap: 10px; }
+      .spec__line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; background: repeating-linear-gradient(90deg, var(--paper-s) 0 6px, transparent 6px 10px) bottom / 100% 2px no-repeat; }
+
+      .btn.w { min-width: 0; width: 116px; padding-left: 0; padding-right: 0; font-size: 24px; }
+
+      .ar {
+        position: relative;
+        height: 440px;
+        margin: 0 -16px;
+        overflow: hidden;
+        background:
+          linear-gradient(var(--shadow-map) 0 0) 0 250px / 100% 2px no-repeat,
+          linear-gradient(#985921 0 0) 0 252px / 100% 4px no-repeat,
+          linear-gradient(#c0813d 0 0) 0 256px / 100% 100% no-repeat,
+          linear-gradient(#57608e 0 0) 0 0 / 100% 250px no-repeat;
+      }
+      .ar__window {
+        position: absolute;
+        left: 44px;
+        top: 64px;
+        width: 104px;
+        height: 128px;
+        background:
+          linear-gradient(90deg, transparent 0 48px, #4b3f6c 48px 56px, transparent 56px),
+          linear-gradient(transparent 0 60px, #4b3f6c 60px 68px, transparent 68px),
+          linear-gradient(#83d4dd 0 44px, #3a9fc2 44px);
+        box-shadow: 0 0 0 8px #4b3f6c, 0 16px 0 8px #3a3060;
+      }
+      .ar__poster {
+        position: absolute;
+        right: 44px;
+        top: 76px;
+        width: 96px;
+        height: 72px;
+        background: url("assets/map-preview.png") -300px -150px / 727px auto;
+        box-shadow: 0 0 0 6px #985921, 0 0 0 8px #743832;
+      }
+      .ar__ring { position: absolute; left: 180px; top: 232px; }
+      .ar__frame { position: absolute; inset: 16px; pointer-events: none; }
+      .ar__frame i { position: absolute; width: 28px; height: 28px; border: 0 solid var(--paper-l); }
+      .ar__frame i:nth-child(1) { left: 0; top: 0; border-width: 4px 0 0 4px; }
+      .ar__frame i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; }
+      .ar__frame i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; }
+      .ar__frame i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; }
+      .ar__hint { position: absolute; left: 0; right: 0; top: 28px; text-align: center; }
+      .cone { position: absolute; left: 182px; top: 186px; display: grid; justify-items: center; }
+      .cone i { display: block; height: 12px; background: #ff6a1a; box-shadow: inset 4px 0 0 #ffb347, inset -6px 0 0 #d63a3a; }
+      .cone i.s { background: #f7f3ea; box-shadow: inset 4px 0 0 #ffffff, inset -6px 0 0 #d8c8e0; }
+      .cone i.b { height: 10px; background: #ff6a1a; box-shadow: inset 0 4px 0 #ffb347, inset 0 -4px 0 #d63a3a; }
+      .ar .marker { position: absolute; left: 190px; top: 84px; }
+      .ar .tile-btn { position: absolute; left: 100px; bottom: 22px; }
+      .ar__back { position: absolute; left: 24px; bottom: 44px; }
+      .ar__journal { position: absolute; right: 24px; bottom: 44px; }
+
+      .kit .hud { margin: 0 -16px; }
+    </style>
+  </head>
+  <body class="page">
+    <!-- 0 · the map screen, as the judge first sees it -->
+    <section class="screen" aria-label="Map screen">
+      <img class="px screen__ring" src="assets/ring.png" alt="" />
+      <img class="px screen__player" src="assets/player-idle-s.png" alt="You" />
+
+      <header class="profile">
+        <div class="profile__status"><span class="t-tag">23:58</span><span class="t-tag">Sheffield · S1</span></div>
+        <div class="level" aria-label="Level 7"><span class="level__n">7</span></div>
+        <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
+        <div class="xp">
+          <div class="xp__track" style="--xp: 64%"><div class="xp__fill"></div></div>
+        </div>
+      </header>
+
+      <div class="screen__chips">
+        <span class="chip"><img class="px" src="assets/icon-offline.png" alt="" />Off-grid ready</span>
+        <span class="chip chip--queue"><img class="px" src="assets/icon-develop.png" alt="" />2 to develop</span>
+      </div>
+
+      <div class="screen__prompt">
+        <div class="panel">
+          <div class="panel__tab"><img class="px" src="assets/icon-develop.png" alt="" style="width: 32px" /><span class="t-label">New hex</span></div>
+          <p class="t-title">Something stirs here</p>
+          <p class="t-body t-soft" style="margin-top: 6px">Three Locals nearby. Hold your phone up to look.</p>
+          <div class="panel__actions">
+            <button class="btn btn--secondary">Not now</button>
+            <button class="btn">Open AR</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="hud" style="position: absolute; left: 0; right: 0; bottom: 0">
+        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
+        <div class="hud__center">
+          <button class="tile-btn tile-btn--sm is-ready"><span class="tile-btn__label"><img class="px" src="assets/icon-binoculars.png" alt="" />AR</span></button>
+        </div>
+        <div class="hud__key"><button class="btn btn--icon"><img class="px" src="assets/icon-walk.png" alt="" /></button><span class="t-tag">Walk</span></div>
+      </nav>
+    </section>
+
+    <main class="kit">
+      <header class="kit__title">
+        <h1 class="t-display" style="margin: 0">Field journal</h1>
+        <p class="t-body t-soft">The interface is the explorer's journal laid over the map: parchment, plum ink, hex graph paper, and the Locals' own hue-shifted ramps. Dashed ink means not yet; solid ink means met.</p>
+      </header>
+
+      <!-- 01 colour -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">01</span><h2 class="sec__title">Colour</h2></div>
+        <div class="grid2">
+          <div class="ramp"><span class="cap">Ink · plum, never black</span><div class="ramp__chips"><i style="background: #2a1f3d"></i><i style="background: #4b3f6c"></i><i style="background: #6a5a8a"></i></div><span class="ramp__hex">2a1f3d 4b3f6c 6a5a8a</span></div>
+          <div class="ramp"><span class="cap">Paper</span><div class="ramp__chips"><i style="background: var(--paper-l)"></i><i style="background: var(--paper)"></i><i style="background: var(--paper-s)"></i></div><span class="ramp__hex">fbf1d8 f1dfbc d6a995</span></div>
+          <div class="ramp"><span class="cap">Fog · not yet</span><div class="ramp__chips"><i style="background: var(--fog-l)"></i><i style="background: var(--fog)"></i><i style="background: var(--fog-s)"></i></div><span class="ramp__hex">f6eed8 e5dac1 d1b49f</span></div>
+          <div class="ramp"><span class="cap">Leather · titles</span><div class="ramp__chips"><i style="background: var(--leather-l)"></i><i style="background: var(--leather)"></i><i style="background: var(--leather-s)"></i></div><span class="ramp__hex">c86c4e af4442 84314e</span></div>
+          <div class="ramp"><span class="cap">Action · you, now</span><div class="ramp__chips"><i style="background: var(--action-l)"></i><i style="background: var(--action)"></i><i style="background: var(--action-s)"></i></div><span class="ramp__hex">fff59c ffd339 f09b48</span></div>
+          <div class="ramp"><span class="cap">Go · XP</span><div class="ramp__chips"><i style="background: var(--go-l)"></i><i style="background: var(--go)"></i><i style="background: var(--go-s)"></i></div><span class="ramp__hex">b8ec6a 3fbf5a 1c8a7a</span></div>
+          <div class="ramp"><span class="cap">Magic · develop</span><div class="ramp__chips"><i style="background: var(--magic-l)"></i><i style="background: var(--magic)"></i><i style="background: var(--magic-s)"></i></div><span class="ramp__hex">d6a6ff 8a6cff 4a3fbf</span></div>
+          <div class="ramp"><span class="cap">Offline · off the grid</span><div class="ramp__chips"><i style="background: var(--offline-l)"></i><i style="background: var(--offline)"></i><i style="background: var(--offline-s)"></i></div><span class="ramp__hex">4abdb1 07a7a7 16819d</span></div>
+        </div>
+        <div class="row" style="margin-top: 22px; gap: 10px">
+          <div class="stack"><img class="px" src="assets/gem-common-md.png" style="width: 44px" alt="" /><span class="cap">Common</span></div>
+          <div class="stack"><img class="px" src="assets/gem-uncommon-md.png" style="width: 44px" alt="" /><span class="cap">Uncommon</span></div>
+          <div class="stack"><img class="px" src="assets/gem-rare-md.png" style="width: 44px" alt="" /><span class="cap">Rare</span></div>
+          <div class="stack"><img class="px" src="assets/gem-legendary-md.png" style="width: 44px" alt="" /><span class="cap">Legendary</span></div>
+        </div>
+      </section>
+
+      <!-- 02 type -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">02</span><h2 class="sec__title">Type</h2></div>
+        <div class="spec">
+          <div class="spec__line"><span class="t-display">Level up!</span><span class="cap">Display 56</span></div>
+          <div class="spec__line"><span class="t-title">Coney</span><span class="cap">Title 38</span></div>
+          <div class="spec__line"><span class="t-heading">Something stirs here</span><span class="cap">Heading 28</span></div>
+          <div class="spec__line"><span class="t-body">Nobody has written about this place yet.</span><span class="cap">Body 19</span></div>
+          <div class="spec__line"><span class="t-label">Field journal</span><span class="cap">Label 16</span></div>
+          <div class="spec__line"><span class="t-tag">No.012 · Sheaf Sq · S1</span><span class="cap">Tag 12</span></div>
+        </div>
+        <p class="note">Jersey 10 for words, Silkscreen for capitals and numbers. Both OFL, both drawn on a pixel grid.</p>
+      </section>
+
+      <!-- 03 buttons -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">03</span><h2 class="sec__title">Buttons</h2></div>
+        <div class="row">
+          <div class="stack"><button class="btn w">Open AR</button><span class="cap">Primary</span></div>
+          <div class="stack"><button class="btn w is-pressed">Open AR</button><span class="cap">Pressed</span></div>
+          <div class="stack"><button class="btn w" disabled>Open AR</button><span class="cap">Disabled</span></div>
+          <div class="stack"><button class="btn btn--secondary w">Not now</button><span class="cap">Secondary</span></div>
+          <div class="stack"><button class="btn btn--secondary w is-pressed">Not now</button><span class="cap">Pressed</span></div>
+          <div class="stack"><button class="btn btn--secondary w" disabled>Not now</button><span class="cap">Disabled</span></div>
+        </div>
+        <div class="row" style="margin-top: 22px">
+          <div class="stack"><button class="btn btn--icon"><img class="px" src="assets/icon-journal.png" alt="Journal" /></button><span class="cap">Icon</span></div>
+          <div class="stack"><button class="btn btn--icon is-pressed"><img class="px" src="assets/icon-journal.png" alt="Journal" /></button><span class="cap">Pressed</span></div>
+          <div class="stack"><button class="btn btn--icon" disabled><img class="px" src="assets/icon-journal.png" alt="Journal" /></button><span class="cap">Disabled</span></div>
+          <div class="stack"><button class="btn btn--icon"><img class="px" src="assets/icon-back.png" alt="Back" /></button><span class="cap">Back</span></div>
+          <div class="stack"><button class="btn btn--icon"><img class="px" src="assets/icon-close.png" alt="Close" /></button><span class="cap">Close</span></div>
+        </div>
+        <div class="row" style="margin-top: 22px; gap: 14px">
+          <img class="px" src="assets/icon-map.png" width="32" alt="" />
+          <img class="px" src="assets/icon-journal.png" width="32" alt="" />
+          <img class="px" src="assets/icon-binoculars.png" width="32" alt="" />
+          <img class="px" src="assets/icon-walk.png" width="32" alt="" />
+          <img class="px" src="assets/icon-star.png" width="32" alt="" />
+          <img class="px" src="assets/icon-develop.png" width="32" alt="" />
+          <img class="px" src="assets/icon-pin.png" width="32" alt="" />
+          <img class="px" src="assets/icon-offline.png" width="32" alt="" />
+          <img class="px" src="assets/icon-satchel.png" width="32" alt="" />
+        </div>
+        <p class="note">Icons: 16-pixel glyphs, 3-tone, 2 dp ink rim, shown at 32 dp.</p>
+      </section>
+
+      <!-- 04 dialog and toasts -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">04</span><h2 class="sec__title">Dialog and toasts</h2></div>
+        <div class="panel" style="margin-top: 24px">
+          <div class="panel__tab"><img class="px" src="assets/icon-pin.png" alt="" style="width: 32px" /><span class="t-label">Safety</span></div>
+          <p class="t-heading">Heading off the grid</p>
+          <p class="t-body t-soft" style="margin-top: 6px">This hint leads somewhere with no signal. Tell someone where you're going; your finds save and develop later.</p>
+          <div class="panel__actions">
+            <button class="btn btn--secondary">Back</button>
+            <button class="btn">Got it</button>
+          </div>
+        </div>
+        <div style="display: grid; gap: 22px; margin-top: 34px">
+          <div class="toast"><span class="toast__icon"><img class="px" src="assets/icon-develop.png" alt="" /></span><span class="toast__text"><span class="t-heading">Something stirs here</span><span class="t-tag t-soft">New hex · 3 Locals</span></span></div>
+          <div class="toast toast--miss"><span class="toast__icon"><img class="px" src="assets/icon-question.png" alt="" /></span><span class="toast__text"><span class="t-body-lg">Nothing stirs here… try something stranger.</span></span></div>
+          <div class="toast toast--gain"><span class="toast__icon"><img class="px" src="assets/icon-lamp.png" alt="" /></span><span class="toast__text"><span class="t-heading">+1 Engineer</span><span class="t-tag t-soft">Street furniture · new family</span></span></div>
+        </div>
+      </section>
+
+      <!-- 05 loading and developing -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">05</span><h2 class="sec__title">Loading and developing</h2></div>
+        <div class="row" style="gap: 18px; align-items: center">
+          <span class="trail" aria-label="Loading"><i></i><i></i><i></i><i></i></span>
+          <span class="t-body-lg">Walking to the next hex…</span>
+        </div>
+        <div class="row" style="margin-top: 24px; gap: 22px 18px">
+          <div class="stack">
+            <div class="snap" data-state="undeveloped">
+              <div class="snap__img"><div class="snap__veil"><img class="px" src="assets/icon-offline.png" alt="" /></div></div>
+              <span class="cap">Saved</span>
+            </div>
+            <span class="cap">No signal</span>
+          </div>
+          <div class="stack">
+            <div class="snap" data-state="developing">
+              <div class="snap__img" style="--terrain-sky: var(--info-l)"><img class="px plate" src="assets/plate-grass-56.png" alt="" /><img class="px" src="assets/creature-rubber-duck-64.png" alt="" style="bottom: 18px" /></div>
+              <span class="cap">Developing…</span>
+            </div>
+            <span class="cap">Back online</span>
+          </div>
+          <div class="stack">
+            <div class="snap" data-state="developed">
+              <div class="snap__img" style="--terrain-sky: var(--magic-l)"><img class="px plate" src="assets/plate-grass-56.png" alt="" /><img class="px" src="assets/creature-rubber-duck-64.png" alt="" style="bottom: 18px" /></div>
+              <span class="cap">Puddles!</span>
+            </div>
+            <span class="cap">Rare · +1 tier</span>
+          </div>
+        </div>
+        <div style="margin-top: 22px"><button class="btn btn--go" style="width: 100%"><img class="px" src="assets/icon-develop.png" alt="" />Develop now</button></div>
+      </section>
+
+      <!-- 06 progress -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">06</span><h2 class="sec__title">Progress</h2></div>
+        <div style="display: grid; grid-template-columns: 52px 1fr; gap: 10px 14px; align-items: center">
+          <div class="level" style="grid-row: span 2"><span class="level__n">8</span></div>
+          <div class="banner"><span class="banner__band">Naturalist-Engineer</span></div>
+          <div class="xp" style="position: relative">
+            <span class="xp__gain">+40 XP</span>
+            <div class="xp__track" style="--xp: 82%"><div class="xp__fill"></div></div>
+          </div>
+        </div>
+        <div class="xp__row" style="margin: 10px 0 0 66px"><span class="cap">Lv 8 · 410 / 500 XP</span></div>
+        <div class="row" style="margin-top: 26px; gap: 12px">
+          <span class="chip"><img class="px" src="assets/icon-offline.png" alt="" />Off-grid ready</span>
+          <span class="chip chip--queue"><img class="px" src="assets/icon-develop.png" alt="" />2 to develop</span>
+          <span class="chip chip--waiting is-dashed"><img class="px" src="assets/icon-offline.png" alt="" />Maps not saved</span>
+        </div>
+      </section>
+
+      <!-- 07 AR -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">07</span><h2 class="sec__title">AR: the "!" and Interact</h2></div>
+        <div class="ar">
+          <i class="ar__window"></i><i class="ar__poster"></i>
+          <div class="ar__frame"><i></i><i></i><i></i><i></i></div>
+          <p class="ar__hint t-tag t-outline">Point at the !</p>
+          <span class="marker__ring ar__ring"></span>
+          <div class="marker"><img class="px marker__gem" src="assets/marker.png" alt="A Local lives here" /></div>
+          <div class="cone"><i style="width: 12px"></i><i class="s" style="width: 20px"></i><i style="width: 28px"></i><i class="s" style="width: 36px"></i><i style="width: 44px"></i><i class="b" style="width: 76px"></i></div>
+          <button class="btn btn--icon ar__back"><img class="px" src="assets/icon-map.png" alt="Map" /></button>
+          <button class="tile-btn is-ready"><span class="tile-btn__label"><img class="px" src="assets/marker.png" alt="" />Interact</span></button>
+          <button class="btn btn--icon ar__journal"><img class="px" src="assets/icon-journal.png" alt="Journal" /></button>
+        </div>
+        <div class="row" style="margin-top: 26px; gap: 18px 12px">
+          <div class="stack stack--start"><button class="tile-btn" disabled><span class="tile-btn__label">No Local in view</span></button><span class="cap">Disabled: no "!" in view</span></div>
+          <div class="stack stack--start"><button class="tile-btn is-pressed"><span class="tile-btn__label"><img class="px" src="assets/marker.png" alt="" />Interact</span></button><span class="cap">Pressed: grabs the AR view</span></div>
+        </div>
+      </section>
+
+      <!-- 08 tier cards -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">08</span><h2 class="sec__title">Local cards by tier</h2></div>
+        <div class="grid2" style="gap: 28px 12px">
+          <article class="card tier-common">
+            <div class="card__inner">
+              <div class="card__head"><span class="tag">Common</span><span class="card__no">004</span></div>
+              <div class="card__stage"><img class="px plate" src="assets/plate-town-56.png" alt="" /><img class="px who" src="assets/creature-street-furniture-64.png" alt="Bolly" /></div>
+              <h3 class="card__name">Bolly</h3>
+              <p class="card__meta"><span>Street furniture</span><span><i style="--r: #2c4f9e"></i>Engineer</span></p>
+              <p class="card__lore">"I've stood here since the trams."</p>
+            </div>
+            <span class="card__gems"></span>
+          </article>
+          <article class="card tier-uncommon">
+            <div class="card__inner">
+              <div class="card__head"><span class="tag">Uncommon</span><span class="card__no">001</span></div>
+              <div class="card__stage"><img class="px plate" src="assets/plate-path-56.png" alt="" /><img class="px who" src="assets/creature-traffic-cone-64.png" alt="Coney" /></div>
+              <h3 class="card__name">Coney</h3>
+              <p class="card__meta"><span>Street furniture</span><span><i style="--r: #2c4f9e"></i>Engineer</span></p>
+              <p class="card__lore">"Road closed. Opinions open."</p>
+            </div>
+            <span class="card__gems"></span>
+          </article>
+          <article class="card tier-rare">
+            <div class="card__inner">
+              <div class="card__head"><span class="tag">Rare</span><span class="card__no">002</span></div>
+              <div class="card__stage">
+                <img class="px plate" src="assets/plate-grass-56.png" alt="" /><img class="px who" src="assets/creature-rubber-duck-64.png" alt="Puddles" />
+                <img class="px card__spark" src="assets/sparkle-rare.png" style="left: 12px; top: 18px" alt="" /><img class="px card__spark" src="assets/sparkle-rare.png" style="right: 14px; top: 52px; animation-delay: 0.6s" alt="" />
+              </div>
+              <h3 class="card__name">Puddles</h3>
+              <p class="card__meta"><span>Oddity</span><span><i style="--r: #07a7a7"></i>Wanderer</span></p>
+              <p class="card__lore">"Found offline. Quack."</p>
+            </div>
+            <span class="card__gems"></span>
+          </article>
+          <article class="card tier-legendary">
+            <div class="card__inner">
+              <div class="card__head"><span class="tag">Legendary</span><span class="card__no">019</span></div>
+              <div class="card__stage">
+                <img class="px plate" src="assets/plate-moor-56.png" alt="" /><img class="px who" src="assets/creature-cathedral-angel-64.png" alt="Seraphine" />
+                <img class="px card__spark" src="assets/sparkle-legendary.png" style="left: 10px; top: 14px" alt="" /><img class="px card__spark" src="assets/sparkle-legendary.png" style="right: 12px; top: 40px; animation-delay: 0.6s" alt="" /><img class="px card__spark" src="assets/sparkle-legendary.png" style="left: 22px; top: 84px; animation-delay: 0.3s" alt="" /><img class="px card__spark" src="assets/sparkle-legendary.png" style="right: 28px; top: 8px; animation-delay: 0.9s" alt="" />
+              </div>
+              <h3 class="card__name">Seraphine</h3>
+              <p class="card__meta"><span>Monument</span><span><i style="--r: #e0663a"></i>Architect</span></p>
+              <p class="card__lore">"Nobody has written about this place yet."</p>
+            </div>
+            <span class="card__gems"></span>
+          </article>
+        </div>
+      </section>
+
+      <!-- 09 loot and badges -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">09</span><h2 class="sec__title">Loot items and family badges</h2></div>
+        <p class="cap" style="margin-bottom: 14px">Items: square, things you carry</p>
+        <div class="row" style="gap: 20px 18px">
+          <div class="stack"><div class="slot tier-uncommon"><img class="px" src="assets/icon-vest.png" alt="" /><img class="px slot__pip" src="assets/gem-uncommon-sm.png" alt="" /></div><span class="cap">Hi-vis vest</span></div>
+          <div class="stack"><div class="slot tier-common"><img class="px" src="assets/icon-acorn.png" alt="" /><span class="slot__count">×2</span></div><span class="cap">Acorn</span></div>
+          <div class="stack"><div class="slot tier-rare"><img class="px" src="assets/icon-satchel.png" alt="" /><img class="px slot__pip" src="assets/gem-rare-sm.png" alt="" /></div><span class="cap">Satchel</span></div>
+          <div class="stack"><div class="slot is-empty is-dashed"></div><span class="cap">Empty</span></div>
+        </div>
+        <p class="cap" style="margin: 26px 0 14px">Badges: hex medals, one per family</p>
+        <div class="row" style="gap: 16px 14px">
+          <div class="medal"><img class="px" src="assets/badge-street-furniture.png" alt="" /><span class="cap">Street</span></div>
+          <div class="medal"><img class="px" src="assets/badge-flower-plant.png" alt="" /><span class="cap">Flower</span></div>
+          <div class="medal"><img class="px" src="assets/badge-oddity.png" alt="" /><span class="cap">Oddity</span></div>
+          <div class="medal is-empty"><img class="px" src="assets/badge-empty.png" alt="" /><span class="cap">???</span></div>
+        </div>
+      </section>
+
+      <!-- 10 field journal -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">10</span><h2 class="sec__title">Field journal</h2><span class="cap" style="margin-left: auto">5 / 22 met</span></div>
+        <div class="board">
+          <div class="jslot"><span class="tag jslot__new">New</span><img class="px plate" src="assets/plate-path-56.png" alt="" /><img class="px who" src="assets/creature-traffic-cone-48.png" alt="" /><span class="jslot__name"><b>001</b> Coney</span></div>
+          <div class="jslot"><img class="px plate" src="assets/plate-grass-56.png" alt="" /><img class="px who" src="assets/creature-rubber-duck-48.png" alt="" /><span class="jslot__name"><b>002</b> Puddles</span></div>
+          <div class="jslot"><img class="px plate" src="assets/plate-field-56.png" alt="" /><img class="px who" src="assets/creature-potted-plant-48.png" alt="" /><span class="jslot__name"><b>003</b> Sprout</span></div>
+          <div class="jslot is-unmet"><img class="px plate" src="assets/plate-fog-56.png" alt="" /><img class="px who" src="assets/creature-cathedral-golem-48-silhouette.png" alt="" /><span class="jslot__name"><b>004</b> ???</span></div>
+          <div class="jslot"><img class="px plate" src="assets/plate-moor-56.png" alt="" /><img class="px who" src="assets/creature-flower-daffodil-48.png" alt="" /><span class="jslot__name"><b>005</b> Daffy</span></div>
+          <div class="jslot is-unmet"><img class="px plate" src="assets/plate-fog-56.png" alt="" /><img class="px who" src="assets/creature-christmas-lights-48-silhouette.png" alt="" /><span class="jslot__name"><b>006</b> ???</span></div>
+          <div class="jslot"><img class="px plate" src="assets/plate-woodland-56.png" alt="" /><img class="px who" src="assets/creature-cat-48.png" alt="" /><span class="jslot__name"><b>007</b> Mochi</span></div>
+          <div class="jslot is-unmet"><img class="px plate" src="assets/plate-fog-56.png" alt="" /><img class="px who" src="assets/creature-flower-foxglove-48-silhouette.png" alt="" /><span class="jslot__name"><b>008</b> ???</span></div>
+        </div>
+        <p class="note">Each Local stands on a tile of the terrain where you met it, nested the way the map nests its hexes. Unmet Locals are fog tiles with a dashed silhouette.</p>
+      </section>
+
+      <!-- 11 place stamp -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">11</span><h2 class="sec__title">Place stamps</h2></div>
+        <div class="row" style="gap: 18px 20px">
+          <div class="stack"><div class="stamp"><span class="stamp__place">Sheaf Sq.</span><span class="stamp__date">S1 · 29.11.26</span></div><span class="cap">Named place</span></div>
+          <div class="stack"><div class="stamp stamp--magic"><span class="stamp__place">Uncharted</span><span class="stamp__date">No story yet</span></div><span class="cap">Undocumented</span></div>
+        </div>
+      </section>
+
+      <!-- 12 HUD -->
+      <section class="sec">
+        <div class="sec__head"><span class="sec__no">12</span><h2 class="sec__title">The HUD (thumb zone)</h2></div>
+        <nav class="hud" style="margin-top: 48px">
+          <div class="hud__key"><button class="btn btn--icon"><img class="px" src="assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
+          <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="assets/icon-binoculars.png" alt="" />AR</span></button></div>
+          <div class="hud__key"><button class="btn btn--icon"><img class="px" src="assets/icon-walk.png" alt="" /></button><span class="t-tag">Walk</span></div>
+        </nav>
+      </section>
+    </main>
+  </body>
+</html>

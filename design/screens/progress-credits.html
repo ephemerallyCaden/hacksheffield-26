@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Off the Grid · Credits</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="journal-assets/screen.css" />
+    <script>if (location.hash === "#full") document.documentElement.classList.add("is-full");</script>
+    <style>
+      .head { display: flex; align-items: center; gap: 10px; }
+      .head .t-tag { margin-left: auto; text-align: right; }
+      .body { padding: 6px 16px 24px; }
+      .sec { padding-top: 22px; }
+      .sec__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px) bottom / 100% 2px no-repeat; }
+      .sec__no { font: 12px/1 var(--font-label); color: var(--paper-l); background: var(--leather); padding: 4px 6px 3px; box-shadow: var(--rim); letter-spacing: 1px; }
+      .sec__title { font: 28px/1 var(--font-display); }
+      .lede { color: var(--ink-soft); }
+      .odds { width: 100%; margin-top: 12px; border-collapse: collapse; }
+      .odds th { padding: 0 0 6px; font-weight: 400; vertical-align: bottom; }
+      .odds th img.px { width: 24px; height: 28px; margin: 0 auto 4px; }
+      .odds th .t-tag { display: block; color: var(--ink-soft); }
+      .odds td { padding: 8px 0; text-align: center; font: 16px/1 var(--font-label); letter-spacing: 1px; background: repeating-linear-gradient(90deg, var(--paper-s) 0 6px, transparent 6px 10px) top / 100% 2px no-repeat; }
+      .odds td.band { text-align: left; width: 172px; }
+      .odds td.zero { color: var(--ink-soft); }
+      .band__name { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-right: 10px; white-space: nowrap; }
+      .band__name img.px { display: inline-block; width: 18px; height: 18px; margin-left: 4px; vertical-align: -2px; }
+      tr.is-gem td { background-color: var(--paper-l); }
+      tr.is-gem td:first-child { padding-left: 8px; }
+      tr.is-gem td:last-child { padding-right: 4px; }
+      .band__name .t-tag { color: var(--ink-soft); }
+      .mini { display: flex; gap: 2px; height: 10px; margin: 6px 10px 0 0; padding: 2px; background: var(--ink); }
+      .mini i { display: block; height: 100%; }
+      .c { background: #d8c8e0; } .u { background: #3fb6f2; } .r { background: #8a6cff; } .l { background: #ffc21a; }
+      .rules { display: grid; gap: 10px; margin-top: 14px; }
+      .rule { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; }
+      .rule .toast__icon { width: 40px; height: 40px; }
+      .rule .t-body { color: var(--ink-soft); }
+      .rule--up .toast__icon { background: var(--magic-l); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--paper-l), inset 0 calc(-1 * var(--u)) 0 0 var(--magic); }
+      .rule--off .toast__icon { background: var(--offline); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--offline-l), inset 0 calc(-1 * var(--u)) 0 0 var(--offline-s); }
+      .src { display: grid; }
+      .src__row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; padding: 8px 0 9px; background: repeating-linear-gradient(90deg, var(--paper-s) 0 6px, transparent 6px 10px) bottom / 100% 2px no-repeat; }
+      .src__row .t-body-lg { line-height: 26px; }
+      .src__row .lic { font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; padding: 3px 6px 2px; background: var(--paper-l); box-shadow: var(--rim); white-space: nowrap; }
+      .src__row .use { grid-column: 1 / -1; font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
+      .dock { grid-template-columns: auto 1fr; }
+      .dock__mid { display: grid; gap: 4px; padding-bottom: 14px; }
+    </style>
+  </head>
+  <body class="phone">
+    <div class="screen">
+      <div class="status"><span class="t-tag">00:20</span><span class="t-tag">Sheffield · S1</span></div>
+
+      <header class="top">
+        <div class="head">
+          <img class="px" src="../ui/kit/assets/icon-star.png" width="32" height="32" alt="" />
+          <h1 class="t-title">Credits</h1>
+          <span class="t-tag t-soft">Off the Grid<br />HackSheffield 11</span>
+        </div>
+      </header>
+
+      <main class="body">
+        <section class="sec">
+          <div class="sec__head"><span class="sec__no">01</span><h2 class="sec__title">Tier odds</h2></div>
+          <p class="t-body lede">The less the internet knows about a hex (photos, articles, named places), the rarer its Locals. Every hex scores 0 to 100.</p>
+          <table class="odds">
+            <thead>
+              <tr>
+                <th></th>
+                <th><img class="px" src="../ui/kit/assets/gem-common-sm.png" alt="" /><span class="t-tag">Com</span></th>
+                <th><img class="px" src="../ui/kit/assets/gem-uncommon-sm.png" alt="" /><span class="t-tag">Unc</span></th>
+                <th><img class="px" src="../ui/kit/assets/gem-rare-sm.png" alt="" /><span class="t-tag">Rare</span></th>
+                <th><img class="px" src="../ui/kit/assets/gem-legendary-sm.png" alt="" /><span class="t-tag">Leg</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="band"><div class="band__name"><span class="t-body">Well-trodden</span><span class="t-tag">0–39</span></div><div class="mini"><i class="c" style="flex: 70"></i><i class="u" style="flex: 25"></i><i class="r" style="flex: 5"></i></div></td>
+                <td>70%</td><td>25%</td><td>5%</td><td class="zero">0%</td>
+              </tr>
+              <tr>
+                <td class="band"><div class="band__name"><span class="t-body">Quiet</span><span class="t-tag">40–69</span></div><div class="mini"><i class="c" style="flex: 40"></i><i class="u" style="flex: 40"></i><i class="r" style="flex: 17"></i><i class="l" style="flex: 3"></i></div></td>
+                <td>40%</td><td>40%</td><td>17%</td><td>3%</td>
+              </tr>
+              <tr>
+                <td class="band"><div class="band__name"><span class="t-body">Little-known</span><span class="t-tag">70–89</span></div><div class="mini"><i class="c" style="flex: 15"></i><i class="u" style="flex: 35"></i><i class="r" style="flex: 40"></i><i class="l" style="flex: 10"></i></div></td>
+                <td>15%</td><td>35%</td><td>40%</td><td>10%</td>
+              </tr>
+              <tr class="is-gem">
+                <td class="band"><div class="band__name"><span class="t-body">Hidden gem<img class="px" src="../ui/kit/assets/sparkle-legendary.png" alt="" /></span><span class="t-tag">90+</span></div><div class="mini"><i class="c" style="flex: 5"></i><i class="u" style="flex: 20"></i><i class="r" style="flex: 50"></i><i class="l" style="flex: 25"></i></div></td>
+                <td>5%</td><td>20%</td><td>50%</td><td>25%</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="rules">
+            <div class="rule rule--off"><span class="toast__icon"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></span><p class="t-body">Found with no signal: +1 tier, up to legendary.</p></div>
+            <div class="rule rule--up"><span class="toast__icon"><img class="px" src="../ui/kit/assets/icon-question.png" alt="" /></span><p class="t-body">Odd finds (oddities, hidden paths, old transport) roll a tier up; everyday ones (benches, plants, trees) a tier down.</p></div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec__head"><span class="sec__no">02</span><h2 class="sec__title">Where the map comes from</h2></div>
+          <div class="src">
+            <div class="src__row"><span class="t-body-lg">OpenStreetMap</span><span class="lic">ODbL</span><span class="use">Place names, landmarks, kinds of thing</span></div>
+            <div class="src__row"><span class="t-body-lg">Overture Maps</span><span class="lic">ODbL</span><span class="use">Parks, water, buildings, paths</span></div>
+            <div class="src__row"><span class="t-body-lg">Geograph</span><span class="lic">CC BY-SA 2.0</span><span class="use">Photo counts per hex, never the photos</span></div>
+            <div class="src__row"><span class="t-body-lg">Wikipedia</span><span class="lic">CC BY-SA 4.0</span><span class="use">Article counts and place facts</span></div>
+            <div class="src__row"><span class="t-body-lg">ESA WorldCover</span><span class="lic">CC BY 4.0</span><span class="use">Land cover: grass, woods, water</span></div>
+            <div class="src__row"><span class="t-body-lg">Copernicus DEM</span><span class="lic">© DLR, Airbus</span><span class="use">Height of each hex</span></div>
+            <div class="src__row"><span class="t-body-lg">Kontur Population</span><span class="lic">CC BY 4.0</span><span class="use">How many people live nearby</span></div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec__head"><span class="sec__no">03</span><h2 class="sec__title">Made with</h2></div>
+          <div class="src">
+            <div class="src__row"><span class="t-body-lg">Jersey 10, Silkscreen</span><span class="lic">OFL 1.1</span><span class="use">The pixel fonts</span></div>
+            <div class="src__row"><span class="t-body-lg">Uber H3</span><span class="lic">Apache 2.0</span><span class="use">The hex grid; the server only sees hexes</span></div>
+            <div class="src__row"><span class="t-body-lg">Gemini, then Groq</span><span class="lic">API</span><span class="use">Names what you interacted with</span></div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="dock">
+        <div class="dock__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-back.png" alt="" /></button><span class="t-tag">Back</span></div>
+        <div class="dock__mid"><span class="t-tag t-soft">Map data © OpenStreetMap</span><span class="t-tag t-soft">contributors, Overture Maps</span></div>
+      </nav>
+    </div>
+  </body>
+</html>

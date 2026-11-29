@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Find · pop-out storyboard: Coney leaves the cone</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="ar-common.css" />
+    <style>
+      /* A storyboard page in the journal: four key poses of the popout clip (ANIMATION.md), drawn on the real AR crop. */
+      .sb-head { position: absolute; left: 16px; right: 16px; top: 34px; display: grid; gap: 8px; }
+      .sb-head .sec__row { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px) bottom / 100% 2px no-repeat; }
+      .sec__no { font: 12px/1 var(--font-label); color: var(--paper-l); background: var(--leather); padding: 4px 6px 3px; box-shadow: var(--rim); letter-spacing: 1px; }
+      .sb-head .t-tag { color: var(--ink-soft); }
+      .board-sb { position: absolute; left: 16px; top: 104px; display: grid; grid-template-columns: 184px 184px; gap: 14px 12px; }
+      .shot { display: grid; gap: 8px; margin: 0; }
+      .shot__view {
+        position: relative;
+        height: 216px;
+        overflow: hidden;
+        background: #3a3152;
+        box-shadow: var(--rim), 0 calc(3 * var(--u)) 0 0 var(--shadow-map);
+      }
+      .shot__view::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 var(--u) var(--ink); background: radial-gradient(ellipse 70% 60% at 50% 55%, transparent 50%, rgba(42, 31, 61, 0.45)); pointer-events: none; z-index: 9; }
+      .shot__feed {
+        position: absolute;
+        left: -97px;
+        top: -239px;
+        width: 860px;
+        height: 1140px;
+        transform: scale(0.62);
+        transform-origin: 0 0;
+        background: url("ar-feed.svg") 0 0 / 100% 100% no-repeat;
+      }
+      .shot__no { position: absolute; left: 8px; top: 8px; z-index: 10; }
+      .shot__cap { display: grid; gap: 2px; }
+      .shot__cap .t-tag { color: var(--ink-soft); }
+      .shot__title { display: flex; align-items: baseline; gap: 8px; font: 24px/26px var(--font-display); }
+
+      /* Coney: the hero render, anchored at its feet. --x/--y place the feet; --sx/--sy are the pose's scale. */
+      .coney {
+        position: absolute;
+        z-index: 4;
+        left: calc(var(--x) - 40px);
+        top: calc(var(--y) - 107px);
+        width: 80px;
+        height: 107px;
+        transform-origin: 50% 100%;
+        transform: scale(var(--sx, 1), var(--sy, 1));
+      }
+      .coney--ghost { z-index: 3; opacity: 0.32; }
+      /* The tier glow: two stepped hard rings in tier light that follow the silhouette (opaque, then 45%). Uncommon is blue. */
+      .coney--glow {
+        filter:
+          drop-shadow(3px 0 0 var(--t-l)) drop-shadow(-3px 0 0 var(--t-l)) drop-shadow(0 3px 0 var(--t-l)) drop-shadow(0 -3px 0 var(--t-l))
+          drop-shadow(3px 0 0 var(--t-glow)) drop-shadow(-3px 0 0 var(--t-glow)) drop-shadow(0 3px 0 var(--t-glow)) drop-shadow(0 -3px 0 var(--t-glow));
+      }
+      .tier-uncommon { --t-glow: rgba(63, 182, 242, 0.45); }
+      .shot .tring { z-index: 2; }
+      .tring.is-tier .ink { stroke-dasharray: none; }
+      .tring.is-tier .dash { stroke: var(--t-l); stroke-dasharray: none; }
+      .tring.is-tier .fill { fill: rgba(63, 182, 242, 0.3); stroke: none; }
+      .tring.is-magic .ink { stroke-dasharray: 10 6; }
+      /* Motion marks: speed lines on the burst. Paper-light with the ink rim, whole art pixels. */
+      .speed { position: absolute; z-index: 5; width: 4px; background: var(--paper-l); box-shadow: var(--rim); }
+      .burst { position: absolute; z-index: 5; width: 36px; height: 36px; }
+
+      /* The clip's timeline: 36 frames at 30 fps, key poses as gems, the four storyboard poses numbered. */
+      .clip { position: absolute; left: 16px; right: 16px; top: 690px; padding: 18px 14px 14px; }
+      .clip__track { position: relative; height: 20px; margin: 12px 4px 0; background: var(--fog-s); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--paper-s); }
+      .clip__track::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 12 - 2px), rgba(42, 31, 61, 0.28) calc(100% / 12 - 2px) calc(100% / 12)); }
+      .clip__fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--magic-l); box-shadow: inset 0 calc(-2 * var(--u)) 0 0 var(--magic); }
+      .clip__key { position: absolute; top: -10px; width: 24px; height: 28px; margin-left: -12px; z-index: 2; }
+      .clip__key.is-shot { width: 24px; }
+      .clip__labels { position: relative; height: 62px; margin: 8px 4px 0; }
+      .clip__labels .lo { top: 30px; }
+      .ladder { display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; background: repeating-linear-gradient(90deg, var(--paper-s) 0 6px, transparent 6px 10px) top / 100% 2px no-repeat; }
+      .rung { display: inline-flex; align-items: center; gap: 4px; font: 12px/1 var(--font-label); letter-spacing: 1px; text-transform: uppercase; }
+      .rung img.px { width: 24px; height: 28px; }
+      .clip__labels span { position: absolute; transform: translateX(-50%); font: 12px/14px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); text-align: center; white-space: nowrap; }
+      .clip__labels b { display: block; font-weight: 400; color: var(--ink); }
+      .clip__row { display: flex; justify-content: space-between; align-items: baseline; }
+    </style>
+  </head>
+  <body class="phone sheet">
+    <div class="status"><span class="t-tag" style="color: var(--ink); text-shadow: none">23:58</span><span class="t-tag" style="color: var(--ink); text-shadow: none">Storyboard · #40</span></div>
+
+    <header class="sb-head">
+      <div class="sec__row"><span class="sec__no">04</span><h1 class="t-heading">Pop-out: Coney leaves the cone</h1></div>
+      <p class="t-tag">popout clip · 1.2 s · 30 fps · ANIMATION.md</p>
+    </header>
+
+    <div class="board-sb">
+      <!-- 1 anticipation: out of hiding at the anchor, squashed -->
+      <figure class="shot">
+        <div class="shot__view">
+          <div class="shot__feed"></div>
+          <svg class="tring is-magic" style="left: 92px; top: 176px" width="112" height="56" viewBox="0 0 112 56"><mask id="ma"><rect width="112" height="56" fill="#fff" /><polygon points="34,-10 78,-10 82,10 92,10 98,28 98,34 14,34 14,28 20,10 30,10" fill="#000" /></mask><g mask="url(#ma)"><path class="fill" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="ink" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="dash" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /></g></svg>
+          <img class="coney" src="find-coney.png" alt="Coney, squashed" style="--x: 92px; --y: 180px; --sx: 0.72; --sy: 0.42" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-rare.png" style="left: 38px; top: 96px" alt="" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-rare.png" style="left: 120px; top: 80px; width: 18px; height: 18px" alt="" />
+          <span class="sec__no shot__no">1</span>
+        </div>
+        <figcaption class="shot__cap"><span class="shot__title">Anticipation</span><span class="t-tag">f0–5 · y 0.7 x 1.2</span></figcaption>
+      </figure>
+
+      <!-- 2 burst: stretched on the rising arc, the squash ghosted -->
+      <figure class="shot">
+        <div class="shot__view">
+          <div class="shot__feed"></div>
+          <svg class="tring is-tier tier-uncommon" style="left: 92px; top: 176px; --t-l: #b8f5e8" width="112" height="56" viewBox="0 0 112 56"><mask id="mb"><rect width="112" height="56" fill="#fff" /><polygon points="34,-10 78,-10 82,10 92,10 98,28 98,34 14,34 14,28 20,10 30,10" fill="#000" /></mask><g mask="url(#mb)"><path class="fill" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="ink" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="dash" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /></g></svg>
+          <img class="coney coney--ghost" src="find-coney.png" alt="" style="--x: 92px; --y: 180px; --sx: 0.72; --sy: 0.42" />
+          <img class="coney" src="find-coney.png" alt="Coney, stretched" style="--x: 94px; --y: 148px; --sx: 0.88; --sy: 1.3" />
+          <i class="speed" style="left: 40px; top: 120px; height: 24px"></i>
+          <i class="speed" style="left: 140px; top: 100px; height: 32px"></i>
+          <i class="speed" style="left: 132px; top: 150px; height: 16px"></i>
+          <i class="speed" style="left: 50px; top: 156px; height: 16px"></i>
+          <span class="sec__no shot__no">2</span>
+        </div>
+        <figcaption class="shot__cap"><span class="shot__title">Burst</span><span class="t-tag">f5–10 · y 1.3 x 0.88</span></figcaption>
+      </figure>
+
+      <!-- 3 overshoot: the peak, 1.1, the tier glow lands on it -->
+      <figure class="shot tier-uncommon">
+        <div class="shot__view">
+          <div class="shot__feed"></div>
+          <svg class="tring is-tier" style="left: 92px; top: 176px; --t-l: #b8f5e8" width="112" height="56" viewBox="0 0 112 56"><mask id="mc"><rect width="112" height="56" fill="#fff" /><polygon points="34,-10 78,-10 82,10 92,10 98,28 98,34 14,34 14,28 20,10 30,10" fill="#000" /></mask><g mask="url(#mc)"><path class="fill" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="ink" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="dash" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /></g></svg>
+          <img class="coney coney--ghost" src="find-coney.png" alt="" style="--x: 94px; --y: 148px; --sx: 0.88; --sy: 1.3" />
+          <img class="coney coney--glow" src="find-coney.png" alt="Coney at the peak, glowing blue" style="--x: 96px; --y: 128px; --sx: 1.1; --sy: 1.1" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 14px; top: 30px" alt="" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 146px; top: 14px; width: 18px; height: 18px" alt="" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 148px; top: 100px" alt="" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 22px; top: 120px; width: 18px; height: 18px" alt="" />
+          <span class="sec__no shot__no">3</span>
+        </div>
+        <figcaption class="shot__cap"><span class="shot__title">Overshoot</span><span class="t-tag">f10–14 · 1.1 · glow</span></figcaption>
+      </figure>
+
+      <!-- 4 settle: landed just in front of the cone, facing the camera, two bounces spent -->
+      <figure class="shot tier-uncommon">
+        <div class="shot__view">
+          <div class="shot__feed"></div>
+          <svg class="tring is-tier" style="left: 96px; top: 190px; --t-l: #b8f5e8" width="112" height="56" viewBox="0 0 112 56"><mask id="md"><rect width="112" height="56" fill="#fff" /><polygon points="20,-60 92,-60 94,10 86,22 26,22 18,10" fill="#000" /></mask><g mask="url(#md)"><path class="fill" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="ink" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /><path class="dash" d="M28 1 H84 L111 28 L84 55 H28 L1 28 Z" /></g></svg>
+          <img class="coney coney--glow" src="find-coney.png" alt="Coney, settled in front of the cone" style="--x: 96px; --y: 198px; --sx: 1; --sy: 1" />
+          <img class="px burst" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 150px; top: 96px; width: 18px; height: 18px" alt="" />
+          <span class="tag" style="position: absolute; right: 8px; top: 8px; z-index: 10; --t-l: #b8f5e8">Uncommon</span>
+          <span class="sec__no shot__no">4</span>
+        </div>
+        <figcaption class="shot__cap"><span class="shot__title">Settle</span><span class="t-tag">f20–36 · land 0.8</span></figcaption>
+      </figure>
+    </div>
+
+    <section class="panel clip" aria-label="Clip timeline">
+      <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" style="width: 32px" /><span class="t-label">36 frames · glow by tier</span></div>
+      <div class="clip__track">
+        <span class="clip__fill" style="width: 100%"></span>
+        <img class="px clip__key" src="../ui/kit/assets/gem-common-sm.png" style="left: 0%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-rare-sm.png" style="left: 13.9%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-rare-sm.png" style="left: 27.8%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-rare-sm.png" style="left: 38.9%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-common-sm.png" style="left: 55.6%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-common-sm.png" style="left: 72.2%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-common-sm.png" style="left: 83.3%" alt="" />
+        <img class="px clip__key" src="../ui/kit/assets/gem-rare-sm.png" style="left: 100%" alt="" />
+      </div>
+      <div class="clip__labels">
+        <span style="left: 0%; transform: none; text-align: left"><b>f0</b>hide</span>
+        <span class="lo" style="left: 13.9%"><b>f5 · 1</b>squash</span>
+        <span style="left: 27.8%"><b>f10 · 2</b>burst</span>
+        <span class="lo" style="left: 38.9%"><b>f14 · 3</b>peak</span>
+        <span style="left: 55.6%"><b>f20</b>land</span>
+        <span class="lo" style="left: 72.2%"><b>f26</b>hop</span>
+        <span style="left: 83.3%"><b>f30</b>hop</span>
+        <span class="lo" style="left: 100%; transform: translateX(-100%); text-align: right"><b>f36 · 4</b>settle</span>
+      </div>
+      <div class="ladder">
+        <span class="rung"><img class="px" src="../ui/kit/assets/gem-common-sm.png" alt="" />Ring</span>
+        <span class="rung"><img class="px" src="../ui/kit/assets/gem-uncommon-sm.png" alt="" />+Halo</span>
+        <span class="rung"><img class="px" src="../ui/kit/assets/gem-rare-sm.png" alt="" />+Sparks</span>
+        <span class="rung"><img class="px" src="../ui/kit/assets/gem-legendary-sm.png" alt="" />+Beam</span>
+      </div>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Something stirs here · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="map-screens.css" />
+  </head>
+  <body class="phone">
+    <!-- Just arrived in a never-entered hex (4,1): it glows, sparkles rise from it, and the prompt docks over the thumb zone. -->
+    <main class="world" style="--cx: 715; --cy: 370.5; --sx: 206; --sy: 330" aria-label="Map">
+      <img class="board" src="map-assets/board.png" alt="" />
+      <img class="layer" src="map-assets/fog-arrived.png" alt="" />
+      <img class="layer pulse" src="map-assets/hint-gem.png" alt="" />
+      <img class="here" src="map-assets/here.png" style="--hx: 715; --hy: 370.5" alt="" />
+      <img class="who" src="map-assets/player-cheer-s.png" style="--hx: 715; --hy: 370.5" alt="You" />
+      <img class="spark" src="../ui/kit/assets/sparkle-rare.png" style="left: 668px; top: 318px" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-action.png" style="left: 756px; top: 300px; animation-delay: 0.4s" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-rare.png" style="left: 742px; top: 262px; animation-delay: 0.8s" alt="" />
+      <img class="spark" src="../ui/kit/assets/sparkle-action.png" style="left: 680px; top: 276px; animation-delay: 0.2s" alt="" />
+    </main>
+
+    <div class="status"><span class="t-tag">10:43</span><span class="t-tag">Sheffield · S1</span></div>
+    <header class="profile">
+      <div class="level" aria-label="Level 7"><span class="level__n">7</span></div>
+      <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
+      <div class="xp"><div class="xp__track" style="--xp: 66%"><div class="xp__fill"></div></div></div>
+    </header>
+
+    <div class="chips"><span class="chip"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" />Off-grid ready</span></div>
+
+    <section class="dock" aria-label="Something stirs here">
+      <div class="panel">
+        <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" style="width: 32px" /><span class="t-label">New hex</span></div>
+        <p class="t-title">Something stirs here</p>
+        <p class="t-body t-soft" style="margin-top: 6px">Locals live in the things around you. Hold your phone up to look.</p>
+        <div class="panel__actions">
+          <button class="btn btn--secondary">Not now</button>
+          <button class="btn"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />Open AR</button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="hud">
+      <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
+      <div class="hud__center"><button class="tile-btn tile-btn--sm is-ready"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
+      <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-walk.png" alt="" /></button><span class="t-tag">Walk</span></div>
+    </nav>
+  </body>
+</html>

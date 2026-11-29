@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412, initial-scale=1" />
+    <title>Find · still developing: offline, saved to develop later</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="ar-common.css" />
+  </head>
+  <body class="phone">
+    <div class="feed feed--dim" style="--pan-x: 121px; --pan-y: 40px"></div>
+    <div class="vignette"></div>
+    <div class="scrim"></div>
+    <svg class="tring is-magic" style="left: 206px; top: 648px" width="176" height="88" viewBox="0 0 176 88"><mask id="m-cone"><rect width="176" height="88" fill="#fff" /><polygon points="52,-4 124,-4 130,20 144,20 156,48 156,58 20,58 20,48 32,20 46,20" fill="#000" /></mask><g mask="url(#m-cone)"><path class="fill" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /><path class="ink" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /><path class="dash" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /></g></svg>
+    <svg class="tring" style="left: 353px; top: 408px" width="88" height="44" viewBox="0 0 88 44"><mask id="m-plant"><rect width="88" height="44" fill="#fff" /><polygon points="13,-34 75,-34 75,-17 70,-17 64,24 44,29 24,24 18,-17 13,-17" fill="#000" /></mask><g mask="url(#m-plant)"><path class="fill" d="M22 1 H66 L87 22 L66 43 H22 L1 22 Z" /><path class="ink" d="M22 1 H66 L87 22 L66 43 H22 L1 22 Z" /><path class="dash" d="M22 1 H66 L87 22 L66 43 H22 L1 22 Z" /></g></svg>
+    <div class="mk is-far" style="left: 323px; top: 172px"><div class="marker"><img class="px marker__gem" src="../ui/kit/assets/marker.png" alt="A Local lives in the plant" /></div></div>
+    <div class="status"><span class="t-tag">00:12</span><span class="t-tag">Sheaf Sq · S1</span></div>
+    <div class="chips" style="top: 40px">
+      <span class="chip"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" />No signal</span>
+      <span class="chip chip--queue"><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" />1 to develop</span>
+    </div>
+
+    <!-- the print is saved undeveloped: the grab shows faintly under fog, with the offline glyph -->
+    <figure class="print" style="left: 24px; top: 136px; --print-w: 196px; --well-h: 176px">
+      <div class="print__well">
+        <div class="print__photo" style="--ph-x: -91px; --ph-y: -261px; --ph-s: 0.6"></div>
+        <div class="print__haze" style="opacity: 0.78; background: var(--fog)"></div>
+        <div class="print__glyph"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></div>
+      </div>
+      <figcaption class="print__cap" style="grid-template-columns: 1fr">
+        <span class="t-heading">Saved</span>
+        <span class="t-tag">Develops back on the grid</span>
+      </figcaption>
+      <div class="corners" style="height: 176px"><i></i><i></i><i></i><i></i></div>
+    </figure>
+
+    <div class="dock" style="bottom: 32px">
+      <div class="panel">
+        <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" style="width: 32px" /><span class="t-label">Off the grid</span></div>
+        <p class="t-heading">Still developing…</p>
+        <p class="t-body t-soft" style="margin-top: 6px">No signal here, so your snapshot is saved on the phone. It develops by itself once you're back on the grid.</p>
+        <div style="margin-top: 12px"><span class="chip"><img class="px" src="../ui/kit/assets/icon-star.png" alt="" />Off the Grid bonus · +1 tier</span></div>
+        <div class="panel__actions">
+          <button class="btn btn--secondary"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" />Journal</button>
+          <button class="btn">Got it</button>
+        </div>
+      </div>
+    </div>
+    <i class="gesture"></i>
+  </body>
+</html>
