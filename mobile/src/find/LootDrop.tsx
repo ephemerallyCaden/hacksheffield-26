@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
-import type { FindScreen } from "../api/finds";
 import { feel } from "../feel/device";
-
-type Local = Extract<FindScreen, { screen: "popout" }>["local"];
+import { dropLines, type PoppedLocal } from "./drop";
 
 type Props = {
-  local: Local;
+  local: PoppedLocal;
   /** `false` while the Local is still popping out: only its name shows once it settles. */
   open: boolean;
   onDone: () => void;
@@ -33,8 +31,9 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
   return <Animated.View style={{ opacity: t, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
-/** After the pop-out: the Local's name, then its badges and (when the find paid any) its Waypoints drop in. */
+/** After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints, or "Met ×N" on a repeat. */
 export function LootDrop({ local, open, onDone, onCollection }: Props) {
+  const lines = dropLines(local);
   return (
     <View style={styles.drop} pointerEvents="box-none">
       <Rise delay={0}>
@@ -44,20 +43,15 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
       </Rise>
       {open && (
         <View style={styles.card}>
-          {local.loot.map((badge, i) => (
-            <Rise key={badge.id} delay={200 + i * 150} plink>
+          {lines.map((line, i) => (
+            <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150} plink={line.kind !== "met"}>
               <Text style={styles.line}>
-                <Text style={styles.tag}>New </Text>
-                {badge.name}
+                {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
+                {line.text}
               </Text>
             </Rise>
           ))}
-          {local.waypoints !== undefined && local.waypoints > 0 && (
-            <Rise delay={200 + local.loot.length * 150} plink>
-              <Text style={styles.line}>+{local.waypoints} Waypoints</Text>
-            </Rise>
-          )}
-          <Rise delay={500 + local.loot.length * 150}>
+          <Rise delay={500 + lines.length * 150}>
             <View style={styles.actions}>
               <Button title="Collection" onPress={onCollection} />
               <Button title="Got it" onPress={onDone} />

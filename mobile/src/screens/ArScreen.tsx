@@ -20,7 +20,7 @@ import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
-import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
+import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
   addMarker,
@@ -28,17 +28,16 @@ import {
   cameraPosition,
   createPlacementQueue,
   distance,
+  flatTarget,
   interactMarker,
   interactTarget,
   isTap,
   LOCAL_SIZE,
-  MARKER_TAP_RADIUS,
-  markerAtTap,
   markerPosition,
   popoutSpot,
   restCentre,
   screenPoint,
-  tappedMarker,
+  tapTarget,
   type TouchPoint,
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
@@ -52,7 +51,6 @@ import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
 import { mapSession } from "../map/current";
 import { modelSource } from "../models";
-import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
 import { localSprite } from "../ui/sprites";
@@ -61,9 +59,6 @@ import { GentleMiss } from "../ui/states";
 type Props = { navigate: Navigate };
 
 type Gate = "checking" | "ready" | "no-camera";
-
-/** How many recent detection events a tap is labelled from (1 s at the detector's 5 fps). */
-const TAP_EVENTS = 5;
 
 /** How often AR checks which "!" is in view (for Interact) and hit-tests the centre for a surface (for the fallback). */
 const POLL_MS = 250;
@@ -175,8 +170,9 @@ export function ArScreen({ navigate }: Props) {
 }
 
 /**
- * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit.
- * Interact (or a tap on a "!") grabs the AR view in place, develops it and pops the object's Local out at its anchor.
+ * The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit,
+ * removed once its species goes unseen for 2 s (#310). Interact (or a tap on a "!") grabs the AR view in place,
+ * develops it and pops the object's Local out at its anchor.
  */
 function MarkerAr({ navigate }: Props) {
   const navigatorRef = useRef<ViroARSceneNavigator>(null);
@@ -184,7 +180,7 @@ function MarkerAr({ navigate }: Props) {
   const [tracker] = useState(createMarkerTracker);
   const [queue] = useState(createPlacementQueue);
   const [surface] = useState(createSurfaceWatch);
-  const recent = useRef<ViroDetectionEvent[]>([]);
+  const latestDetection = useRef<ViroDetectionEvent | null>(null);
   const boxes = useRef<MarkerBoxesHandle>(null);
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
@@ -196,6 +192,11 @@ function MarkerAr({ navigate }: Props) {
   const [missed, setMissed] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
+  /**
+   * The label whose "!" the find in progress keeps from expiring, released when the find ends; `null` once its Local
+   * has popped out at the anchor, which keeps it held for good, so no new "!" appears over the Local.
+   */
+  const held = useRef<string | null>(null);
   /** Resolves the grab's wait once React has committed the hidden markers. */
   const markersHidden = useRef<(() => void) | null>(null);
   /** Aborted when AR mode closes, so a find still developing stops retrying. */
@@ -212,9 +213,8 @@ function MarkerAr({ navigate }: Props) {
     findRef.current = find;
     screenRef.current = screen;
   }, [find, screen]);
-  const { beforeInteract, notice } = useFirstInteractNotice();
 
-  /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */
+  /** Once a label has a "!", the queue stops hit-testing it. */
   const show = useCallback(
     (marker: Marker) => {
       queue.settle(marker.label, true);
@@ -243,20 +243,32 @@ function MarkerAr({ navigate }: Props) {
     [surface],
   );
 
+  /** Hit-tests a candidate and shows its "!"; a label that expired while it waited for a surface leaves the queue instead. */
   const place = useCallback(
     async (candidate: DetectedMarker) => {
       const anchor = await hitTest(hitTestPoint(candidate.box, PixelRatio.get()), candidate.label);
-      if (anchor) show({ ...candidate, anchor });
+      if (!tracker.has(candidate.label)) queue.settle(candidate.label, true);
+      else if (anchor) show({ ...candidate, anchor });
       else queue.settle(candidate.label, false);
     },
-    [hitTest, queue, show],
+    [hitTest, queue, show, tracker],
   );
 
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
-      recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
+      latestDetection.current = event;
       boxes.current?.see(event);
-      for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
+      const created = tracker.push(event);
+      const kept = markersRef.current.filter((m) => {
+        const live = tracker.has(m.label);
+        if (!live) console.log(`AR-MARKERS expired ${m.label}`);
+        return live;
+      });
+      if (kept.length < markersRef.current.length) {
+        markersRef.current = kept;
+        setMarkers(kept);
+      }
+      for (const candidate of queue.next(event, created)) void place(candidate);
     },
     [place, queue, tracker],
   );
@@ -275,19 +287,19 @@ function MarkerAr({ navigate }: Props) {
 
   const finish = useCallback(() => {
     busy.current = false;
+    if (held.current !== null) tracker.release(held.current);
+    held.current = null;
     setFind(IDLE);
-  }, []);
+  }, [tracker]);
 
-  /**
-   * After the one-time Gemini notice (#64), hides the markers, grabs the AR view one rendered frame later, and
-   * develops it into a screen.
-   */
+  /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    held.current = target.label;
+    tracker.hold(target.label);
     feel.play("interact");
     setMissed(false);
-    await beforeInteract();
     const id = randomUUID();
     const { h3, simulated } = mapSession.place();
     const takenAt = new Date().toISOString();
@@ -327,7 +339,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       setFind({ step: "notice", text: developed.text });
     }
-  }, [beforeInteract, finish]);
+  }, [finish, tracker]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -353,6 +365,7 @@ function MarkerAr({ navigate }: Props) {
       // warning names this as its replacement (components/AR/ViroARScene.tsx in https://github.com/ReactVision/viro).
       const camera = cameraPosition(await sceneRef.current?.getCameraOrientationAsync().catch(() => null));
       if (findRef.current !== f) return;
+      held.current = null;
       const spot = camera ? popoutSpot(anchor, camera, standing.current, LOCAL_SIZE) : anchor;
       if (camera) {
         const away = distance(spot, camera).toFixed(2);
@@ -382,27 +395,19 @@ function MarkerAr({ navigate }: Props) {
         return;
       }
       if (busy.current) return;
-      const ratio = PixelRatio.get();
-      const tapPx = hitTestPoint({ ...tap, width: 0, height: 0 }, ratio);
-      const onMarker = markerAtTap({ x: tapPx[0], y: tapPx[1] }, await project(), MARKER_TAP_RADIUS * ratio);
-      if (onMarker) {
-        console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
-        void interact({ label: onMarker.label, anchor: onMarker.anchor });
-        return;
-      }
-      const anchor = await hitTest(tapPx, "tap");
-      if (anchor) show(tappedMarker(tap, recent.current, anchor));
+      const onMarker = tapTarget(tap, await project(), PixelRatio.get());
+      if (!onMarker) return;
+      console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
+      void interact({ label: onMarker.label, anchor: onMarker.anchor });
     },
-    [hitTest, interact, project, show],
+    [interact, project],
   );
 
   /**
-   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the
-   * detection nearest the centre (or `unknown`), popped out flat. With no "!" on screen it does nothing.
+   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the "!"
+   * candidate detected nearest the centre, popped out flat. With neither it does nothing.
    */
   const onInteract = useCallback(async () => {
-    const { width, height } = screenRef.current;
-    const centre = { x: width / 2, y: height / 2 };
     const target = interactTarget(await project(), screenRef.current, PixelRatio.get(), noSurface);
     if (target === null) {
       console.log('AR-FIND interact: no "!" on screen now, so nothing to grab');
@@ -412,23 +417,21 @@ function MarkerAr({ navigate }: Props) {
       void interact({ label: target.marker.label, anchor: target.marker.anchor });
       return;
     }
-    const latest = recent.current[recent.current.length - 1];
-    const detected = latest
-      ? [...candidatesBySpecies(latest)].flatMap(([label, d]) => {
-          const box = screenBox(d);
-          return box ? [{ label, confidence: d.confidence, box }] : [];
-        })
-      : [];
-    const nearest = selectMarker(detected, screenRef.current);
-    const at = nearest ? { x: nearest.box.x + nearest.box.width / 2, y: nearest.box.y + nearest.box.height } : centre;
-    void interact({ label: nearest?.label ?? "unknown", anchor: null, at });
+    const flat = flatTarget(latestDetection.current, screenRef.current);
+    if (!flat) {
+      console.log("AR-FIND no surface and nothing detected: Interact has nothing to act on");
+      return;
+    }
+    void interact({ ...flat, anchor: null });
   }, [interact, noSurface, project]);
 
   // Every POLL_MS while idle: is a "!" in view (Interact wakes)? Until the surface question is decided, also hit-test
-  // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, and Interact stays on.
+  // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, where a detected
+  // candidate also wakes Interact.
   useEffect(() => {
     let polling = false;
     let decided = false;
+    let flat = false;
     let shown = false;
     const timer = setInterval(() => {
       if (polling || busy.current) return;
@@ -437,7 +440,8 @@ function MarkerAr({ navigate }: Props) {
         try {
           if (!decided && surface.expired(Date.now())) {
             decided = true;
-            console.log("AR-FIND no surface after 8 s of NORMAL tracking: Interact works without a \"!\" and pops out flat");
+            flat = true;
+            console.log("AR-FIND no surface after 8 s of NORMAL tracking: Interact pops the candidate nearest the centre out flat");
             setNoSurface(true);
             return;
           }
@@ -452,8 +456,10 @@ function MarkerAr({ navigate }: Props) {
             decided = true;
             surface.found();
           }
-          const nearest = interactMarker(projected, screenRef.current, ratio);
-          const now = wake.update(nearest !== null, Date.now());
+          const target =
+            interactMarker(projected, screenRef.current, ratio) !== null ||
+            (flat && flatTarget(latestDetection.current, screenRef.current) !== null);
+          const now = wake.update(target, Date.now());
           if (now !== shown) {
             shown = now;
             if (now) feel.play("wake");
@@ -487,8 +493,8 @@ function MarkerAr({ navigate }: Props) {
   }, [awaitingLoot]);
 
   const markersVisible = find.step === "idle";
-  /** Interact and the hint wake together: a "!" on screen (held through 1 s gaps), or the flat fallback. */
-  const interactEnabled = markersVisible && (awake || noSurface);
+  /** Interact and the hint wake together: a "!" on screen, or with no surface a candidate to pop out flat (held through 1 s gaps). */
+  const interactEnabled = markersVisible && awake;
   useEffect(() => {
     if (markersVisible) return;
     markersHidden.current?.();
@@ -522,7 +528,7 @@ function MarkerAr({ navigate }: Props) {
           <ViroARSceneNavigator
             ref={navigatorRef}
             autofocus
-            depthEnabled
+            depthEnabled={false}
             initialScene={INITIAL_SCENE}
             onTrackingUpdated={onTrackingUpdated}
             style={styles.screen}
@@ -570,7 +576,6 @@ function MarkerAr({ navigate }: Props) {
           <FindNotice text={find.text} onDone={finish} />
         )}
       </ArChrome>
-      {notice}
     </>
   );
 }
