@@ -3,6 +3,7 @@ import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { MapLayers } from "../../../contracts/map-layers";
+import type { PlayerProfile } from "../../../contracts/player-profile";
 import { Progression } from "../../../contracts/progression";
 import mapPalette from "../../../design/map/map-style.json";
 import progressionJson from "../../../fixtures/progression/default.v1.json";
@@ -11,7 +12,7 @@ import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
-import { fetchProfile } from "../api/me";
+import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
@@ -19,6 +20,8 @@ import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
+import { SHEFFIELD, cityCompletion } from "../map/city";
+import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
@@ -57,7 +60,10 @@ const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
 const SHEET_HEX = 128;
 /** About this many hex columns across the screen. */
 const COLUMNS = 5;
-/** How long the adventurer takes to run to the walk's next position: the track's step. */
+/**
+ * How long the adventurer takes to run to the walk's next position, at most: the track's step. A faster stretch (the run
+ * to the first new hex, #291) runs in the time between its positions.
+ */
 const STEP_MS = 2000;
 
 /** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
@@ -156,19 +162,22 @@ export function MapScreen({ navigate }: Props) {
     void loadHints(API, DEMO_BOUNDS).then(show);
   }, [attempt]);
 
-  // The HUD's level, title and XP come from the player's profile; failing that, the map says it can't reach the server.
+  // The HUD shows the profile saved on the phone at once, then the server's when it answers, so it stays up with no
+  // signal (#60, #61). "Can't reach the server" only when there's neither.
   useEffect(() => {
     let active = true;
-    void fetchProfile(API).then((result) => {
-      if (!active) return;
-      if (result.kind !== "profile") {
-        console.warn(`map: could not load the profile for the HUD (${result.kind})`);
-        setServer("unreachable");
-        return;
-      }
-      lastHud = hudModel(result.profile, levelThresholds);
+    const show = (profile: PlayerProfile) => {
+      lastHud = hudModel(profile, levelThresholds);
       setHud(lastHud);
       setServer("ok");
+    };
+    void cachedProfile(API.store).then((saved) => {
+      if (active && saved && !lastHud) show(saved);
+    });
+    void loadProfile(API).then((result) => {
+      if (!active) return;
+      if ("error" in result) setServer("unreachable");
+      else show(result.profile);
     });
     return () => {
       active = false;
@@ -186,7 +195,8 @@ export function MapScreen({ navigate }: Props) {
     }
     const { position } = positionAt(current, time);
     const [a, b] = [locate(board, position), locate(board, walker)];
-    glide.current = { from: position, to: walker, start: time, ms: STEP_MS, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
+    const ms = Math.min(STEP_MS, Math.max(1, time - current.start));
+    glide.current = { from: position, to: walker, start: time, ms, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
   }, [walker, walking]);
 
   // Each frame, redraw only when the adventurer has moved or turned to its next frame.
@@ -216,6 +226,11 @@ export function MapScreen({ navigate }: Props) {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
+  // One goal at a time (#292), from what the phone already has (P1).
+  const goal = useMemo(
+    () => nextGoal({ cell: at.cell, stirring, revealed, hints: layers.hints, districts: DEMO_DISTRICTS, board }),
+    [at.cell, stirring, revealed, layers],
+  );
   const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
   // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
   // doesn't shimmer as it runs.
@@ -274,7 +289,19 @@ export function MapScreen({ navigate }: Props) {
   // The map works with no signal once its art has loaded and a hint layer is saved on the phone (#61 adds AR's models).
   const offlineReady = tiles !== null && figure !== null && layers !== NO_HINTS;
   const chrome = mapChrome({ walking, stirring: stirring !== null, server, offlineReady });
-  const notice = chrome.unreachable ? <ServerUnreachable onRetry={retry} retrying={false} /> : undefined;
+  const city = useMemo(() => cityCompletion(revealed, SHEFFIELD), [revealed]);
+  // Above the sheet: "Can't reach the server", then the one goal (#292). While something stirs, the sheet itself says
+  // so, with Open AR.
+  const above = (
+    <View style={styles.above} pointerEvents="box-none">
+      {chrome.unreachable && <ServerUnreachable onRetry={retry} retrying={false} />}
+      {chrome.sheet !== "stirs" && (
+        <View style={styles.goal} accessibilityLiveRegion="polite">
+          <Chip label={goal.kind === "hint" ? `${goal.arrow} ${goal.text}` : goal.text} accessibilityLabel={goal.text} />
+        </View>
+      )}
+    </View>
+  );
   const openJournal = () => navigate({ type: "openCollection" });
 
   return (
@@ -350,7 +377,7 @@ export function MapScreen({ navigate }: Props) {
       )}
 
       {chrome.sheet === "stirs" ? (
-        <StirsSheet onOpenAr={openAr} onJournal={openJournal} onNotNow={() => session.answerStir()} notice={notice} />
+        <StirsSheet onOpenAr={openAr} onJournal={openJournal} onNotNow={() => session.answerStir()} notice={above} />
       ) : (
         <MapSheet
           onJournal={openJournal}
@@ -358,7 +385,9 @@ export function MapScreen({ navigate }: Props) {
           onAr={() => navigate({ type: "openAr" })}
           walking={chrome.sheet === "walking"}
           onDebug={() => setDebug(true)}
-          notice={notice}
+          caption={`${SHEFFIELD.name} · ${city.label} explored`}
+          progress={city.share}
+          notice={above}
         />
       )}
 
@@ -397,6 +426,8 @@ const styles = StyleSheet.create({
   },
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
+  above: { gap: space.sm },
+  goal: { alignItems: "center" },
   bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
   bubbleText: { fontSize: 13, fontWeight: "600", color: ink },

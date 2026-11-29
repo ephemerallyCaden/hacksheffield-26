@@ -2,12 +2,13 @@ import React from "react";
 import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { BottomBar } from "./BottomBar";
 import { Chip, Tag } from "./Chip";
+import { XpBar } from "./HudBar";
 import { Icon } from "./Icon";
 import { useInsets } from "./insets";
 import { Latent, Print } from "./Print";
 import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
-import { UiText } from "./Text";
+import { Figures, UiText } from "./Text";
 import { color, layout, space } from "./theme";
 
 // The designed states of the demo path (design/screens/), built from the kit so #16, #20 and #60 can drop them in.
@@ -20,8 +21,10 @@ type MapSheetProps = {
   onWalk: () => void;
   onAr: () => void;
   walking?: boolean;
-  /** At rest, the line over the keys: the city's % explored (#298) once it is known, else an invitation to walk. */
+  /** At rest, the line over the keys: the city's % explored (#298), else an invitation to walk. */
   caption?: string;
+  /** At rest, a thin rule under the caption filled to this share, 0 to 1. */
+  progress?: number;
   /** A long press on the Walk disc: the map's debug panel, kept out of the chrome. */
   onDebug?: () => void;
   /** A notice just above the sheet, such as `ServerUnreachable`. */
@@ -29,12 +32,16 @@ type MapSheetProps = {
 };
 
 /** The map's sheet at rest: Journal, the Walk disc ("Walking" while the walk runs), and AR (#16). */
-export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, onDebug, notice }: MapSheetProps) {
+export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, progress, onDebug, notice }: MapSheetProps) {
+  const measured = !walking && progress !== undefined;
   return (
     <Sheet above={notice}>
-      <UiText variant="body" style={styles.prompt} accessibilityLiveRegion="polite">
-        {walking ? "Walking to a new hex…" : (caption ?? "Walk somewhere you’ve never been.")}
-      </UiText>
+      <View style={styles.prompt}>
+        <Figures variant="body" style={styles.centred} accessibilityLiveRegion="polite">
+          {walking ? "Walking to a new hex…" : (caption ?? "Walk somewhere you’ve never been.")}
+        </Figures>
+        {measured && <XpBar fill={progress} label={caption ?? "Explored"} />}
+      </View>
       <BottomBar
         onJournal={onJournal}
         primary={{
@@ -203,7 +210,8 @@ export function NoCamera({ onNotNow, onAllow }: { onNotNow: () => void; onAllow:
 
 const styles = StyleSheet.create({
   bar: { marginTop: space.xl },
-  prompt: { textAlign: "center", marginBottom: space.md + 2 },
+  prompt: { marginBottom: space.md + 2, paddingHorizontal: space.xxl },
+  centred: { textAlign: "center" },
   scrim: { backgroundColor: color.scrim },
   chip: { position: "absolute", right: layout.margin },
   print: { alignItems: "center" },
