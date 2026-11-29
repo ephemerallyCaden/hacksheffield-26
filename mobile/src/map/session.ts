@@ -51,6 +51,12 @@ export interface MapSession {
    * the player back at the track's start (with real location on, where it stands), so the walk reveals again.
    */
   forgetRevealed(): Promise<void>;
+  /**
+   * Debug (#492): "Reset the walk". Fogs the default walk's hexes again, all but those in the explored seed, keeping
+   * everything else revealed, and puts the player back on the default walk at its start (with real location on, where it
+   * stands), so the walk reveals them again.
+   */
+  resetWalk(): Promise<void>;
   /** Debug: reveals every cell given (the board) without walking or stirring, so a district can show charted. */
   revealBoard(cells: Iterable<string>): Promise<void>;
   /**
@@ -88,6 +94,11 @@ export interface MapSessionOptions {
   seed?: Iterable<string>;
   /** The demo routes Debug can choose (#435); arriving in one's destination hex always stirs. None if omitted. */
   routes?: readonly DemoRoute[];
+  /**
+   * Where the default walk goes (#492): on it, each never-entered hex is revealed without stirring or pausing, and the
+   * walk runs on to this hex, which always stirs. Without one, each never-entered hex stirs and pauses the walk (#291).
+   */
+  destination?: string;
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
@@ -268,6 +279,9 @@ export function createMapSession({ store, clock, track, location, seed = [], rou
       update({ player: state.realLocation ? state.player : startOf(walk), revealed: new Set(explored), stirring: null });
       console.log(`map: forgot the revealed hexes, back to the ${explored.length} explored ones a fresh install starts with`);
       await save();
+    },
+    async resetWalk() {
+      throw new Error("not implemented");
     },
     async revealBoard(cells) {
       if (state.walking) return;
