@@ -216,9 +216,9 @@ export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<str
 
 /**
  * How much of each cell the real streets cover (0 to 255): each way as round-capped strokes STREET_WIDTH wide, at the
- * board pixel `board.geo` puts it, raised to the height of the hex whose centre (at height 0) is nearest, and `lift`
- * board px more there (where that hex's tile lays its paths, so a street lines up when its hex is revealed). Points off
- * the board are left out.
+ * board pixel `board.geo` puts it. Each 4 m stretch is raised to the height of the hex whose centre (at height 0) is
+ * nearest it, and `lift` board px more there: the stretches and hexes `hexPaths` gives each tile, so a street lines up
+ * when its hex is revealed, across a terrace step too. Stretches off the board are left out.
  */
 export function streetMask(board: Board, shape: HexShape, ways: readonly StreetWay[], scale = 2, lift: (hex: BoardHex) => number = () => 0): Mask {
   const mask = emptyMask(board, scale);
@@ -226,8 +226,9 @@ export function streetMask(board: Board, shape: HexShape, ways: readonly StreetW
   for (const { kind, points } of ways) {
     const half = (STREET_WIDTH[kind] ?? 0) / 2;
     if (!half) continue;
-    for (let i = 0; i + 1 < points.length; i++) {
-      const [a0, b0] = [toBoard(board, points[i]), toBoard(board, points[i + 1])];
+    const fine = resample(board, points);
+    for (let i = 0; i + 1 < fine.length; i++) {
+      const [a0, b0] = [fine[i], fine[i + 1]];
       const hex = hexAt(board, shape, [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2]);
       if (!hex) continue;
       const up = hex.height * board.rise + lift(hex);
