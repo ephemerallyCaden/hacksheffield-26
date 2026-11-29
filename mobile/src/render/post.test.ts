@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artPixelSize, colourId, gridOrigin, idColour, POST_DEFAULTS, snapToArtPixel } from "./post";
+import { artLayer, artPixelSize, colourId, gridOrigin, idColour, POST_DEFAULTS, snapToArtPixel } from "./post";
 
 // A Galaxy S24: 360 dp across at 3 device pixels per dp, where the map draws a board pixel 2 device pixels wide and
 // a hex is 128 board pixels across (MAP-STYLE.md rule 9).
@@ -46,5 +46,73 @@ describe("post-process parameters (#241)", () => {
     expect(idColour(0x123456)).toEqual([0x12, 0x34, 0x56]);
     for (const id of [0, 1, 255, 256, 65_535, 0xabcdef, 0xffffff]) expect(colourId(idColour(id))).toBe(id);
     expect(() => idColour(0x1000000)).toThrow();
+  });
+});
+
+// The world layer at art-pixel resolution, for the map's memory (APK 4: about 151 MB of GL on a cold map): a phone at
+// 1080 × 2340, 360 × 780 dp at 3 device pixels per dp.
+const PHONE = { width: 360, height: 780 };
+
+/** Where the full-resolution pass put device pixel `d` (one axis): its block, and where it sampled the world for it. */
+function fullPass(d: number, origin: number, pixel: number) {
+  const block = Math.floor((d - origin) / pixel);
+  return { block, sample: Math.floor(origin + (block + 0.5) * pixel) + 0.5 };
+}
+
+describe("the world layer at art-pixel resolution", () => {
+  it("covers the screen at one layer pixel per art pixel: at 3 device pixels an art pixel a 1080 × 2340 screen is a 360 × 780 layer, 361 × 781 with the grid off its corner, about a ninth of the pixels", () => {
+    expect(artLayer(PHONE, { x: 0, y: 0 }, 1, RATIO)).toMatchObject({ pixel: 3, size: [360, 780] });
+    const offset = artLayer(PHONE, { x: 1 / RATIO, y: 2 / RATIO }, 1, RATIO);
+    expect(offset.size).toEqual([361, 781]);
+    expect((offset.size[0] * offset.size[1]) / (1080 * 2340)).toBeLessThan(1 / 9 + 0.002);
+    // A board pixel 2 device pixels wide: about a quarter.
+    expect(artLayer(PHONE, { x: 0, y: 0 }, 2 / RATIO, RATIO).size).toEqual([540, 1170]);
+  });
+
+  it("shows each device pixel the block the full-resolution pass put it in, sampled where that pass sampled it, for odd and even art pixels and wherever the board has panned", () => {
+    for (const devicePixels of [2, 3]) {
+      const pixelSize = devicePixels / RATIO;
+      for (const pan of [0, 1, 2, 5, -4]) {
+        const anchor = { x: pan / RATIO, y: (7 - pan) / RATIO };
+        const [ox, oy] = gridOrigin(anchor, pixelSize, RATIO);
+        const { pixel, size, toLayer, toScreen } = artLayer(PHONE, anchor, pixelSize, RATIO);
+        expect(pixel).toBe(devicePixels);
+        for (const [axis, origin, screen] of [
+          [0, ox, PHONE.width * RATIO],
+          [1, oy, PHONE.height * RATIO],
+        ] as const) {
+          for (let d = 0; d < screen; d++) {
+            // The layer pixel over device pixel d, and the world point (in device pixels) its centre samples.
+            const u = Math.floor((d + 0.5 - toScreen.translate[axis]) / toScreen.scale);
+            const sampled = ((u + 0.5 - toLayer.translate[axis]) / toLayer.scale) * RATIO;
+            const full = fullPass(d, origin, devicePixels);
+            expect(u, `device pixel ${d}`).toBeGreaterThanOrEqual(0);
+            expect(u, `device pixel ${d}`).toBeLessThan(size[axis]);
+            expect(toScreen.translate[axis] + u * toScreen.scale, `device pixel ${d}'s block`).toBe(origin + full.block * devicePixels);
+            expect(sampled, `device pixel ${d}'s sample`).toBeCloseTo(full.sample, 9);
+          }
+        }
+      }
+    }
+  });
+
+  it("keeps the fog's noise on the board: a block's place from the board's origin is the full-resolution pass's", () => {
+    const pixelSize = 1;
+    for (const pan of [0, 1, 2, 31, -10]) {
+      const anchor = { x: (40 + pan) / RATIO, y: (-7 - pan) / RATIO };
+      const [ox, oy] = gridOrigin(anchor, pixelSize, RATIO);
+      const { boardCell, toScreen } = artLayer(PHONE, anchor, pixelSize, RATIO);
+      // PixelInk's full-resolution boardCell: the board's origin in blocks from the grid's corner.
+      const fullCell = [Math.round((anchor.x * RATIO - ox) / 3), Math.round((anchor.y * RATIO - oy) / 3)];
+      for (const [axis, origin] of [
+        [0, ox],
+        [1, oy],
+      ] as const) {
+        for (const d of [0, 1, 2, 3, 100, 1079]) {
+          const u = Math.floor((d + 0.5 - toScreen.translate[axis]) / toScreen.scale);
+          expect(u - boardCell[axis], `device pixel ${d}`).toBe(fullPass(d, origin, 3).block - fullCell[axis]);
+        }
+      }
+    }
   });
 });
