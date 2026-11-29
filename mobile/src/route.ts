@@ -1,7 +1,7 @@
 /** The screen the app shell shows. This module doesn't import react-native, so it runs under Node. */
-export type Route = { screen: "map" } | { screen: "ar" } | { screen: "collection" };
+export type Route = { screen: "map" } | { screen: "ar" } | { screen: "collection" } | { screen: "credits" };
 
-export type RouteAction = { type: "openAr" } | { type: "openCollection" } | { type: "backToMap" };
+export type RouteAction = { type: "openAr" } | { type: "openCollection" } | { type: "openCredits" } | { type: "backToMap" };
 
 /** What each screen gets to move to another screen. */
 export type Navigate = (action: RouteAction) => void;
