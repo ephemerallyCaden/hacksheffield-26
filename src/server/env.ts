@@ -1,11 +1,13 @@
 import "server-only";
 import { z } from "zod";
+import { isDeviceId } from "../../contracts/device-id";
 
 const optional = z.string().trim().min(1).optional();
 
 const EnvSchema = z.object({
   DEMO_MODE: z.enum(["fixtures"]).optional(),
   DEMO_FORCE_TIER: optional,
+  DEMO_DEVICE_ID: z.string().trim().refine(isDeviceId, "must be a UUID").optional(),
   GEMINI_API_KEY: optional,
   GROQ_API_KEY: optional,
   AUTH0_DOMAIN: optional,

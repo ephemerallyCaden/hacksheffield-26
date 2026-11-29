@@ -1,11 +1,14 @@
 import type { AudioMode } from "expo-audio";
-import { BEATS, POPOUT_CUES, pulsed, shakeTick, type Beat, type Sfx } from "./beats";
+import { BEATS, COLLECT, POPOUT_CUES, pulsed, shakeTick, type Beat, type Hit, type Sfx } from "./beats";
 
 /** What the phone does for a beat: React Native's `Vibration` and expo-audio, bound in `device.ts`. */
 export type FeelPlatform = {
   vibrate: (pattern: readonly number[]) => void;
-  /** Plays a sound flat; resolves whether it was heard (the platform mutes it in the system's silent mode). */
-  playSound: (sound: Sfx) => Promise<boolean>;
+  /**
+   * Plays a sound flat, `rate` times as fast (and as high); resolves whether it was heard (the platform mutes it in the
+   * system's silent mode).
+   */
+  playSound: (sound: Sfx, rate?: number) => Promise<boolean>;
   log: (line: string) => void;
 };
 
@@ -16,6 +19,8 @@ export type Feel = {
   tick: (progress: number) => void;
   /** The print resolves into a Local (#290): the resolve beat, its buzz pulsed `pulses` times, once per tier step. */
   resolve: (pulses: number) => void;
+  /** An orb or coin lands in the HUD (#409): the collect beat, its blip `rate` times as fast, so each one rises. */
+  collect: (rate: number) => void;
 };
 
 /**
@@ -40,9 +45,9 @@ export function createFeel(platform: FeelPlatform): Feel {
     }
   };
 
-  /** Buzzes `haptic` for `beat` and plays the beat's sound. */
-  const hit = (beat: Beat, haptic: readonly number[], scene?: (sound: Sfx) => void) => {
-    const { sound } = BEATS[beat];
+  /** Buzzes `haptic` for `beat` and plays its sound (`rate` times as fast). */
+  const hit = (beat: Beat | "collect", haptic: readonly number[], scene?: (sound: Sfx) => void, rate?: number) => {
+    const { sound }: Hit = beat === "collect" ? COLLECT : BEATS[beat];
     buzz(`${beat} haptic`, haptic);
     if (scene && heard) {
       scene(sound);
@@ -50,7 +55,7 @@ export function createFeel(platform: FeelPlatform): Feel {
     }
     if (scene) platform.log(`FEEL ${beat}: the last sound wasn't heard (silent mode?), so ${sound} plays flat`);
     try {
-      platform.playSound(sound).then(
+      platform.playSound(sound, rate).then(
         (wasHeard) => {
           heard = wasHeard;
         },
@@ -70,6 +75,9 @@ export function createFeel(platform: FeelPlatform): Feel {
     },
     resolve(pulses) {
       hit("resolve", pulsed(BEATS.resolve.haptic, pulses));
+    },
+    collect(rate) {
+      hit("collect", COLLECT.haptic, undefined, rate);
     },
   };
 }

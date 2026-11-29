@@ -13,7 +13,7 @@ Hold up the phone on the map.
 | Step | Do | The judges see | Say |
 |---|---|---|---|
 | 1 | Tap **Simulate walk** | The adventurer walks from Weston Park into a new hex at the Diamond. "Something stirs here" | "It's off *your* grid first: only a hex you've never entered wakes up." |
-| 2 | Tap into AR and point at the table | "!" marks float over the traffic cone, the duck and the plant | "That's an object detector running on the phone, so it works with no signal." |
+| 2 | Tap into AR and point at the table | "!" marks float over the traffic cone and the plant | "That's an object detector running on the phone, so it works with no signal." |
 | 3 | Point at the cone and press **Interact** | The snapshot develops and Conekin pops out of the cone with loot | "This isn't a photo. It grabs the AR view, and Gemini identifies the object against our catalogue of 22 families." |
 | 4 | Read the Local's line | *"The Diamond stands on Leavygreave Road, between the Jessop Wing and St George's Church."* | "Every Local says one true thing about where you found it, written from sourced Wikipedia facts only, never made up." |
 | 5 | Open the collection | Conekin, stamped with the date and the OS grid reference | "Every card is stamped with the real place you met it." |
@@ -27,7 +27,7 @@ Hold up the phone on the map.
 ## Pre-demo checklist
 - [ ] `APP_SHARED_SECRET` in `.env` matches `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`, the value the APK was built with (finds get 401 otherwise)
 - [ ] Server running on the demo laptop: `DEMO_MODE=fixtures npm run dev`, then `adb reverse tcp:3000 tcp:3000` (`docs/demo.md`)
-- [ ] The demo phone has the latest APK; the cone, the duck and the plant are on the table
+- [ ] The demo phone has the latest APK; the cone and the plant are on the table
 - [ ] Rehearsed twice with `DEMO_MODE=fixtures` and Wi-Fi off (#51)
 - [ ] Backup video recorded on the demo phone after the last complete phase, uploaded, and the link checked in a private window
 - [ ] `FACTORY_MODE=freeze` (no merges during the demo window)
