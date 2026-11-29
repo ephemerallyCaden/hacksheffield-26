@@ -47,7 +47,7 @@ export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: s
   return { xp, roleCounts, met: rows.map((row) => ({ localId: row.local_id, h3: row.h3 })) };
 }
 
-/** Builds the collection for a player: each Local met (first meeting wins), every badge (oldest first; item rows from before #230 are left out), and their XP, level and title. */
+/** Builds the collection for a player: each Local met (first meeting wins), every badge (oldest first; item rows from before #230 are left out), and their XP, level, title and Waypoints balance. */
 export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<PlayerProfile> {
   const finds = await db.query<FindRow>(
     `select local_id, h3, coalesce(taken_at, created_at) as met_at
@@ -80,6 +80,9 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
   const loot: Loot[] = lootRows.map((row) => ({ kind: row.kind, id: row.loot_id, name: row.name }));
   const { xp, roleCounts } = await getProgress(db, catalogue, playerId);
   const { level } = levelFor({ progression: await loadProgression(), totalXp: xp, xpGained: 0 });
+  const [balance] = await db.query<{ waypoints: number | string }>("select waypoints from players where id = $1", [
+    playerId,
+  ]);
   return {
     id: playerId,
     displayName: DEFAULT_DISPLAY_NAME,
@@ -89,6 +92,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     level,
     title: titleFor(roleCounts),
     roleCounts,
+    waypoints: Number(balance?.waypoints ?? 0),
   };
 }
 
