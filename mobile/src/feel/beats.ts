@@ -25,6 +25,16 @@ export const BEATS: Record<Beat, Hit> = {
   loot: { haptic: [0, 8], sound: "plink.wav" },
 };
 
+/** The shake tick's buzz at latent and at full, in ms: it gets quicker as the print nears done. */
+const TICK_SLOWEST = 24;
+const TICK_QUICKEST = 8;
+
+/** The haptic for a shake that brought the print to `progress` (0 to 1) (#289): a single buzz, shorter towards full. */
+export function shakeTick(progress: number): readonly number[] {
+  const k = Math.min(1, Math.max(0, progress));
+  return [0, Math.round(TICK_SLOWEST + (TICK_QUICKEST - TICK_SLOWEST) * k)];
+}
+
 /** motion.md §3: the overshoot is the pop-out's highest key, and the land is the first key back on the ground after it. */
 const overshoot = POPOUT_KEYS.reduce((top, key) => (key.lift > top.lift ? key : top));
 const land = POPOUT_KEYS.find((key) => key.frame > overshoot.frame && key.lift === 0)!;
