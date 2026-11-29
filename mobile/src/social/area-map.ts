@@ -30,7 +30,7 @@ const WIDEST_KM = 3000;
 const MARGIN = 12;
 const AREA_PAD = 1;
 /** However far out the map is, an area's hex is drawn at least this wide, so it never vanishes. */
-const MIN_HEX = 6;
+const MIN_HEX = 9;
 
 /** The coast's rings, [lng, lat], from Natural Earth (public domain; see ATTRIBUTION.md). */
 const COAST: [number, number][][] = coastJson.rings.map(({ ring }) => ring as [number, number][]);

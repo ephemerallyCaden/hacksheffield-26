@@ -168,8 +168,12 @@ function historyAt(name, level, deps) {
   throw new Error(`No seeded history reaches level ${level} for ${name}`);
 }
 
-/** How many clusters of areas round other cities a player of `level` has (#451): the keener, the further they've been. */
-const clustersFor = (level) => (level >= 8 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0);
+/**
+ * How many clusters of areas round other cities a player of `level` has (#451), the keener the further they've been,
+ * and how big: a level 1 or 2 player's one trip is a small one, so a newcomer still has under 5 areas.
+ */
+const clustersFor = (level) => (level >= 8 ? 6 : level >= 5 ? 4 : level >= 3 ? 2 : 1);
+const clusterMost = (level) => (level >= 3 ? undefined : 2);
 
 /** Every demo player's rows, built from the shipped catalogue and Progression. */
 function demoRows() {
@@ -180,7 +184,7 @@ function demoRows() {
   for (const [name, level] of PLAYERS) {
     const slug = slugOf(name);
     const playerId = demoUuid(`player:${slug}`);
-    const away = demoClusters(name, clustersFor(level)).flatMap((cluster) => cluster.cells);
+    const away = demoClusters(name, clustersFor(level), { most: clusterMost(level) }).flatMap((cluster) => cluster.cells);
     const { joined, finds } = historyAt(name, level, { catalogue, progression, areas, away });
     rows.players.push({
       id: playerId,
