@@ -40,7 +40,8 @@ function boundHost(source: EnvSource): string | null {
 
 /**
  * Reads and validates the server environment. Empty strings count as unset.
- * Throws when a value is malformed, or when `DEMO_MODE` is set and the server isn't bound to 127.0.0.1:
+ * Throws when a value is malformed, when `DEMO_MODE` is set in a production build (`NODE_ENV=production`), or when
+ * `DEMO_MODE` is set and the server isn't bound to 127.0.0.1:
  * the fixture login must never be reachable from another machine (SPEC "Demo login", AGENTS.md C6).
  */
 export function loadEnv(source: EnvSource = process.env): Env {
@@ -51,6 +52,11 @@ export function loadEnv(source: EnvSource = process.env): Env {
     throw new Error(`Invalid environment: ${names}. See .env.example.`);
   }
   if (parsed.data.DEMO_MODE) {
+    if (source.NODE_ENV === "production") {
+      throw new Error(
+        "Refusing to start: DEMO_MODE is not allowed in production. Unset DEMO_MODE on the deployed server.",
+      );
+    }
     const host = boundHost(source);
     if (host !== "127.0.0.1") {
       throw new Error(
