@@ -32,6 +32,7 @@ import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import { glidePose, positionAt, type Glide } from "../map/glide";
 import { MapNotices } from "../notices/MapNotices";
+import { clearPrints } from "../queue/current";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
@@ -572,6 +573,7 @@ export function MapScreen({ navigate }: Props) {
               walking={walking}
             />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+            <Pill variant="secondary" wide label="Clear saved prints" onPress={() => void clearPrints()} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
             <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
             <Pill wide label="Close debug" onPress={() => setDebug(false)} />

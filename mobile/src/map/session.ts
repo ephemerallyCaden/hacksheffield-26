@@ -47,8 +47,8 @@ export interface MapSession {
   /** The player opened AR from "Something stirs here". */
   answerStir(): void;
   /**
-   * Debug: forgets every revealed hex and puts the player back at the track's start (with real location on, where it
-   * stands), so the walk reveals again.
+   * Debug: forgets every hex the player revealed, back to the explored seed a fresh install starts with (#466), and puts
+   * the player back at the track's start (with real location on, where it stands), so the walk reveals again.
    */
   forgetRevealed(): Promise<void>;
   /** Debug: reveals every cell given (the board) without walking or stirring, so a district can show charted. */
@@ -81,7 +81,10 @@ export interface MapSessionOptions {
   track: readonly WalkPosition[];
   /** The phone's location, for "Use real location"; without one, it can't turn on. */
   location?: LocationSource;
-  /** The hexes a fresh install starts with revealed, while no revealed set is saved (#396); none if omitted. */
+  /**
+   * The hexes a fresh install starts with revealed, while no revealed set is saved (#396), and Forget revealed hexes
+   * goes back to (#466); none if omitted.
+   */
   seed?: Iterable<string>;
   /** The demo routes Debug can choose (#435); arriving in one's destination hex always stirs. None if omitted. */
   routes?: readonly DemoRoute[];
@@ -99,7 +102,8 @@ const startOf = (track: readonly WalkPosition[]) => positionOf(track[0]);
 const cellOf = ({ lat, lng }: LatLng) => latLngToCell(lat, lng, HEX_RESOLUTION);
 
 /** A store that fails to load or save leaves the reveal in memory only, with a warning in the log (C2). */
-export function createMapSession({ store, clock, track, location, seed, routes = [] }: MapSessionOptions): MapSession {
+export function createMapSession({ store, clock, track, location, seed = [], routes = [] }: MapSessionOptions): MapSession {
+  const explored = [...seed];
   /** The demo routes' destinations: arriving in one always stirs, revealed or not (#435). */
   const destinations = new Set(routes.map((route) => route.destination));
   const listeners = new Set<() => void>();
@@ -144,7 +148,7 @@ export function createMapSession({ store, clock, track, location, seed, routes =
 
   function load() {
     loading ??= Promise.all([
-      loadRevealed(store, seed).catch((error: unknown) => {
+      loadRevealed(store, explored).catch((error: unknown) => {
         console.warn(`map: could not load the revealed hexes, starting with none: ${String(error)}`);
         return new Set<string>();
       }),
@@ -259,9 +263,10 @@ export function createMapSession({ store, clock, track, location, seed, routes =
     async forgetRevealed() {
       if (state.walking) return;
       await load();
-      revealer = createRevealer();
+      revealer = createRevealer({ revealed: explored });
       next = 0;
-      update({ player: state.realLocation ? state.player : startOf(walk), revealed: new Set(), stirring: null });
+      update({ player: state.realLocation ? state.player : startOf(walk), revealed: new Set(explored), stirring: null });
+      console.log(`map: forgot the revealed hexes, back to the ${explored.length} explored ones a fresh install starts with`);
       await save();
     },
     async revealBoard(cells) {

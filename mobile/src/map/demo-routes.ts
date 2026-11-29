@@ -1,3 +1,4 @@
+import bartolomeWalk from "../../../fixtures/tracks/bartolome-walk.json";
 import cathedralWalk from "../../../fixtures/tracks/cathedral-walk.json";
 import riverWalk from "../../../fixtures/tracks/river-walk.json";
 import type { WalkPosition } from "./walk";
@@ -17,9 +18,11 @@ export interface DemoRoute {
 
 /**
  * The demo routes, Debug's choices besides the default walk (design/map/DEMO-AREA.md → Demo routes). A new one is a
- * track under `fixtures/tracks/` and an entry here.
+ * track under `fixtures/tracks/` and an entry here. Bartolomé House is the default walk's first stop, the stage's hex, so
+ * Go to brings the player back there after a relaunch (#466).
  */
 export const DEMO_ROUTES: readonly DemoRoute[] = [
+  { id: "bartolome", name: "Bartolomé House", destination: "8919420cbbbffff", track: bartolomeWalk },
   { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk },
   { id: "river", name: "the river", destination: "8919420c903ffff", track: riverWalk },
 ];

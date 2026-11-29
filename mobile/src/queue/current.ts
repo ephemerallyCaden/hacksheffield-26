@@ -4,6 +4,7 @@ import Storage from "expo-sqlite/kv-store";
 import { AppState } from "react-native";
 import type { ApiClient } from "../api/client";
 import { createReconnect } from "../find/reconnect";
+import { clearSavedPrints } from "./clear";
 import { createQueue, scheduleFlush, type Clock, type QueuedSnapshot, type SnapshotQueue } from "./queue";
 import { createCardStore } from "./store";
 import { flushTriggers, type NetState } from "./triggers";
@@ -73,8 +74,18 @@ export const offlineQueue: SnapshotQueue = {
   },
 };
 
-/** The saved prints that come back with signal, to develop wherever the player is (#443): the app shell, AR mode and the journal share it. */
-export const reconnect = createReconnect(savedCards);
+/**
+ * The saved prints that come back with signal, to develop wherever the player is (#443): the app shell, AR mode and the
+ * journal share it. Its Later is remembered in the same kv-store (#466).
+ */
+export const reconnect = createReconnect(savedCards, Storage);
+
+/** Debug's Clear saved prints (#466): every queued card and its snapshot file go; the device id and the map stay. */
+export const clearPrints = () =>
+  clearSavedPrints(savedCards, (uri) => {
+    const file = snapshotFile(uri);
+    if (file.exists) file.delete();
+  });
 
 /** NetInfo's connectivity state now. */
 export const netState = (): Promise<NetState> => NetInfo.fetch();
