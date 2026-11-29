@@ -36,7 +36,7 @@ npm install
 DEMO_MODE=fixtures npm run dev        # http://127.0.0.1:3000, in-memory database
 curl http://127.0.0.1:3000/api/ping
 ```
-With `DEMO_MODE=fixtures` and no `DATABASE_URL`, the server uses an in-memory database and answers the AI from `fixtures/ai/`, so the cone, the duck and the plant work offline. The app must be built with the same value as `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`; it's baked into the APK, so rebuild after a change ([`docs/demo.md`](docs/demo.md)).
+With `DEMO_MODE=fixtures` and no `DATABASE_URL`, the server uses an in-memory database and recorded fixtures, so the cone and the plant work offline. The app must be built with the same value as `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`; it's baked into the APK, so rebuild after a change ([`docs/demo.md`](docs/demo.md)).
 
 **Server with real AI and Postgres:** copy `.env.example` to `.env`, then fill in `DATABASE_URL`, `APP_SHARED_SECRET`, `GEMINI_API_KEY` and `GROQ_API_KEY`. Then run `npm run db:migrate` and `npm run dev`. The full walkthrough is [`docs/demo.md`](docs/demo.md), and deploying is [`docs/deploy.md`](docs/deploy.md).
 

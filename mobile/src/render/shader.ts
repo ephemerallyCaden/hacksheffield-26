@@ -17,8 +17,11 @@
  * `origin` is a corner of the grid and `size` the layer's size: blocks past its edge read its edge pixels, so the
  * screen's edge is never inked.
  *
- * With the fog of war (`useFog` 1, #312), a block where `fog` is at least half covered is plain `paper` with the real
- * streets (`streets`, their coverage as alpha) in `street` at up to `streetStrength`, and never inked.
+ * With the fog of war (`useFog` 1, #312), a fogged block is plain `paper` with the real streets (`streets`, their
+ * coverage as alpha) in `street` at up to `streetStrength`, and never inked. `fog` is how much the fog covers, before
+ * the dither: a block is fogged where it and the develop dither (noise 0.9 × n − 0.45, design/motion.md) reach a half,
+ * the edge breathing a little with `time` (seconds, #386), and the paper drifts in slow, faint patches. The noise is by
+ * the block's place on the board (`boardCell` is the board's origin, in blocks), so it holds still as the map pans.
  */
 export const PIXEL_INK = `
 uniform shader world;
@@ -36,9 +39,22 @@ uniform float useFog;
 uniform half4 paper;
 uniform half4 street;
 uniform float streetStrength;
+uniform float time;
+uniform float2 boardCell;
 
 const int REACH = 2;
 const half3 LUMA = half3(0.299, 0.587, 0.114);
+
+float hash(float2 p) {
+  return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float smoothNoise(float2 p) {
+  float2 i = floor(p);
+  float2 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
+}
 
 float2 centreOf(float2 cell) {
   return clamp(floor(origin + (cell + 0.5) * pixelSize) + 0.5, float2(0.5), size - 0.5);
@@ -66,7 +82,13 @@ half4 main(float2 coord) {
   float2 cell = floor((coord - origin) / pixelSize);
   if (useFog > 0.5) {
     float2 centre = centreOf(cell);
-    if (fog.eval(centre).a >= 0.5) return mix(paper, street, clamp(streets.eval(centre).a * 1.4, 0.0, 1.0) * streetStrength);
+    float2 place = cell - boardCell;
+    float breathe = 0.04 * sin(time * 0.7 + (place.x - place.y) * 0.11);
+    if (fog.eval(centre).a + 0.9 * hash(place) - 0.45 + breathe >= 0.5) {
+      float drift = smoothNoise(place / 28.0 + float2(time * 0.03, time * 0.012));
+      half4 sheet = half4(paper.rgb * (1.0 - 0.04 * drift), 1.0);
+      return mix(sheet, street, clamp(streets.eval(centre).a * 1.4, 0.0, 1.0) * streetStrength);
+    }
   }
   half4 here = colourAt(cell);
   if (here.a == 0.0) return here;

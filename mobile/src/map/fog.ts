@@ -200,19 +200,29 @@ function noise(x: number, y: number): number {
 }
 
 /**
- * Which cells the fog covers (255) and which show the world (0), for the `revealed` hexes: each hex's outline on
- * screen, back to front so a hex in front covers the one behind, fogged unless revealed, and fogged round the board.
- * The edge is the develop dither: blurred BLUR board px, with noise, cut at a half.
+ * How much the fog covers each cell (0 to 255), before the dither: each hex's outline on screen, back to front so a hex
+ * in front covers the one behind, fogged unless revealed, and fogged round the board, blurred BLUR board px at 2 board
+ * px an art pixel (scaled to `artPixel`). The app dithers it live (#386: the edge breathes); fogMask dithers it still.
  */
-export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<string>, scale = 2, artPixel = 2): Mask {
+export function fogField(board: Board, shape: HexShape, revealed: ReadonlySet<string>, scale = 2, artPixel = 2): Mask {
   const mask = emptyMask(board, scale);
   for (const hex of board.hexes) fillHex(mask, hex, shape, revealed.has(hex.h3) ? 255 : 1);
   const values = Float32Array.from(mask.data, (v) => (v === 255 ? 1 : 0));
   const reach = Math.max(1, Math.round((BLUR * artPixel) / 2 / scale / 2));
   blur(values, mask.width, mask.height, reach);
   blur(values, mask.width, mask.height, reach);
-  for (let i = 0; i < values.length; i++) {
-    const shown = values[i] + NOISE * noise(i % mask.width, Math.floor(i / mask.width)) - NOISE / 2 >= 0.5;
+  for (let i = 0; i < values.length; i++) mask.data[i] = Math.round((1 - values[i]) * 255);
+  return mask;
+}
+
+/**
+ * Which cells the fog covers (255) and which show the world (0), for the `revealed` hexes: fogField with the develop
+ * dither, its noise 0.9 × n − 0.45, cut at a half.
+ */
+export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<string>, scale = 2, artPixel = 2): Mask {
+  const mask = fogField(board, shape, revealed, scale, artPixel);
+  for (let i = 0; i < mask.data.length; i++) {
+    const shown = 1 - mask.data[i] / 255 + NOISE * noise(i % mask.width, Math.floor(i / mask.width)) - NOISE / 2 >= 0.5;
     mask.data[i] = shown ? 0 : 255;
   }
   return mask;
