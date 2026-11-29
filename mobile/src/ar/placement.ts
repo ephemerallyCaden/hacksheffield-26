@@ -1,7 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
-import { bestBySpecies, detectionAtTap, screenBox, type DetectedMarker, type Point } from "./markers";
+import { candidatesBySpecies, detectionAtTap, screenBox, type DetectedMarker, type Point } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
 type Anchor = Marker["anchor"];
@@ -44,11 +44,11 @@ export function anchorFromHitTest(results: unknown): Anchor | null {
 interface PlacementQueue {
   /** Takes the tracker's new markers for `event`; returns the waiting markers to hit-test now, each with its box from `event`. */
   next(event: ViroDetectionEvent, created: DetectedMarker[]): DetectedMarker[];
-  /** Ends a label's hit test, or its wait once any "!" covers it: placed leaves the queue, a miss waits for the label's next detection. */
+  /** Ends a label's hit test, or its wait once any "!" covers it: placed leaves the queue, a miss waits for the label's next candidate. */
   settle(label: string, placed: boolean): void;
 }
 
-/** Detected markers waiting for a surface: the tracker emits each label once, so a missed hit test retries on the label's next detection. */
+/** Detected markers waiting for a surface: the tracker emits each label once, so a missed hit test retries on the label's next candidate. */
 export function createPlacementQueue(): PlacementQueue {
   const waiting = new Set<string>();
   const inFlight = new Set<string>();
@@ -56,7 +56,7 @@ export function createPlacementQueue(): PlacementQueue {
     next(event, created) {
       for (const m of created) waiting.add(m.label);
       if (waiting.size === 0) return [];
-      const seen = bestBySpecies(event);
+      const seen = candidatesBySpecies(event);
       const ready: DetectedMarker[] = [];
       for (const label of waiting) {
         const d = seen.get(label);
