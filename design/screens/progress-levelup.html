@@ -2,105 +2,32 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
-    <title>Off the Grid · Level up</title>
+    <meta name="viewport" content="width=412" />
+    <title>Level up · Off the Grid</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="journal-assets/screen.css" />
-    <style>
-      .burst { position: absolute; left: 0; top: 112px; width: 412px; height: 300px; }
-      .hero-title {
-        position: absolute; left: 0; right: 0; top: 44px; text-align: center;
-        font: 56px/52px var(--font-display); color: var(--action);
-        text-shadow: var(--ink-text), 0 6px 0 var(--shadow-map), 2px 6px 0 var(--shadow-map), -2px 6px 0 var(--shadow-map);
-      }
-      .hero-sub { position: absolute; left: 0; right: 0; top: 104px; text-align: center; }
-      .level--xl { position: absolute; left: 154px; top: 122px; width: 104px; height: 120px; filter: drop-shadow(0 8px 0 var(--shadow-map)); }
-      .level--xl .level__n { margin-top: 4px; font-size: 75px; text-shadow: 0 4px 0 var(--action-l); }
-      .was { position: absolute; left: 70px; top: 152px; display: grid; justify-items: center; gap: 4px; }
-      .was .level { opacity: 0.5; filter: none; }
-      .was-arrow { position: absolute; left: 124px; top: 170px; width: 24px; height: 24px; }
-      .plate-hero { position: absolute; left: 124px; top: 346px; width: 164px; height: 90px; }
-      .who-hero { position: absolute; left: 142px; top: 244px; width: 128px; height: 128px; }
-      .spark { position: absolute; width: 18px; height: 18px; }
-      .spark--lg { width: 36px; height: 36px; }
-      .gain { position: absolute; right: 26px; top: 300px; font: 38px/1 var(--font-display); letter-spacing: 2px; color: var(--action); text-shadow: var(--ink-text); }
-      .title-swap { position: absolute; left: 16px; right: 16px; top: 452px; display: grid; justify-items: center; gap: 10px; }
-      .title-swap .banner__band { font-size: 28px; height: 40px; }
-      .title-swap .banner { height: 40px; justify-self: center; }
-      .title-swap .banner::before, .title-swap .banner::after { top: 10px; }
-      .was-title { display: flex; align-items: center; gap: 8px; }
-      .was-title s { font: 19px/1 var(--font-display); color: var(--ink-soft); text-decoration-thickness: 2px; }
-      .gains { position: absolute; left: 16px; right: 16px; top: 580px; }
-      .gains .panel { padding-top: 26px; }
-      .row { display: grid; grid-template-columns: 104px 1fr 44px; align-items: center; gap: 10px; }
-      .row + .row { margin-top: 10px; }
-      .row .t-heading { line-height: 26px; }
-      .cells { display: flex; gap: 4px; }
-      .row .count { justify-self: end; }
-      .xp-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-      .xp-block { margin-bottom: 16px; }
-      .cells i { flex: 1; height: 14px; background: var(--fog-s); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--paper-s); }
-      .cells i.on { background: var(--r); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--r-l), inset 0 calc(-1 * var(--u)) 0 0 var(--r-s); }
-      .cells i.new { background: var(--r-l); box-shadow: var(--rim), 0 0 0 4px var(--action), 0 0 0 6px var(--ink); }
-      .count { font: 16px/1 var(--font-label); letter-spacing: 1px; }
-      .count em { font-style: normal; color: var(--go-s); }
-      .xp-line { margin-top: 16px; }
-      .xp-line .xp__row { margin-top: 6px; }
-      .actions { position: absolute; left: 16px; right: 16px; bottom: 40px; display: flex; gap: 12px; }
-      .actions .btn { flex: 1; }
-    </style>
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone">
-    <div class="screen">
-      <div class="status"><span class="t-tag">23:58</span><span class="t-tag">Sheffield · S1</span></div>
-
-      <img class="px burst" src="journal-assets/burst-paper.png" alt="" />
-      <h1 class="hero-title">Level up!</h1>
-
-      <div class="was"><div class="level"><span class="level__n">6</span></div></div>
-      <img class="px was-arrow" src="journal-assets/arrow.png" alt="" />
-      <div class="level level--xl" aria-label="Level 7"><span class="level__n">7</span></div>
-
-      <img class="px plate-hero" src="../ui/kit/assets/plate-field-80.png" alt="" />
-      <img class="px who-hero pop" src="../ui/kit/assets/creature-potted-plant-64.png" alt="Pottle" />
-      <span class="gain">+40 XP</span>
-
-      <img class="px spark spark--lg" src="../ui/kit/assets/sparkle-action.png" style="left: 58px; top: 128px" alt="" />
-      <img class="px spark" src="../ui/kit/assets/sparkle-legendary.png" style="left: 300px; top: 140px" alt="" />
-      <img class="px spark spark--lg" src="../ui/kit/assets/sparkle-action.png" style="left: 318px; top: 196px" alt="" />
-      <img class="px spark" src="../ui/kit/assets/sparkle-action.png" style="left: 88px; top: 300px" alt="" />
-      <img class="px spark" src="../ui/kit/assets/sparkle-legendary.png" style="left: 40px; top: 236px" alt="" />
-
-      <div class="title-swap">
-        <span class="t-tag t-soft">New title</span>
-        <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
-        <div class="was-title"><span class="t-tag t-soft">was</span><s>Architect-Naturalist</s></div>
-      </div>
-
-      <div class="gains">
-        <div class="panel">
-          <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-flower.png" alt="" style="width: 32px" /><span class="t-label">+1 Naturalist</span></div>
-          <div class="xp-block">
-            <div class="xp-head"><span class="t-heading">Level 7</span><span class="t-tag t-soft">40 / 350 XP</span></div>
-            <div class="xp__track" style="--xp: 12%"><div class="xp__fill"></div></div>
-          </div>
-          <div class="row role-naturalist">
-            <span class="t-body-lg">Naturalist</span>
-            <div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="new"></i><i></i><i></i><i></i><i></i></div>
-            <span class="count">6</span>
-          </div>
-          <div class="row role-architect">
-            <span class="t-body-lg">Architect</span>
-            <div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
-            <span class="count">5</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button class="btn btn--secondary"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" />Journal</button>
-        <button class="btn">Continue</button>
-      </div>
+  <body class="phone" data-time="23:58">
+    <div style="position: absolute; left: 0; right: 0; top: 92px; height: 270px; display: grid; place-items: center">
+      <div class="sprite sprite--player-cheer sprite--2x" role="img" aria-label="Your explorer cheering"></div>
+      <span class="sparkle sparkle--l twinkle" style="position: absolute; left: 92px; top: 46px"></span>
+      <span class="sparkle twinkle" style="position: absolute; left: 124px; top: 96px; animation-delay: 0.5s"></span>
+      <span class="sparkle sparkle--l twinkle" style="position: absolute; right: 96px; top: 150px; animation-delay: 0.9s"></span>
+      <span class="sparkle twinkle" style="position: absolute; right: 80px; top: 112px; animation-delay: 1.3s"></span>
     </div>
+    <main style="position: absolute; left: var(--margin); right: var(--margin); top: 382px; text-align: center">
+      <h1 class="t-display">Level <span class="develop" style="display: inline-block; font-family: var(--figure); font-weight: 500; animation-delay: 0.3s">7</span></h1>
+      <p class="t-label" style="margin-top: 6px"><span class="tag">+40 XP</span>&nbsp; <b class="t-figure">40 / 350</b> to level <b class="t-figure">8</b></p>
+      <div class="xp xp--l" style="--xp: 0%; --gain: 11.4%; margin: 18px 12px 0"><span class="xp__fill"></span><span class="xp__gain"></span></div>
+      <p class="t-caption soft" style="margin-top: 30px">New title</p>
+      <p class="t-headline" style="margin-top: 2px">Naturalist-Architect</p>
+      <p class="t-caption soft" style="margin-top: 4px">was Architect-Naturalist · +1 Naturalist</p>
+    </main>
+    <footer style="position: absolute; left: var(--margin); right: var(--margin); bottom: 40px">
+      <button class="pill pill--primary pill--large pill--wide" data-go="journal-grid"><span class="sparkle"></span>Continue<span class="sparkle"></span></button>
+      <div style="display: flex; justify-content: center; margin-top: 8px"><button class="btn-text" data-go="journal-grid">Journal</button></div>
+    </footer>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

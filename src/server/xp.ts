@@ -3,10 +3,6 @@ import type { Progression } from "../../contracts/progression";
 import { Role } from "../../contracts/role";
 import type { Tier } from "../../contracts/tier";
 
-/** Extra XP, as a multiple of the find's XP, for the first Local of a family and the first find in an area. */
-const NEW_FAMILY_BONUS = 1;
-const NEW_AREA_BONUS = 1;
-
 /** The title of a player who hasn't met a Local with a role yet. */
 const NO_ROLE_TITLE = "Explorer";
 
@@ -26,7 +22,7 @@ export type XpForInput = {
 /** The XP one find earns. */
 export function xpFor({ progression, tier, isNewFamily, isNewArea, repeatsOfSpecies }: XpForInput): number {
   const decayed = progression.xpPerTier[tier]! * progression.repeatDecay ** Math.max(0, repeatsOfSpecies);
-  const bonus = 1 + (isNewFamily ? NEW_FAMILY_BONUS : 0) + (isNewArea ? NEW_AREA_BONUS : 0);
+  const bonus = 1 + (isNewFamily ? progression.newFamilyBonus : 0) + (isNewArea ? progression.newAreaBonus : 0);
   return Math.round(decayed * bonus);
 }
 

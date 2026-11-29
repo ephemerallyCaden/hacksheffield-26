@@ -6,6 +6,9 @@ export const meta = {
   notes: "Proud, splashy and chatty: a squat yellow duck with a big round head, a short wide orange bill, chest puffed out in a slight lean back, and orange boots for webbed feet.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const LEG_TOP = 0.07;
 const LEAN = -0.12;
 const BODY = { r: 0.155, scale: [1, 0.75, 1.25], y: 0.18, z: 0 };

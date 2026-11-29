@@ -18,8 +18,14 @@ export type FindInput = {
   offline?: boolean;
 };
 
-/** What an upload came back with: the server's answer, or how it failed. */
-export type FindUpload = { kind: "result"; result: FindResult } | { kind: "developing" } | { kind: "error" };
+/**
+ * What an upload came back with: the server's answer, or how it failed.
+ * An error is `rejected` (401: the shared secret is wrong) or `refused` (400/413: this snapshot will never be accepted).
+ */
+export type FindUpload =
+  | { kind: "result"; result: FindResult }
+  | { kind: "developing" }
+  | { kind: "error"; reason: "rejected" | "refused" };
 
 /** Which screen the Interact flow shows next. */
 export type FindScreen =
@@ -36,7 +42,8 @@ const MISS_TEXT = "Nothing stirs here… try something stranger.";
 const DUPLICATE_TEXT = "You've already met this one here";
 
 const DEVELOPING: FindUpload = { kind: "developing" };
-const ERROR: FindUpload = { kind: "error" };
+const REJECTED: FindUpload = { kind: "error", reason: "rejected" };
+const REFUSED: FindUpload = { kind: "error", reason: "refused" };
 
 function findForm(input: FindInput): FormData {
   const form = new FormData();
@@ -122,11 +129,11 @@ export async function uploadFind(input: FindInput, client: ApiClient): Promise<F
 
   if (status === 401) {
     console.error("find upload rejected: check APP_SHARED_SECRET");
-    return ERROR;
+    return REJECTED;
   }
   if (status === 400 || status === 413) {
     console.error(`find upload refused (${status}): ${errorText(body)}`);
-    return ERROR;
+    return REFUSED;
   }
   if (status < 200 || status >= 300) {
     console.warn(`find upload got ${status} (${errorText(body)}); showing developing`);

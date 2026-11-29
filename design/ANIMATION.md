@@ -48,3 +48,7 @@ Every Local gets these clips from a shared library, tuned per creature:
 **Tuning per creature:** `amplitude` (0.5–1.5), `tempo` (0.7–1.3), `wobble` (clumsiness), `weight` (heavier means slower with less squash) and an optional personality override (e.g. Coney's near-trip in `idle`).
 
 The player sprite uses the same principles for `run` (a 12-frame cycle), `idle` and `cheer` (#102).
+
+## 2D frames: smooth, inked live
+
+The 2D frames of every clip (the player's on the map and the Locals', from `creatures:sprites`) are rendered **smooth**: antialiased, with no nearest-neighbour pixels and **no baked ink**. The pixel look and the ink outline come from the app's live post-process (#241), which pixelates the world layer to one art-pixel grid and inks colour and alpha edges in one pass. So animate in smooth motion and let the post-process snap it to pixels; don't hand-place pixels or ink in a clip. Only the GLBs, which AR plays, keep a baked ink outline: the inverted hull.

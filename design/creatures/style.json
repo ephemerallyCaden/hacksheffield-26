@@ -52,7 +52,8 @@
   },
   "material": {
     "roughness": 1,
-    "metalness": 0
+    "metalness": 0,
+    "unlit": true
   },
   "segments": {
     "radial": 8,
@@ -71,7 +72,8 @@
   },
   "outline": {
     "color": "ink",
-    "thickness": 0.004
+    "thickness": 0.004,
+    "enabled": true
   },
   "budgets": {
     "triangles": 3000,
@@ -92,7 +94,8 @@
   "sprites": {
     "width": 128,
     "height": 128,
-    "outline": 2,
+    "supersample": 4,
+    "smooth": true,
     "framing": "clip",
     "fill": 0.75
   }

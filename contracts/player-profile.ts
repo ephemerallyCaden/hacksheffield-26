@@ -5,6 +5,7 @@ import { ItemCategory } from "./item-category";
 import { LocalKind } from "./local-catalogue";
 import { Loot } from "./loot";
 import { Role } from "./role";
+import { Tier } from "./tier";
 
 /** A Local the player has met, as the collection lists it. */
 export const MetLocal = z.strictObject({
@@ -12,7 +13,11 @@ export const MetLocal = z.strictObject({
   kind: LocalKind,
   name: z.string().min(1),
   family: ItemCategory,
+  /** The tier it was first met at. */
+  tier: Tier,
   stamp: Stamp,
+  /** The Local's line about the real place, from the find that first met it. */
+  placeLore: z.string().min(1).optional(),
 });
 export type MetLocal = z.infer<typeof MetLocal>;
 
