@@ -75,7 +75,7 @@ export function avatarCells({ colourway, cosmetics }: AvatarSpec): AvatarCell[] 
 
 /**
  * The bust drawn about `size` dp across at `ratio` device pixels per dp: `zoom` device pixels per art pixel, as many
- * whole ones as fit (at least one), so nearest-neighbour sampling keeps every pixel sharp, and its `size` in dp.
+ * whole ones as fit, at least one, so nearest-neighbour sampling keeps every pixel sharp, and its `size` in dp.
  */
 export function avatarZoom(size: number, ratio: number): { zoom: number; size: number } {
   const zoom = Math.max(1, Math.floor((size * ratio) / BUST));
