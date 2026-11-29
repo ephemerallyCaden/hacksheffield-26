@@ -63,6 +63,8 @@ export interface MapSessionOptions {
   track: readonly WalkPosition[];
   /** The phone's location, for "Use real location"; without one, it can't turn on. */
   location?: LocationSource;
+  /** The hexes a fresh install starts with revealed, while no revealed set is saved (#396); none if omitted. */
+  seed?: Iterable<string>;
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
