@@ -144,6 +144,105 @@ function downsample(frame, factor, mode) {
   return { width, height, colour, depth, triangle, normals: frame.normals };
 }
 
+/** RGBA from a `factor`-times supersampled frame: covered samples' mean colour, and coverage as alpha (straight). */
+function smoothSprite(frame, factor) {
+  const [width, height] = [frame.width / factor, frame.height / factor];
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const sum = [0, 0, 0];
+      let covered = 0;
+      for (let dy = 0; dy < factor; dy++) {
+        for (let dx = 0; dx < factor; dx++) {
+          const from = (y * factor + dy) * frame.width + x * factor + dx;
+          if (frame.triangle[from] < 0) continue;
+          covered++;
+          for (let c = 0; c < 3; c++) sum[c] += frame.colour[from * 3 + c];
+        }
+      }
+      if (!covered) continue;
+      const at = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) rgba[at + c] = Math.round(sum[c] / covered);
+      rgba[at + 3] = Math.round((255 * covered) / (factor * factor));
+    }
+  }
+  return rgba;
+}
+
+/**
+ * A model of the visible meshes under `root` for renderIds, with no colour: their triangles in root space, wound as
+ * bake winds them (a mirrored transform's faces turned back), "outline" hulls left out, and each triangle's object ID,
+ * `idOf(mesh)`, in `ids`.
+ */
+export function idModel(root, idOf) {
+  root.updateWorldMatrix(true, true);
+  const inverse = root.matrixWorld.clone().invert();
+  const [positions, ids, doubleSided] = [[], [], []];
+  const corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const walk = (node) => {
+    if (!node.visible || node.name === "outline") return;
+    if (node.isMesh) {
+      const matrix = inverse.clone().multiply(node.matrixWorld);
+      const order = matrix.determinant() < 0 ? [0, 2, 1] : [0, 1, 2];
+      const input = (node.geometry.index ? node.geometry.toNonIndexed() : node.geometry).getAttribute("position");
+      const sided = (Array.isArray(node.material) ? node.material[0] : node.material).side === THREE.DoubleSide;
+      const id = idOf(node);
+      for (let i = 0; i + 2 < input.count; i += 3) {
+        corners.forEach((corner, k) => corner.fromBufferAttribute(input, i + k).applyMatrix4(matrix));
+        for (const k of order) positions.push(corners[k].x, corners[k].y, corners[k].z);
+        ids.push(id);
+        doubleSided.push(sided);
+      }
+    }
+    for (const child of node.children) walk(child);
+  };
+  walk(root);
+  const triangles = ids.length;
+  return {
+    triangles,
+    positions: Float32Array.from(positions),
+    ids: Int32Array.from(ids),
+    doubleSided,
+    colours: new Float32Array(triangles * 3),
+    emissive: new Float32Array(triangles * 3),
+    textureOf: new Array(triangles).fill(null),
+    uvs: new Float32Array(triangles * 6),
+  };
+}
+
+/**
+ * A frame's object IDs as RGBA, `width` × `height`, for the post-process's ink (#241): `model` (from idModel) through
+ * `camera`, rendered `supersample` times larger. A pixel at least half covered takes the ID of the object covering
+ * most of its samples, as 24-bit RGB, opaque, or is clear if that ID is negative; the rest are clear. So it covers what
+ * renderSprite's `smooth` frame of the same meshes covers at alpha 128 or more, and IDs never blend.
+ */
+export function renderIds(model, camera, { width, height, supersample }) {
+  const frame = rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]);
+  const samples = supersample * supersample;
+  const rgba = new Uint8Array(width * height * 4);
+  const counts = new Map();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      counts.clear();
+      let covered = 0;
+      for (let dy = 0; dy < supersample; dy++) {
+        for (let dx = 0; dx < supersample; dx++) {
+          const t = frame.triangle[(y * supersample + dy) * frame.width + x * supersample + dx];
+          if (t < 0) continue;
+          covered++;
+          counts.set(model.ids[t], (counts.get(model.ids[t]) ?? 0) + 1);
+        }
+      }
+      if (covered * 2 < samples) continue;
+      let [best, most] = [0, 0];
+      for (const [id, count] of counts) if (count > most) [best, most] = [id, count];
+      if (best < 0) continue;
+      rgba.set([(best >> 16) & 255, (best >> 8) & 255, best & 255, 255], (y * width + x) * 4);
+    }
+  }
+  return rgba;
+}
+
 /**
  * The edge pass: which pixels of `frame` take the ink outline.
  * - Silhouettes: an empty pixel within `thickness` pixels of the model.
@@ -255,7 +354,7 @@ export function renderSheet(model, style) {
  * With `smooth`, it is box-filtered instead, with no ink, for the app's live pixel-and-ink post-process (#241): each
  * pixel's alpha is the share of its samples the model covers, and its colour is their average.
  */
-export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true, smooth }, ink, radius) {
+export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true, smooth = false }, ink, radius) {
   if (smooth) return smoothSprite(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample);
   const frame = downsample(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample, "nearest");
   const mask = inkMask(frame, outline, DEPTH_STEP * radius);
@@ -267,31 +366,6 @@ export function renderSprite(model, camera, { width, height, supersample, outlin
     const inked = mask[at] && (inner || frame.triangle[at] < 0);
     rgba.set(inked ? inkBytes : frame.colour.subarray(at * 3, at * 3 + 3), at * 4);
     rgba[at * 4 + 3] = 255;
-  }
-  return rgba;
-}
-
-/** A frame `factor` times too big, as RGBA box-filtered over the samples the model covers, with coverage as alpha. */
-function smoothSprite(frame, factor) {
-  const [width, height] = [frame.width / factor, frame.height / factor];
-  const rgba = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let covered = 0;
-      const sum = [0, 0, 0];
-      for (let dy = 0; dy < factor; dy++) {
-        for (let dx = 0; dx < factor; dx++) {
-          const from = (y * factor + dy) * frame.width + x * factor + dx;
-          if (frame.triangle[from] < 0) continue;
-          covered++;
-          for (let c = 0; c < 3; c++) sum[c] += frame.colour[from * 3 + c];
-        }
-      }
-      if (!covered) continue;
-      const at = (y * width + x) * 4;
-      for (let c = 0; c < 3; c++) rgba[at + c] = Math.round(sum[c] / covered);
-      rgba[at + 3] = Math.round((255 * covered) / (factor * factor));
-    }
   }
   return rgba;
 }

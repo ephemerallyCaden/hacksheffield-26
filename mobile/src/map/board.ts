@@ -2,6 +2,7 @@
 // tools/map/demo.mjs imports the board's layout and drawing modules through Node's type stripping, which can't resolve
 // extensionless relative imports, so they import this module for types only.
 import { latLngToCell } from "h3-js";
+import type { GrassClump } from "./grass";
 import { HEX_RESOLUTION } from "./reveal";
 
 /** A box as [west, south, east, north], the order of `GET /api/map`'s `bbox`. */
@@ -30,8 +31,12 @@ export type Atlas = {
   layers: { ground: Record<string, Rect[]>; props: Record<string, Rect[]> };
   edges: Record<string, Rect[]>;
   overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"hint" | "deadzone", Rect[]>>;
+  /** Sprites drawn on their own, each in the same frame with its pivot at `anchor`: `tall-grass` clumps by variant. */
+  sprites?: Record<string, Rect[]>;
   /** The map's parchment, round the board. */
   background?: string;
+  /** The object-ID atlas (design/map/README.md → The object-ID atlas): its image, in this atlas's layout. */
+  ids?: { image: string };
 };
 
 /** A piece along one side of a hex: a height edge (`cliff`, `log`) stacked `drop` steps deep, a bank or a shoreline. */
@@ -63,6 +68,8 @@ export type Board = {
   hexes: BoardHex[];
   /** Board pixels at height 0 from a position: `offset + matrix · (lat − origin.lat, lng − origin.lng)`. */
   geo: { origin: [number, number]; matrix: [[number, number], [number, number]]; offset: [number, number] };
+  /** Clumps of tall grass that part round the player (#241), back to front. */
+  grass?: GrassClump[];
 };
 
 /**

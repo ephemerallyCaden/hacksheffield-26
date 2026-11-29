@@ -18,10 +18,10 @@
     "idle": {
       "fps": 12,
       "loop": true,
-      "pixelsPerMetre": 159.103,
+      "pixelsPerMetre": 166.021,
       "anchor": [
         64,
-        103
+        104
       ],
       "frames": [
         [
@@ -1197,10 +1197,10 @@
     "run": {
       "fps": 20,
       "loop": true,
-      "pixelsPerMetre": 153.365,
+      "pixelsPerMetre": 160.034,
       "anchor": [
         64,
-        102
+        103
       ],
       "frames": [
         [
@@ -1800,10 +1800,10 @@
     "cheer": {
       "fps": 15,
       "loop": false,
-      "pixelsPerMetre": 133.557,
+      "pixelsPerMetre": 139.364,
       "anchor": [
         64,
-        103
+        104
       ],
       "frames": [
         [

@@ -144,7 +144,8 @@
     }
   },
   "render": {
-    "pixelsPerMetre": 230.4,
-    "hexWidth": 128
+    "pixelsPerMetre": 460.8,
+    "hexWidth": 256,
+    "smooth": true
   }
 }
