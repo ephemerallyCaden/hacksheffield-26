@@ -30,9 +30,21 @@ export type QueueStore = {
  */
 export type FlushOutcome = "done" | "offline" | "rejected";
 
+/** A card saved for Interact's live attempt (#481): no flush uploads it until `release`, so that upload is its only one. */
+export type HeldCard = {
+  /** The snapshot as saved: its file kept, at the kept file's URI. */
+  snapshot: QueuedSnapshot;
+  /** Saves the card's new state; it stays held. */
+  save(card: Card): Promise<void>;
+  /** Ends the hold: from now on a flush uploads the card while it's undeveloped. */
+  release(): void;
+};
+
 export type SnapshotQueue = {
-  /** Saves the snapshot as an `undeveloped` card before any network call. */
+  /** Saves the snapshot as an `undeveloped` card before any network call, its file kept first. */
   add(snapshot: QueuedSnapshot): Promise<void>;
+  /** `add`, held for the caller's own upload (Interact, #481): no flush uploads the card until it's released. */
+  hold(snapshot: QueuedSnapshot): Promise<HeldCard>;
   /**
    * Pings `/api/ping` (4 s timeout); if it answers, uploads each card that is still undeveloped in the store by then,
    * one at a time (#464). A 400/413 marks that card `failed`; an upload with no answer ends the flush; a 401 stops
@@ -78,6 +90,11 @@ export function createQueue(deps: {
    * when the file is gone.
    */
   snapshotFile: (uri: string) => SnapshotFile | null;
+  /**
+   * Copies a snapshot being saved out of the cache, which Android may clear, resolving with it at the copy's URI
+   * (current.ts: into the document directory). Without it a snapshot is saved where it is.
+   */
+  keepSnapshot?: (snapshot: QueuedSnapshot) => Promise<QueuedSnapshot>;
 }): SnapshotQueue {
   const { store, client, snapshotFile } = deps;
   const inFlight = new Set<string>();
@@ -114,6 +131,10 @@ export function createQueue(deps: {
   return {
     async add(snapshot) {
       await store.save({ ...snapshot, state: "undeveloped" });
+    },
+
+    async hold() {
+      throw new Error("not implemented");
     },
 
     async flush() {
