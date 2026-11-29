@@ -195,7 +195,7 @@ function church(THREE, kit) {
 
 
 /** A round garden tree, `size` its crown's radius: a short trunk under two or three canopy balls. */
-function tree(THREE, kit, size) {
+export function tree(THREE, kit, size) {
   const group = new THREE.Group();
   group.add(place(kit.cylinder(size * 0.22, size * 0.3, size * 1.3, "cliff", { segments: 5 }), 0, size * 0.65, 0));
   for (let crown = 0; crown < 3; crown++) {

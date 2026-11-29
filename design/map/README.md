@@ -132,6 +132,9 @@ export default function build({ THREE, kit, tile }) {
 grass. `map:demo` renders each variant into the atlas's `sprites[id]`, in the shared frame with the pivot at the
 anchor, so the app can turn it about its base. The board's `grass` lists the clumps on the grass and moor hexes
 (seeded per hex, off the paths); the app leans them away from the player on springs (`mobile/src/map/grass.ts`).
+`props/tree.mjs` is the town's tree (#403): a town hex's trees with no house just in front of them come out of its piece
+into the board's `plants`, each a variant scaled to its size, drawn right after its hex's props and swaying about its
+base in a slow wind with gusts rolling east (`windAngle`); the rest stay baked, so no tree is drawn over a house.
 
 ## The atlas
 
