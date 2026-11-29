@@ -67,7 +67,7 @@ describe("the map's revealed-hex overlay (#16)", () => {
   });
 
   it("lists the tall grass of revealed hexes only, before or after the player by its base (#241)", () => {
-    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0 });
+    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0, id: 0 });
     const grass = [clump("a", 9), clump("b", 15), clump("c", 18)];
     const { grass: drawn } = drawBoard({ ...BOARD, grass }, ATLAS, { revealed: new Set(["a", "b"]), player: { base: 12 } });
     expect(drawn).toEqual({ behind: [grass[0]], front: [grass[1]] });

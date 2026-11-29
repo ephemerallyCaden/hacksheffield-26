@@ -6,7 +6,7 @@ import coverJson from "../../../fixtures/cover/demo.v1.json";
 import terrainJson from "../../../fixtures/terrain/sample.v1.json";
 import walkJson from "../../../fixtures/tracks/demo-walk.json";
 import type { Atlas } from "./board";
-import { grassField, leanTarget, MAX_LEAN, springStep, type Spring } from "./grass";
+import { CLUMP_IDS, grassField, leanTarget, MAX_LEAN, springStep, type Spring } from "./grass";
 import { layoutBoard } from "./layout";
 import { pathPlan, streetSides } from "./plan";
 
@@ -87,5 +87,15 @@ describe("tall grass that parts round the player (#241)", () => {
     }
     expect(grass.map((c) => c.base)).toEqual([...grass.map((c) => c.base)].sort((a, b) => a - b));
     expect(grassField(board, options)).toEqual(grass);
+  });
+
+  it("gives every clump an object ID of its own, past the atlas's, so the post-process inks between clumps", () => {
+    const { grass } = demo();
+    const ids = grass.map((clump) => clump.id);
+    expect(new Set(ids).size).toBe(grass.length);
+    for (const id of ids) {
+      expect(id).toBeGreaterThanOrEqual(CLUMP_IDS);
+      expect(id).toBeLessThan(2 ** 24);
+    }
   });
 });

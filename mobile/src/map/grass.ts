@@ -5,8 +5,14 @@ import type { Board } from "./board";
 
 type Point = [number, number];
 
-/** One clump of tall grass on the board: its base (its pivot) at (`x`, `y`) in board pixels, drawn `scale` times. */
-export type GrassClump = { h3: string; x: number; y: number; base: number; variant: number; scale: number; phase: number };
+/**
+ * One clump of tall grass on the board: its base (its pivot) at (`x`, `y`) in board pixels, drawn `scale` times, and
+ * its object ID for the post-process's ink (design/map/README.md → The object-ID atlas).
+ */
+export type GrassClump = { h3: string; x: number; y: number; base: number; variant: number; scale: number; phase: number; id: number };
+
+/** The first clump's object ID: the clumps' IDs count up from here, past every object in the atlas. */
+export const CLUMP_IDS = 0x800000;
 
 /** A clump's lean about its base, in radians (positive leans right on screen), and how fast it's turning. */
 export type Spring = { angle: number; velocity: number };
@@ -85,6 +91,7 @@ export function grassField(board: Board, options: GrassOptions): GrassClump[] {
         variant: Math.floor(random() * variants),
         scale: Math.round((0.85 + random() * 0.3) * 100) / 100,
         phase: Math.round(random() * 2 * Math.PI * 100) / 100,
+        id: 0,
       });
     }
   }
