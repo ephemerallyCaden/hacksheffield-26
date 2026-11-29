@@ -47,8 +47,11 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * - `frames`: each frame's RGBA pixels, in the same shape (`frames.tiles`, `frames.ground`, `frames.props`,
  *   `frames.edges`);
  * - `problems`: the palette check's problems (AGENTS.md P3), by tile id or edge style.
+ *
+ * `plans` ({ tile, plan } each) are pieces made for particular hexes: each is built from its `plan` and added after
+ * its tile's own variants, in order, as variant `meta.variants + n`. They get no banks.
  */
-export async function renderAtlas(tiles, { map, kitStyle }) {
+export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
   const { hexWidth, pixelsPerMetre, elevation, outline, supersample, step } = map.render;
   const metresPerPixel = 1 / pixelsPerMetre;
   const radius = hexWidth / 2 / pixelsPerMetre;
@@ -56,14 +59,16 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
   for (const tile of tiles) {
     const pieces = [];
     for (let variant = 0; variant < tile.meta.variants; variant++) pieces.push(await buildTile(tile, variant, kitStyle, radius));
-    rows.push({ group: "tiles", id: tile.meta.id, ground: true, pieces });
+    const own = plans.filter((piece) => piece.tile === tile.meta.id);
+    for (const [n, { plan }] of own.entries()) pieces.push(await buildTile(tile, tile.meta.variants + n, kitStyle, radius, plan));
+    rows.push({ group: "tiles", id: tile.meta.id, ground: true, pieces, variants: tile.meta.variants });
   }
   for (const style of EDGE_STYLES) {
     rows.push({ group: "edges", id: style, ground: false, pieces: SIDES.map((_, k) => buildEdge(style, k, kitStyle, radius, step)) });
   }
   // Every land tile variant's bank down to water, in that variant's ground, so its pattern runs on from the hex's.
-  for (const { id, pieces } of rows.filter((row) => row.group === "tiles" && row.id !== WATER)) {
-    for (const [variant, piece] of pieces.entries()) {
+  for (const { id, pieces, variants } of rows.filter((row) => row.group === "tiles" && row.id !== WATER)) {
+    for (const [variant, piece] of pieces.slice(0, variants).entries()) {
       const ground = piece.getObjectByName(GROUND);
       if (!ground) continue;
       const banks = SIDES.map((_, k) => buildBank(id, variant, ground, k, kitStyle, radius, step));
@@ -81,7 +86,8 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
   const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach });
   const { up } = screenAxes(elevation);
   const settings = { width, height, supersample, outline };
-  const border = { ...settings, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
+  // A tile's ground takes ink only on its dashed border: none where a path, a lawn or a square lies on it.
+  const border = { ...settings, inner: false, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
 
   const problems = new Map();
   /** Renders the meshes of `piece` that `keep` picks (all, by default), and notes their palette problems under `id`. */

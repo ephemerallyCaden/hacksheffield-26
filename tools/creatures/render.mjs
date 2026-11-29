@@ -247,11 +247,12 @@ export function renderSheet(model, style) {
  * One sprite frame as RGBA, `width` × `height`: `model` through the orthographic `camera`, rendered `supersample`
  * times larger. By default it is scaled down nearest and ringed with `outline` pixels of `ink` (#rrggbb), and empty
  * pixels are clear. `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way. With
- * `rim(x, y)`, the silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true.
+ * `rim(x, y)`, the silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true. With
+ * `inner: false`, only the silhouette rim is inked: no overlap or crease lines inside the model.
  * With `smooth`, it is box-filtered instead, with no ink, for the app's live pixel-and-ink post-process (#241): each
  * pixel's alpha is the share of its samples the model covers, and its colour is their average.
  */
-export function renderSprite(model, camera, { width, height, supersample, outline, rim, smooth }, ink, radius) {
+export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true, smooth }, ink, radius) {
   if (smooth) return smoothSprite(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample);
   const frame = downsample(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample, "nearest");
   const mask = inkMask(frame, outline, DEPTH_STEP * radius);
@@ -260,7 +261,8 @@ export function renderSprite(model, camera, { width, height, supersample, outlin
   for (let at = 0; at < width * height; at++) {
     if (!mask[at] && frame.triangle[at] < 0) continue;
     if (rim && frame.triangle[at] < 0 && !rim(at % width, Math.floor(at / width))) continue;
-    rgba.set(mask[at] ? inkBytes : frame.colour.subarray(at * 3, at * 3 + 3), at * 4);
+    const inked = mask[at] && (inner || frame.triangle[at] < 0);
+    rgba.set(inked ? inkBytes : frame.colour.subarray(at * 3, at * 3 + 3), at * 4);
     rgba[at * 4 + 3] = 255;
   }
   return rgba;
