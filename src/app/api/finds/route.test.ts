@@ -1,15 +1,26 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
 import { FindResult } from "../../../../contracts/find-result";
+import { HexInfoSample } from "../../../../contracts/hex-info";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
 import * as me from "@/app/api/me/route";
+import { classifySnapshot, type ClassifyOutcome } from "@/server/ai/classify";
 import { loadCatalogue } from "@/server/catalogue";
 import { getOrCreatePlayer, serverDb, type Db } from "@/server/db";
 import { handlePostFind } from "@/server/finds";
 import { resetDb } from "@/server/db/testing";
+
+/** The AI classifier, wrapped so a test can see whether a find asked it and swap its answer (#307). */
+const classifier = vi.hoisted(() => ({ actual: null as unknown as typeof classifySnapshot }));
+vi.mock("@/server/ai/classify", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/ai/classify")>();
+  classifier.actual = actual.classifySnapshot;
+  return { ...actual, classifySnapshot: vi.fn(actual.classifySnapshot) };
+});
+const classifyMock = vi.mocked(classifySnapshot);
 
 const URL_FINDS = "http://127.0.0.1:3000/api/finds";
 const URL_ME = "http://127.0.0.1:3000/api/me";
@@ -229,6 +240,127 @@ describe("Under DEMO_MODE, a find for an unknown marker is a miss (#178)", () =>
     const result = FindResult.parse(await res.json());
     expect(result.status).toBe("local");
     expect(result.local).toMatchObject({ localId: "traffic-cone", name: "Conekin" });
+  });
+});
+
+describe("Trust the detector: a detected species skips the AI (#307)", () => {
+  const DIAMOND = HexInfoSample.parse(
+    JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/rarity/sample.v1.json"), "utf8")),
+  ).find((hex) => hex.h3 === "8919420cbb7ffff")!;
+
+  function failIfCalled(): void {
+    classifyMock.mockImplementation(() => {
+      throw new Error("classifySnapshot must not be called for a detector-placed species marker");
+    });
+  }
+
+  function findRequest(deviceId: string, body: Fields): Request {
+    const form = new FormData();
+    form.set("clientId", body.clientId);
+    form.set("h3", body.h3);
+    form.set("takenAt", body.takenAt);
+    form.set("simulated", String(body.simulated));
+    form.set("marker", body.marker);
+    form.set("snapshot", new Blob([SNAPSHOT], { type: "image/jpeg" }), "snapshot.jpg");
+    return new Request(URL_FINDS, { method: "POST", headers: { "X-Device-Id": deviceId, "X-App-Secret": SECRET }, body: form });
+  }
+
+  beforeEach(() => {
+    classifyMock.mockClear();
+  });
+
+  afterEach(() => {
+    classifyMock.mockImplementation(classifier.actual);
+  });
+
+  test("Given a FindRequest whose marker is a catalogue species id (the \"!\" came from the on-device detector), when it's posted to POST /api/finds, then the server resolves the Local straight from that species and returns local, without calling classifySnapshot", async () => {
+    failIfCalled();
+
+    const res = await postFind(uuid(), fields({ marker: "traffic-cone" }));
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: "traffic-cone", kind: "species", name: "Conekin" });
+    expect(classifyMock).not.toHaveBeenCalled();
+  });
+
+  test('Given a marker that is not a species (a tapped "!", e.g. unknown), then the server still classifies the snapshot with the AI as today (miss, family, screen and people flags)', async () => {
+    for (const marker of ["unknown", "screen", "synthetic-people"]) {
+      classifyMock.mockClear();
+      const res = await postFind(uuid(), fields({ marker }));
+      expect(res.status).toBe(200);
+      expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
+      expect(classifyMock).toHaveBeenCalledTimes(1);
+      expect(classifyMock.mock.calls[0]![1].marker.label).toBe(marker);
+    }
+
+    const catalogue = await loadCatalogue();
+    const family = catalogue.find((entry) => entry.kind === "family")!;
+    classifyMock.mockClear();
+    classifyMock.mockResolvedValueOnce({
+      status: "classified",
+      result: {
+        object: "something odd",
+        speciesId: "none",
+        family: family.family,
+        confidence: 0.6,
+        evidence: "stub answer for a tapped marker",
+        provider: "gemini",
+        isScreen: false,
+        contentFlag: "ok",
+      },
+    } satisfies ClassifyOutcome);
+    const res = await postFind(uuid(), fields({ marker: "unknown" }));
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: family.id, kind: "family" });
+    expect(classifyMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("The tier roll, badges, Waypoints, XP and place line work the same for a trusted find as for a classified one (the place line comes from the hex's sourced facts when there's no AI text)", async () => {
+    const catalogue = await loadCatalogue();
+    const cone = catalogue.find((entry) => entry.kind === "species" && entry.id === "traffic-cone")!;
+    const facts = DIAMOND.placeFacts ?? [];
+    expect(facts.length).toBeGreaterThan(0);
+    const deps = { db, catalogue, seed: 42, now: () => new Date("2026-11-28T14:10:00Z") };
+
+    failIfCalled();
+    const trustedRes = await handlePostFind(
+      findRequest(uuid(), fields({ h3: DIAMOND.h3, marker: "traffic-cone" })),
+      deps,
+    );
+    expect(trustedRes.status).toBe(200);
+    const trusted = FindResult.parse(await trustedRes.json());
+    expect(classifyMock).not.toHaveBeenCalled();
+
+    classifyMock.mockImplementation(async () => ({
+      status: "classified",
+      result: {
+        object: "traffic cone",
+        speciesId: "traffic-cone",
+        family: cone.family,
+        confidence: 0.9,
+        evidence: "stub answer for a tapped marker",
+        provider: "gemini",
+        isScreen: false,
+        contentFlag: "ok",
+      },
+    }));
+    const classifiedRes = await handlePostFind(findRequest(uuid(), fields({ h3: DIAMOND.h3, marker: "unknown" })), deps);
+    expect(classifiedRes.status).toBe(200);
+    const classified = FindResult.parse(await classifiedRes.json());
+    expect(classifyMock).toHaveBeenCalledTimes(1);
+
+    expect(trusted.status).toBe("local");
+    expect(classified.status).toBe("local");
+    const economy = (r: FindResult) => {
+      const { tier, loot, waypoints, xpGained, totalXp, placeLore, stamp } = r.local!;
+      return { tier, loot, waypoints, xpGained, totalXp, placeLore, place: stamp.place };
+    };
+    expect(economy(trusted)).toEqual(economy(classified));
+    expect(trusted.local?.loot.some((item) => item.kind === "badge")).toBe(true);
+    expect(trusted.local?.placeLore).toBe(facts[0]!.text);
   });
 });
 

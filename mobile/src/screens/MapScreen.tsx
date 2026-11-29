@@ -11,6 +11,7 @@ import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
@@ -76,6 +77,8 @@ void session.load();
 
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
+/** When each hint's speech bubble appeared, so a remount (back from AR) doesn't show the bubbles again (#62). */
+let bubbleTimes: BubbleTimes = new Map();
 
 /** Where the adventurer is at `now`, and its sprite frame, on the shipped sheet. */
 const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
@@ -96,7 +99,8 @@ export function MapScreen({ navigate }: Props) {
   const [layers, setLayers] = useState(lastHints);
   const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
   // A speech bubble over each hint and dead-zone hex (MAP-STYLE rule 7), at the top of the hex, drawn crisp over the
-  // post-processed world.
+  // post-processed world. Each shows briefly when its hint first appears on the map, then fades, leaving the hex's wash
+  // over the art (#62).
   const bubbles = useMemo(
     () =>
       board.hexes.flatMap((hex) => {
@@ -123,6 +127,26 @@ export function MapScreen({ navigate }: Props) {
     });
     void loadHints(API, DEMO_BOUNDS).then(show);
   }, []);
+
+  // Once the board is drawn, a hint seen for the first time gets its bubble; each frame while any bubble shows, redraw
+  // only when one of them fades further or goes.
+  const [bubbleOpacity, setBubbleOpacity] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const drawn = Boolean(tiles && figure) && viewport.width > 0;
+  useEffect(() => {
+    if (!drawn) return;
+    bubbleTimes = showBubbles(bubbleTimes, bubbles.map(({ h3 }) => h3), Date.now());
+    let lastKey: string | null = null;
+    let frame = requestAnimationFrame(function tick() {
+      const visible = visibleBubbles(bubbleTimes, Date.now());
+      const key = [...visible].join();
+      if (key !== lastKey) {
+        lastKey = key;
+        setBubbleOpacity((current) => (current.size === 0 && visible.size === 0 ? current : visible));
+      }
+      if (visible.size > 0) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [drawn, bubbles]);
 
   // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
   useEffect(() => {
@@ -264,11 +288,18 @@ export function MapScreen({ navigate }: Props) {
               </View>
               );
             })}
-            {bubbles.map(({ h3, label, x, y }) => (
+            {bubbles.filter(({ h3 }) => bubbleOpacity.has(h3)).map(({ h3, label, x, y }) => (
               <View
                 key={h3}
                 pointerEvents="none"
-                style={[styles.bubbleAt, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL }]}
+                style={[
+                  styles.bubbleAt,
+                  {
+                    opacity: bubbleOpacity.get(h3),
+                    left: offset.x + x * zoom - LABEL_WIDTH / 2,
+                    bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL,
+                  },
+                ]}
               >
                 <View style={styles.bubble}>
                   <Text style={styles.bubbleText}>{label}</Text>
