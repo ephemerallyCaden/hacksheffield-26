@@ -25,6 +25,8 @@ const CATHEDRAL_HEX = "8919420c973ffff";
 const RIVER_HEX = "8919420c903ffff";
 /** The Diamond's hex, where the default walk ends. */
 const DIAMOND_HEX = "8919420cbb7ffff";
+/** Bartolomé House's hex: the default walk's first stir, the stage's first stop (DEMO.md, step 1). */
+const BARTOLOME_HEX = "8919420cbbbffff";
 
 /** What each destination's place badge is named for, in the rarity data the server reads (`src/server/hexes.ts`). */
 const PLACES: Record<string, string> = { cathedral: "Sheffield Cathedral", river: "Nursery Street Pocket Park" };
@@ -156,8 +158,9 @@ afterEach(() => {
 });
 
 describe("demo routes to the Cathedral and the river (#435)", () => {
-  test("Besides the default walk there are two demo routes, Cathedral and River; each is connected along the streets, ends on its destination hex (the Cathedral's, and one on the River Don) and stays on the board", () => {
+  test("Besides the default walk there are the demo routes Bartolomé House (#466), Cathedral and River; each is connected along the streets, ends on its destination hex (Bartolomé House's, the Cathedral's, and one on the River Don) and stays on the board", () => {
     expect(DEMO_ROUTES.map(({ id, name, destination }) => [id, name, destination])).toEqual([
+      ["bartolome", "Bartolomé House", BARTOLOME_HEX],
       ["cathedral", "the Cathedral", CATHEDRAL_HEX],
       ["river", "the river", RIVER_HEX],
     ]);
@@ -313,5 +316,36 @@ describe("demo routes to the Cathedral and the river (#435)", () => {
 
     expect(places).toEqual(pathOf(demoWalk).slice(0, places.length));
     expect(cellOf(session.state().player)).toBe(DIAMOND_HEX);
+  });
+});
+
+describe("Go to Bartolomé House, the demo walk's first stop (#466)", () => {
+  test("Debug has Go to Bartolomé House (a demo route, as in #435), so after an AR crash and relaunch the player is back on the stage hex in one tap and the next find carries that hex", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const saved = new Map<string, string>();
+    /** The app's map session as `current.ts` makes it, over the phone's store, which outlives a relaunch. */
+    const launch = () =>
+      createMapSession({ store: memoryStore(saved), clock: fakeClock(), track: demoWalk, routes: DEMO_ROUTES, seed: SEED });
+
+    // On stage: Walk stops at the first new hex, and AR opens from its stir.
+    const stage = launch();
+    await stage.simulateWalk();
+    expect(stage.state().stirring, "the demo walk's first stop").toBe(BARTOLOME_HEX);
+    stage.answerStir();
+
+    // AR closes by itself, and the app is relaunched.
+    const relaunched = launch();
+    await relaunched.load();
+    await relaunched.goTo(routeOf("bartolome").id);
+
+    expect(relaunched.place(), "the next find carries the stage hex").toEqual({ h3: BARTOLOME_HEX, simulated: true });
+    expect(relaunched.state().stirring, "AR opens directly, not the stirs sheet").toBeNull();
+    expect(RARITY.get(BARTOLOME_HEX)?.placeName, "so the find's place line is Bartolomé House's").toBe("Bartolomé House");
+
+    // Without Debug, the relaunched default walk stops there again too, though it is revealed now: a destination always stirs.
+    const walked = launch();
+    await walked.simulateWalk();
+    expect(walked.state().revealed.has(BARTOLOME_HEX)).toBe(true);
+    expect(walked.state().stirring).toBe(BARTOLOME_HEX);
   });
 });

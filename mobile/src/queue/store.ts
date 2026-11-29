@@ -8,6 +8,8 @@ import type { Card, QueueStore } from "./queue";
 export type CardStore = QueueStore & {
   /** Calls `listener` with every card once they're read, then after each save; returns the function that stops it. */
   watch(listener: (cards: Card[]) => void): () => void;
+  /** Removes every card (#466); resolves with the removed cards. */
+  clear(): Promise<Card[]>;
 };
 
 /** The store key the cards live under, as one JSON array in the order they were first saved. */
@@ -79,6 +81,10 @@ export function createCardStore(kv: KeyValueStore): CardStore {
         (error: unknown) => console.warn(`queue: could not read the saved cards: ${String(error)}`),
       );
       return () => void listeners.delete(listener);
+    },
+
+    async clear() {
+      throw new Error("not implemented");
     },
   };
 }

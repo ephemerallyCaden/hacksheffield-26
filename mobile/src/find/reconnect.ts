@@ -1,3 +1,4 @@
+import type { KeyValueStore } from "../identity";
 import type { Card } from "../queue/queue";
 import type { CardStore } from "../queue/store";
 
@@ -13,6 +14,8 @@ export type ReconnectView =
   | { show: "develop"; print: ReadyPrint };
 
 export type Reconnect = {
+  /** Reads the remembered Later (#466). */
+  load(): Promise<void>;
   /** What to show now; the same object until something changes, for `useSyncExternalStore`. */
   view(): ReconnectView;
   /** Calls `listener` after each change to `view()`; returns the function that stops it. */
@@ -44,7 +47,8 @@ const sheetTitle = (n: number) => `${n} ${n === 1 ? "print" : "prints"} ready to
  * its reveal is marked on the card (`poppedOut`), so it happens once, across restarts too. Later hides the sheet until
  * another print comes back; the journal's Develop now still opens each one.
  */
-export function createReconnect(store: Pick<CardStore, "watch" | "save">): Reconnect {
+export function createReconnect(store: Pick<CardStore, "watch" | "save">, kv?: KeyValueStore): Reconnect {
+  void kv;
   let cards: Card[] = [];
   let busy = false;
   let dismissed = new Set<string>();
@@ -79,6 +83,10 @@ export function createReconnect(store: Pick<CardStore, "watch" | "save">): Recon
   });
 
   return {
+    async load() {
+      throw new Error("not implemented");
+    },
+
     view: () => current,
 
     subscribe(listener) {
