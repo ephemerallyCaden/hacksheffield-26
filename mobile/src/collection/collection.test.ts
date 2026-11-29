@@ -17,6 +17,7 @@ describe("collectionView", () => {
           kind: "species",
           name: "Quackle",
           family: "oddity",
+          tier: "common",
           stamp: { date: "2026-12-01", gridRef: "SK 34 88" },
         },
       ],
