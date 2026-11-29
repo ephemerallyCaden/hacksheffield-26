@@ -1,7 +1,5 @@
 import type { z } from "zod";
-import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-response";
 import { City } from "./city";
-import { ClassifyResult } from "./classify-result";
 import { Cosmetic } from "./cosmetic";
 import { CoverPack } from "./cover";
 import { StreetPack } from "./streets";
@@ -39,7 +37,6 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "loot", schema: Loot },
   { dir: "find-request", schema: FindRequest },
   { dir: "find-result", schema: FindResult },
-  { dir: "classify-result", schema: ClassifyResult },
   { dir: "player-profile", schema: PlayerProfile },
   { dir: "hexinfo", schema: HexInfo },
   { dir: "rarity", schema: HexInfoSample },
@@ -57,7 +54,4 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "tracks", schema: DemoTrack },
   { dir: "leaderboard", schema: Leaderboard },
   { dir: "public-profile", schema: PublicProfile },
-  { dir: "ai/gemini", schema: GeminiInteraction },
-  { dir: "ai/groq", schema: GroqChatCompletion },
-  { dir: "ai/errors", schema: ProviderError },
 ];
