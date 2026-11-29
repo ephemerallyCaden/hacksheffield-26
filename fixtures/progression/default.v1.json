@@ -36,5 +36,10 @@
   "newAreaBonus": 1,
   "levelThresholds": [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000],
   "waypointsPerTier": { "common": 5, "uncommon": 10, "rare": 25, "legendary": 60 },
-  "offGridMultiplier": 2
+  "offGridMultiplier": 2,
+  "localStatus": [
+    { "minAreas": 0, "label": "Newcomer" },
+    { "minAreas": 5, "label": "Sheffield Local" },
+    { "minAreas": 12, "label": "Sheffield Legend" }
+  ]
 }

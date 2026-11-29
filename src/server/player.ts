@@ -4,7 +4,10 @@ import { loadEnv, type EnvSource } from "@/server/env";
 import { isDeviceId } from "../../contracts/device-id";
 
 export type PlayerOptions = {
-  /** The route writes data: also require `X-App-Secret` to match `APP_SHARED_SECRET` (AGENTS.md C6). */
+  /**
+   * Also require `X-App-Secret` to match `APP_SHARED_SECRET` (AGENTS.md C6): every route that writes data, and the
+   * routes that show other players (#370).
+   */
   write?: boolean;
   /** Where `APP_SHARED_SECRET` is read from; defaults to `process.env`. */
   env?: EnvSource;

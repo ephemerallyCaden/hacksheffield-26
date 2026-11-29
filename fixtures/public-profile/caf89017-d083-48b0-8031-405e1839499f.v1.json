@@ -1,0 +1,141 @@
+{
+  "playerId": "caf89017-d083-48b0-8031-405e1839499f",
+  "displayName": "Meersbrook Mo",
+  "level": 6,
+  "title": "Artist-Naturalist",
+  "xp": 823,
+  "localStatus": "Sheffield Local",
+  "localsMet": [
+    {
+      "speciesId": "potted-plant",
+      "name": "Pottle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "plaque",
+      "name": "Memo",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "independent-shopfront",
+      "name": "Corny",
+      "tier": "rare",
+      "timesMet": 4
+    },
+    {
+      "speciesId": "flower-poppy",
+      "name": "Pip",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-art-mural",
+      "name": "Canny",
+      "tier": "common",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "cathedral-angel",
+      "name": "Seraphine",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-plant",
+      "name": "Sprigling",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "oddity",
+      "name": "Oddling",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-daffodil",
+      "name": "Daffy",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-foxglove",
+      "name": "Foxy",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "tree",
+      "name": "Oakley",
+      "tier": "uncommon",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "flower-plant-badge",
+      "name": "Sprigling Badge"
+    },
+    {
+      "id": "plaque-badge",
+      "name": "Memo Badge"
+    },
+    {
+      "id": "independent-shopfront-badge",
+      "name": "Corny Badge"
+    },
+    {
+      "id": "street-art-mural-badge",
+      "name": "Canny Badge"
+    },
+    {
+      "id": "statue-monument-badge",
+      "name": "Bustle Badge"
+    },
+    {
+      "id": "oddity-badge",
+      "name": "Oddling Badge"
+    },
+    {
+      "id": "tree-badge",
+      "name": "Oakley Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "8719420cbffffff",
+      "name": "Weston Park and the Diamond",
+      "finds": 4
+    },
+    {
+      "h3": "8719420c8ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719423b6ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871942761ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719420ccffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942395ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719423b3ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942765ffffff",
+      "finds": 1
+    }
+  ]
+}

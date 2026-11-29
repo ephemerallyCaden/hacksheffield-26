@@ -43,5 +43,17 @@ export const Progression = z.strictObject({
   waypointsPerTier: z.record(Tier, z.number().int().positive()),
   /** Phase 3: the multiplier on Waypoints for an Off the Grid find. */
   offGridMultiplier: z.number().int().min(1),
+  /**
+   * Social (#370): a player's local status, from the res-7 areas they've met Locals in. Each label holds from its
+   * `minAreas` up to the next one's, starting at 0 areas.
+   */
+  localStatus: z
+    .array(z.strictObject({ minAreas: z.number().int().min(0), label: z.string().min(1) }))
+    .min(1)
+    .refine((statuses) => statuses[0]?.minAreas === 0, "the first status starts at 0 areas")
+    .refine(
+      (statuses) => statuses.every((status, i) => i === 0 || status.minAreas > statuses[i - 1]!.minAreas),
+      "statuses ascend by minAreas",
+    ),
 });
 export type Progression = z.infer<typeof Progression>;
