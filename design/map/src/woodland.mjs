@@ -1,5 +1,5 @@
 // Starter tile: olive ground under clumps of round trees whose canopies spill over the hex edges.
-export const meta = { id: "woodland", name: "Woodland", variants: 3, edge: "log" };
+export const meta = { id: "woodland", name: "Woodland", variants: 3, edge: "rise" };
 
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();

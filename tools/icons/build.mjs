@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the app's loot icons, family badges and card sprites from the catalogue (#38). Deterministic: no randomness.
+// Builds the app's family badge icons and card sprites from the catalogue (#38). Deterministic: no randomness.
 //
 //   node tools/icons/build.mjs          icons, the contact sheet and the card sprites
 //   node tools/icons/build.mjs icons    32 px icons → mobile/assets/icons/, plus mobile/assets/icons/_contact.png
@@ -24,11 +24,13 @@ const paths = {
 };
 const rel = (file) => path.relative(root, file);
 
-/** Every icon the catalogue needs, per family: its badge (named as src/server/loot.ts names it). */
+/** Badge designs shipped for catalogue families, in catalogue order. */
 function iconTargets(catalogue) {
   return catalogue
     .filter((entry) => entry.kind === "family")
-    .map((family) => [{ id: `${family.family}-badge`, icon: `icons/${family.family}-badge.png` }]);
+    .map(({ family }) => `${family}-badge`)
+    .filter((id) => Object.hasOwn(DESIGNS, id))
+    .map((id) => ({ id, icon: `icons/${id}.png` }));
 }
 
 const CELL = 4; // contact-sheet scale
@@ -62,27 +64,18 @@ function contactSheet(rows, size) {
 
 function buildIcons(catalogue, style) {
   const size = 32;
-  const missing = [];
-  const rows = iconTargets(catalogue).map((family) =>
-    family.flatMap((target) => {
-      const design = DESIGNS[target.id];
-      if (!design) {
-        missing.push(`${target.icon} (no design named ${target.id} in tools/icons/designs.mjs)`);
-        return [];
-      }
-      const rgba = design(style.palette).render();
-      const file = path.join(paths.assets, target.icon);
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, encodeRgbaPng(size, size, rgba));
-      const lone = lonePixels(rgba, size, style.palette.ink);
-      console.log(`${rel(file).padEnd(48)} ${lone.length ? `WARN lone pixels at ${lone.join(" ")}` : "ok"}`);
-      return [{ ...target, rgba }];
-    }),
-  );
+  const rows = iconTargets(catalogue).map((target) => {
+    const rgba = DESIGNS[target.id](style.palette).render();
+    const file = path.join(paths.assets, target.icon);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, encodeRgbaPng(size, size, rgba));
+    const lone = lonePixels(rgba, size, style.palette.ink);
+    console.log(`${rel(file).padEnd(48)} ${lone.length ? `WARN lone pixels at ${lone.join(" ")}` : "ok"}`);
+    return [{ ...target, rgba }];
+  });
   const sheet = path.join(paths.assets, "icons/_contact.png");
   writeFileSync(sheet, contactSheet(rows, size));
   console.log(`${rel(sheet)}: ${rows.flat().length} icons at ${CELL}×`);
-  return missing;
 }
 
 async function buildCards(catalogue, style) {
@@ -124,9 +117,7 @@ if (!["all", "icons", "cards"].includes(what)) {
 }
 const catalogue = JSON.parse(readFileSync(paths.catalogue, "utf8"));
 const style = loadStyle(paths.style);
-const missing = [
-  ...(what === "cards" ? [] : buildIcons(catalogue, style)),
-  ...(what === "icons" ? [] : await buildCards(catalogue, style)),
-];
+if (what !== "cards") buildIcons(catalogue, style);
+const missing = what === "icons" ? [] : await buildCards(catalogue, style);
 for (const line of missing) console.error(`MISSING ${line}`);
 process.exit(missing.length ? 1 : 0);

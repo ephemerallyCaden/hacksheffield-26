@@ -54,7 +54,7 @@ function snapshotDir(env: EnvSource): string {
   return path.resolve(loadEnv(env).SNAPSHOT_DIR ?? DEFAULT_SNAPSHOT_DIR);
 }
 
-/** Results stored before #230 list `item` loot, which Waypoints replaced; those entries are dropped, anything else still has to match. */
+/** The #247 migration cleans the loot table only; replays of pre-#230 finds still need their stored `item` loot removed. */
 function withoutLegacyItems(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const local = (raw as { local?: unknown }).local;
@@ -100,9 +100,12 @@ function forcedTier(env: EnvSource, localId: string): Tier | null {
   return null;
 }
 
-/** The species a detector-placed "!" names, trusted without asking the AI (#307); null for a tapped "!". */
-function detectedSpecies(marker: string, catalogue: LocalCatalogue): CatalogueEntry | null {
-  return catalogue.find((entry) => entry.kind === "species" && entry.id === marker) ?? null;
+/**
+ * The species or family a detector-placed "!" names (a family such as `church-chapel` for the Cathedral, #310),
+ * trusted without asking the AI (#307); null for any other marker. Never a unique: where one lives is server-only.
+ */
+function detectedLocal(marker: string, catalogue: LocalCatalogue): CatalogueEntry | null {
+  return catalogue.find((entry) => (entry.kind === "species" || entry.kind === "family") && entry.id === marker) ?? null;
 }
 
 type ParsedFind = { request: FindRequest; snapshot: Blob };
@@ -234,7 +237,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
 
   const hex = await getHexInfo(request.h3, { env });
   const placeFacts = hex.placeFacts ?? [];
-  let local = detectedSpecies(request.marker, catalogue);
+  let local = detectedLocal(request.marker, catalogue);
   let modelLore: string | undefined;
   if (!local) {
     const outcome = await classifySnapshot(

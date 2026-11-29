@@ -1,13 +1,13 @@
 import shippedCatalogue from "../../../catalogue/locals.v1.json";
 import { LocalCatalogue } from "../../../contracts/local-catalogue";
 import type { ProfileError, ProfileFetch } from "../api/me";
+import { buildBadges, type BadgeCard } from "../journal/badges";
 import { buildJournal, type Journal } from "../journal/journal";
 
-/** What the field journal screen shows. `empty` still carries the journal, so a new player sees every silhouette. */
+/** What the field journal screen shows. `empty` still carries the journal and badges, so a new player sees every silhouette and every badge to earn. */
 export type CollectionState =
   | { status: "loading" }
-  | { status: "empty"; journal: Journal }
-  | { status: "ready"; journal: Journal }
+  | { status: "empty" | "ready"; journal: Journal; badges: BadgeCard[] }
   | { status: "error"; message: string };
 
 export type CollectionAction = { type: "settled"; result: ProfileFetch } | { type: "retry" };
@@ -35,7 +35,7 @@ export function collectionReducer(state: CollectionState, action: CollectionActi
       if (result.kind !== "profile") return { status: "error", message: ERROR_MESSAGES[result.kind] };
       const journal = buildJournal(catalogue, result.profile);
       const nothingYet = result.profile.locals.length === 0 && journal.badges.length === 0;
-      return { status: nothingYet ? "empty" : "ready", journal };
+      return { status: nothingYet ? "empty" : "ready", journal, badges: buildBadges(catalogue, result.profile) };
     }
     default:
       return state;

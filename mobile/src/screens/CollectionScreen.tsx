@@ -1,9 +1,10 @@
-import React, { useEffect, useReducer, type ReactNode } from "react";
+import React, { useEffect, useReducer, useState, type ReactNode } from "react";
 import Storage from "expo-sqlite/kv-store";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
 import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
+import type { BadgeCard } from "../journal/badges";
 import type { Journal, JournalEntry } from "../journal/journal";
 import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
@@ -12,11 +13,14 @@ import { useInsets } from "../ui/insets";
 import { Loading } from "../ui/Loading";
 import { Paper } from "../ui/Paper";
 import { Print } from "../ui/Print";
+import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { localSprite } from "../ui/sprites";
 import { EmptyJournal } from "../ui/states";
 import { Figures, UiText } from "../ui/Text";
+import { Texture } from "../ui/Texture";
 import { color, layout, size, space, tier as tiers } from "../ui/theme";
+import { tierLook } from "../ui/tier";
 
 type Props = { navigate: Navigate };
 
@@ -35,9 +39,10 @@ const UNMET_OPACITY = 0.1;
 const unsprited = [...new Set(catalogue.map((entry) => entry.sprite))].filter((sprite) => !localSprite(sprite));
 if (unsprited.length > 0) console.log(`field journal: no card sprite for ${unsprited.join(", ")}; drawing a placeholder`);
 
-/** The field journal: every Local in the catalogue, met or a silhouette, by family, then the player's badges. From `GET /api/me`. */
+/** The field journal: every Local in the catalogue, met or a silhouette, by family, then every badge, earned or empty. From `GET /api/me`. */
 export function CollectionScreen({ navigate }: Props) {
   const [state, dispatch] = useReducer(collectionReducer, initialCollection);
+  const [badge, setBadge] = useState<BadgeCard>();
   const backToMap = () => navigate({ type: "backToMap" });
   const { bottom } = useInsets();
 
@@ -52,7 +57,8 @@ export function CollectionScreen({ navigate }: Props) {
     };
   }, [state.status]);
 
-  const journal = state.status === "ready" || state.status === "empty" ? state.journal : undefined;
+  const opened = state.status === "ready" || state.status === "empty" ? state : undefined;
+  const journal = opened?.journal;
   const met = journal?.families.reduce((sum, family) => sum + family.met, 0) ?? 0;
   const total = journal?.families.reduce((sum, family) => sum + family.total, 0) ?? 0;
 
@@ -67,13 +73,17 @@ export function CollectionScreen({ navigate }: Props) {
 
       {state.status === "loading" && <Loading label="Opening your journal…" />}
 
-      {journal && (
+      {opened && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          <JournalPages journal={journal} />
+          <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />
         </ScrollView>
       )}
 
-      {state.status === "empty" && <EmptyJournal onNotNow={backToMap} onExplore={backToMap} />}
+      {badge ? (
+        <BadgeSheet key={badge.id} badge={badge} onClose={() => setBadge(undefined)} />
+      ) : (
+        state.status === "empty" && <EmptyJournal onNotNow={backToMap} onExplore={backToMap} />
+      )}
 
       {state.status === "error" && (
         <View style={styles.error}>
@@ -84,7 +94,10 @@ export function CollectionScreen({ navigate }: Props) {
   );
 }
 
-function JournalPages({ journal }: { journal: Journal }) {
+type PagesProps = { journal: Journal; badges: BadgeCard[]; onBadge: (badge: BadgeCard) => void };
+
+/** Memoised, so opening or closing a badge's sheet doesn't redraw every page. */
+const JournalPages = React.memo(function JournalPages({ journal, badges, onBadge }: PagesProps) {
   return (
     <>
       {journal.waypoints !== undefined && (
@@ -103,11 +116,11 @@ function JournalPages({ journal }: { journal: Journal }) {
           ))}
         </React.Fragment>
       ))}
-      <Rows title="Badges" rows={journal.badges.map((badge) => ({ key: badge.id, name: badge.name }))} />
+      <Badges badges={badges} onBadge={onBadge} />
       {journal.cosmetics && <Rows title="Cosmetics" rows={journal.cosmetics.map((id) => ({ key: id, name: id }))} />}
     </>
   );
-}
+});
 
 function SectionHead({ title, measure, label }: { title: string; measure: string; label?: string }) {
   return (
@@ -120,16 +133,21 @@ function SectionHead({ title, measure, label }: { title: string; measure: string
   );
 }
 
-/** A met Local as a print on its tier's sky, with how often it was met, its tier, lore, its line about the place and where it was met. */
+/**
+ * A met Local as a print on its tier's sky, outlined in its tier's border, with how often it was met, its tier, lore, its
+ * line about the place and where it was met.
+ */
 function Entry({ entry }: { entry: JournalEntry }) {
   if (entry.status === "unmet") return <Silhouette sprite={entry.sprite} />;
   const { name: tierName, sky } = tiers[entry.tier];
   const label = `${entry.name}${entry.count ? `, met ${entry.count}` : ""}, ${tierName}. ${entry.lore} Met ${entry.stamp}`;
   return (
     <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={label}>
-      <Print size={WELL} sky={sky}>
-        <Portrait sprite={entry.sprite} />
-      </Print>
+      <View style={styles.printAt}>
+        <Print size={WELL} sky={sky} outline={tierLook(entry.tier).border}>
+          <Portrait sprite={entry.sprite} />
+        </Print>
+      </View>
       <View style={styles.entryText}>
         <View style={styles.entryHead}>
           <UiText variant="title">{entry.name}</UiText>
@@ -171,7 +189,7 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
 
-/** Badges or cosmetics as hand-ruled rows. */
+/** Cosmetics as hand-ruled rows. */
 function Rows({ title, rows }: { title: string; rows: { key: string; name: string }[] }) {
   return (
     <>
@@ -183,6 +201,52 @@ function Rows({ title, rows }: { title: string; rows: { key: string; name: strin
         </Ruled>
       ))}
     </>
+  );
+}
+
+/** Every badge as a hand-ruled row, earned or empty. A tap opens its sheet. */
+function Badges({ badges, onBadge }: { badges: BadgeCard[]; onBadge: (badge: BadgeCard) => void }) {
+  const earned = badges.filter((badge) => badge.status === "earned").length;
+  return (
+    <>
+      <SectionHead title="Badges" measure={`${earned} / ${badges.length}`} label={`${earned} of ${badges.length} earned`} />
+      {badges.map((badge, i) => {
+        const held = badge.status === "earned";
+        return (
+          <Pressable
+            key={badge.id}
+            onPress={() => onBadge(badge)}
+            accessibilityRole="button"
+            accessibilityLabel={`${badge.name}, ${held ? "earned" : "not earned yet"}`}
+            accessibilityHint={held ? "Shows when and where you earned it" : "Shows how to earn it"}
+          >
+            {({ pressed }) => (
+              <Ruled last={i === badges.length - 1} seed={badge.id}>
+                {pressed && <Texture name="hatch" />}
+                <UiText variant={held ? "bodyStrong" : "body"}>{badge.name}</UiText>
+                <UiText variant="label" style={styles.measure}>
+                  {held ? "Earned" : "Not yet"}
+                </UiText>
+              </Ruled>
+            )}
+          </Pressable>
+        );
+      })}
+    </>
+  );
+}
+
+/** A tapped badge: how to earn it and the player's progress, or what earned it, when and where. */
+function BadgeSheet({ badge, onClose }: { badge: BadgeCard; onClose: () => void }) {
+  const [body, line] = badge.status === "empty" ? [badge.hint, badge.progress] : [badge.earned, badge.stamp];
+  return (
+    <Sheet title={badge.name} body={body} primary={{ label: "Got it", onPress: onClose }}>
+      {line && (
+        <Figures variant="label" style={styles.badgeLine}>
+          {line}
+        </Figures>
+      )}
+    </Sheet>
   );
 }
 
@@ -203,9 +267,11 @@ const styles = StyleSheet.create({
   entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
   entryText: { flex: 1, gap: space.xs },
   entryHead: { flexDirection: "row", alignItems: "baseline", gap: space.md },
+  printAt: { alignSelf: "flex-start" },
   silhouette: { width: WELL + 2 * space.md, height: WELL, alignItems: "center", justifyContent: "flex-end" },
   local: { width: WELL, height: WELL },
   placeholder: { borderRadius: WELL / 2, backgroundColor: color.paperDim },
   row: { flexDirection: "row", alignItems: "baseline", gap: space.md, minHeight: size.touchMin, paddingVertical: 13 },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
+  badgeLine: { marginTop: space.md },
 });

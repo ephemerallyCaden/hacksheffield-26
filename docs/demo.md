@@ -59,8 +59,12 @@ The app always calls `http://127.0.0.1:3000` on the phone; `adb reverse` points 
 
 Check: in the app, **Map → Debug → Check server** says "Server responded."
 
+## Before you go on stage
+- **Fresh app process:** force-stop and relaunch Locals right before the demo (`adb shell am force-stop com.locals.mobile`, then open it), and clear background apps. On the S24, repeated AR opens in one process can tip ARCore into a sudden out-of-memory abort (#365). If AR ever closes by itself, just relaunch.
+- Stop any `adb`/`uiautomator` polling on the phone while presenting.
+
 ## Reset between runs
-A second Interact on the same Local in the same hex from the same phone answers "You've already met this one here".
+A second Interact on the same Local pops it out again with "Met ×2" (#305); it drops no new badge and pays no Waypoints.
 - **Fixtures, in-memory database**: stop the server (Ctrl-C) and start it again.
 - **Real database**: restarting doesn't clear it. Clear the app's data (Settings → Apps → Locals → Storage → Clear storage, or `adb shell pm clear com.locals.mobile`); the phone gets a new device id, so a new player.
 - **The map**: **Map → Debug → Forget revealed hexes**, so **Simulate walk** reveals the demo walk again. Clearing the app's data does this too.

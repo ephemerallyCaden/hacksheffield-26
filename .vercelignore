@@ -1,0 +1,6 @@
+.sandboxes
+.git
+mobile/node_modules
+mobile/android
+mobile/.expo
+design/moodboard
