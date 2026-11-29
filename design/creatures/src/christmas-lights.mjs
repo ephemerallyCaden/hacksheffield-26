@@ -6,6 +6,9 @@ export const meta = {
   notes: "Excitable, festive and flickery: no ball at all, just an airy, rounded tangle of looping dark-indigo wire you can see through, knotted all the way through the middle, studded with glowing red, yellow, green, sky and pink bulbs on little sockets (a few glowing from deep inside), two big warm bulbs at the front for eyes above a cream smile bent into the wire, and two wire loops dropping down for stubby legs.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The tangle: a rounded cloud of wire loops round this centre, `radius` across and squashed a little in height. */
 const TANGLE = { y: 0.28, radius: 0.165, squash: 0.94 };
 /**

@@ -270,12 +270,12 @@ export function renderSheet(model, style) {
 
 /**
  * One sprite frame as RGBA, `width` × `height`: `model` through the orthographic `camera`, rendered `supersample`
- * times larger, scaled down nearest and ringed with `outline` pixels of `ink` (#rrggbb). Empty pixels are clear.
- * `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way. With `rim(x, y)`, the
- * silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true. With `inner: false`, only the
- * silhouette rim is inked: no overlap or crease lines inside the model. With `smooth`, the frame is antialiased instead
- * and takes no ink at all (a post-process adds the pixels and the ink, #241): each pixel's colour is the mean of the
- * samples the model covers, and its alpha the share it covers.
+ * times larger. By default it is scaled down nearest and ringed with `outline` pixels of `ink` (#rrggbb), and empty
+ * pixels are clear. `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way. With
+ * `rim(x, y)`, the silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true. With
+ * `inner: false`, only the silhouette rim is inked: no overlap or crease lines inside the model.
+ * With `smooth`, it is box-filtered instead, with no ink, for the app's live pixel-and-ink post-process (#241): each
+ * pixel's alpha is the share of its samples the model covers, and its colour is their average.
  */
 export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true, smooth = false }, ink, radius) {
   if (smooth) return smoothSprite(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample);

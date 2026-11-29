@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T02:40:43+00:00",
+  "title": "Design System: Off the Grid (name TBD)",
+  "extensions": {
+    "colorMeta": {
+      "safelight-amber": {
+        "role": "primary",
+        "displayName": "Safelight Amber",
+        "canonical": "#f2b33d",
+        "tonalRamp": [
+          "#3d2a06",
+          "#5e420c",
+          "#8a6110",
+          "#c98512",
+          "#f2b33d",
+          "#f6c96f",
+          "#f9dea3",
+          "#fdf1d6"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Fibre Paper",
+        "canonical": "#f2ede4",
+        "tonalRamp": [
+          "#2b2822",
+          "#4a453c",
+          "#6d665a",
+          "#958c7d",
+          "#bdb4a4",
+          "#e4dccd",
+          "#f2ede4",
+          "#fbf9f4"
+        ]
+      },
+      "paper-bright": {
+        "role": "neutral",
+        "displayName": "Print White",
+        "canonical": "#fbf9f4",
+        "tonalRamp": [
+          "#2c2a26",
+          "#4b4842",
+          "#6e6a62",
+          "#96918a",
+          "#beb9b0",
+          "#e2ded5",
+          "#f2efe8",
+          "#fbf9f4"
+        ]
+      },
+      "paper-dim": {
+        "role": "neutral",
+        "displayName": "Dim Paper",
+        "canonical": "#e4dccd",
+        "tonalRamp": [
+          "#29251e",
+          "#463f34",
+          "#675d4e",
+          "#8d8270",
+          "#b4a995",
+          "#d4cab8",
+          "#e4dccd",
+          "#f2ede4"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Silver Ink",
+        "canonical": "#1e1b17",
+        "tonalRamp": [
+          "#1e1b17",
+          "#2f2b25",
+          "#423d35",
+          "#504a43",
+          "#6e675e",
+          "#8f877c",
+          "#b3aba0",
+          "#d8d1c6"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Pencil",
+        "canonical": "#504a43",
+        "tonalRamp": [
+          "#1e1b17",
+          "#332f2a",
+          "#504a43",
+          "#6b645b",
+          "#8a8378",
+          "#aaa397",
+          "#cbc4b8",
+          "#e9e3d9"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Ruled Line",
+        "canonical": "#cfc6b6",
+        "tonalRamp": [
+          "#2a261f",
+          "#4a443a",
+          "#6d6557",
+          "#928979",
+          "#b2a998",
+          "#cfc6b6",
+          "#e2dbcf",
+          "#f2ede4"
+        ]
+      },
+      "grid-ink-cyan": {
+        "role": "neutral",
+        "displayName": "Grid Ink (cyan), paper not accent",
+        "canonical": "#62b2be",
+        "tonalRamp": [
+          "#0f2b2f",
+          "#1b4a51",
+          "#2b6b75",
+          "#3f8e99",
+          "#62b2be",
+          "#8cc8d1",
+          "#b8dee3",
+          "#e2f2f4"
+        ]
+      },
+      "grid-ink-teal": {
+        "role": "neutral",
+        "displayName": "Grid Ink (teal), paper not accent",
+        "canonical": "#46968c",
+        "tonalRamp": [
+          "#0d2623",
+          "#17413c",
+          "#235f57",
+          "#337c72",
+          "#46968c",
+          "#74b3ab",
+          "#a7d0ca",
+          "#dbede9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "A Local's name on loot; Level N on level-up."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sheet titles; the new title on level-up."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page section titles (HUD 19 sp and app bar 24 sp are variants)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prompts, lore, copy."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Emphasis inside body."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Key labels, tiers, row ends."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Sub-lines, XP words, token kinds."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Numerals only, tabular: levels, XP, counts, numbers, times, grid refs."
+      },
+      "figure-small": {
+        "displayName": "Figure Small",
+        "purpose": "Small numerals: tile numbers, status bar, captions."
+      },
+      "figure-large": {
+        "displayName": "Figure Large",
+        "purpose": "Large numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-edge",
+        "value": "border-top: 2px solid #1e1b17 (ink filter); box-shadow: none",
+        "purpose": "The sheet's only elevation: an inked top edge."
+      },
+      {
+        "name": "print-crosshatch",
+        "value": "crosshatch.png 48dp tile, inset 8px -8px -8px 8px, opacity 0.85",
+        "purpose": "The only shadow: a cross-hatched band offset 8 dp down and right under prints and cards (4 dp on small prints)."
+      },
+      {
+        "name": "pressed-hatch",
+        "value": "hatch.png 48dp tile as fill",
+        "purpose": "Pressed keys, quiet pills, text buttons, journal tiles."
+      },
+      {
+        "name": "tier-glow",
+        "value": "0 0 0 3px <glow>, 0 0 0 9px <glow @35%>",
+        "purpose": "World only: hard rings under a Local in AR, never bloom."
+      }
+    ],
+    "motion": [
+      {
+        "name": "quick",
+        "value": "200ms",
+        "purpose": "Presses, swaps; reduce-motion pop-out (scale 0.9 to 1)."
+      },
+      {
+        "name": "base",
+        "value": "400ms",
+        "purpose": "Rise and settle."
+      },
+      {
+        "name": "develop",
+        "value": "1200ms",
+        "purpose": "The develop: latent to silver over 60%, then colour from the subject out."
+      },
+      {
+        "name": "develop-wait",
+        "value": "2400ms",
+        "purpose": "Waiting for the server: breathe between latent and light silver."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "The one ease for everything that arrives."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.6, 0, 0.8, 0.2)",
+        "purpose": "Leaving only."
+      },
+      {
+        "name": "reduce-motion",
+        "value": "loops stop on first frame; one-shots jump to end",
+        "purpose": "System reduce-motion honoured everywhere."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "412dp x 915dp (DPR 2.625), portrait only"
+      }
+    ],
+    "textures": [
+      {
+        "name": "grid",
+        "file": "kit/assets/grid.png",
+        "tileDp": 128,
+        "purpose": "Graph paper on page grounds and the map."
+      },
+      {
+        "name": "grid-quiet",
+        "file": "kit/assets/grid-quiet.png",
+        "tileDp": 128,
+        "purpose": "Reading pages."
+      },
+      {
+        "name": "grain",
+        "file": "kit/assets/grain.png",
+        "tileDp": 256,
+        "purpose": "Paper grain under everything paper."
+      },
+      {
+        "name": "hatch",
+        "file": "kit/assets/hatch.png",
+        "tileDp": 48,
+        "purpose": "Pressed fills."
+      },
+      {
+        "name": "crosshatch",
+        "file": "kit/assets/crosshatch.png",
+        "tileDp": 48,
+        "purpose": "The shadow band."
+      }
+    ],
+    "reactNative": {
+      "tokens": "import tokens from design/ui/tokens.json in mobile theme.ts; sizes dp, type sp.",
+      "strokes": "Hand-inked outlines, rings, rules and icons as pre-drawn wobbly react-native-svg paths; never on text.",
+      "textures": "Tiles drawn at 3 px per dp; set tile size in dp with resizeMode repeat so they never upscale.",
+      "fonts": "One fontFamily per static weight (tokens.font).",
+      "touch": "48 dp minimum targets.",
+      "motion": "Respect AccessibilityInfo reduce motion as specified."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action: ink pill, paper words, 56 dp.",
+      "html": "<button class=\"ds-pill\">Got it</button>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:156px;padding:0 28px;border:0;border-radius:999px;background:#1e1b17;color:#f2ede4;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:800;font-size:17px;letter-spacing:0.01em;cursor:pointer;transition:transform 200ms cubic-bezier(0.2,0.8,0.2,1)}.ds-pill:active{transform:scale(0.97)}.ds-pill:focus-visible{outline:3px solid #1e1b17;outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Pill",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "The quiet sibling: 2 dp ink outline, hatched when pressed.",
+      "html": "<button class=\"ds-pill-quiet\">Next</button>",
+      "css": ".ds-pill-quiet{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 2px #1e1b17;color:#1e1b17;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:800;font-size:17px;cursor:pointer;transition:transform 200ms cubic-bezier(0.2,0.8,0.2,1)}.ds-pill-quiet:active{transform:scale(0.97);background:repeating-linear-gradient(135deg,rgba(30,27,23,0.35) 0 1.5px,transparent 1.5px 6px)}.ds-pill-quiet:focus-visible{outline:3px solid #1e1b17;outline-offset:3px}"
+    },
+    {
+      "name": "Not Yet (disabled)",
+      "kind": "button",
+      "refersTo": "button-disabled",
+      "description": "Disabled reads as 'not yet': dashed pencil outline, pencil words.",
+      "html": "<button class=\"ds-pill-off\" aria-disabled=\"true\">Not yet</button>",
+      "css": ".ds-pill-off{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:156px;padding:0 28px;border:0;border-radius:999px;background:transparent;outline:2px dashed #504a43;outline-offset:-2px;color:#504a43;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:600;font-size:17px;cursor:default}"
+    },
+    {
+      "name": "Map Disc",
+      "kind": "custom",
+      "refersTo": "disc",
+      "description": "The 88 dp round map primary; Walk at rest, Open AR (amber wake ring) after something stirs.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-disc\">Walk</button><button class=\"ds-disc ds-disc--awake\">Open AR</button></div>",
+      "css": ".ds-row{display:flex;gap:32px;padding:12px}.ds-disc{position:relative;width:88px;height:88px;border:0;border-radius:50%;background:#1e1b17;color:#f2ede4;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:800;font-size:16px;cursor:pointer;transition:transform 200ms cubic-bezier(0.2,0.8,0.2,1)}.ds-disc:active{transform:scale(0.95)}.ds-disc:focus-visible{outline:3px solid #1e1b17;outline-offset:3px}.ds-disc--awake::after{content:'';position:absolute;inset:-8px;border-radius:50%;box-shadow:inset 0 0 0 3px #f2b33d}"
+    },
+    {
+      "name": "Key",
+      "kind": "button",
+      "refersTo": "key",
+      "description": "A 56 dp paper ring with its label underneath; the column is the target.",
+      "html": "<button class=\"ds-key\"><span class=\"ds-key__ring\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z\"/><path d=\"M5 17a3 3 0 0 1 3-3h10.5\"/><path d=\"M9 8.5h5.5\"/></svg></span>Journal</button>",
+      "css": ".ds-key{display:inline-flex;flex-direction:column;align-items:center;gap:6px;min-width:72px;padding:4px 0;border:0;background:none;color:#1e1b17;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:600;font-size:15px;cursor:pointer}.ds-key__ring{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#f2ede4;box-shadow:inset 0 0 0 2px #1e1b17;transition:transform 200ms cubic-bezier(0.2,0.8,0.2,1)}.ds-key:active .ds-key__ring{transform:scale(0.94);background:repeating-linear-gradient(135deg,rgba(30,27,23,0.35) 0 1.5px,#f2ede4 1.5px 6px)}.ds-key:focus-visible{outline:3px solid #1e1b17;outline-offset:3px}"
+    },
+    {
+      "name": "Chip and Tag",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Chip: one status, never a button. Tag: the only filled label, amber with ink, meaning just now.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\"><b>2</b> to develop</span><span class=\"ds-tag\">New</span></div>",
+      "css": ".ds-chips{display:flex;gap:12px;align-items:center;padding:8px;background:#f2ede4}.ds-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(242,237,228,0.94);box-shadow:inset 0 0 0 1.5px #1e1b17;color:#1e1b17;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:600;font-size:14px}.ds-chip b{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-weight:500}.ds-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#f2b33d;box-shadow:0 0 0 1.5px #1e1b17;color:#1e1b17;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:800;font-size:13px}"
+    },
+    {
+      "name": "Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Plain paper cut-out over the map: inked top edge, no shadow.",
+      "html": "<section class=\"ds-sheet\"><h3>Something stirs here</h3><p>Locals live in the things around you.</p></section>",
+      "css": ".ds-sheet{padding:20px 20px 40px;border-radius:28px 28px 0 0;border-top:2px solid #1e1b17;background:#f2ede4;color:#1e1b17;text-align:center;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif}.ds-sheet h3{margin:0;font-weight:800;font-size:28px;line-height:34px}.ds-sheet p{margin:6px 0 0;font-size:17px;line-height:25px}"
+    },
+    {
+      "name": "Print",
+      "kind": "card",
+      "refersTo": "print",
+      "description": "The snapshot as a fibre print: even white border, inked outline, cross-hatched band offset 8 dp.",
+      "html": "<figure class=\"ds-print\"><div class=\"ds-print__well\"></div><figcaption><span>Conekin</span><b>001</b></figcaption></figure>",
+      "css": ".ds-print{position:relative;display:inline-block;margin:8px 16px 16px 8px;padding:12px;border-radius:4px;background:#fbf9f4;box-shadow:inset 0 0 0 1.5px #1e1b17}.ds-print::after{content:'';position:absolute;inset:8px -8px -8px 8px;z-index:-1;border-radius:4px;background:repeating-linear-gradient(45deg,rgba(30,27,23,0.5) 0 1px,transparent 1px 5px),repeating-linear-gradient(135deg,rgba(30,27,23,0.5) 0 1px,transparent 1px 5px)}.ds-print__well{width:120px;height:120px;background:#d9eef6}.ds-print figcaption{display:flex;justify-content:space-between;padding:10px 2px 0;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:14px;color:#1e1b17}.ds-print b{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-weight:500}"
+    },
+    {
+      "name": "HUD Line",
+      "kind": "nav",
+      "refersTo": "hud-level",
+      "description": "One quiet line: ink level disc, dual title, XP figures right, a 4 dp XP rule (ink earned, amber just added).",
+      "html": "<div class=\"ds-hud\"><div class=\"ds-hud__row\"><span class=\"ds-hud__lv\">7</span><span class=\"ds-hud__t\">Naturalist-Architect</span><span class=\"ds-hud__xp\"><b>224 / 350</b> XP</span></div><div class=\"ds-xp\"><i style=\"width:56%\"></i><i class=\"g\" style=\"left:56%;width:8%\"></i></div></div>",
+      "css": ".ds-hud{width:372px;padding:8px 20px;background:#f2ede4;color:#1e1b17;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif}.ds-hud__row{display:flex;align-items:center;gap:12px;min-height:48px}.ds-hud__lv{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#1e1b17;color:#f2ede4;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-weight:500;font-size:17px}.ds-hud__t{font-weight:800;font-size:19px}.ds-hud__xp{margin-left:auto;font-size:14px}.ds-hud__xp b{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-weight:500}.ds-xp{position:relative;height:4px;margin-top:6px;border-radius:2px;background:#e4dccd;overflow:hidden}.ds-xp i{position:absolute;top:0;bottom:0;left:0;background:#1e1b17}.ds-xp i.g{background:#f2b33d}"
+    },
+    {
+      "name": "The Develop",
+      "kind": "custom",
+      "refersTo": "print",
+      "description": "Signature move: latent, then silver, then colour, over 1200 ms on the one ease-out.",
+      "html": "<div class=\"ds-dev\"></div>",
+      "css": ".ds-dev{width:120px;height:120px;border-radius:4px;background:linear-gradient(160deg,#3fb6f2,#f2b33d 60%,#8a6cff);animation:ds-develop 1200ms cubic-bezier(0.2,0.8,0.2,1) infinite alternate}@keyframes ds-develop{0%{filter:grayscale(1) contrast(0.35) brightness(1.55);opacity:0.35}60%{filter:grayscale(1) contrast(1.05);opacity:1}100%{filter:none;opacity:1}}@media (prefers-reduced-motion:reduce){.ds-dev{animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Darkroom Print, kept as a Field Notebook",
+    "overview": "**Creative North Star: \"The Darkroom Print, kept as a Field Notebook\"**\n\nEverything you find develops. The chrome is warm fibre paper ruled as graph paper, with silver-black ink drawn by hand. The world (the hex map, the Locals, the player, the loot) comes up out of that paper in full colour. Chrome is near-monochrome so the world can be the colour, and it refuses the category default of a loud cartoon HUD with chunky bevelled buttons, badges and banners (the rejected v1 field-journal pixel UI).\n\nDensity is low and one-handed: each screen has one next step (Walk, Open AR, Interact, Got it) in the thumb zone, a single primary, and quiet secondaries. Pop-out, loot and level-up are full-bleed moments where the chrome steps aside. Rank comes from size and weight, never from fading text.\n\nThe notebook's hand shows in strokes, not in text: outlines, rings, rules and icons carry a slight inked waver; pressed states and the only shadow are ink hatching. Nothing is blurred.",
+    "keyCharacteristics": [
+      "Graph-paper ground, plain-paper cut-outs (sheets, prints, cards) laid on it.",
+      "Paper, ink and one accent, safelight amber, which marks the live thing and always sits with ink.",
+      "Full colour only in the world art; tier colour lives with the creature.",
+      "Atkinson Hyperlegible Next for words, Atkinson Hyperlegible Mono for numerals only.",
+      "One signature move, the develop: latent, then silver, then colour.",
+      "One motion grammar (200 / 400 / 1200 ms, one ease-out); chrome never bounces."
+    ],
+    "rules": [
+      {
+        "name": "The Safelight Rule",
+        "body": "Amber marks the one live thing and always sits with ink. It is never text on paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The World Is the Colour Rule",
+        "body": "Full colour belongs to the map, the Locals, the player and the loot art. Tier colour stays with the creature (the card's sky, the glow in AR); tiers on chrome read by name plus drawn triangles.",
+        "section": "colors"
+      },
+      {
+        "name": "The Full-Strength Ink Rule",
+        "body": "All text is full ink, ranked by size and weight. Pencil (`ink-soft`) is reserved for disabled labels and \"not yet\" outlines.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numerals-Only Mono Rule",
+        "body": "Mono sets numerals only; the words beside them stay in the text face (\"**224 / 350** XP\", \"No. **002**\").",
+        "section": "typography"
+      },
+      {
+        "name": "The Measure Rule",
+        "body": "Every row carries its measure right-aligned in tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hatch-Not-Blur Rule",
+        "body": "The only shadow is the cross-hatched band; the only pressed fill is the hatch. No blurred shadow, ever.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Hand-Inked Stroke Rule",
+        "body": "Outlines, rings, rules and icons carry a slight hand-drawn waver (`ink.outlineWobble` 2.4, `ink.iconWobble` 1.1; feTurbulence plus feDisplacementMap as `#ink` and `#ink-fine` in the mockups). Text is never filtered. In the app, draw these as pre-drawn wobbly paths in react-native-svg, not as runtime filters.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep one primary per screen: the ink pill, or the 88 dp disc on the map.",
+      "**Do** pair every use of safelight amber with ink.",
+      "**Do** read tiers by name plus drawn triangles; keep tier colour inside the art.",
+      "**Do** set every numeral in Atkinson Hyperlegible Mono with tabular figures, and right-align each row's measure.",
+      "**Do** reveal anything newly found with the develop (latent, silver, colour), with the dithered pixel edge on the map.",
+      "**Do** make every target at least 48 dp, and honour reduce motion.",
+      "**Do** show depth with the inked sheet edge, the cross-hatched band offset 8 dp, and hatched pressed states.",
+      "**Do** step the grid back (grid-quiet) on reading pages, and keep sheets, prints and cards plain paper."
+    ],
+    "donts": [
+      "**Don't** add a camera, shutter or photo affordance anywhere (P2); Interact grabs the AR view in place.",
+      "**Don't** add a banner, badge or marker for a fallback (C2); fallbacks log, the UI stays minimal.",
+      "**Don't** set amber as text on paper, or use the grid ink as an accent.",
+      "**Don't** use `ink-soft` for anything but disabled labels and \"not yet\" outlines; never fade secondary text.",
+      "**Don't** use a blurred shadow, glow bloom or plain opacity fade for a reveal.",
+      "**Don't** apply the ink waver to text.",
+      "**Don't** bounce chrome; only the Locals bounce.",
+      "**Don't** box what space can divide."
+    ]
+  }
+}

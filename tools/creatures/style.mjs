@@ -46,6 +46,8 @@ const Style = z
         elevation: z.number().min(0).max(90).default(35),
         supersample: z.number().int().min(1).max(8).default(4),
         outline: z.number().int().min(0).max(4).default(1),
+        // Smooth frames with no ink, for the app's live pixel-and-ink post-process (#241), instead of baked pixel art.
+        smooth: z.boolean().default(false),
         // "sheet": one scale for the whole sheet; "clip": each clip framed on its own to fill `fill` of the frame.
         framing: z.enum(["sheet", "clip"]).default("sheet"),
         fill: z.number().min(0.25).max(1).default(0.75),
