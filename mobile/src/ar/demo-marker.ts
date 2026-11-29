@@ -1,7 +1,8 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
-import { demoDetection, MARKER_CANDIDATES, type ScreenSize } from "./markers";
+import type { Marker } from "../../../contracts/marker";
+import { demoDetection, MARKER_CANDIDATES, type Box, type Point, type ScreenSize } from "./markers";
 
 /** A Local Debug can force AR's "!" to (#475): the marker id Interact sends, and the Local's catalogue name. */
 export type DemoMarkerChoice = { id: string; name: string };
@@ -70,4 +71,28 @@ export function withDemoMarker(event: ViroDetectionEvent, id: string | null, vie
     },
   });
   return { ...event, detections: [...event.detections, demo] };
+}
+
+/** The demo marker's "!" as AR shows it (#493): the chosen marker id, and its box on the centre of the view (dp). */
+export type DemoBang = { label: string; box: Box };
+
+/**
+ * The demo marker's "!" while `id` is on, or `null` when Off: drawn over the centre of the `view` (dp), so it stays there
+ * however the phone turns, with no detection, hit test or surface (#493).
+ */
+export function demoBang(id: string | null, view: ScreenSize): DemoBang | null {
+  throw new Error(`not implemented: demoBang(${String(id)}, ${view.width}x${view.height})`);
+}
+
+/**
+ * What Interact acts on while the demo marker is on (#493): its marker id, popping out at `anchor` (the hit test under
+ * its box) when there's a surface, else flat at its box's bottom-centre.
+ */
+export function demoTarget(bang: DemoBang, anchor: Marker["anchor"] | null): { label: string; anchor: Marker["anchor"] } | { label: string; anchor: null; at: Point } {
+  throw new Error(`not implemented: demoTarget(${bang.label}, ${String(anchor)})`);
+}
+
+/** The detector's `event` as AR's "!"s use it: while the demo marker `id` is on, with none of its detections, so no real "!" competes (#493). */
+export function forDemoMarker(event: ViroDetectionEvent, id: string | null): ViroDetectionEvent {
+  throw new Error(`not implemented: forDemoMarker(${event.detections.length}, ${String(id)})`);
 }

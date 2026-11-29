@@ -6,8 +6,8 @@ import catalogue from "../../../catalogue/locals.v1.json";
 import { FindRequest } from "../../../contracts/find-request";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
-import { markerBoxes, seeBoxes, type Sightings } from "./boxes";
-import { createDemoMarker, DEMO_MARKERS, withDemoMarker } from "./demo-marker";
+import { seeBoxes, type Sightings } from "./boxes";
+import { createDemoMarker, DEMO_MARKERS, demoBang, demoTarget, forDemoMarker, type DemoBang } from "./demo-marker";
 import { candidatesBySpecies, createMarkerTracker, MARKER_CANDIDATES, MARKER_EXPIRY_EVENTS, type DetectedMarker } from "./markers";
 import { createPlacementQueue, flatTarget } from "./placement";
 
@@ -47,10 +47,29 @@ const SCENES: ViroDetectionEvent[] = [
   { detections: [detection("sky", { x: 0, y: 0, width: 361, height: 300 }, 0.7), detection("traffic cone", { x: 0, y: 600, width: 30, height: 40 }, 0.1)] },
 ];
 
-/** `n` detection events as AR sees them with the demo marker `id` on, the camera's view changing each time. */
-const demoEvents = (id: string | null, n: number) => Array.from({ length: n }, (_, i) => withDemoMarker(SCENES[i % SCENES.length], id, VIEW));
+/** `n` detection events as AR's "!"s see them with the demo marker `id` on, the camera's view changing each time. */
+const demoEvents = (id: string | null, n: number) => Array.from({ length: n }, (_, i) => forDemoMarker(SCENES[i % SCENES.length], id));
 
 const centreOf = (box: Marker["box"]) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
+/** A real cone in the middle of the view. */
+const CONE = detection("traffic cone", { x: 140, y: 330, width: 80, height: 120 }, 0.9);
+
+/** The demo marker's "!" for `id`, which must be showing. */
+function bangOf(id: string): DemoBang {
+  const bang = demoBang(id, VIEW);
+  expect(bang, `${id}'s "!"`).not.toBeNull();
+  return bang!;
+}
+
+/** Whether the demo "!"'s box is on the centre of the view. */
+function expectCentred(bang: DemoBang, what = bang.label) {
+  expect(centreOf(bang.box).x, what).toBeCloseTo(VIEW.width / 2);
+  expect(centreOf(bang.box).y, what).toBeCloseTo(VIEW.height / 2);
+}
+
+/** A world position the hit test under the demo "!" might find. */
+const SURFACE: Marker["anchor"] = [0.1, -0.4, -1.2];
 
 /** Feeds events to a tracker and the placement queue, as `onDetection` does; returns the "!"s sent to be hit-tested. */
 function place(events: ViroDetectionEvent[], tracker = createMarkerTracker()): DetectedMarker[] {
@@ -85,51 +104,26 @@ describe("Debug's Demo marker section (#475)", () => {
 });
 
 describe("the demo marker in AR (#475)", () => {
-  it("shows a '!' with its box on the centre of the view whatever the camera sees, keeps it while the phone moves, and leaves the real detector's markers alongside", () => {
-    const tracker = createMarkerTracker();
-    const events = demoEvents("grindylow", 3);
-    const placed = place(events, tracker);
-    expect(placed.map(({ label }) => label), "one '!', hit-tested on the box").toEqual(["grindylow"]);
-    const centre = centreOf(placed[0].box);
-    expect(centre.x).toBeCloseTo(VIEW.width / 2);
-    expect(centre.y).toBeCloseTo(VIEW.height / 2);
+  it("shows a '!' with its box on the centre of the view whatever the camera sees, keeps it while the phone moves, and (#493) suppresses the real detector's markers", () => {
+    const bang = bangOf("grindylow");
+    expect(bang.label).toBe("grindylow");
+    expectCentred(bang);
 
-    const sightings = events.reduce<Sightings>((seen, event, i) => seeBoxes(seen, event, i * 200), new Map());
-    const drawn = markerBoxes({ markers: [{ ...placed[0], anchor: [0, 0, -1] }], markersVisible: true }, sightings, 400);
-    expect(drawn.map(({ label }) => label), "its box is drawn").toEqual(["grindylow"]);
-    expect(centreOf(drawn[0].box).x).toBeCloseTo(VIEW.width / 2);
-    expect(centreOf(drawn[0].box).y).toBeCloseTo(VIEW.height / 2);
-
-    for (const event of demoEvents("grindylow", MARKER_EXPIRY_EVENTS * 3)) tracker.push(event);
-    expect(tracker.has("grindylow"), "never expires while it's on").toBe(true);
-
-    const cone = detection("traffic cone", { x: 50, y: 500, width: 80, height: 120 });
-    const withCone = Array.from({ length: 3 }, () => withDemoMarker({ detections: [cone] }, "grindylow", VIEW));
-    expect(place(withCone).map(({ label }) => label).sort(), "the real cone's '!' too").toEqual(["grindylow", "traffic-cone"]);
+    const events = demoEvents("grindylow", MARKER_EXPIRY_EVENTS * 3);
+    expect(place(events), "no '!' from the detector, none pinned in the room").toEqual([]);
+    expect(demoBang("grindylow", VIEW), "still the same '!' on the centre").toEqual(bang);
 
     const off = SCENES[1];
-    expect(withDemoMarker(off, null, VIEW), "Off: the camera's detections as they are").toEqual(off);
+    expect(forDemoMarker(off, null), "Off: the camera's detections as they are").toEqual(off);
+    expect(demoBang(null, VIEW), "Off: no demo '!'").toBeNull();
   });
 
   it("makes Interact on it send that marker, which the find request carries and the server resolves to that Local, for every choice", () => {
-    const ids = Object.keys(MARKER_CANDIDATES.floors);
-    expect(ids.length).toBeGreaterThan(0);
-    for (const id of ids) {
-      const events = demoEvents(id, 3);
-      const [marker] = place(events);
-      expect(marker?.label, id).toBe(id);
-      expect(flatTarget(events[2], VIEW)?.label, `${id}, popped out flat with no surface`).toBe(id);
-
-      const request = FindRequest.parse({
-        clientId: "3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c",
-        h3: "89195da49b7ffff",
-        takenAt: "2026-11-29T12:00:00Z",
-        simulated: true,
-        marker: marker.label,
-      });
-      // As the server's `detectedLocal` does: the catalogue species or family with the marker's id.
-      const local = CATALOGUE.find((entry) => (entry.kind === "species" || entry.kind === "family") && entry.id === request.marker);
-      expect(local?.name, id).toBe(DEMO_MARKERS.find((choice) => choice.id === id)?.name);
+    expect(DEMO_MARKERS.length).toBeGreaterThan(0);
+    for (const { id, name } of DEMO_MARKERS) {
+      const target = demoTarget(bangOf(id), null);
+      expect(target.label, id).toBe(id);
+      expect(interactFind(target.label)?.name, id).toBe(name);
     }
   });
 });
@@ -196,20 +190,17 @@ describe("flower Locals in Debug's demo marker (#493)", () => {
       demo.choose(id);
       expect(demo.current(), id).toBe(id);
 
-      const events = demoEvents(demo.current(), 3);
-      const placed = place(events);
-      expect(placed.map(({ label }) => label), `${id}: one '!'`).toEqual([id]);
-      const centre = centreOf(placed[0].box);
-      expect(centre.x, id).toBeCloseTo(VIEW.width / 2);
-      expect(centre.y, id).toBeCloseTo(VIEW.height / 2);
-      expect(flatTarget(events[2], VIEW)?.label, `${id}, popped out flat with no surface`).toBe(id);
+      const bang = demoBang(demo.current(), VIEW);
+      expect(bang?.label, `${id}: its '!'`).toBe(id);
+      expectCentred(bang!, id);
 
-      const local = interactFind(placed[0].label);
-      expect(local?.name, id).toBe(name);
+      const target = demoTarget(bang!, SURFACE);
+      expect(target, `${id}: Interact pops it out at the surface`).toEqual({ label: id, anchor: SURFACE });
+      expect(interactFind(target.label)?.name, id).toBe(name);
     }
   });
 
-  it("leaves real detection as it was: nothing the detector reports places a flower, not even a copy of the demo marker's own detection, and a real cone's '!' still shows beside a demo flower", () => {
+  it("leaves real detection as it was: nothing the detector reports places a flower, and a demo flower is the only '!' while it's on", () => {
     expect(MARKER_CANDIDATES.floors, "the detector's floors").toEqual({ "traffic-cone": 0.25, "potted-plant": 0.35, "church-chapel": 0.25, grindylow: 0.3 });
 
     const centred = { x: 90, y: 270, width: 180, height: 240 };
@@ -221,15 +212,53 @@ describe("flower Locals in Debug's demo marker (#493)", () => {
       expect(flatTarget(events[0], VIEW), `${label}: nothing to pop out`).toBeNull();
     }
 
-    // The native detector's events cross the bridge as plain data: a copy of the demo detection is just a detection.
-    for (const { id } of FLOWERS) {
-      const copied = withDemoMarker({ detections: [] }, id, VIEW).detections.map((d) => JSON.parse(JSON.stringify(d)) as ViroDetectedObject);
-      const events = Array.from({ length: MARKER_EXPIRY_EVENTS }, () => ({ detections: copied }));
-      expect(place(events), `a copy of ${id}'s demo detection`).toEqual([]);
-    }
+    const withCone = Array.from({ length: 3 }, () => forDemoMarker({ detections: [CONE] }, "flower-daffodil"));
+    expect(place(withCone), "no '!' for the real cone").toEqual([]);
+    expect(bangOf("flower-daffodil").label, "only the demo flower's").toBe("flower-daffodil");
+  });
+});
 
-    const cone = detection("traffic cone", { x: 50, y: 500, width: 80, height: 120 });
-    const withCone = Array.from({ length: 3 }, () => withDemoMarker({ detections: [cone] }, "flower-daffodil", VIEW));
-    expect(place(withCone).map(({ label }) => label).sort(), "the real cone's '!' and the demo flower's").toEqual(["flower-daffodil", "traffic-cone"]);
+describe("the demo marker's '!' stays on the centre of the view, with no surface and no competing '!' (#493)", () => {
+  it("with no surface (every hit test fails), the demo '!' still shows with its box on the centre, and Interact sends the demo id, popping out flat at its box; with a surface it pops out there", () => {
+    const bang = bangOf("grindylow");
+    expectCentred(bang);
+    expect(demoTarget(bang, null), "no surface: flat, at the box's bottom-centre").toEqual({
+      label: "grindylow",
+      anchor: null,
+      at: { x: bang.box.x + bang.box.width / 2, y: bang.box.y + bang.box.height },
+    });
+    expect(demoTarget(bang, SURFACE), "a surface: in AR, there").toEqual({ label: "grindylow", anchor: SURFACE });
+  });
+
+  it("as the camera turns, the demo '!' stays on the centre of the view: the detector's sightings sweep across and out of the view, and no '!' or box is left pinned in the room", () => {
+    // The phone turns: the cone sweeps from the left edge to the right edge of the view, then out of it.
+    const frames = [0, 60, 120, 180, 240, 300, -1].map((x) => ({
+      detections: x < 0 ? [] : [detection("traffic cone", { x, y: 330, width: 60, height: 120 }, 0.9)],
+    }));
+    const tracker = createMarkerTracker();
+    const queue = createPlacementQueue();
+    let sightings: Sightings = new Map();
+    frames.forEach((frame, i) => {
+      const event = forDemoMarker(frame, "grindylow");
+      expect(queue.next(event, tracker.push(event)), `frame ${i}: no '!' to pin in the room`).toEqual([]);
+      sightings = seeBoxes(sightings, event, i * 200);
+      expectCentred(bangOf("grindylow"), `frame ${i}`);
+    });
+    expect(sightings.size, "no box but the demo '!''s").toBe(0);
+  });
+
+  it("a real cone detection while the demo marker is on Grindylow gives no competing '!', and Interact sends grindylow; Off, real detections place their '!' again", () => {
+    const tracker = createMarkerTracker();
+    const queue = createPlacementQueue();
+    const labelsOf = (events: ViroDetectionEvent[]) => events.flatMap((event) => queue.next(event, tracker.push(event))).map(({ label }) => label);
+
+    const on = Array.from({ length: 5 }, () => forDemoMarker({ detections: [CONE] }, "grindylow"));
+    expect(labelsOf(on), "on: no '!' for the cone").toEqual([]);
+    expect(flatTarget(on[on.length - 1], VIEW), "nor a cone to pop out flat").toBeNull();
+    expect(demoTarget(bangOf("grindylow"), null).label, "Interact sends grindylow").toBe("grindylow");
+
+    const off = Array.from({ length: 3 }, () => forDemoMarker({ detections: [CONE] }, null));
+    expect(labelsOf(off), "Off: the real cone's '!'").toEqual(["traffic-cone"]);
+    expect(flatTarget(off[off.length - 1], VIEW)?.label).toBe("traffic-cone");
   });
 });
