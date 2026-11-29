@@ -10,7 +10,7 @@ export type TriggerSources = {
   resume: (listener: () => void) => () => void;
 };
 
-/** The flush triggers, plus the journal's Develop now. */
+/** The flush triggers, plus `developNow` to fire one at once (a snapshot just saved). */
 export type FlushTriggers = FlushEvents & { developNow(): void };
 
 /**
@@ -23,7 +23,7 @@ export function hasInternet(state: NetState): boolean {
 
 /**
  * `scheduleFlush`'s triggers (#60): `connectivity` each time NetInfo goes from no internet back to internet, `resume`
- * when the app comes back to the foreground, and `developNow` from the journal's Develop now (or a snapshot just saved).
+ * when the app comes back to the foreground, and `developNow` when a snapshot is just saved.
  */
 export function flushTriggers(sources: TriggerSources): FlushTriggers {
   const developNow = new Set<() => void>();
