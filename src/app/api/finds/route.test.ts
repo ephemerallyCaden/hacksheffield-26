@@ -11,6 +11,7 @@ const URL_FINDS = "http://127.0.0.1:3000/api/finds";
 const URL_ME = "http://127.0.0.1:3000/api/me";
 const SECRET = "test-shared-secret";
 const CONE_H3 = "89195da49b7ffff";
+const CATHEDRAL_H3 = "8919420c973ffff";
 const RES7_H3 = "87195da49ffffff";
 const TAKEN_AT = "2026-11-28T14:05:00Z";
 
@@ -112,6 +113,16 @@ describe("POST /api/finds", () => {
 
     expect(filesUnder(snapshotDir).some(holdsSnapshot)).toBe(true);
     expect(filesUnder(path.join(process.cwd(), "public")).filter(holdsSnapshot)).toEqual(publicBefore);
+  });
+
+  test("Given a find in a known H3 cell, POST /api/finds returns local.stamp.gridRef in OS grid format for that cell's centre, matching GET /api/me", async () => {
+    const deviceId = uuid();
+    const res = await postFind(deviceId, fields({ h3: CATHEDRAL_H3 }));
+    const result = FindResult.parse(await res.json());
+    expect(result.local?.stamp.gridRef).toBe("SK 35 87");
+
+    const profile = await profileOf(deviceId);
+    expect(profile.locals[0].stamp.gridRef).toBe(result.local?.stamp.gridRef);
   });
 
   test("Posting the same clientId twice returns the same result and stores one find", async () => {

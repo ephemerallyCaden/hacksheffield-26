@@ -1,8 +1,8 @@
 // The preview board (#99): a small seeded board of mixed terrain, laid out from the atlas the way the app will.
 import { encodePng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
-import { SHORE } from "./edges.mjs";
-import { SIDES } from "./hex.mjs";
+import { SHORE, bankStyle } from "./edges.mjs";
+import { SIDES, WATER } from "./hex.mjs";
 
 const SIZE = 7;
 const LAKE = { q: 2, r: 4 };
@@ -29,14 +29,15 @@ function neighbour({ q, r }, k) {
 /**
  * The board: 7 × 7 hexes with a seeded mix of the land tiles, a lake of `water` (if there is a water tile) and a
  * raised plateau. Land is a step above water and the plateau a step above that. Each hex records its tile, variant
- * and height. Each edge records its hex (and that hex's height), the side, the piece's style and its name
+ * and height. Each edge records its hex (its tile, variant and height), the side, the piece's style and its name
  * (`<style>-<side>`):
- * - a height edge (the tile's `meta.edge`) where land drops to a lower hex;
- * - a shore on water beside land.
+ * - a height edge (the tile's `meta.edge`) where land drops to lower land;
+ * - a natural shore where land meets water: the land's bank (`bank-<tile>-<variant>`) sloping down to it, and on the
+ *   water a shoreline (`shore`). Water never gets a cliff or log edge.
  */
 export function board(tiles, seed) {
   const random = seededRandom(hashString(`${seed}:preview`));
-  const water = tiles.find((tile) => tile.meta.id === "water");
+  const water = tiles.find((tile) => tile.meta.id === WATER);
   const land = tiles.filter((tile) => tile !== water);
   const edgeOf = new Map(tiles.map((tile) => [tile.meta.id, tile.meta.edge]));
   const hexes = [];
@@ -54,18 +55,22 @@ export function board(tiles, seed) {
     SIDES.forEach((side, k) => {
       const next = at.get(key(neighbour(hex, k)));
       if (!next) return;
-      const wet = hex.tile === water?.meta.id;
-      const style = wet ? (next.tile !== hex.tile ? SHORE : null) : next.height < hex.height ? edgeOf.get(hex.tile) : null;
-      if (style) edges.push({ q: hex.q, r: hex.r, height: hex.height, side, style, piece: `${style}-${side}` });
+      const [wet, shore] = [hex.tile === WATER, next.tile === WATER];
+      const style = wet ? (shore ? null : SHORE) : shore ? bankStyle(hex.tile, hex.variant) : next.height < hex.height ? edgeOf.get(hex.tile) : null;
+      if (style) edges.push({ q: hex.q, r: hex.r, tile: hex.tile, variant: hex.variant, height: hex.height, side, style, piece: `${style}-${side}` });
     });
   }
   return { hexes, edges };
 }
 
 /**
- * The board drawn from the atlas (`json` and `frames` from renderAtlas) on `background`, in two layers so props can
- * overhang their hex: first every hex's ground, back to front (north rows first), then every hex's edge pieces and
- * props, back to front. Uses only the atlas's own layout: its frame, anchor and board pitches.
+ * The board drawn from the atlas (`json` and `frames` from renderAtlas) on `background`, in two passes so props can
+ * overhang their hex, each back to front (north rows first):
+ * 1. every land hex's ground, then its banks; then every water hex's ground, then its shorelines. Water sits a step
+ *    below the land, so a lake covers the far edge of the land in front of it, up to where that land's bank turns
+ *    away out of sight, and its shallows and foam show whole on every side;
+ * 2. every hex's height edges, then its props.
+ * Uses only the atlas's own layout: its frame, anchor and board pitches.
  */
 export function drawBoard({ hexes, edges }, { json, frames }, background) {
   const [width, height] = json.frame;
@@ -90,11 +95,16 @@ export function drawBoard({ hexes, edges }, { json, frames }, background) {
     }
   };
   const order = [...hexes].sort((a, b) => a.r + (a.q & 1) / 2 - (b.r + (b.q & 1) / 2) || a.q - b.q);
-  for (const hex of order) stamp(frames.ground[hex.tile][hex.variant], place(hex));
+  const low = (edge) => edge.style === SHORE || edge.style === bankStyle(edge.tile, edge.variant);
+  const edgesOf = (hex, keep) => edges.filter((edge) => edge.q === hex.q && edge.r === hex.r && keep(edge));
+  const stampEdge = (edge) => stamp(frames.edges[edge.style][SIDES.indexOf(edge.side)], place(edge));
+  const wet = (hex) => hex.tile === WATER;
+  for (const hex of [...order.filter((hex) => !wet(hex)), ...order.filter(wet)]) {
+    stamp(frames.ground[hex.tile][hex.variant], place(hex));
+    edgesOf(hex, low).forEach(stampEdge);
+  }
   for (const hex of order) {
-    for (const edge of edges.filter(({ q, r }) => q === hex.q && r === hex.r)) {
-      stamp(frames.edges[edge.style][SIDES.indexOf(edge.side)], place(edge));
-    }
+    edgesOf(hex, (edge) => !low(edge)).forEach(stampEdge);
     stamp(frames.props[hex.tile][hex.variant], place(hex));
   }
   return encodePng(boardWidth, boardHeight, rgb);
