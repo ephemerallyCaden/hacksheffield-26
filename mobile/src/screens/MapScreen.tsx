@@ -18,6 +18,7 @@ import { MapBoard } from "../map/MapBoard";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
+import { MapNotices } from "../notices/MapNotices";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
@@ -233,6 +234,7 @@ export function MapScreen({ navigate }: Props) {
           <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
           <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
           <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
+          <Button title="Credits" onPress={() => navigate({ type: "openCredits" })} />
         </ScrollView>
       )}
 
@@ -241,6 +243,8 @@ export function MapScreen({ navigate }: Props) {
         <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
         <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
       </View>
+
+      <MapNotices cell={at.cell} {...hinted} />
     </View>
   );
 }
