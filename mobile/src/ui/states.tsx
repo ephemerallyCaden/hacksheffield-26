@@ -3,6 +3,7 @@ import { Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { BottomBar } from "./BottomBar";
 import { Tag } from "./Chip";
 import { XpBar } from "./HudBar";
+import { primaryDisc } from "./primary-disc";
 import { Latent, Print } from "./Print";
 import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
@@ -13,23 +14,22 @@ import { space } from "./theme";
 
 type MapSheetProps = {
   onJournal: () => void;
-  onWalk: () => void;
   onAr: () => void;
+  /** A demo walk is running (#486: started from the demo controls); the line over the keys says so. */
   walking?: boolean;
   /** At rest, the line over the keys: the city's % explored (#298), else an invitation to walk. */
   caption?: string;
   /** At rest, a thin rule under the caption filled to this share, 0 to 1. */
   progress?: number;
-  /** A long press on the Walk disc: the map's debug panel, kept out of the chrome. */
-  onDebug?: () => void;
   /** A notice just above the sheet, such as `ServerUnreachable`. */
   notice?: React.ReactNode;
   /** Where the sheet lands on screen, for keeping map labels clear of it. */
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-/** The map's sheet at rest: Journal, the Walk disc ("Walking" while the walk runs), and AR (#16). */
-export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, progress, onDebug, notice, onLayout }: MapSheetProps) {
+/** The map's sheet at rest: Journal and the round AR disc, the real app's main action (#16, #486). */
+export function MapSheet({ onJournal, onAr, walking = false, caption, progress, notice, onLayout }: MapSheetProps) {
+  const disc = primaryDisc(walking ? "walking" : "rest");
   const measured = !walking && progress !== undefined;
   return (
     <Sheet above={notice} onLayout={onLayout}>
@@ -41,15 +41,7 @@ export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, pr
       </View>
       <BottomBar
         onJournal={onJournal}
-        primary={{
-          icon: "walk",
-          label: walking ? "Walking" : "Walk",
-          busy: walking,
-          onPress: onWalk,
-          onLongPress: onDebug,
-          accessibilityHint: "Simulates a walk",
-        }}
-        end={{ icon: "look", label: "AR", onPress: onAr }}
+        primary={{ icon: disc.icon, label: disc.label, awake: disc.awake, onPress: onAr, accessibilityHint: "Opens AR to look for Locals" }}
       />
     </Sheet>
   );
@@ -71,7 +63,7 @@ export function StirsSheet({ onOpenAr, onJournal, onNotNow, notice, onLayout }: 
         <BottomBar
           onJournal={onJournal}
           primary={{ icon: "look", label: "Open AR", awake: true, onPress: onOpenAr }}
-          end={{ icon: "walk", label: "Not now", onPress: onNotNow }}
+          end={{ icon: "close", label: "Not now", onPress: onNotNow }}
         />
       </View>
     </Sheet>

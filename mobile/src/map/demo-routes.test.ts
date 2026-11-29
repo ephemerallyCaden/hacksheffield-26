@@ -13,7 +13,8 @@ import { uploadFind } from "../api/finds";
 import { initialRoute, routeReducer } from "../route";
 import { mapChrome } from "../ui/map-chrome";
 import type { Board } from "./board";
-import { DEMO_ROUTES, type DemoRoute } from "./demo-routes";
+import { SHEFFIELD, cityCompletion } from "./city";
+import { DEFAULT_WALK, DEMO_ROUTES, type DemoRoute } from "./demo-routes";
 import { DEMO_DISTRICTS, DISTRICT_RESOLUTION } from "./districts";
 import type { KeyValueStore, LatLng } from "./reveal";
 import { createMapSession, type LocationSource, type MapSession } from "./session";
@@ -207,10 +208,11 @@ describe("demo routes to the Cathedral and the river (#435)", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     for (const id of ["cathedral", "river"]) {
       const route = routeOf(id);
-      // A fresh install: the explored seed has already revealed the destination (#396).
+      // A fresh install: the explored seed has already revealed the river's destination (#396), and leaves the
+      // Cathedral's fogged for the walk to reveal (#492).
       const walker = demoSession({ seeded: true });
       await walker.load();
-      expect(walker.state().revealed.has(route.destination), `${id} is revealed from the start`).toBe(true);
+      expect(walker.state().revealed.has(route.destination), `${id} is revealed from the start`).toBe(id === "river");
       await walker.chooseRoute(id);
       await walkToTheStir(walker, route.destination);
       expectStirOpensAr(walker);
@@ -347,5 +349,88 @@ describe("Go to Bartolomé House, the demo walk's first stop (#466)", () => {
     await walked.simulateWalk();
     expect(walked.state().revealed.has(BARTOLOME_HEX)).toBe(true);
     expect(walked.state().stirring).toBe(BARTOLOME_HEX);
+  });
+});
+
+/** The app's map session as `current.ts` makes it (#492): the walk to the Cathedral, the demo routes and the seed. */
+function appSession({ store = memoryStore(), clock = fakeClock() }: { store?: KeyValueStore; clock?: Clock } = {}) {
+  return createMapSession({
+    store,
+    clock,
+    track: DEFAULT_WALK.track,
+    destination: DEFAULT_WALK.destination,
+    routes: DEMO_ROUTES,
+    seed: SEED,
+  });
+}
+
+/** The walk's res-9 cells, in order of first entry: the Diamond's first. */
+const WALK_CELLS = [...new Set(DEFAULT_WALK.track.map(cellOf))];
+/** A board hex the seed leaves fogged and the walk doesn't cross, for "anything else revealed". */
+const ELSEWHERE = [...BOARD].sort().find((cell) => !SEED.includes(cell) && !WALK_CELLS.includes(cell));
+
+describe("Walk goes from the Diamond to the Cathedral (#492)", () => {
+  test("Given a fresh install, the player starts at the Diamond, and Walk follows the Diamond → Cathedral route (fixtures/tracks/cathedral-walk.json, #435) in about 30 s, ending in the Cathedral hex's stir, which opens AR", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const clock = fakeClock();
+    const session = appSession({ clock });
+    await session.load();
+    expect(DEFAULT_WALK.id).toBe("cathedral");
+    expect(cellOf(session.state().player), "the player starts at the Diamond").toBe(DIAMOND_HEX);
+    expect(session.state().demoRoute).toBeNull();
+    const places = record(session, (s) => s.player, samePlace);
+    const stirs = record(session, (s) => s.stirring, (a, b) => a === b);
+
+    await session.simulateWalk();
+
+    expect(places, "one tap walks the whole route, in order").toEqual(pathOf(DEFAULT_WALK.track));
+    expect(clock.now(), "about 30 s").toBeGreaterThanOrEqual(27_000);
+    expect(clock.now(), "about 30 s").toBeLessThanOrEqual(33_000);
+    expect(stirs, "the walk ends in the Cathedral's stir, and nothing stirs on the way").toEqual([null, CATHEDRAL_HEX]);
+    expect(session.place()).toEqual({ h3: CATHEDRAL_HEX, simulated: true });
+    expectStirOpensAr(session);
+  });
+
+  test("The explored seed (#396/#484) leaves every hex on that route fogged, except the Diamond start hex, so the walk reveals at least 4 new hexes one by one; the seed still reads 20–25% of Sheffield", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const [start, ...onTheWay] = WALK_CELLS;
+    expect(start).toBe(DIAMOND_HEX);
+    expect(SEED, "the Diamond is explored").toContain(start);
+    expect(onTheWay.filter((cell) => SEED.includes(cell)), "every other hex on the route is fogged").toEqual([]);
+    expect(onTheWay.length).toBeGreaterThanOrEqual(4);
+    expect(cityCompletion(new Set(SEED), SHEFFIELD).label).toMatch(/^2[0-5]%$/);
+
+    const session = appSession();
+    await session.load();
+    const revealed = record(session, (s) => s.revealed, (a, b) => a.size === b.size);
+    await session.simulateWalk();
+
+    const added = revealed.slice(1).map((cells, i) => [...cells].filter((cell) => !revealed[i].has(cell)));
+    expect(added, "each step reveals one hex, in the route's order").toEqual(onTheWay.map((cell) => [cell]));
+  });
+
+  test("Debug has \"Reset the walk\": it re-fogs only the hexes the walk revealed and puts the player back at the Diamond, keeping the rest of the seed and anything else revealed, so the walk can run again without clearing the app", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const saved = new Map<string, string>();
+    const session = appSession({ store: memoryStore(saved) });
+    expect(ELSEWHERE, "a fogged board hex off the route").toBeDefined();
+    await session.revealBoard([ELSEWHERE!]);
+    await session.simulateWalk();
+    expect(session.state().stirring).toBe(CATHEDRAL_HEX);
+    session.answerStir();
+
+    await session.resetWalk();
+
+    const before = [...SEED, ELSEWHERE!].sort();
+    expect([...session.state().revealed].sort(), "the seed and anything else revealed stay").toEqual(before);
+    expect(session.state().player, "back at the Diamond").toEqual(pathOf(DEFAULT_WALK.track)[0]);
+    expect(session.state().stirring).toBeNull();
+    const relaunched = appSession({ store: memoryStore(saved) });
+    await relaunched.load();
+    expect([...relaunched.state().revealed].sort(), "saved on the phone").toEqual(before);
+
+    await session.simulateWalk();
+    expect(session.state().stirring, "the walk runs again to the Cathedral").toBe(CATHEDRAL_HEX);
+    expect([...session.state().revealed].sort(), "revealing the route again").toEqual([...new Set([...before, ...WALK_CELLS])].sort());
   });
 });
