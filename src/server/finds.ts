@@ -102,7 +102,7 @@ function forcedTier(env: EnvSource, localId: string): Tier | null {
 
 /**
  * The species or family a detector-placed "!" names (a family such as `church-chapel` for the Cathedral, #310),
- * trusted without asking the AI (#307); null for a tapped "!". Never a unique: where one lives is server-only.
+ * trusted without asking the AI (#307); null for any other marker. Never a unique: where one lives is server-only.
  */
 function detectedLocal(marker: string, catalogue: LocalCatalogue): CatalogueEntry | null {
   return catalogue.find((entry) => (entry.kind === "species" || entry.kind === "family") && entry.id === marker) ?? null;
