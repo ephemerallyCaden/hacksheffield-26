@@ -1,8 +1,9 @@
 import { randomUUID } from "expo-crypto";
 import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useReducer } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import type { CosmeticSlot } from "../../../contracts/cosmetic";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import type { Cosmetic, CosmeticSlot } from "../../../contracts/cosmetic";
+import { COSMETIC_FRAME, cosmeticSprites } from "../../assets/sprites/cosmetics";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
 import { buyCosmetic, equipCosmetic, fetchShop } from "../api/shop";
@@ -28,11 +29,14 @@ const client: ApiClient = {
   store: Storage,
 };
 
-/** Each slot's placeholder swatch, until the cosmetics' sprites are drawn (#237). */
+/** Each slot's placeholder swatch, for a cosmetic with no sprite. */
 const SWATCH: Record<CosmeticSlot, string> = { hat: tier.uncommon.glow, outfit: tier.rare.glow, accessory: tier.legendary.glow };
-const SWATCH_SIZE = 56;
+const ART_SIZE = 56;
+/** At most 2 dp a frame pixel, so a small brooch shows small rather than blurred. */
+const MAX_ZOOM = 2;
 
-console.log("shop: no cosmetic sprites yet (#237); drawing each cosmetic as its slot's placeholder swatch");
+/** Sprites already logged as missing, so each is logged once. */
+const unsprited = new Set<string>();
 
 /** The shop of the district the player is in (#234): its cosmetics and prices, the Waypoints balance, Buy and Wear. */
 export function ShopScreen({ navigate, h3 }: Props) {
@@ -137,13 +141,13 @@ const ACTION_LABELS = {
   wear: { idle: "Wear", busy: "Putting it on…" },
 } as const;
 
-/** A cosmetic: its swatch, name, slot and price, whether it's owned or worn, and Buy or Wear. */
+/** A cosmetic: its sprite, name, slot and price, whether it's owned or worn, and Buy or Wear. */
 function Row({ item, busy, disabled, last, onPress }: { item: ShopItem; busy: boolean; disabled: boolean; last: boolean; onPress: () => void }) {
   const { cosmetic, slotName, priceLabel, mark, action } = item;
   const label = action && ACTION_LABELS[action][busy ? "busy" : "idle"];
   return (
     <View style={styles.item}>
-      <View style={[styles.swatch, { backgroundColor: SWATCH[cosmetic.slot] }]} />
+      <CosmeticArt cosmetic={cosmetic} />
       <View
         style={styles.itemText}
         accessible
@@ -160,11 +164,39 @@ function Row({ item, busy, disabled, last, onPress }: { item: ShopItem; busy: bo
   );
 }
 
+/**
+ * The cosmetic's sprite, drawn on the player's frame, scaled and shifted so the box it fills in that frame sits centred
+ * in the art's square, as large as fits up to MAX_ZOOM; its slot's swatch when it has none.
+ */
+function CosmeticArt({ cosmetic }: { cosmetic: Cosmetic }) {
+  const sprite = cosmeticSprites[cosmetic.sprite];
+  if (!sprite) {
+    if (!unsprited.has(cosmetic.sprite)) console.log(`shop: no cosmetic sprite for ${cosmetic.sprite}; drawing its slot's placeholder swatch`);
+    unsprited.add(cosmetic.sprite);
+    return <View style={[styles.art, styles.swatch, { backgroundColor: SWATCH[cosmetic.slot] }]} />;
+  }
+  const { box } = sprite;
+  const scale = Math.min(ART_SIZE / Math.max(box.width, box.height), MAX_ZOOM);
+  const frame = {
+    width: COSMETIC_FRAME * scale,
+    height: COSMETIC_FRAME * scale,
+    left: (ART_SIZE - box.width * scale) / 2 - box.x * scale,
+    top: (ART_SIZE - box.height * scale) / 2 - box.y * scale,
+  };
+  return (
+    <View style={styles.art}>
+      <Image source={sprite.source} style={[styles.frame, frame]} accessible={false} importantForAccessibility="no" />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { paddingHorizontal: layout.margin, paddingTop: space.lg },
   item: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.lg },
-  swatch: { width: SWATCH_SIZE, height: SWATCH_SIZE, borderRadius: space.md },
+  art: { width: ART_SIZE, height: ART_SIZE, overflow: "hidden" },
+  swatch: { borderRadius: space.md },
+  frame: { position: "absolute" },
   itemText: { flex: 1, gap: space.xs },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
   notice: { position: "absolute", left: space.md, right: space.md },

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
+import { Icon } from "../ui/Icon";
 import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
 import { dropLines, type PoppedLocal } from "./drop";
 
@@ -33,8 +34,8 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
 }
 
 /**
- * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints, or "Met ×N" on a repeat.
- * The card is bordered in its tier's colour.
+ * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (beside their icon), or
+ * "Met ×N" on a repeat. The card is bordered in its tier's colour.
  */
 export function LootDrop({ local, open, onDone, onCollection }: Props) {
   const lines = dropLines(local);
@@ -49,10 +50,17 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
         <View style={[styles.card, { borderColor: tierLook(local.tier).border }]}>
           {lines.map((line, i) => (
             <Rise key={`${line.kind}:${line.text}`} delay={200 + i * 150} plink={line.kind !== "met"}>
-              <Text style={styles.line}>
-                {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
-                {line.text}
-              </Text>
+              {line.kind === "waypoints" ? (
+                <View style={styles.waypoints}>
+                  <Icon name="waypoints" color={ink} />
+                  <Text style={styles.line}>{line.text}</Text>
+                </View>
+              ) : (
+                <Text style={styles.line}>
+                  {line.kind === "badge" && <Text style={styles.tag}>New </Text>}
+                  {line.text}
+                </Text>
+              )}
             </Rise>
           ))}
           <Rise delay={500 + lines.length * 150}>
@@ -72,6 +80,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 32, fontWeight: "bold", color: paper, textAlign: "center", textShadowColor: ink, textShadowRadius: 6 },
   card: { gap: 12, padding: 16, borderWidth: TIER_BORDER_WIDTH, backgroundColor: paper },
   line: { fontSize: 20, color: ink },
+  waypoints: { flexDirection: "row", alignItems: "center", gap: 8 },
   tag: { color: ramps.highlight.shade, fontWeight: "bold" },
   actions: { flexDirection: "row", justifyContent: "space-between" },
 });

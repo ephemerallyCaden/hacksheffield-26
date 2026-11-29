@@ -20,5 +20,6 @@ export const ICON_FILES = {
   tell: require("../../assets/ui/icons/tell.png"),
   map: require("../../assets/ui/icons/map.png"),
   clock: require("../../assets/ui/icons/clock.png"),
+  waypoints: require("../../assets/ui/icons/waypoints.png"),
   sparkle: require("../../assets/ui/icons/sparkle.png"),
 };

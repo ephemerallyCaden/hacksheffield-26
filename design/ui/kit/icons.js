@@ -32,6 +32,7 @@
     tell: '<path d="M4 5.5h16v10H11l-4.5 3.5V15.5H4z"/><path d="M8 10.5h8"/>',
     map: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    waypoints: '<path d="M12 3v17.5M8.5 20.5h7"/><path d="M12 4.5h6l2.5 2-2.5 2h-6"/><path d="M12 11.5H6l-2.5 2 2.5 2h6"/>',
   };
   const svg = (name) =>
     `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ""}</svg>`;
