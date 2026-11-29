@@ -24,13 +24,19 @@ import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerS
 import {
   addMarker,
   anchorFromHitTest,
+  cameraPosition,
   createPlacementQueue,
+  distance,
   interactMarker,
   interactTarget,
   isTap,
+  LOCAL_SIZE,
   MARKER_TAP_RADIUS,
   markerAtTap,
   markerPosition,
+  popoutSpot,
+  restCentre,
+  screenPoint,
   tappedMarker,
   type TouchPoint,
 } from "../ar/placement";
@@ -106,6 +112,9 @@ const INITIAL_SCENE = { scene: MarkerScene };
 const touchPoint = (e: GestureResponderEvent): TouchPoint => ({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, time: e.nativeEvent.timestamp });
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A world position for the log lines, in metres to the centimetre. */
+const metres = (v: readonly number[]) => `[${v.map((n) => n.toFixed(2)).join(", ")}]`;
 
 /** The Local's bundled GLB (#37); a Local without one pops out as a stand-in shape, logged (C2). */
 function modelFor(localId: string): number | undefined {
@@ -316,21 +325,48 @@ function MarkerAr({ navigate }: Props) {
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
-  /** The print has run up to colour: the Local pops out of its object (in AR at the anchor, else flat). */
-  const popOut = useCallback(() => {
+  /** Where each Local popped out in this session stands, so the next one keeps its distance. */
+  const standing = useRef<Marker["anchor"][]>([]);
+
+  /** Logs whether a settled Local's resting middle projects onto the screen. */
+  const logRest = useCallback(async (localId: string, rest: Marker["anchor"]) => {
+    const projection = await navigatorRef.current?.arSceneNavigator.project(rest).catch(() => null);
+    const at = screenPoint(projection, screenRef.current, PixelRatio.get());
+    const where = at ? `on screen at ${Math.round(at.x)},${Math.round(at.y)} dp` : `off screen (${JSON.stringify(projection ?? null)} px)`;
+    console.log(`AR-FIND popout ${localId} settled: its middle ${metres(rest)} is ${where}`);
+  }, []);
+
+  /** The print has run up to colour: the Local pops out of its object (in AR at `popoutSpot`, near the anchor; else flat). */
+  const popOut = useCallback(async () => {
     const f = findRef.current;
     if (f.step !== "develop" || !f.local) return;
     const { id, target, local } = f;
     if (target.anchor) {
       const { anchor } = target;
+      // Viro 3.3.0's typings tag this @deprecated through a stray JSDoc left for the removed getCameraPositionAsync, whose
+      // warning names this as its replacement (components/AR/ViroARScene.tsx in https://github.com/ReactVision/viro).
+      const camera = cameraPosition(await sceneRef.current?.getCameraOrientationAsync().catch(() => null));
+      if (findRef.current !== f) return;
+      const spot = camera ? popoutSpot(anchor, camera, standing.current, LOCAL_SIZE) : anchor;
+      if (camera) {
+        const away = distance(spot, camera).toFixed(2);
+        console.log(`AR-FIND popout ${local.localId} anchor ${metres(anchor)} camera ${metres(camera)} spot ${metres(spot)}, ${away} m away`);
+      } else {
+        console.log(`AR-FIND popout ${local.localId} at its anchor ${metres(anchor)}: no camera position`);
+      }
+      standing.current = [...standing.current, spot];
       markersRef.current = markersRef.current.filter((m) => m.anchor !== anchor);
       setMarkers(markersRef.current);
-      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor, model: modelFor(local.localId), onSettled: settle }]);
+      const onSettled = () => {
+        settle();
+        if (camera) void logRest(local.localId, restCentre(spot, camera));
+      };
+      setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor: spot, model: modelFor(local.localId), onSettled }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
     setFind({ step: "popout", target, local, stage: "popping" });
-  }, [settle]);
+  }, [logRest, settle]);
 
   const onTap = useCallback(
     async (tap: Point) => {
