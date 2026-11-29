@@ -2,7 +2,14 @@ import type { Atlas, Board, BoardHex, Rect, Side } from "./board";
 import type { GrassClump } from "./grass";
 
 /** One atlas frame drawn on the board: `rect` in the atlas, its top-left at (`x`, `y`) in board pixels, `scale` times its size. */
-export type Sprite = { rect: Rect; x: number; y: number; scale?: number };
+export type Sprite = {
+  rect: Rect;
+  x: number;
+  y: number;
+  scale?: number;
+  /** A plant that sways in the wind (#403): its base on the board (its pivot) and its phase. */
+  sway?: { x: number; y: number; base: number; phase: number };
+};
 
 export type BoardView = {
   revealed: ReadonlySet<string>;
