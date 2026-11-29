@@ -38,6 +38,7 @@ import { grabSnapshot, type Snapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
 import { currentHex } from "../map/current";
 import { modelSource } from "../models";
+import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
 import { localSprite } from "../ui/sprites";
 
@@ -163,6 +164,7 @@ function MarkerAr({ navigate }: Props) {
   const screen = useWindowDimensions();
   const screenRef = useRef(screen);
   screenRef.current = screen;
+  const { beforeInteract, notice } = useFirstInteractNotice();
 
   /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */
   const show = useCallback(
@@ -227,11 +229,14 @@ function MarkerAr({ navigate }: Props) {
     setFind(IDLE);
   }, []);
 
-  /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
+  /**
+   * After the one-time Gemini notice (#64), hides the markers, grabs the AR view one rendered frame later, and
+   * develops it into a screen.
+   */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
-    // #64: `await beforeInteract()` (the one-time Gemini notice) goes here, before the grab.
+    await beforeInteract();
     const id = randomUUID();
     const h3 = currentHex();
     const takenAt = new Date().toISOString();
@@ -261,7 +266,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       setFind({ step: "notice", text: developed.text, autoDismissMs: developed.screen === "miss" ? MISS_MS : undefined });
     }
-  }, []);
+  }, [beforeInteract]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" ? { ...f, settled: true } : f)), []);
 
@@ -424,6 +429,7 @@ function MarkerAr({ navigate }: Props) {
         <LootDrop local={find.local} open={find.open} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
       )}
       {find.step === "notice" && <FindNotice text={find.text} autoDismissMs={find.autoDismissMs} onDone={finish} />}
+      {notice}
     </View>
   );
 }
