@@ -1,5 +1,9 @@
 import type { AudioMode } from "expo-audio";
 import { BEATS, COLLECT, POPOUT_CUES, pulsed, shakeTick, type Beat, type Hit, type Sfx } from "./beats";
+import { pressSound } from "./sounds";
+
+/** A press's buzz: the lightest tick there is, so it feels like a button, not an alert. */
+const PRESS_HAPTIC = [0, 6] as const;
 
 /** What the phone does for a beat: React Native's `Vibration` and expo-audio, bound in `device.ts`. */
 export type FeelPlatform = {
@@ -21,6 +25,10 @@ export type Feel = {
   resolve: (pulses: number) => void;
   /** An orb or coin lands in the HUD (#409): the collect beat, its blip `rate` times as fast, so each one rises. */
   collect: (rate: number) => void;
+  /** A button is pressed (#497): a click, or a tap for a small key, and the lightest haptic tick, at once. */
+  press: (kind: "pill" | "disc" | "key") => void;
+  /** Any shipped sound, flat, with an optional haptic: the world's and the UI's cues (#497). */
+  cue: (sound: Sfx, haptic?: readonly number[]) => void;
 };
 
 /**
@@ -66,7 +74,29 @@ export function createFeel(platform: FeelPlatform): Feel {
     }
   };
 
+  /** Plays `sound` flat, `rate` times as fast; a failure is logged, never thrown. */
+  const flat = (what: string, sound: Sfx) => {
+    try {
+      platform.playSound(sound).then(
+        (wasHeard) => {
+          heard = wasHeard;
+        },
+        (error: unknown) => fail(`${what} sound`, error),
+      );
+    } catch (error) {
+      fail(`${what} sound`, error);
+    }
+  };
+
   return {
+    press(kind) {
+      buzz("press haptic", PRESS_HAPTIC);
+      flat("press", pressSound(kind));
+    },
+    cue(sound, haptic) {
+      if (haptic) buzz(`${sound} haptic`, haptic);
+      flat(sound, sound);
+    },
     play(beat, scene) {
       hit(beat, BEATS[beat].haptic, scene);
     },

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { feel } from "../feel/device";
 import { Icon, type IconName } from "./Icon";
 import { Ink, useBoxSize } from "./Ink";
 import { inkPill, seedFor, type InkPath } from "./wobble";
@@ -49,6 +50,7 @@ export function Pill({ label, onPress, variant = "primary", disabled = false, la
   const ink = useMemo(() => (box && !disabled ? pillInk(variant, label, box.width, box.height) : undefined), [box, disabled, label, variant]);
   return (
     <Pressable
+      onPressIn={() => feel.press("pill")}
       onPress={onPress}
       onLayout={onLayout}
       disabled={disabled}

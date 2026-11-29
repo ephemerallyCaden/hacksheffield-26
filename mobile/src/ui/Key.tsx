@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { feel } from "../feel/device";
 import { Icon, type IconName } from "./Icon";
 import { Ink } from "./Ink";
 import { inkRing, seedFor } from "./wobble";
@@ -67,6 +68,7 @@ export function Key(props: Props) {
   }
   return (
     <Pressable
+      onPressIn={() => feel.press("key")}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"

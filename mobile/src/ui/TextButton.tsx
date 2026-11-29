@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet } from "react-native";
+import { feel } from "../feel/device";
 import { UiText } from "./Text";
 import { Texture } from "./Texture";
 import { color, radius, size, withAlpha } from "./theme";
@@ -18,6 +19,7 @@ type Props = {
 export function TextButton({ label, onPress, disabled = false, onInk = false, accessibilityLabel, accessibilityHint }: Props) {
   return (
     <Pressable
+      onPressIn={() => feel.press("key")}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"

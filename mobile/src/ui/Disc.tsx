@@ -1,5 +1,6 @@
 import React from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { feel } from "../feel/device";
 import { Icon, type IconName } from "./Icon";
 import { Ink } from "./Ink";
 import { inkDisc, inkRing } from "./wobble";
@@ -52,6 +53,7 @@ export function Disc({ icon, label, onPress, onLongPress, accessibilityHint, bus
         </Animated.View>
       )}
       <Pressable
+        onPressIn={() => feel.press("disc")}
         onPress={onPress}
         onLongPress={onLongPress}
         disabled={busy}
