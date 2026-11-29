@@ -207,6 +207,24 @@ export function pathPlan(h3: string, streets: readonly Street[], radius: number,
   return { paths: arms(streets, [jitter(0.05), jitter(0.05)], (radius * Math.sqrt(3)) / 2, jitter) };
 }
 
+/** Points every `step` metres along `points` from `step / 2` in, each with the way it runs and the way across it. */
+function alongPath(points: readonly Point[], step: number): { at: Point; angle: number; across: Point }[] {
+  const spots: { at: Point; angle: number; across: Point }[] = [];
+  let [walked, next] = [0, step / 2];
+  for (let k = 0; k + 1 < points.length; k++) {
+    const [a, b] = [points[k], points[k + 1]];
+    const length = distance(a, b);
+    if (!length) continue;
+    const across: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+    for (; next <= walked + length; next += step) {
+      const t = (next - walked) / length;
+      spots.push({ at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], angle: Math.atan2(b[1] - a[1], b[0] - a[0]), across });
+    }
+    walked += length;
+  }
+  return spots;
+}
+
 /**
  * The layout of a town hex of circumradius `radius` metres, seeded by its id: its streets run in from the middle of
  * each street side to a hub, its houses line them out to the hex's edges (or scatter, round a square, or pack in
@@ -236,7 +254,7 @@ function layTown(hex: TownHex, radius: number, random: () => number): { plan: To
   const hub: Point = [jitter(0.06), jitter(0.05)];
   const plaza = hex.kind === "square" ? { at: hub, x: 0.075, z: 0.058 } : undefined;
   const church = hex.church ? { at: [hub[0] - 0.02, hub[1] - 0.075] as Point, turn: 0.25 } : undefined;
-  const paths = arms(hex.streets, hub, apothem, jitter);
+  const paths = hex.paths ?? arms(hex.streets, hub, apothem, jitter);
   /** How far `p` is from the nearest street's edge. */
   const offStreet = (p: Point) =>
     Math.min(Infinity, ...paths.flatMap(({ points, width }) => points.slice(1).map((b, k) => fromSegment(p, points[k], b) - width / 2)));
@@ -265,7 +283,16 @@ function layTown(hex: TownHex, radius: number, random: () => number): { plan: To
     const k = Math.floor(random() * 6);
     anchors.push({ at: bySide(k, 0.045 + random() * 0.025, jitter(0.16)), angle: (k * Math.PI) / 3 + (random() < 0.5 ? Math.PI : 0) });
   }
-  for (const { points, width } of style === "scatter" ? [] : paths) {
+  // Along real streets (#332), whose segments are short, every 0.07 m of the whole street; along laid ones, each arm.
+  for (const { points, width } of style === "scatter" || !hex.paths ? [] : paths) {
+    for (const { at, angle, across } of alongPath(points, 0.07)) {
+      for (const hand of [1, -1]) {
+        const reach = width / 2 + 0.04 + random() * 0.01;
+        anchors.push({ at: [at[0] + hand * across[0] * reach, at[1] + hand * across[1] * reach], angle });
+      }
+    }
+  }
+  for (const { points, width } of style === "scatter" || hex.paths ? [] : paths) {
     for (let k = 0; k + 1 < points.length; k++) {
       const [a, b] = [points[k], points[k + 1]];
       const length = distance(a, b);

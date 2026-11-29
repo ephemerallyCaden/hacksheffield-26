@@ -5,8 +5,8 @@ const Point = z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180
 /** A real street's kind, from its OpenStreetMap `highway` tag. */
 export const StreetKind = z.enum(["primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "footway", "path", "steps"]);
 
-/** One way's run through the board: its kind and its points as [lat, lng]. */
-export const StreetWay = z.strictObject({ kind: StreetKind, points: z.array(Point).min(2) });
+/** One way's run through the board: its kind, whether it has a name (explored hexes show those, #332), and its points as [lat, lng]. */
+export const StreetWay = z.strictObject({ kind: StreetKind, named: z.boolean(), points: z.array(Point).min(2) });
 export type StreetWay = z.infer<typeof StreetWay>;
 
 /**
