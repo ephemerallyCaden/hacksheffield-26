@@ -8,6 +8,7 @@ import {
   Layer,
   type LineLayerSpecification,
   Map,
+  Marker,
   type StyleSpecification,
 } from "@maplibre/maplibre-react-native";
 import Storage from "expo-sqlite/kv-store";
@@ -19,6 +20,7 @@ import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { boardCells, DEMO_BOUNDS, hexOverlay } from "../map/board";
+import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { cachedHints, hintOverlay, loadHints, NO_HINTS } from "../map/hints";
 import { createMapSession } from "../map/session";
 import type { Navigate } from "../route";
@@ -37,6 +39,12 @@ const MAP_STYLE: StyleSpecification = {
 };
 
 const BOARD = boardCells(DEMO_BOUNDS);
+
+/** Each district with the spot its label sits at; a district with no board cells gets no label. */
+const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
+  const centre = districtCentre(district.cell, BOARD);
+  return centre ? [{ ...district, centre }] : [];
+});
 
 const CAMERA: InitialViewState = { bounds: DEMO_BOUNDS, padding: { top: 120, right: 16, bottom: 120, left: 16 } };
 
@@ -78,11 +86,15 @@ void session.load();
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
 
-/** The demo-area map: the res-9 hex board, the revealed hexes, the hint and dead-zone hexes, the player, and "Simulate walk". */
+/** The demo-area map: the res-9 hex board, the revealed hexes, the hint and dead-zone hexes, each district's completion, the player, and "Simulate walk". */
 export function MapScreen({ navigate }: Props) {
   const { player, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
   const hexes = useMemo(() => hexOverlay(BOARD, revealed), [revealed]);
+  const districts = useMemo(
+    () => DISTRICT_LABELS.map((district) => ({ ...district, ...districtCompletion(revealed, district.cell, BOARD) })),
+    [revealed],
+  );
   const [layers, setLayers] = useState(lastHints);
   const hints = useMemo(() => hintOverlay(layers), [layers]);
   const playerPoint = useMemo<Feature<Point>>(
@@ -129,6 +141,21 @@ export function MapScreen({ navigate }: Props) {
         <GeoJSONSource id="player" data={playerPoint}>
           <Layer type="circle" id="player-dot" paint={PLAYER} />
         </GeoJSONSource>
+        {districts.map(({ cell, name, centre, percent, charted }) => (
+          <Marker key={cell} lngLat={centre} anchor="bottom">
+            <View style={styles.district} accessible>
+              {charted && (
+                <View style={styles.flag}>
+                  <View style={styles.flagCloth} />
+                </View>
+              )}
+              <View style={styles.districtLabel}>
+                <Text style={styles.districtName}>{name}</Text>
+                <Text style={styles.districtPercent}>{charted ? "Charted" : `${percent}% explored`}</Text>
+              </View>
+            </View>
+          </Marker>
+        ))}
       </Map>
 
       {stirring !== null && (
@@ -170,6 +197,20 @@ const styles = StyleSheet.create({
     backgroundColor: ramps.render.light,
   },
   stirText: { fontSize: 20, fontWeight: "bold", color: ink, textAlign: "center" },
+  district: { alignItems: "center" },
+  flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
+  flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
+  districtLabel: {
+    alignItems: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 6,
+    backgroundColor: ramps.render.light,
+  },
+  districtName: { fontSize: 12, fontWeight: "bold", color: ink },
+  districtPercent: { fontSize: 11, color: ink },
   debug: {
     position: "absolute",
     top: 48,

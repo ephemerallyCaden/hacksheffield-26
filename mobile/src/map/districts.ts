@@ -1,3 +1,8 @@
+import { cellToLatLng, cellToParent } from "h3-js";
+
+/** The H3 resolution of a district. */
+const DISTRICT_RESOLUTION = 7;
+
 /** A district: an H3 res-7 cell, the public "area" (P1), and its name (SPEC.md → Economy). */
 export interface District {
   cell: string;
@@ -22,11 +27,32 @@ export interface DistrictCompletion {
   charted: boolean;
 }
 
+function districtCells(district: string, board: readonly string[]): string[] {
+  return board.filter((cell) => cellToParent(cell, DISTRICT_RESOLUTION) === district);
+}
+
 /** Computed on the phone from the revealed hexes, which never leave it (P1). */
 export function districtCompletion(
-  _revealed: ReadonlySet<string>,
-  _district: string,
-  _board: readonly string[],
+  revealed: ReadonlySet<string>,
+  district: string,
+  board: readonly string[],
 ): DistrictCompletion {
-  throw new Error("not implemented");
+  const cells = districtCells(district, board);
+  const total = cells.length;
+  const count = cells.filter((cell) => revealed.has(cell)).length;
+  return {
+    revealed: count,
+    total,
+    percent: total === 0 ? 0 : Math.floor((count * 100) / total),
+    charted: total > 0 && count === total,
+  };
+}
+
+/** Where the map labels a district: the mean centre of its board cells, as [lng, lat]; null with none on the board. */
+export function districtCentre(district: string, board: readonly string[]): [lng: number, lat: number] | null {
+  const centres = districtCells(district, board).map((cell) => cellToLatLng(cell));
+  if (centres.length === 0) return null;
+  const lat = centres.reduce((sum, [cellLat]) => sum + cellLat, 0) / centres.length;
+  const lng = centres.reduce((sum, [, cellLng]) => sum + cellLng, 0) / centres.length;
+  return [lng, lat];
 }
