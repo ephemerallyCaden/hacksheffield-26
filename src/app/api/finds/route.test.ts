@@ -358,4 +358,39 @@ describe("A retried find never overwrites its first result (#175)", () => {
       expect(stored).toEqual(returned);
     });
   });
+
+  describe("A retry of a find stored before the economy change returns its result (#267)", () => {
+    const BADGE = { kind: "badge", id: "badge-traffic-cone", name: "Cone Badge", tier: "common" } as const;
+    const OLD_LOCAL = {
+      localId: "traffic-cone",
+      kind: "species",
+      name: "Conekin",
+      tier: "common",
+      stamp: { date: "2026-11-28", gridRef: "SK 35 87" },
+    } as const;
+
+    async function seedStored(deviceId: string, body: Fields, result: unknown): Promise<void> {
+      await seedUnfinished(deviceId, body, { ageMs: 60_000, localId: "traffic-cone" });
+      await db.query("update finds set result = $1 where client_id = $2", [JSON.stringify(result), body.clientId]);
+    }
+
+    test("Given a finds row whose stored result was written before #230 (its local.loot contains an item entry), when the same clientId is posted again to POST /api/finds, then the response is 200 with that find's result and the item left out of loot (not a 500)", async () => {
+      const deviceId = uuid();
+      const body = fields();
+      const item = { kind: "item", id: "item-orange-scarf", name: "Orange Scarf", tier: "common" };
+      await seedStored(deviceId, body, { status: "local", local: { ...OLD_LOCAL, loot: [BADGE, item] } });
+
+      const res = await postFind(deviceId, body);
+      expect(res.status).toBe(200);
+      expect(FindResult.parse(await res.json())).toEqual({ status: "local", local: { ...OLD_LOCAL, loot: [BADGE] } });
+    });
+
+    test("A stored result that is genuinely malformed (not an old shape) still fails loudly, as it does now", async () => {
+      const deviceId = uuid();
+      const body = fields();
+      await seedStored(deviceId, body, { status: "exploded", local: { ...OLD_LOCAL, loot: [BADGE] } });
+
+      await expect(retry(deviceId, body)).rejects.toThrow();
+    });
+  });
 });
