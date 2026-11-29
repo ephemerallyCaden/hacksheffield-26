@@ -161,7 +161,7 @@ function church(THREE, kit) {
  * A path along `points` ([x, z], smoothed into a curve), `width` wide: a strip of path earth just above the bumps of
  * the ground, laid on the ground layer, so it takes no ink and houses and terraces stand over it.
  */
-function path(THREE, kit, points, width = 0.034) {
+function path(THREE, kit, points, width = 0.042) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
   const spine = curve.getSpacedPoints(24);
   const edges = spine.map((point, i) => {
@@ -257,7 +257,7 @@ const LAYOUTS = [
   },
   // A lane: a street winding up from the south-west to the north-east, houses packed along both sides.
   {
-    path: [[-0.115, 0.13], [-0.05, 0.075], [0.0, 0.025], [0.04, -0.035], [0.09, -0.09], [0.11, -0.13]],
+    path: [[-0.08, 0.135], [-0.04, 0.082], [0.0, 0.03], [0.04, -0.035], [0.09, -0.09], [0.11, -0.13]],
     houses: [
       { at: [-0.11, -0.03], storeys: 3 },
       { at: [-0.045, -0.068], storeys: 3 },
@@ -270,7 +270,7 @@ const LAYOUTS = [
       { at: [0.098, -0.058] },
     ],
     bushes: [
-      { at: [-0.066, 0.118], colour: ORANGE, size: 0.014 },
+      { at: [0.0, 0.125], colour: ORANGE, size: 0.014 },
       { at: [-0.086, 0.068], colour: GREEN, size: 0.014 },
       { at: [0.064, 0.128], colour: GREEN, size: 0.015 },
       { at: [0.056, 0.012], colour: ORANGE, size: 0.013 },
