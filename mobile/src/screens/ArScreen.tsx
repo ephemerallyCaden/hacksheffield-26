@@ -26,6 +26,7 @@ import {
   anchorFromHitTest,
   createPlacementQueue,
   interactMarker,
+  interactTarget,
   isTap,
   MARKER_TAP_RADIUS,
   markerAtTap,
@@ -354,18 +355,21 @@ function MarkerAr({ navigate }: Props) {
   );
 
   /**
-   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre, else the nearest by its detected
-   * box (a projection gap); with no surface, the detection nearest the centre (or `unknown`), popped out flat.
+   * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the
+   * detection nearest the centre (or `unknown`), popped out flat. With no "!" on screen it does nothing.
    */
   const onInteract = useCallback(async () => {
     const { width, height } = screenRef.current;
     const centre = { x: width / 2, y: height / 2 };
-    const marker = interactMarker(await project(), screenRef.current, PixelRatio.get()) ?? selectMarker(markersRef.current, screenRef.current);
-    if (marker) {
-      void interact({ label: marker.label, anchor: marker.anchor });
+    const target = interactTarget(await project(), screenRef.current, PixelRatio.get(), noSurface);
+    if (target === null) {
+      console.log('AR-FIND interact: no "!" on screen now, so nothing to grab');
       return;
     }
-    if (!noSurface) return;
+    if (target !== "flat") {
+      void interact({ label: target.marker.label, anchor: target.marker.anchor });
+      return;
+    }
     const latest = recent.current[recent.current.length - 1];
     const detected = latest
       ? [...candidatesBySpecies(latest)].flatMap(([label, d]) => {
@@ -440,6 +444,8 @@ function MarkerAr({ navigate }: Props) {
   }, [awaitingLoot]);
 
   const markersVisible = find.step === "idle";
+  /** Interact and the hint wake together: a "!" on screen (held through 1 s gaps), or the flat fallback. */
+  const interactEnabled = markersVisible && (awake || noSurface);
   useEffect(() => {
     if (markersVisible) return;
     markersHidden.current?.();
@@ -493,9 +499,9 @@ function MarkerAr({ navigate }: Props) {
 
       <ArChrome
         markers={markers.length}
-        interactEnabled={find.step === "idle" && (awake || noSurface)}
+        interactEnabled={interactEnabled}
         onInteract={() => void onInteract()}
-        onHint={find.step === "idle" && (markers.length > 0 || noSurface) ? () => void onInteract() : undefined}
+        onHint={interactEnabled ? () => void onInteract() : undefined}
         notice={missed ? <GentleMiss /> : undefined}
         onClose={() => navigate({ type: "backToMap" })}
         onJournal={() => navigate({ type: "openCollection" })}

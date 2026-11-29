@@ -158,7 +158,8 @@ export default function build({ THREE, kit, style }) {
     mouth: "none",
   });
   face.rotation.z = FACE.roll;
-  face.clear();
+  const eyes = face.getObjectByName("eyes");
+  eyes.clear();
   face.updateMatrix();
   const toFace = face.matrix.clone().invert();
   const facet = (2 * Math.PI) / N;
@@ -212,7 +213,7 @@ export default function build({ THREE, kit, style }) {
     EYE.profile.map(([f, z]) => new THREE.Vector2(f * eyeRadius, z)),
     EYE.segments,
   ).rotateX(Math.PI / 2);
-  for (const side of [-1, 1]) face.add(kit.mesh(seat(dome, (side * FACE.spacing) / 2, 0), style.face.color));
+  for (const side of [-1, 1]) eyes.add(kit.mesh(seat(dome, (side * FACE.spacing) / 2, 0), style.face.color));
   const smile = new THREE.ExtrudeGeometry(
     new THREE.Shape(MOUTH.outline.map(([x, y]) => new THREE.Vector2(x * FACE.size, y * FACE.size))),
     { depth: MOUTH.depth, bevelEnabled: false },
@@ -279,7 +280,7 @@ export const clips = {
         { at: 0.6, rotation: [-0.25, 0, 0.08] },
         { at: 0.66, rotation: [0, 0, 0] },
       ],
-      face: [...blink(22), ...blink(54)],
+      eyes: [...blink(22), ...blink(54)],
     },
   },
 };
