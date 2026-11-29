@@ -29,11 +29,19 @@ export const Progression = z.strictObject({
   xpPerTier: z.record(Tier, z.number().int().positive()),
   /** Phase 3: the multiplier applied to XP for each repeat of the same species, in (0, 1]. */
   repeatDecay: z.number().gt(0).max(1),
+  /** Phase 3: extra XP, as a multiple of the find's XP, for the player's first Local of a family. */
+  newFamilyBonus: z.number().min(0),
+  /** Phase 3: extra XP, as a multiple of the find's XP, for the player's first find in an area. */
+  newAreaBonus: z.number().min(0),
   /** Phase 3: the total XP needed for each level, from level 1 (0 XP) up. */
   levelThresholds: z
     .array(z.number().int().min(0))
     .min(2)
     .refine((xp) => xp[0] === 0, "level 1 starts at 0 XP")
     .refine((xp) => xp.every((value, i) => i === 0 || value > xp[i - 1]!), "thresholds ascend"),
+  /** Phase 3: Waypoints a new Local earns, by tier. */
+  waypointsPerTier: z.record(Tier, z.number().int().positive()),
+  /** Phase 3: the multiplier on Waypoints for an Off the Grid find. */
+  offGridMultiplier: z.number().int().min(1),
 });
 export type Progression = z.infer<typeof Progression>;

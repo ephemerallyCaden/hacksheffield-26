@@ -14,7 +14,12 @@ const Style = z
     mode: z.enum(["lowpoly", "voxel"]),
     seed: z.number().int(),
     palette: z.record(z.string().regex(/^[a-z][a-z0-9-]*$/, "palette names are lower-case words"), hex),
-    material: z.object({ roughness: z.number().min(0).max(1), metalness: z.number().min(0).max(1) }),
+    material: z.object({
+      roughness: z.number().min(0).max(1),
+      metalness: z.number().min(0).max(1),
+      // KHR_materials_unlit on every GLB material: Viro renders it with Constant lighting, so the baked tones show flat in AR (#241).
+      unlit: z.boolean().default(false),
+    }),
     segments: z.object({
       radial: z.number().int().min(3).max(32),
       height: z.number().int().min(1).max(8),
