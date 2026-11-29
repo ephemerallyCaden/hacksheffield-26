@@ -6,6 +6,8 @@ import { FindResult } from "../../../../contracts/find-result";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
 import * as me from "@/app/api/me/route";
+import { serverDb, type Db } from "@/server/db";
+import { resetDb } from "@/server/db/testing";
 
 const URL_FINDS = "http://127.0.0.1:3000/api/finds";
 const URL_ME = "http://127.0.0.1:3000/api/me";
@@ -68,20 +70,29 @@ function holdsSnapshot(file: string): boolean {
   return Buffer.from(SNAPSHOT).equals(readFileSync(file));
 }
 
-beforeAll(() => {
-  snapshotDir = mkdtempSync(path.join(tmpdir(), "finds-snapshots-"));
-});
+let db: Db;
 
-afterAll(() => {
-  rmSync(snapshotDir, { recursive: true, force: true });
-});
-
-beforeEach(() => {
+function stubServerEnv(): void {
   vi.stubEnv("DEMO_MODE", "fixtures");
   vi.stubEnv("__NEXT_PRIVATE_ORIGIN", "http://127.0.0.1:3000");
   vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("APP_SHARED_SECRET", SECRET);
   vi.stubEnv("SNAPSHOT_DIR", snapshotDir);
+}
+
+beforeAll(async () => {
+  snapshotDir = mkdtempSync(path.join(tmpdir(), "finds-snapshots-"));
+  stubServerEnv();
+  db = await serverDb();
+}, 30_000);
+
+afterAll(() => {
+  rmSync(snapshotDir, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  stubServerEnv();
+  await resetDb(db);
 });
 
 describe("POST /api/finds", () => {
