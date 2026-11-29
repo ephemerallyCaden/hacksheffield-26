@@ -103,4 +103,44 @@ describe("Debug's Clear saved prints (#466)", () => {
     expect(collectionCards(await relaunched.list()).saved).toEqual([]);
     expect(again.view()).toEqual({ show: "none" });
   });
+
+  it("a print whose upload is under way when Clear saved prints runs doesn't come back when the server answers", async () => {
+    const kv = memoryKv([["locals.deviceId", DEVICE_ID]]);
+    const store = createCardStore(kv);
+    let uploading!: () => void;
+    let answer!: () => void;
+    const started = new Promise<void>((resolve) => {
+      uploading = resolve;
+    });
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    // The server answers the find only once the test lets it, so Clear runs while the upload is under way.
+    const slowServer: ApiClient = {
+      ...client,
+      fetch: (async (input: RequestInfo | URL) => {
+        if (String(input).endsWith("/api/ping")) return new Response(null, { status: 204 });
+        uploading();
+        await answered;
+        return Response.json(localCone);
+      }) as typeof fetch,
+    };
+    const queue = createQueue({
+      store,
+      client: slowServer,
+      snapshotFile: (uri) => new File([JPEG], uri.slice(uri.lastIndexOf("/") + 1), { type: "image/jpeg" }),
+    });
+    const reconnect = createReconnect(store);
+    await queue.add(snapshot(CONE_ID, "traffic-cone"));
+
+    const flushing = queue.flush();
+    await started;
+    await clearSavedPrints(store, () => {});
+    answer();
+    await flushing;
+
+    expect(collectionCards(await store.list()).saved, "the cleared card stays gone").toEqual([]);
+    expect(reconnect.view(), "no \"1 print ready to develop\" for it").toEqual({ show: "none" });
+    expect(collectionCards(await createCardStore(kv).list()).saved, "nor after a relaunch").toEqual([]);
+  });
 });
