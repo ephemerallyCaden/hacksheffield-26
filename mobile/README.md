@@ -18,9 +18,9 @@ adb reverse tcp:8081 tcp:8081
 npx expo start --dev-client --localhost
 ```
 
-Open the installed dev client. It opens on the map screen; in its **Debug** panel, select **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
+Open the installed dev client. It opens on the map screen; select **Debug** to open the debug panel, then **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
 
-Select **Check device permissions** to request camera and location access. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.
+Select **Check device permissions** to request camera and location access. **Forget revealed hexes** clears the saved reveal, so **Simulate walk** reveals the demo walk's hexes again. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.
 
 ## Release APK
 
