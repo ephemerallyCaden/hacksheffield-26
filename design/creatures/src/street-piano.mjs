@@ -6,6 +6,9 @@ export const meta = {
   notes: "Playful, show-off and a bit out of tune: a stubby, rounded sky-blue upright piano, community-painted with big cream and yellow daisies and soft cream blobs, a small dot face with a smile on its upper panel above the music rail, a keyboard with four keys that play a tune, the lid tipped up like a little hat, on chunky cream boots with brass pedals for toes.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The cabinet's side profile, [z, y, corner radius], before its bevel rounds it out by BEVEL.size on every side. */
 const PROFILE = [
   [-0.098, 0.087, 0.012],

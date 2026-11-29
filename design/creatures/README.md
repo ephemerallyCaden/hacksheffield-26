@@ -27,7 +27,7 @@ Run these from the repo root.
 | `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, outline triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
 | `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. A rigged creature plays its idle there, with a button per clip in its GLB (played with three.js `AnimationMixer`: loops repeat, one-shots play once). Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
-| `npm run creatures:sprites -- <id> …` | Renders the clips of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. A rigged creature's sheet has the four [library clips](#the-clip-library) in order (or the module's own clips of those names), then the module's other clips; one without a rig has its module's clips. `export const sprites = { clips: ["idle", "run"] }` picks which clips, in that order. With no ids it does every module with clips or a rig. The same input gives the same bytes. |
+| `npm run creatures:sprites -- <id> …` | Renders the clips of `src/<id>.mjs` (see [Animation](#animation)) as sprite frames for the 2D map (smooth, for the app's post-process, with `style.sprites.smooth`): `out/<id>-sprites.png` and `out/<id>-sprites.json`. A rigged creature's sheet has the four [library clips](#the-clip-library) in order (or the module's own clips of those names), then the module's other clips; one without a rig has its module's clips. `export const sprites = { clips: ["idle", "run"] }` picks which clips, in that order. With no ids it does every module with clips or a rig. The same input gives the same bytes. |
 
 The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their
 size and background are set by `style.render`. The lighting is for painted art, and the gallery uses the same: a high
@@ -234,12 +234,15 @@ orthographic camera.
 - **Camera:** it looks down at `elevation` degrees (default 35) from the south.
 - **Directions:** the creature turns clockwise seen from above, starting from `s` (facing the camera): `s`, `sw`, `w`,
   `nw`, `n`, `ne`, `e`, `se`. The light stays put.
-- **Frames:** each frame is `width` × `height` px (default 32 × 32), rendered `supersample` times larger (default 4)
-  and scaled down nearest. The ink edge pass, `outline` px (default 1), runs at the final size.
+- **Frames:** each frame is `width` × `height` px (default 32 × 32), rendered `supersample` times larger (default 4).
+  - With `smooth: true` (the house style, 128 × 128 at 4×; #241): it is box-filtered down, antialiased, with alpha
+    from coverage and **no ink**. The app's live post-process pixelates and inks it, as it does the map.
+  - Otherwise (the default, kept for pixel-art previews): it is scaled down nearest, and the ink edge pass,
+    `outline` px (default 1), runs at the final size.
 - **Framing:** `framing` (default `"sheet"`) sets how shots are scaled:
   - `"sheet"`: one camera scale frames every clip, frame and direction, so the creature is the same size throughout.
   - `"clip"`: each clip is framed on its own, at one scale for all its frames and directions, so it fills `fill` of
-    the frame (default 0.75, outline included). A clip that jumps keeps its headroom at a smaller scale, and the
+    the frame (default 0.75, any outline included). A clip that jumps keeps its headroom at a smaller scale, and the
     others stay large.
 - **Sheet layout:** one row per clip and direction (clips in export order, then directions), one column per frame. The
   background is clear.

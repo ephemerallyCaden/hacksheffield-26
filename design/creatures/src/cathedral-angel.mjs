@@ -6,6 +6,9 @@ export const meta = {
   notes: "Serene, kind and dozy: a stone angel in a round bell robe with deep folds, wide sleeves meeting over praying hands, a rolled collar, carved curls, two wings of stacked scalloped feather rows, a pale-gold halo slipping to one side, a carved trim band round the hem and two stone toes peeking out.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /** The body (robe, sleeves, hands, toes and collar) is narrowed in x and z by `width`; the head is not. */
 const BODY = { width: 0.88 };
 /** The rolled hem and its carved band, as [radius, y] from the closed base up: one surface with the robe above it. */
