@@ -37,6 +37,18 @@ export async function getDeviceId(store: KeyValueStore, randomBytes?: RandomByte
   return id;
 }
 
+/** The stored device id the identity headers send, or `null` before the first request makes one; it never makes one. */
+export async function readDeviceId(store: KeyValueStore): Promise<string | null> {
+  void store;
+  throw new Error("not implemented");
+}
+
+/** The Debug panel's "Device id" value (#455): the full id, or "not set yet". */
+export function describeDeviceId(id: string | null): string {
+  void id;
+  throw new Error("not implemented");
+}
+
 /** The shared app secret from `EXPO_PUBLIC_APP_SECRET`, or `undefined` when unset. */
 export function appSecret(): string | undefined {
   const secret = process.env.EXPO_PUBLIC_APP_SECRET;
