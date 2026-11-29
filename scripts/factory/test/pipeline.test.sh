@@ -153,4 +153,18 @@ test_failed_tests_call_salvages_and_needs_human() {
   t_contains "$(t_comments 1)" "tests call" "says which call failed"
 }
 
+test_first_gate_in_a_new_sandbox_skips_the_install_the_runner_did() { # #283
+  t_perm alice write; t_issue 1 "Greet users" ready alice
+  echo '{"name": "app"}' >package.json && git add package.json && git commit -qm "chore: package.json" && git push -q origin main
+  export FACTORY_INSTALL_CMD="mkdir -p node_modules && echo install >>'$T/installs'"
+  cat >"$T/gate/during" <<EOF
+rm -f "\$FAKE_GATE_DIR/during"
+FACTORY_LINT_CMD=: FACTORY_TEST_CMD=: "$T_BASH" "$T_SRC/scripts/factory/gate.sh" --no-red >"\$FAKE_GATE_DIR/real-gate.out" 2>&1
+EOF
+  t_happy_queue
+  t_run run.sh --once; t_eq $? 0 "exit"
+  t_eq "$(grep -E '^(PASS|FAIL|SKIP) install ' "$T/gate/real-gate.out" | cut -d' ' -f1)" SKIP "the first gate in the runner's sandbox skips the install"
+  t_eq "$(wc -l <"$T/installs" | tr -d ' ')" 1 "deps installed once"
+}
+
 t_main
