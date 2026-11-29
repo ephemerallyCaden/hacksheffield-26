@@ -30,9 +30,9 @@ const NOT_SAVED: Extract<DevelopedScreen, { screen: "unreachable" }> = { screen:
  * (+1 tier) until anything reaches the server, the ping included. NetInfo is only a hint: when it says there's no
  * internet, the queue's `ping` decides (#464). With neither, the develop step never starts and the print shows
  * undeveloped (#443). With internet `onDevelop` starts it, and a find the server answers develops as #20's does: its
- * card is marked developed. A miss shows at once, so it's revealed then; a Local is revealed when AR mode pops it out
- * (the queue's `reveal`). If AR mode closes first, the reconnect sheet brings either up. A refusal (4xx) drops the card.
- * Anything else leaves it undeveloped: the queue uploads it once signal returns, and the reconnect sheet brings it up.
+ * card is marked developed. A miss AR shows at once is revealed with it; a Local is revealed only when AR pops it out
+ * (the queue's `revealed`), so leaving AR or a kill before then leaves it ready for the reconnect sheet. Anything else
+ * leaves the card undeveloped: the queue uploads it once signal returns, and the reconnect sheet brings it up to develop.
  */
 export async function developOrSave(
   snapshot: Omit<QueuedSnapshot, "offline">,
@@ -88,11 +88,11 @@ export async function developOrSave(
     } else if (developed.screen === "unreachable") {
       console.warn(`offline: find ${id} didn't develop live${held ? "; it stays saved undeveloped for the queue" : ""}`);
     } else if (developed.screen !== "offline" && held) {
-      // The answer `sendFind` turned into this screen.
+      // The answer `sendFind` turned into this screen. AR mode reveals it if it's still open; else the sheet does (#443).
       const result: FindResult = developed.screen === "popout" ? { status: "local", local: developed.local } : { status: "miss" };
-      const open = !deps.signal?.aborted;
-      if (!open) console.log(`offline: find ${id} developed after AR mode closed; the reconnect sheet brings it up`);
-      const poppedOut = open && developed.screen === "miss";
+      const closed = deps.signal?.aborted === true;
+      const poppedOut = result.status === "miss" && !closed;
+      if (closed) console.log(`offline: find ${id} developed after AR mode closed; the reconnect sheet brings it up`);
       await held.save({ ...held.snapshot, offline: false, state: "developed", result, poppedOut }).catch((error: unknown) => {
         console.warn(`offline: could not mark find ${id} developed (${String(error)}); it may come up to develop again`);
       });

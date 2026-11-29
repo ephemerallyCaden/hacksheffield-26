@@ -60,10 +60,10 @@ export type SnapshotQueue = {
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
   /**
-   * Marks a developed card revealed once AR mode starts popping its Local out (#481), so the reconnect sheet never
-   * brings it up. A failed save is logged, and the card may then come up to develop again.
+   * AR mode popped out the Local of find `clientId` (#481): marks its developed card revealed (`poppedOut`), so the
+   * reconnect sheet never brings it up. A failed save is logged, and the card may then come up again.
    */
-  reveal(clientId: string): Promise<void>;
+  revealed(clientId: string): Promise<void>;
 };
 
 const PING_TIMEOUT_MS = 4_000;
@@ -198,13 +198,16 @@ export function createQueue(deps: {
       return (await store.list()).filter((card) => card.state === "undeveloped").length;
     },
 
-    async reveal(clientId) {
+    async revealed(clientId) {
       try {
         const card = (await store.list()).find((saved) => saved.clientId === clientId);
-        if (card?.state !== "developed" || card.poppedOut) return;
+        if (card?.state !== "developed") {
+          console.warn(`queue: find ${clientId} has no developed card to mark revealed`);
+          return;
+        }
         await store.save({ ...card, poppedOut: true });
       } catch (error) {
-        console.warn(`queue: could not mark find ${clientId} revealed (${String(error)}); it may come up to develop again`);
+        console.warn(`queue: could not mark find ${clientId} revealed (${String(error)}); it may come up on the reconnect sheet`);
       }
     },
   };

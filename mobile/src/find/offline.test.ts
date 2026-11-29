@@ -205,7 +205,8 @@ describe("Interact with no signal (#60)", () => {
 
     expect(screen).toMatchObject({ screen: "popout", local: { localId: "traffic-cone", name: "Conekin" } });
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(await queue.size(), "nothing waits in the queue").toBe(0);
+    await queue.revealed(CONE_ID);
+    expect(collectionCards(await queue.store.list()).saved, "nothing waits in the queue").toEqual([]);
   });
 });
 
@@ -297,7 +298,8 @@ describe("NetInfo is only a hint at Interact (#464)", () => {
     const posts = findPosts(fetch);
     expect(posts).toHaveLength(1);
     expect((posts[0]?.[1]?.body as FormData).get("offline")).not.toBe("true");
-    expect(await queue.size(), "nothing saved off the grid").toBe(0);
+    await queue.revealed(CONE_ID);
+    expect(collectionCards(await queue.store.list()).saved, "nothing saved off the grid").toEqual([]);
   });
 
   it("given NetInfo reports no internet and the ping gets no answer, Interact saves the find off the grid with offline: true after 4 s", async () => {
@@ -500,8 +502,7 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     });
 
     expect(screen).toMatchObject({ screen: "popout", local: { name: "Conekin" } });
-    // The print develops on screen and the Local pops out: ArScreen's popOut marks the card revealed.
-    await app.queue.reveal(CONE_ID);
+    await app.queue.revealed(CONE_ID);
     expect(await app.store.list(), "the card is marked revealed").toEqual([
       expect.objectContaining({ clientId: CONE_ID, state: "developed", poppedOut: true }),
     ]);
@@ -558,5 +559,43 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     expect(findPosts(fetch), "only the live upload").toHaveLength(1);
     expect(collectionCards(await app.store.list()).saved).toEqual([]);
     expect(app.reconnect.view()).toEqual({ show: "none" });
+  });
+});
+
+describe("A Local the server answered is revealed only when AR pops it out (#481, review r1.1)", () => {
+  it.each([
+    { before: "the player leaves AR", restart: false },
+    { before: "the app is killed", restart: true },
+  ])("given the server answers with the Local while AR is open, but $before before it pops out, the print still comes up on the reconnect sheet", async ({ restart }) => {
+    const kv = memoryKv();
+    const files = phoneFiles();
+    const { client, fetch } = clientWith(server);
+    const app = await startApp(kv, client, files);
+    const leaving = new AbortController();
+    app.reconnect.setBusy(true);
+
+    const screen = await developOrSave(grabbed({ clientId: CONE_ID, marker: "traffic-cone" }), {
+      netState: async () => ONLINE,
+      queue: app.queue,
+      client,
+      snapshotFile: jpegFile,
+      wait: noWait,
+      signal: leaving.signal,
+    });
+    expect(screen, "AR still shows the print developing").toMatchObject({ screen: "popout", local: { name: "Conekin" } });
+    expect(app.reconnect.view(), "the sheet waits while AR runs the find").toEqual({ show: "none" });
+
+    // Leaving AR aborts its signal and frees the sheet (ArScreen's unmount); a kill keeps only what's in the kv-store.
+    leaving.abort();
+    app.reconnect.setBusy(false);
+    const after = restart ? await startApp(kv, client, files) : app;
+    await after.queue.flush();
+
+    expect(after.reconnect.view()).toMatchObject({
+      show: "sheet",
+      title: "1 print ready to develop",
+      prints: [{ clientId: CONE_ID, state: "developed", result: { status: "local" } }],
+    });
+    expect(findPosts(fetch), "the server got the find once").toHaveLength(1);
   });
 });

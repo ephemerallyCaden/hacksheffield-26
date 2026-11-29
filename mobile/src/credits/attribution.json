@@ -647,6 +647,108 @@
                 "text": "Sound effects generated with ElevenLabs, as above"
               }
             ]
+          ],
+          [
+            [
+              {
+                "text": "marker-appear.wav, tracking-lost.wav, miss.wav, already-met.wav"
+              }
+            ],
+            [
+              {
+                "text": "AR mode: a \"!\" appearing, tracking lost, a miss (\"nothing here\"), and a Local you've already met saying hello"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (Sound Effects API, eleven_text_to_sound_v3, 2026-11-29), then trimmed and peak-normalised. already-met.wav is one generated kalimba pluck played as two notes"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "tap.wav, sheet-open.wav, sheet-close.wav, error.wav, saved.wav, developed.wav"
+              }
+            ],
+            [
+              {
+                "text": "the UI: a button tap, a sheet sliding open and closed, an error, a print saved, and a print developed"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (eleven_text_to_sound_v3), as above; error.wav is pitched up five semitones"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "hint-sparkle.wav, charted.wav"
+              }
+            ],
+            [
+              {
+                "text": "the map: a faint hint of something nearby, and a hex charted (a rubber stamp and a tiny flourish)"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (eleven_text_to_sound_v3), as above; hint-sparkle.wav is pitched up two semitones, to D"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "amb-park.wav, amb-town.wav, amb-brook.wav"
+              }
+            ],
+            [
+              {
+                "text": "ambience loops (9.5 s each): birds and a breeze in a park, a distant town hum and footfall, and a running brook"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (eleven_text_to_sound_v3, looping), then made mono, crossfaded over a 1.5 s seam into a seamless loop, and normalised to −14 LUFS"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "voice-traffic-cone.wav, voice-rubber-duck.wav, voice-cat.wav, voice-grindylow.wav, voice-street-piano.wav"
+              }
+            ],
+            [
+              {
+                "text": "the Locals' voices: Conekin's clumsy boop, Quackle's proud quack, Pibbles' shy mew, the Grindylow's bubbly giggle, and Plinkle's three-note run"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (eleven_text_to_sound_v3), as above; voice-street-piano.wav is pitched up two semitones, to D"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "voice-potted-plant.wav, voice-street-furniture.wav, voice-oddity.wav, voice-flower-plant.wav, voice-christmas-lights.wav, voice-cathedral-golem.wav, voice-cathedral-angel.wav"
+              }
+            ],
+            [
+              {
+                "text": "the Locals' voices: Pottle's sleepy hum, Kerbkin's curious \"hm?\", the Oddling's wobbly giggle, Sprigling's shy chirp, Twinkle's jingly chirp, Gargle's gentle rumble, and Seraphine's dozy sigh"
+              }
+            ],
+            [
+              {
+                "text": "Sound effects generated with ElevenLabs (eleven_text_to_sound_v3), as above"
+              }
+            ]
           ]
         ]
       },
