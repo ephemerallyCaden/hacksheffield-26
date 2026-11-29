@@ -1,15 +1,22 @@
-import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
+import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
-import { classForMarker, MARKER_CANDIDATES, type ScreenSize } from "./markers";
+import { demoDetection, MARKER_CANDIDATES, type ScreenSize } from "./markers";
 
 /** A Local Debug can force AR's "!" to (#475): the marker id Interact sends, and the Local's catalogue name. */
 export type DemoMarkerChoice = { id: string; name: string };
 
 const CATALOGUE = catalogue as readonly CatalogueEntry[];
 
-/** One choice per marker id the detector can name (`MARKER_CANDIDATES`), each named from the catalogue. */
-export const DEMO_MARKERS: readonly DemoMarkerChoice[] = Object.keys(MARKER_CANDIDATES.floors).map((id) => ({
+const DETECTABLE = Object.keys(MARKER_CANDIDATES.floors);
+
+/** The flower Locals with a model (#493), in catalogue order: the detector has no class for them, so only the demo marker places their "!". */
+const FLOWERS = CATALOGUE.filter(
+  (entry) => entry.family === "flower-plant" && entry.model !== "family-fallback" && !DETECTABLE.includes(entry.id),
+).map((entry) => entry.id);
+
+/** One choice per marker id the detector can name (`MARKER_CANDIDATES`), then per flower, each named from the catalogue. */
+export const DEMO_MARKERS: readonly DemoMarkerChoice[] = [...DETECTABLE, ...FLOWERS].map((id) => ({
   id,
   name: CATALOGUE.find((entry) => entry.id === id)?.name ?? id,
 }));
@@ -47,14 +54,12 @@ export function createDemoMarker(): DemoMarker {
 export const demoMarker = createDemoMarker();
 
 /**
- * `event`, plus (while `id` is on) a detection of it on the centre of the `view` (dp), as the detector reports one: so
- * its "!", box, hit test and find go the way a real detection's do, next to the camera's own.
+ * `event`, plus (while `id` is on) a detection of it on the centre of the `view` (dp), made by `demoDetection`: so its
+ * "!", box, hit test and find go the way a real detection's do, next to the camera's own.
  */
 export function withDemoMarker(event: ViroDetectionEvent, id: string | null, view: ScreenSize): ViroDetectionEvent {
-  const label = id === null ? null : classForMarker(id);
-  if (label === null) return event;
-  const demo: ViroDetectedObject = {
-    label,
+  if (id === null) return event;
+  const demo = demoDetection(id, {
     confidence: 1,
     boundingBox: DEMO_BOX,
     screenBoundingBox: {
@@ -63,6 +68,6 @@ export function withDemoMarker(event: ViroDetectionEvent, id: string | null, vie
       width: DEMO_BOX.width * view.width,
       height: DEMO_BOX.height * view.height,
     },
-  };
+  });
   return { ...event, detections: [...event.detections, demo] };
 }
