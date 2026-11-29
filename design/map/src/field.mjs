@@ -1,5 +1,5 @@
 // Starter tile: an ochre field with furrows.
-export const meta = { id: "field", name: "Field", variants: 2, edge: "log" };
+export const meta = { id: "field", name: "Field", variants: 2, edge: "rise" };
 
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();

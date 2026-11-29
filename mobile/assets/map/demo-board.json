@@ -177,7 +177,7 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         }
@@ -285,7 +285,7 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         }
@@ -424,12 +424,12 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         }
@@ -565,12 +565,12 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         }
@@ -690,17 +690,17 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "n",
           "drop": 1
         },
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         },
         {
-          "style": "steps",
+          "style": "rise",
           "side": "se",
           "drop": 1
         }
@@ -964,7 +964,7 @@
       },
       "edges": [
         {
-          "style": "steps",
+          "style": "rise",
           "side": "ne",
           "drop": 1
         }

@@ -49,6 +49,22 @@ const EDGES = {
       return group;
     },
   },
+  /**
+   * A soft grass bank (#378), for park and open country: the land's grass sloping down a step from the rim over a short
+   * run, in `grass` if the map has it, else `cliff`, one large toned shape (P3), not a fence.
+   */
+  rise: {
+    height: true,
+    ramps: [],
+    build(kit, edge, radius, step, palette) {
+      const bank = band(kit, edge, radius, [
+        { inset: 0, y: 0 },
+        { inset: -step * 0.4, wobble: radius * 0.02, y: -step * 0.5 },
+        { inset: -step * 0.75, wobble: radius * 0.015, y: -step },
+      ], palette.grass ? "grass" : "cliff");
+      return new THREE.Group().add(kit.tone(bank));
+    },
+  },
   /** A town's terrace edge: a bank of town earth down from the rim to a low stone retaining wall at its foot. */
   wall: {
     height: true,

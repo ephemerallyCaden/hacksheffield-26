@@ -6,7 +6,7 @@ import type { Atlas, Board, BoardEdge, BoardHex, Side } from "./board";
 /** What the board needs to know about a tile type, from its module's `meta` (design/map/README.md → A tile module). */
 export type TileInfo = {
   variants: number;
-  /** The height edge it drops to lower land with: `cliff` or `log`. */
+  /** The height edge it drops to lower land with: `cliff`, `log` or `rise` (a soft grass bank, #378). */
   edge: string;
   /** The variant that shows a landmark, by landmark type (`church: 2`); kept for the hexes that show one. */
   landmarks?: Record<string, number>;
@@ -158,12 +158,12 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
   const ox = Math.ceil(atlas.anchor[0] - Math.min(...raw.map(({ x }) => x)));
   // A pixel spare at the top, as `y` is rounded twice (from the rounded `base`).
   const oy = Math.ceil(atlas.anchor[1] - Math.min(...raw.map(({ base }, n) => base - heights[n] * rise))) + 1;
-  // With the board's streets known, a height edge a street or path crosses is a flight of steps, and one with town on
-  // either side a low stone retaining wall; open country keeps its tile's logs or cliffs.
-  const heightEdge = (n: number, m: number, side: Side) => {
-    if (!options.streets) return options.tiles[shown[n].terrain].edge;
-    if (options.streets.get(pack[n].h3)?.includes(side)) return "steps";
-    return shown[n].terrain === "town" || shown[m].terrain === "town" ? "wall" : options.tiles[shown[n].terrain].edge;
+  // A height edge hangs from the raised hex's rim and takes its look. With the board's streets known, a town hex's edge
+  // a street or path crosses is a flight of steps, and its others a low stone retaining wall; open country keeps its
+  // tile's own edge, a path crossing it or not (#378: a grass bank, not town steps or a fence).
+  const heightEdge = (n: number, side: Side) => {
+    if (!options.streets || shown[n].terrain !== "town") return options.tiles[shown[n].terrain].edge;
+    return options.streets.get(pack[n].h3)?.includes(side) ? "steps" : "wall";
   };
   const hexes: BoardHex[] = pack.map(({ h3, landmark }, n) => {
     const { terrain } = shown[n];
@@ -173,7 +173,7 @@ export function layoutBoard(pack: readonly HexTerrain[], atlas: Pick<Atlas, "fra
     for (const [side, m] of neighbours[n]) {
       if (wet(n) && !wet(m)) edges.push({ style: "shore", side, drop: 1 });
       else if (!wet(n) && wet(m)) edges.push({ style: `bank-${terrain}-${variants[n]}`, side, drop: 1 });
-      else if (!wet(n) && heights[m] < height) edges.push({ style: heightEdge(n, m, side), side, drop: height - heights[m] });
+      else if (!wet(n) && heights[m] < height) edges.push({ style: heightEdge(n, side), side, drop: height - heights[m] });
     }
     return {
       h3,
