@@ -1,11 +1,22 @@
-import { cellToLatLng, latLngToCell } from "h3-js";
+import { cellToLatLng, greatCircleDistance, latLngToCell } from "h3-js";
 import { describe, expect, it } from "vitest";
 import { PublicProfile } from "../../../contracts/public-profile";
 import strollerJson from "../../../fixtures/public-profile/4e555430-6c8b-4956-a8ba-2ec87b3e2e33.v1.json";
-import { areaMap, clampCamera, panBy, project, ukCamera, type CanvasPoint } from "./area-map";
+import katJson from "../../../fixtures/public-profile/d8eb838c-13ef-4901-a2c7-6f5bd722abee.v1.json";
+import type { ScreenBox } from "../map/labels";
+import { areaMap, clampCamera, nameBoxes, panBy, project, ukCamera, type Camera, type CanvasPoint } from "./area-map";
 
-/** SteelCityStroller: res-7 areas round Sheffield, two of them named districts, and clusters round other cities. */
+/** SteelCityStroller: res-7 areas round Sheffield, two of them named districts, and named clusters round other places. */
 const STROLLER = PublicProfile.parse(strollerJson);
+/** Kelham Kat, the other of the leaderboard's top players who has been further (#494). */
+const KAT = PublicProfile.parse(katJson);
+const SHEFFIELD: [number, number] = [53.3811, -1.4701];
+const nearSheffield = (h3: string) => greatCircleDistance(cellToLatLng(h3), SHEFFIELD, "km") <= 15;
+const LONDON = ["London Bridge", "Bermondsey", "Shoreditch", "Camden", "Brixton", "Greenwich", "Ilford"];
+const apart = (labels: { box: ScreenBox }[]) =>
+  labels.every(({ box: a }, i) =>
+    labels.slice(i + 1).every(({ box: b }) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top),
+  );
 const SIZE = { width: 360, height: 420 };
 const inside = ({ x, y }: CanvasPoint) => x >= 0 && x <= SIZE.width && y >= 0 && y <= SIZE.height;
 const kmAcross = (scale: number) => SIZE.width / scale;
@@ -17,7 +28,7 @@ describe("a player's area map (#371, #451)", () => {
     const map = areaMap(STROLLER.areas, SIZE, camera);
 
     expect(map.areas.map((area) => [area.h3, area.finds, area.name])).toEqual(STROLLER.areas.map((area) => [area.h3, area.finds, area.name]));
-    expect(map.areas.flatMap((area) => (area.name ? [area.name] : []))).toEqual(["Weston Park and the Diamond", "The Cathedral"]);
+    expect(map.areas.flatMap((area) => (area.name && nearSheffield(area.h3) ? [area.name] : []))).toEqual(["Weston Park and the Diamond", "The Cathedral"]);
     for (const area of map.areas) expect(area.outline).toHaveLength(6);
 
     for (const [i, a] of map.areas.entries()) {
@@ -69,4 +80,27 @@ describe("a player's area map (#371, #451)", () => {
       expect(Math.max(...xs) - Math.min(...xs), area.h3).toBeGreaterThanOrEqual(6);
     }
   });
+
+  it("names a top player's clusters by neighbourhood and city: no two labels overlap at the UK view or close in, at #451's label zoom, where centring on each place (or panning a little) shows its name (#494)", () => {
+    for (const player of [STROLLER, KAT]) {
+      const places = player.areas.filter((area) => area.name && !nearSheffield(area.h3));
+      const names = places.map((area) => area.name!);
+      expect(names.length, player.displayName).toBeGreaterThanOrEqual(10);
+      expect(names.length, player.displayName).toBeLessThanOrEqual(14);
+      expect(names.filter((name) => LONDON.includes(name)).length, `${player.displayName}'s London neighbourhoods`).toBeGreaterThanOrEqual(2);
+      expect(names.filter((name) => ["Madrid", "Barcelona"].includes(name)), `${player.displayName} in Spain`).not.toEqual([]);
+      expect(names.filter((name) => ["Berlin", "Munich"].includes(name)), `${player.displayName} in Germany`).not.toEqual([]);
+
+      const labels = (camera: Camera) => nameBoxes(areaMap(player.areas, SIZE, camera).areas, SIZE.width, SIZE.height);
+      expect(apart(labels(ukCamera(SIZE))), `${player.displayName} at the UK view`).toBe(true);
+      for (const { h3, name } of places) {
+        const [lat, lng] = cellToLatLng(h3);
+        const close = clampCamera({ lat, lng, scale: 1e6 }, SIZE, player.areas);
+        const views = [0, 120, -120].map((dx) => labels(panBy(close, dx, 0)));
+        for (const shown of views) expect(apart(shown), `the labels round ${name}`).toBe(true);
+        expect(views.some((shown) => shown.some(({ area }) => area.name === name)), `${name}, close in`).toBe(true);
+      }
+    }
+  });
 });
+

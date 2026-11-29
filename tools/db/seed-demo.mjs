@@ -1,6 +1,6 @@
-// `npm run db:seed-demo` (#370): adds about 30 demo players around Sheffield, with clusters round other cities (#451),
-// to the database at DATABASE_URL (read from .env if present), so the leaderboard and public profiles have people on
-// them. `npm run db:seed-demo -- --remove`
+// `npm run db:seed-demo` (#370): adds about 30 demo players around Sheffield, with clusters round other cities (#451)
+// and, for the top five, London's neighbourhoods and mainland Europe (#494), to the database at DATABASE_URL (read
+// from .env if present), so the leaderboard and public profiles have people on them. `npm run db:seed-demo -- --remove`
 // deletes exactly those rows again. The npm script runs `npm run db:migrate` first (the demo marker is
 // migrations/007_social.sql). Types in seed-demo.d.mts.
 //
@@ -19,7 +19,7 @@ import { cellToChildren, cellToLatLng, greatCircleDistance, gridDisk, latLngToCe
 import { postgresDb } from "../../src/server/db/migrations.mjs";
 import { readJson, removeDemoDevices, seedDemoDevice, xpOf } from "../../src/server/demo-seed.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
-import { demoClusters } from "./clusters.mjs";
+import { demoClusters, shuffled, travelledClusters } from "./clusters.mjs";
 
 /** Sheffield city centre, and how far from it the demo players' areas reach. */
 const CENTRE = [53.3811, -1.4701];
@@ -89,15 +89,6 @@ function sheffieldAreas() {
     .sort();
 }
 
-function shuffled(list, random) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 /** A tier from the odds of the area's rarity band (the area's rarity is a fixed hash of its cell). */
 function tierIn(area, progression, random) {
   const rarity = hashString(area) % 100;
@@ -159,13 +150,17 @@ function historyOf(level, { catalogue, progression, areas, away }, random) {
   return { joined, xp, finds: finds.map((find, i) => ({ ...find, takenAt: times[i] })) };
 }
 
-/** The history of the first of a few fixed seeds whose finds reach the player's level. */
-function historyAt(name, level, deps) {
+/**
+ * The history of the first of a few fixed seeds whose finds reach the player's level and, given `everywhere`, every one
+ * of their areas away (#494: a level's XP can run out before the last of a top player's clusters).
+ */
+function historyAt(name, level, deps, { everywhere = false } = {}) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const history = historyOf(level, deps, seededRandom(hashString(`demo:${name}:${attempt}`)));
-    if (history.xp >= deps.progression.levelThresholds[level - 1]) return history;
+    if (history.xp < deps.progression.levelThresholds[level - 1]) continue;
+    if (!everywhere || deps.away.every((area) => history.finds.some((find) => find.area === area))) return history;
   }
-  throw new Error(`No seeded history reaches level ${level} for ${name}`);
+  throw new Error(`No seeded history reaches level ${level}${everywhere ? " and every area away" : ""} for ${name}`);
 }
 
 /**
@@ -174,6 +169,12 @@ function historyAt(name, level, deps) {
  */
 const clustersFor = (level) => (level >= 8 ? 6 : level >= 5 ? 4 : level >= 3 ? 2 : 1);
 const clusterMost = (level) => (level >= 3 ? undefined : 2);
+/**
+ * The top five by XP, at levels 9 and 10, have been further (#494), with city clusters of up to `TRAVELLED_MOST` areas
+ * (one fewer than #451's), so their level's XP reaches every area of all of them.
+ */
+const travels = (level) => level >= 9;
+const TRAVELLED_MOST = 5;
 
 /** Every demo player's rows, built from the shipped catalogue and Progression. */
 function demoRows() {
@@ -184,8 +185,12 @@ function demoRows() {
   for (const [name, level] of PLAYERS) {
     const slug = slugOf(name);
     const playerId = demoUuid(`player:${slug}`);
-    const away = demoClusters(name, clustersFor(level), { most: clusterMost(level) }).flatMap((cluster) => cluster.cells);
-    const { joined, finds } = historyAt(name, level, { catalogue, progression, areas, away });
+    const travelled = travels(level);
+    const clusters = travelled
+      ? travelledClusters(name, { most: TRAVELLED_MOST })
+      : demoClusters(name, clustersFor(level), { most: clusterMost(level) });
+    const away = clusters.flatMap((cluster) => cluster.cells);
+    const { joined, finds } = historyAt(name, level, { catalogue, progression, areas, away }, { everywhere: travelled });
     rows.players.push({
       id: playerId,
       device_id: `demo:${slug}`,

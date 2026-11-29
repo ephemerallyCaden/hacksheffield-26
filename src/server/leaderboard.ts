@@ -12,6 +12,7 @@ import { loadCatalogue } from "@/server/catalogue";
 import { serverDb, type Db } from "@/server/db";
 import { loadEnv } from "@/server/env";
 import { loadFixture } from "@/server/fixtures";
+import { placeOfArea } from "@/server/places.mjs";
 import { DEFAULT_DISPLAY_NAME, UNTIERED } from "@/server/profile";
 import { loadProgression } from "@/server/progression";
 import { loadShops } from "@/server/shop";
@@ -148,7 +149,7 @@ async function profileOf({ db, catalogue, districts }: DbDeps, playerId: string)
     areas: [...areas]
       .sort(([a, aFinds], [b, bFinds]) => bFinds - aFinds || a.localeCompare(b))
       .map(([h3, count]): PublicArea => {
-        const name = districts.find((district) => district.h3 === h3)?.name;
+        const name = districts.find((district) => district.h3 === h3)?.name ?? placeOfArea(h3);
         return name ? { h3, name, finds: count } : { h3, finds: count };
       }),
   };
