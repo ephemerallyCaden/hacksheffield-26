@@ -211,6 +211,85 @@ describe("GET /api/me stamp grid reference (#114)", () => {
   });
 });
 
+describe("Met Locals' stamps carry their place (#395)", () => {
+  async function seedFindWithResult(
+    playerId: string,
+    find: { clientId: string; h3: string; localId: string; takenAt: string; place?: string },
+  ): Promise<void> {
+    const result = {
+      status: "local",
+      local: {
+        localId: find.localId,
+        stamp: {
+          date: find.takenAt.slice(0, 10),
+          gridRef: "SK 35 87",
+          ...(find.place ? { place: find.place } : {}),
+        },
+      },
+    };
+    await sharedDb.query(
+      "insert into finds (player_id, client_id, h3, local_id, taken_at, result) values ($1, $2, $3, $4, $5, $6)",
+      [playerId, find.clientId, find.h3, find.localId, find.takenAt, JSON.stringify(result)],
+    );
+  }
+
+  async function getProfile(): Promise<PlayerProfile> {
+    const res = await handleGetMe(new Request(URL_ME, { headers: { "X-Device-Id": DEVICE_ID } }), {
+      db: sharedDb,
+      catalogue: CATALOGUE,
+    });
+    expect(res.status).toBe(200);
+    const body: unknown = await res.json();
+    expect(PlayerProfile.safeParse(body).error).toBeUndefined();
+    return PlayerProfile.parse(body);
+  }
+
+  test("GET /api/me sets stamp.place on each met Local's stamp from the stored find result of its first meeting, when that find was in a named place", async () => {
+    const player = await getOrCreatePlayer(sharedDb, DEVICE_ID);
+    await seedFindWithResult(player.id, {
+      clientId: "c3950000-0000-4000-8000-000000000001",
+      h3: CATHEDRAL_H3,
+      localId: "traffic-cone",
+      takenAt: "2026-11-28T10:00:00Z",
+      place: "Sheffield Cathedral",
+    });
+    await seedFindWithResult(player.id, {
+      clientId: "c3950000-0000-4000-8000-000000000002",
+      h3: "89195da49b7ffff",
+      localId: "traffic-cone",
+      takenAt: "2026-11-28T11:00:00Z",
+      place: "Peace Gardens",
+    });
+
+    const profile = await getProfile();
+    const cone = profile.locals.find((local) => local.localId === "traffic-cone");
+    expect(cone?.stamp.place).toBe("Sheffield Cathedral");
+  });
+
+  test("GET /api/me leaves stamp.place unset when the Local's first meeting was not in a named place", async () => {
+    const player = await getOrCreatePlayer(sharedDb, DEVICE_ID);
+    await seedFindWithResult(player.id, {
+      clientId: "c3950000-0000-4000-8000-000000000003",
+      h3: "89195da49a3ffff",
+      localId: "rubber-duck",
+      takenAt: "2026-11-28T10:00:00Z",
+    });
+    await seedFindWithResult(player.id, {
+      clientId: "c3950000-0000-4000-8000-000000000004",
+      h3: CATHEDRAL_H3,
+      localId: "traffic-cone",
+      takenAt: "2026-11-28T11:00:00Z",
+      place: "Sheffield Cathedral",
+    });
+
+    const profile = await getProfile();
+    const duck = profile.locals.find((local) => local.localId === "rubber-duck");
+    expect(duck).toBeDefined();
+    expect(duck?.stamp).not.toHaveProperty("place");
+    expect(profile.locals.find((local) => local.localId === "traffic-cone")?.stamp.place).toBe("Sheffield Cathedral");
+  });
+});
+
 const PROGRESSION = Progression.parse(
   JSON.parse(readFileSync(new URL("../../../../fixtures/progression/default.v1.json", import.meta.url), "utf8")),
 );
