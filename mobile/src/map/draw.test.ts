@@ -124,4 +124,16 @@ describe("the map's revealed-hex overlay (#16)", () => {
       front: [piece(6), { source: "image", blend: "dstOut" }, null],
     });
   });
+
+  it("draws a raised hex's north height edge behind the player standing in it, and its south edge in front (#378)", () => {
+    // B a step up, with a cliff on its north side and one on its south; the player in B, as MapScreen passes it.
+    const raised: BoardHex = { ...b, height: 1, y: b.base - ATLAS.board.rise, edges: [{ style: "cliff", side: "n", drop: 1 }, { style: "cliff", side: "s", drop: 1 }] };
+    const board: Board = { ...BOARD, hexes: [a, raised, c] };
+    const { behind, front } = drawBoard(board, ATLAS, { revealed: new Set(["a", "b", "c"]), player: { base: b.base - 0.5 } });
+    const [north, south] = [at(ATLAS.edges.cliff[0], raised), at(ATLAS.edges.cliff[3], raised)];
+    expect(behind).toContainEqual(north);
+    expect(front).not.toContainEqual(north);
+    expect(front).toContainEqual(south);
+    expect(front).toContainEqual(at(ATLAS.layers.props.town[0], raised));
+  });
 });
