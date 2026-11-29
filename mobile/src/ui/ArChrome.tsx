@@ -29,7 +29,7 @@ export function ArGate({ camera, onClose, onAllowCamera }: { camera: "checking" 
 type ArChromeProps = {
   /** How many "!" markers are placed, for the hint ("3 stir here"). */
   markers: number;
-  /** A "!" is in view, centred in the brackets: Interact wakes and the brackets turn amber. */
+  /** A "!" is on screen, or was within the last second (#20): Interact wakes and the brackets turn amber. */
   interactEnabled: boolean;
   /** Grabs the AR view in place (P2: never the camera app). Interact stays disabled without it. */
   onInteract?: () => void;
