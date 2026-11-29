@@ -1,3 +1,5 @@
+import { isDeviceId } from "../../contracts/device-id";
+
 /** A persistent key-value store, such as `expo-sqlite/kv-store`. */
 export type KeyValueStore = {
   getItem(key: string): Promise<string | null>;
@@ -9,7 +11,6 @@ export type RandomBytes = (n: number) => Uint8Array;
 
 const DEVICE_ID_KEY = "locals.deviceId";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let warnedMissingSecret = false;
 
@@ -29,7 +30,7 @@ async function defaultRandomBytes(): Promise<RandomBytes> {
 /** The phone's stable device id: a v4 UUID created on first use and kept in `store`. */
 export async function getDeviceId(store: KeyValueStore, randomBytes?: RandomBytes): Promise<string> {
   const saved = await store.getItem(DEVICE_ID_KEY);
-  if (saved && UUID.test(saved)) return saved;
+  if (saved && isDeviceId(saved)) return saved;
   const random = randomBytes ?? (await defaultRandomBytes());
   const id = uuidV4(random(16));
   await store.setItem(DEVICE_ID_KEY, id);
