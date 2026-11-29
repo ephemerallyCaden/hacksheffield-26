@@ -135,37 +135,6 @@ export function StillDeveloping({ snapshot, queued, onJournal, onDone }: StillDe
   );
 }
 
-type AlreadyMetProps = {
-  name: string;
-  /** When it was met here, for the caption ("23:41"). */
-  metAt: string;
-  sprite?: ImageSourcePropType;
-  /** Its tier's sky (`tier.<name>.sky`). */
-  sky?: string;
-  onJournal: () => void;
-  onDone: () => void;
-};
-
-/** "You've already met this one here": the print develops into the Local again, and nothing drops twice (#20). */
-export function AlreadyMet({ name, metAt, sprite, sky, onJournal, onDone }: AlreadyMetProps) {
-  return (
-    <FindOverlay
-      print={
-        <Print size={224} sky={sky} caption={name} captionEnd={`Met · ${metAt}`}>
-          {sprite && <Image source={sprite} style={styles.local} accessibilityIgnoresInvertColors />}
-        </Print>
-      }
-    >
-      <Sheet
-        title="You’ve already met this one here"
-        body={`${name} is in your journal from this hex, so nothing drops twice. Look for something stranger, or walk somewhere new.`}
-        secondary={{ label: "Journal", onPress: onJournal }}
-        primary={{ label: "Got it", onPress: onDone }}
-      />
-    </FindOverlay>
-  );
-}
-
 /** The gentle miss: nothing here, and no red error. Pass it as `ArChrome`'s `notice` (#20). */
 export function GentleMiss() {
   return <Snackbar title="Nothing stirs here…" detail="try something stranger." />;
@@ -216,6 +185,5 @@ const styles = StyleSheet.create({
   chip: { position: "absolute", right: layout.margin },
   print: { alignItems: "center" },
   wellCentre: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
-  local: { width: 192, height: 192, marginBottom: space.xs },
   bonus: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.lg },
 });

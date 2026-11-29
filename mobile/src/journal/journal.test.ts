@@ -69,6 +69,7 @@ describe("buildJournal", () => {
       stamp: "28 Nov 2026 · SK 35 87 · Weston Park",
       tier: "rare",
       placeLore: "Nobody has written this place's story yet.",
+      count: "×2",
     });
     expect(buildJournal(catalogue, demo).families[0].entries[1]).toEqual({
       status: "met",
@@ -80,7 +81,21 @@ describe("buildJournal", () => {
       stamp: "28 Nov 2026 · SK 35 87",
       tier: "uncommon",
       placeLore: demo.locals[0].placeLore,
+      count: "×2",
     });
+  });
+
+  it("shows ×N on a met Local's card when timesMet is more than 1, and no count when it was met once", () => {
+    const once = meeting("traffic-cone");
+    const thrice: JournalProfile = { ...once, locals: [{ ...once.locals[0], timesMet: 3 }] };
+    const card = (profile: JournalProfile) => {
+      const entry = buildJournal(catalogue, profile).families[0].entries[1];
+      if (entry.status !== "met") throw new Error("the cone's card is not met");
+      return entry;
+    };
+
+    expect(card(thrice).count).toBe("×3");
+    expect(card(once).count).toBeUndefined();
   });
 
   it("counts each family's met Locals out of its total", () => {
