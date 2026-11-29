@@ -1,11 +1,12 @@
-import React, { createContext, useContext, type RefObject } from "react";
+import React, { createContext, useContext, useState, type RefObject } from "react";
 import { ViroARScene, ViroBox, ViroMaterials, ViroNode } from "@reactvision/react-viro";
 import type { Marker } from "../../../contracts/marker";
+import { createCameraFeed } from "./facing";
 import { markerPosition } from "./placement";
 import { PopoutNode } from "./PopoutNode";
 
-/** A Local that has popped out of its object in this AR session (#20). */
-export type PoppedLocal = React.ComponentProps<typeof PopoutNode> & { key: string };
+/** A Local that has popped out of its object in this AR session (#20); the scene gives it the camera (#496). */
+export type PoppedLocal = Omit<React.ComponentProps<typeof PopoutNode>, "camera"> & { key: string };
 
 /** What `ArScreen` hands the scene; Viro renders the scene inside the navigator, so it arrives by context rather than props. */
 type MarkerSceneState = {
@@ -39,12 +40,18 @@ function Bang() {
 
 /**
  * The AR scene: one billboard "!" per marker, and each popped-out Local, all direct children of `ViroARScene` at fixed
- * positions, so Viro anchors each where it was first placed and it never moves after.
+ * positions, so Viro anchors each where it was first placed and it never moves after. While a Local is out, Viro reports
+ * the camera each frame, and the Locals hear it 10–15 times a second to turn to face it (#496).
  */
 export function MarkerScene() {
   const { markers, markersVisible, locals, sceneRef } = useContext(MarkerSceneContext);
+  const [camera] = useState(createCameraFeed);
   return (
-    <ViroARScene ref={sceneRef} onDepthReady={() => console.log("AR-MARKERS depth-ready")}>
+    <ViroARScene
+      ref={sceneRef}
+      onDepthReady={() => console.log("AR-MARKERS depth-ready")}
+      onCameraTransformUpdate={locals.length > 0 ? (transform) => camera.report(transform.position, Date.now()) : undefined}
+    >
       {markers.map((m) => (
         <ViroNode
           key={`${m.label}@${m.anchor.join(",")}`}
@@ -56,7 +63,7 @@ export function MarkerScene() {
         </ViroNode>
       ))}
       {locals.map(({ key, ...local }) => (
-        <PopoutNode key={key} {...local} />
+        <PopoutNode key={key} {...local} camera={camera} />
       ))}
     </ViroARScene>
   );
