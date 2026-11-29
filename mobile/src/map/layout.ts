@@ -39,11 +39,14 @@ export type LayoutOptions = {
 const COVER = { woods: 0.2, park: 0.45, open: 0.25, dense: 0.47, paved: 0.13, sparse: 0.25, leafy: 0.2, busy: 2500 };
 
 /**
- * The tile a hex shows from its terrain and its ground cover: a green town hex becomes `grass`, or `woodland` under
- * trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as it is.
+ * The tile a hex shows from its terrain and its ground cover: a green town (or path) hex becomes `grass`, or `woodland`
+ * under trees, and a town hex takes the `kind` of town its buildings, paving and streets make. Other terrain stays as
+ * it is.
  */
 export function tileKind(terrain: string, cover: HexCover | undefined): { terrain: string; kind?: string } {
-  if (terrain !== "town" || !cover) return { terrain };
+  // A path hex is read by its cover as town is (#399): the terrain pack's paths are the walkable parts of town.
+  if (!cover || (terrain !== "town" && terrain !== "path")) return { terrain };
+  terrain = "town";
   if (cover.trees >= COVER.woods && cover.buildings < COVER.woods) return { terrain: "woodland" };
   if (cover.green >= COVER.park && cover.buildings < COVER.open) return { terrain: "grass" };
   if (cover.buildings >= COVER.dense) return { terrain, kind: "dense" };
