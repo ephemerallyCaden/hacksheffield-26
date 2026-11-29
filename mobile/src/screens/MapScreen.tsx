@@ -572,6 +572,7 @@ export function MapScreen({ navigate }: Props) {
               onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
               walking={walking}
             />
+            <Pill variant="secondary" wide label="Reset the walk" onPress={() => void session.resetWalk()} disabled={walking} />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Clear saved prints" onPress={() => void clearPrints()} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
