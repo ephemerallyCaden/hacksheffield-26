@@ -26,14 +26,25 @@ Select **Check device permissions** to request camera and location access. **For
 
 ## Release APK
 
-A release build embeds the JS bundle, so it needs no Metro server. Prebuild copies the detector model from `android-assets/` into the APK (`plugins/with-android-assets.js`).
+A release build embeds the JS bundle, map, creature models and detector. Expo SDK 58 enables R8 for release builds. Prebuild copies the detector model from `android-assets/` to the native assets directory (`plugins/with-android-assets.js`).
+
+Run `npm ci` from `mobile/` first. Set `ANDROID_HOME` to your Android SDK directory. To build an ARM64 release APK:
 
 ```sh
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-npx expo prebuild -p android --clean
-(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)
-adb install -r android/app/build/outputs/apk/release/app-release.apk
-adb reverse tcp:3000 tcp:3000
+EXPO_PUBLIC_SERVER_URL=http://127.0.0.1:3000 sh -c 'npx expo prebuild -p android --clean --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a'
 ```
 
-The phone may ask to confirm the USB install (Play Protect). On launch, logcat shows `ONNX Runtime inference provider registered`.
+In Windows PowerShell:
+
+```powershell
+$env:EXPO_PUBLIC_SERVER_URL = 'http://127.0.0.1:3000'
+cmd.exe /d /c 'npx expo prebuild -p android --clean --no-install && cd android && gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a'
+```
+
+Use the deployed HTTPS URL instead for a build that talks to the hosted server. For a local fixture server, set `EXPO_PUBLIC_APP_SECRET` before building to the same value as the server's `APP_SHARED_SECRET`. Both `EXPO_PUBLIC_` values are embedded in the APK.
+
+The APK is at `android/app/build/outputs/apk/release/app-release.apk`. A successful R8 run writes `android/app/build/outputs/mapping/release/mapping.txt`. The Viro ONNX package contributes its JNI and ONNX Runtime keep rules through its Android consumer rules.
+
+1. Install with `adb install -r android/app/build/outputs/apk/release/app-release.apk`. The phone may ask to confirm the USB install.
+2. With camera permission granted and Google Play Services for AR installed, force-stop Locals. Enable airplane mode, disconnect USB and open Locals. On the demo phone, check that the map loads, AR opens, a known object gets a `!`, and a bundled creature model renders. Check when the map's **Off-grid ready** chip appears. Logcat can show `ONNX Runtime inference provider registered` when the detector initializes.
+3. Reconnect USB. With the laptop fixture server running and the loopback APK installed, use `adb reverse tcp:3000 tcp:3000`. Interact with a known marker and verify that the server returns a `local` result.
