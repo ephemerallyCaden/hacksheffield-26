@@ -1,16 +1,13 @@
-import { cellToBoundary, latLngToCell } from "h3-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import demoLayers from "../../../fixtures/map-layers/demo.v1.json";
 import { MapLayers } from "../../../contracts/map-layers";
 import type { ApiClient } from "../api/client";
 import type { KeyValueStore } from "../identity";
 import { DEMO_BOUNDS } from "./board";
-import { hintOverlay, loadHints } from "./hints";
+import { loadHints } from "./hints";
 
 const BASE = "http://127.0.0.1:3000";
 const LAYERS = MapLayers.parse(demoLayers);
-const [HINT] = LAYERS.hints;
-const [DEAD_ZONE] = LAYERS.deadZones;
 
 type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -48,39 +45,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-});
-
-describe("hintOverlay", () => {
-  test("Turning a MapLayers response into GeoJSON polygons: one closed hex per hint and per dead-zone cell, the dead zones hatched, and no property but the kind", () => {
-    const overlay = hintOverlay(LAYERS);
-
-    const polygons = overlay.features.filter((feature) => feature.geometry.type === "Polygon");
-    expect(polygons).toEqual([
-      {
-        type: "Feature",
-        geometry: { type: "Polygon", coordinates: [cellToBoundary(HINT, true)] },
-        properties: { kind: "hint" },
-      },
-      {
-        type: "Feature",
-        geometry: { type: "Polygon", coordinates: [cellToBoundary(DEAD_ZONE, true)] },
-        properties: { kind: "deadZone" },
-      },
-    ]);
-
-    const hatching = overlay.features.filter((feature) => feature.properties.kind === "hatch");
-    expect(hatching).toHaveLength(1);
-    const [hatch] = hatching;
-    expect(hatch.properties).toEqual({ kind: "hatch" });
-    if (hatch.geometry.type !== "MultiLineString") throw new Error(`hatch is a ${hatch.geometry.type}`);
-    const strokes = hatch.geometry.coordinates;
-    expect(strokes.length).toBeGreaterThanOrEqual(3);
-    for (const stroke of strokes) {
-      expect(stroke).toHaveLength(2);
-      const [[lng1, lat1], [lng2, lat2]] = stroke;
-      expect(latLngToCell((lat1 + lat2) / 2, (lng1 + lng2) / 2, 9)).toBe(DEAD_ZONE);
-    }
-  });
 });
 
 describe("loadHints", () => {

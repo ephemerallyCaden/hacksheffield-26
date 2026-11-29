@@ -1,7 +1,8 @@
 import { latLngToCell } from "h3-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import demoWalk from "../../../fixtures/tracks/demo-walk.json";
-import { boardCells, DEMO_BOUNDS } from "./board";
+import boardJson from "../../assets/map/demo-board.json";
+import type { Board } from "./board";
 import type { KeyValueStore, LatLng } from "./reveal";
 import { createMapSession, type MapSession } from "./session";
 import type { Clock, WalkPosition } from "./walk";
@@ -96,7 +97,7 @@ describe("the map session (#16)", () => {
 describe("debug: Reveal the board (#236)", () => {
   test("\"Reveal the board\" reveals every board cell without a stir, saved so it is still there after an app restart", async () => {
     const data = new Map<string, string>();
-    const board = boardCells(DEMO_BOUNDS);
+    const board = (boardJson as Board).hexes.map((hex) => hex.h3);
     const session = createMapSession({ store: memoryStore(data), clock: fakeClock(), track });
 
     await session.revealBoard(board);
