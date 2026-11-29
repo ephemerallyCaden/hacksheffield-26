@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KeyValueStore } from "../identity";
-import { createNoticeScreen, createOnceNotice } from "./once";
+import { createFirstScreen, createOnceNotice } from "./once";
 
 function memoryStore(data = new Map<string, string>()): KeyValueStore {
   return {
@@ -20,34 +20,25 @@ describe("the show-once notices (#64)", () => {
 
     await firstWalk.acknowledge();
     expect(await firstWalk.pending()).toBe(false);
-
-    const restarted = { firstWalk: createOnceNotice(store, "first-walk"), firstInteract: createOnceNotice(store, "first-interact") };
-    expect(await restarted.firstWalk.pending()).toBe(false);
-    expect(await restarted.firstInteract.pending()).toBe(true);
-    await restarted.firstInteract.acknowledge();
-    expect(await createOnceNotice(store, "first-interact").pending()).toBe(false);
+    expect(await createOnceNotice(store, "first-walk").pending(), "after a restart").toBe(false);
   });
 });
 
-describe("one notice screen before the first walk (#291)", () => {
-  it("shows the safety notice and the Gemini notice together before the first walk, and its one OK means neither comes back, after a restart or at the first Interact", async () => {
+describe("the notice screen before the first walk (#291)", () => {
+  it("shows only the safety notice, and its OK means it doesn't come back, even after a restart", async () => {
     const store = memoryStore();
-    const firstScreen = createNoticeScreen([createOnceNotice(store, "first-walk"), createOnceNotice(store, "first-interact")]);
-    expect(await firstScreen.pending()).toEqual(["first-walk", "first-interact"]);
+    const firstScreen = createFirstScreen(store);
+    expect(await firstScreen.pending()).toEqual(["first-walk"]);
 
     await firstScreen.acknowledge();
     expect(await firstScreen.pending()).toEqual([]);
-
-    const restarted = createNoticeScreen([createOnceNotice(store, "first-walk"), createOnceNotice(store, "first-interact")]);
-    expect(await restarted.pending()).toEqual([]);
-    expect(await createOnceNotice(store, "first-interact").pending(), "the Gemini notice before the first Interact").toBe(false);
+    expect(await createFirstScreen(store).pending(), "after a restart").toEqual([]);
   });
 
-  it("shows only the notices still pending, so one already OK'd on this phone never comes back", async () => {
+  it("stays away on a phone that already OK'd the safety notice", async () => {
     const store = memoryStore();
     await createOnceNotice(store, "first-walk").acknowledge();
 
-    const firstScreen = createNoticeScreen([createOnceNotice(store, "first-walk"), createOnceNotice(store, "first-interact")]);
-    expect(await firstScreen.pending()).toEqual(["first-interact"]);
+    expect(await createFirstScreen(store).pending()).toEqual([]);
   });
 });
