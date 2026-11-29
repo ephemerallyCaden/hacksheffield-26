@@ -11,7 +11,7 @@ export type QueuedSnapshot = Omit<FindInput, "snapshot"> & { snapshotUri: string
 /**
  * A card in the collection: `undeveloped` until the server answers with anything but `developing`,
  * or `failed` once the server refuses the snapshot (400/413) or its file is gone, and it will never be uploaded again.
- * A developed card's Local pops out once, on its "!" in AR mode (#60), and is then `poppedOut`.
+ * A developed card comes up to develop back on the grid; its Local is revealed once, and it is then `poppedOut` (#443).
  */
 export type Card =
   | (QueuedSnapshot & { state: "undeveloped" })
@@ -24,25 +24,33 @@ export type QueueStore = {
   list(): Promise<Card[]>;
 };
 
+/**
+ * What a flush did: `offline` when the server didn't answer (the ping, or an upload), `rejected` once a 401 has stopped
+ * the queue, and `done` otherwise (nothing to upload, or every claimed card uploaded).
+ */
+export type FlushOutcome = "done" | "offline" | "rejected";
+
 export type SnapshotQueue = {
   /** Saves the snapshot as an `undeveloped` card before any network call. */
   add(snapshot: QueuedSnapshot): Promise<void>;
   /**
-   * Pings `/api/ping` (4 s timeout); if it answers, uploads each undeveloped card once.
-   * A 400/413 marks that card `failed`; a 401 stops every later flush until the app restarts.
+   * Pings `/api/ping` (4 s timeout); if it answers, uploads each card that is still undeveloped in the store by then,
+   * one at a time (#464). A 400/413 marks that card `failed`; an upload with no answer ends the flush; a 401 stops
+   * every later flush until the app restarts.
    */
-  flush(): Promise<void>;
+  flush(): Promise<FlushOutcome>;
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
-  /** True once a 401 has stopped every later flush. */
-  isRejected(): boolean;
 };
 
 const PING_TIMEOUT_MS = 4_000;
 const FLUSH_EVERY_MS = 3_000;
 
-/** The live online check (SPEC.md → Offline mechanics): the OS's connectivity flag is only a hint. */
-async function ping(client: ApiClient): Promise<boolean> {
+/**
+ * The live online check (SPEC.md → Offline mechanics): whether `/api/ping` on the client's `baseUrl` answers within 4 s.
+ * The OS's connectivity flag is only a hint.
+ */
+export async function ping(client: ApiClient): Promise<boolean> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<false>((resolve) => {
@@ -75,24 +83,32 @@ export function createQueue(deps: {
   const inFlight = new Set<string>();
   let rejected = false;
 
-  async function upload(card: QueuedSnapshot): Promise<void> {
+  async function upload(card: QueuedSnapshot): Promise<FlushOutcome> {
     const snapshot = snapshotFile(card.snapshotUri);
     if (!snapshot) {
       console.warn(`queue: the snapshot for find ${card.clientId} is gone (${card.snapshotUri}); marking it failed`);
       await store.save({ ...card, state: "failed" });
-      return;
+      return "done";
     }
     const outcome = await uploadFind({ ...card, snapshot }, client);
+    if (outcome.kind === "offline") return "offline";
     if (outcome.kind === "error") {
       if (outcome.reason === "rejected") {
         rejected = true;
-        return;
+        return "rejected";
       }
       await store.save({ ...card, state: "failed" });
-      return;
+      return "done";
     }
-    if (outcome.kind !== "result" || outcome.result.status === "developing") return;
-    await store.save({ ...card, state: "developed", result: outcome.result });
+    if (outcome.kind === "result" && outcome.result.status !== "developing") {
+      await store.save({ ...card, state: "developed", result: outcome.result });
+    }
+    return "done";
+  }
+
+  /** The undeveloped cards no flush has claimed, as the store has them now. */
+  async function unclaimed(): Promise<Card[]> {
+    return (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
   }
 
   return {
@@ -101,33 +117,30 @@ export function createQueue(deps: {
     },
 
     async flush() {
-      if (rejected) return;
-      const waiting = (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
-      if (waiting.length === 0) return;
+      if (rejected) return "rejected";
+      const waiting = await unclaimed();
+      if (waiting.length === 0) return "done";
       if (!(await ping(client))) {
         console.warn(`offline: ping got no answer within ${PING_TIMEOUT_MS / 1000} s; ${waiting.length} snapshot(s) stay queued`);
-        return;
+        return "offline";
       }
-      if (rejected) return;
-      const claimed = waiting.filter((card) => !inFlight.has(card.clientId));
+      if (rejected) return "rejected";
+      const claimed = await unclaimed();
       claimed.forEach((card) => inFlight.add(card.clientId));
-      await Promise.all(
-        claimed.map(async (card) => {
-          try {
-            await upload(card);
-          } finally {
-            inFlight.delete(card.clientId);
-          }
-        }),
-      );
+      try {
+        for (const card of claimed) {
+          const outcome = await upload(card);
+          if (outcome === "offline") console.warn(`offline: find ${card.clientId} got no answer; it and the rest stay queued`);
+          if (outcome !== "done") return outcome;
+        }
+        return "done";
+      } finally {
+        claimed.forEach((card) => inFlight.delete(card.clientId));
+      }
     },
 
     async size() {
       return (await store.list()).filter((card) => card.state === "undeveloped").length;
-    },
-
-    isRejected() {
-      return rejected;
     },
   };
 }
@@ -149,7 +162,7 @@ export type Clock = {
  * Returns a function that stops it.
  */
 export function scheduleFlush(deps: {
-  queue: Pick<SnapshotQueue, "flush" | "size"> & Partial<Pick<SnapshotQueue, "isRejected">>;
+  queue: { flush(): Promise<FlushOutcome | void> } & Pick<SnapshotQueue, "size">;
   clock: Clock;
   events: FlushEvents;
 }): () => void {
@@ -164,12 +177,13 @@ export function scheduleFlush(deps: {
 
   async function run() {
     disarm();
+    let outcome: FlushOutcome | void = undefined;
     try {
-      await queue.flush();
+      outcome = await queue.flush();
     } catch (error) {
       console.warn(`queue flush failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (stopped || queue.isRejected?.()) return;
+    if (stopped || outcome === "rejected") return;
     const pending = await queue.size().catch(() => 0);
     disarm();
     if (pending > 0 && !stopped) timer = clock.setTimeout(() => void run(), FLUSH_EVERY_MS);

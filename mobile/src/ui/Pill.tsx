@@ -7,6 +7,7 @@ import { Sparkle } from "./Sparkle";
 import { toneColor, UiText, type Tone } from "./Text";
 import { Texture } from "./Texture";
 import { color, line, radius, size } from "./theme";
+import { WaypointsText } from "./WaypointsText";
 
 type PillVariant = "primary" | "secondary" | "paper";
 
@@ -21,6 +22,8 @@ type Props = {
   wide?: boolean;
   /** A trailing icon, such as `next`. */
   icon?: IconName;
+  /** A price after the label, in Waypoints: "15 Waypoints" shows as the star and the number ("Buy ✦ 15"). */
+  price?: string;
   /** The amber "!" before the label: Interact's mark. */
   bang?: boolean;
   /** A twinkling sparkle after the label: this wakes now. */
@@ -39,8 +42,9 @@ function pillInk(variant: PillVariant, label: string, width: number, height: num
 }
 
 /** The pill button: 56 dp tall (64 large), never under 48. Pressed, it shrinks a little; the outlined one hatches. */
-export function Pill({ label, onPress, variant = "primary", disabled = false, large, wide, icon, bang, sparkle, ...a11y }: Props) {
+export function Pill({ label, onPress, variant = "primary", disabled = false, large, wide, icon, price, bang, sparkle, ...a11y }: Props) {
   const tone: Tone = disabled ? "pencil" : LABEL_TONE[variant];
+  const labelVariant = disabled ? "bodyStrong" : large ? "controlLarge" : "control";
   const [box, onLayout] = useBoxSize();
   const ink = useMemo(() => (box && !disabled ? pillInk(variant, label, box.width, box.height) : undefined), [box, disabled, label, variant]);
   return (
@@ -72,9 +76,14 @@ export function Pill({ label, onPress, variant = "primary", disabled = false, la
               </UiText>
             </View>
           )}
-          <UiText variant={disabled ? "bodyStrong" : large ? "controlLarge" : "control"} tone={tone} numberOfLines={1}>
+          <UiText variant={labelVariant} tone={tone} numberOfLines={1}>
             {label}
           </UiText>
+          {price && (
+            <WaypointsText variant={labelVariant} tone={tone} numberOfLines={1}>
+              {price}
+            </WaypointsText>
+          )}
           {icon && <Icon name={icon} color={toneColor[tone]} />}
           {sparkle && !disabled && <Sparkle color={variant === "primary" ? color.onInk : color.ink} twinkle />}
         </>

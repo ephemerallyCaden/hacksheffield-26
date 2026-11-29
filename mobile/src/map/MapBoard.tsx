@@ -26,7 +26,7 @@ import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import { PixelInk } from "../render/PixelInk";
 import { idColour, POST_DEFAULTS } from "../render/post";
-import { useReleaseOnUnmount } from "../render/release";
+import { useReleaseOnUnmount, useReleaseReplaced } from "../render/release";
 import type { Atlas as TileAtlas, Board } from "./board";
 import { drawIds, type IdDraw, type Sprite } from "./draw";
 import { fogField } from "./fog";
@@ -44,8 +44,7 @@ const STREETS = atlas.streets;
 const HEX_SHAPE = { radius: atlasJson.hex.width / 2, squash: atlas.board.row / (Math.sqrt(3) * (atlasJson.hex.width / 2)) };
 // With the fog, unrevealed hexes are blank paper: their fog and its hatched edge aren't drawn.
 const FOG_FRAMES = new Set([...atlas.overlays.fog, ...atlas.overlays["fog-edge"]]);
-const MARK_FRAMES = new Set([...(atlas.overlays.hint ?? []), ...(atlas.overlays.deadzone ?? [])]);
-const HINT_FRAMES = new Set(atlas.overlays.hint ?? []);
+const MARK_FRAMES = new Set(atlas.overlays.deadzone ?? []);
 // Leaves and petals drift over these terrains (#386).
 const GREEN = new Set(["grass", "woodland", "moor", "field"]);
 const BOARD_HEXES = (boardJson as Board).hexes;
@@ -247,18 +246,19 @@ const spriteEntry = (image: SkImage, draw: IdDraw, sprite: Sprite, time = 0, sti
 
 /**
  * The ID layer for PixelInk, in the canvas's dp, as `drawIds` plans it: the board's sprites, its grass at `angles` and
- * the player, each object in its ID's colour. The board's part is recorded in board pixels once per change, and only
- * the camera's translate and zoom round it each time the camera moves. Null until the ID atlas has loaded.
+ * the player with what it wears (one object), each object in its ID's colour. The board's part is recorded in board
+ * pixels once per change, and only the camera's translate and zoom round it each time the camera moves. Null until the
+ * ID atlas has loaded.
  */
 function useIdLayer(
-  images: { tiles: SkImage; figure: SkImage; ids: SkImage | null },
+  images: { tiles: SkImage; ids: SkImage | null },
   layers: MapBoardProps["layers"],
-  player: Sprite,
+  figures: Figure[],
   angles: ReadonlyMap<GrassClump, number>,
   camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
   wind: { time: number; still: boolean },
 ): SkPicture | null {
-  const { tiles, figure, ids } = images;
+  const { tiles, ids } = images;
   const { time, still } = wind;
   const plan = useMemo(() => drawIds(atlas, layers), [layers]);
   const board = useMemo(() => {
@@ -286,13 +286,13 @@ function useIdLayer(
     const canvas = recorder.beginRecording(Skia.XYWHRect(-w, -h, BOARD_SIZE[0] + 2 * w, BOARD_SIZE[1] + 2 * h));
     drawRuns(canvas, board.behind);
     drawRuns(canvas, clumps(layers.grass.behind, plan.grass.behind));
-    drawRuns(canvas, idRuns([spriteEntry(figure, plan.player, player)]));
+    drawRuns(canvas, idRuns(figures.map(({ image, sprite }) => spriteEntry(image, plan.player, sprite))));
     drawRuns(canvas, clumps(layers.grass.front, plan.grass.front));
     drawRuns(canvas, board.front);
     return recorder.finishRecordingAsPicture();
-  }, [board, tiles, figure, layers, plan, player, angles]);
+  }, [board, tiles, layers, plan, figures, angles]);
   const { zoom, offset, size } = camera;
-  return useMemo(() => {
+  const onScreen = useMemo(() => {
     if (!world) return null;
     const recorder = Skia.PictureRecorder();
     const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, size.width, size.height));
@@ -301,6 +301,9 @@ function useIdLayer(
     canvas.drawPicture(world);
     return recorder.finishRecordingAsPicture();
   }, [world, zoom, offset.x, offset.y, size.width, size.height]);
+  // Both are made again at every tick of the wind, for the swaying trees' IDs (#403).
+  useReleaseReplaced(world, onScreen);
+  return onScreen;
 }
 
 /** Whether the phone asks for reduced motion, kept up to date. */
@@ -314,11 +317,16 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
+/** An image drawn on the board as one sprite: the player's frame, or a cosmetic it wears. */
+export type Figure = { image: SkImage; sprite: Sprite };
+
 type MapBoardProps = {
   tiles: SkImage;
   figure: SkImage;
-  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } };
+  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] }; hints: { x: number; y: number }[] };
   player: Sprite;
+  /** What the player wears, back to front, drawn over it (#235). */
+  worn?: Figure[];
   /** The player's point on the board (from `locate`), which the tall grass parts round. */
   walker?: { x: number; y?: number; base: number };
   /** The revealed hexes: with them, the rest are the fog of war's blank paper and real streets (#312). */
@@ -343,9 +351,9 @@ type MapBoardProps = {
 function useFog(
   revealed: ReadonlySet<string> | undefined,
   streets: SkImage | null,
-  images: { tiles: SkImage; figure: SkImage },
+  tiles: SkImage,
   layers: MapBoardProps["layers"],
-  player: Sprite,
+  figures: Figure[],
   camera: { zoom: number; offset: { x: number; y: number }; size: { width: number; height: number } },
 ): { mask: SkPicture; streets: SkPicture } | null {
   const scale = STREETS?.scale ?? 1;
@@ -356,11 +364,10 @@ function useFog(
     data.forEach((fogged, i) => (pixels[i * 4 + 3] = fogged));
     return Skia.Image.MakeImage({ width, height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul }, Skia.Data.fromBytes(pixels), width * 4);
   }, [revealed, scale]);
-  useReleaseOnUnmount(cleared);
+  useReleaseReplaced(cleared);
   const marks = useMemo(() => [...layers.behind, ...layers.front].filter((sprite) => MARK_FRAMES.has(sprite.rect)), [layers]);
-  const { tiles, figure } = images;
   const { zoom, offset, size } = camera;
-  return useMemo(() => {
+  const fog = useMemo(() => {
     if (!cleared || !streets) return null;
     const bounds = Skia.XYWHRect(0, 0, size.width, size.height);
     const onBoard = (canvas: SkCanvas) => {
@@ -383,7 +390,7 @@ function useFog(
       if (!sprites.length) return;
       fog.drawAtlas(image, sprites.map(({ rect: r }) => rect(r.x, r.y, r.w, r.h)), sprites.map(({ x, y, scale: s = 1 }) => Skia.RSXform(s, 0, x, y)), cut, undefined, undefined, NEAREST);
     };
-    cutOut(figure, [player]);
+    for (const { image, sprite } of figures) cutOut(image, [sprite]);
     cutOut(tiles, marks);
     const mask = recorder.finishRecordingAsPicture();
     const road = Skia.PictureRecorder();
@@ -392,7 +399,9 @@ function useFog(
     roads.scale(scale, scale);
     roads.drawImage(streets, 0, 0);
     return { mask, streets: road.finishRecordingAsPicture() };
-  }, [cleared, streets, tiles, figure, marks, player, scale, zoom, offset.x, offset.y, size.width, size.height]);
+  }, [cleared, streets, tiles, figures, marks, scale, zoom, offset.x, offset.y, size.width, size.height]);
+  useReleaseReplaced(fog?.mask, fog?.streets);
+  return fog;
 }
 
 /**
@@ -400,11 +409,12 @@ function useFog(
  * tall grass leaning away from the player on springs, swaying gently, and still when the phone asks for reduced motion,
  * pixelated and inked as one world layer.
  */
-export function MapBoard({ tiles, figure, layers: drawn, player, walker, revealed, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
+export function MapBoard({ tiles, figure, layers: drawn, player, worn, walker, revealed, background, zoom, offset, size, pixelSize, ink, style }: MapBoardProps) {
+  const figures = useMemo(() => [{ image: figure, sprite: player }, ...(worn ?? [])], [figure, player, worn]);
   const streetImage = useImage(STREETS ? require("../../assets/map/streets.png") : null, () =>
     console.warn("The map's street mask didn't load, so unrevealed hexes keep the old fog"),
   );
-  const fog = useFog(revealed, streetImage, { tiles, figure }, drawn, player, { zoom, offset, size });
+  const fog = useFog(revealed, streetImage, tiles, drawn, figures, { zoom, offset, size });
   // With the fog of war, unrevealed hexes draw nothing of their own: the post-process paints them paper.
   const fogged = fog !== null;
   const layers = useMemo(() => {
@@ -414,15 +424,14 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   }, [drawn, fogged]);
   // Where the ambient particles start (#386): the revealed green and town hexes and the hint hexes, and the view.
   const scene = useRef<AmbientScene>({ view: { x: 0, y: 0, width: 0, height: 0 }, green: [], hints: [], town: [], walker: null });
-  const [ax, ay] = atlas.anchor;
   const sources = useMemo(() => {
     const shown = BOARD_HEXES.filter((hex) => !revealed || revealed.has(hex.h3));
     return {
       green: shown.filter((hex) => GREEN.has(hex.terrain)).map((hex) => ({ x: hex.x, y: hex.y })),
       town: shown.filter((hex) => hex.terrain === "town").map((hex) => ({ x: hex.x, y: hex.y - 22 * ART })),
-      hints: [...drawn.behind, ...drawn.front].filter((sprite) => HINT_FRAMES.has(sprite.rect)).map((sprite) => ({ x: sprite.x + ax, y: sprite.y + ay })),
+      hints: drawn.hints,
     };
-  }, [revealed, drawn, ax, ay]);
+  }, [revealed, drawn.hints]);
   useEffect(() => {
     Object.assign(scene.current, sources, { view: { x: -offset.x / zoom, y: -offset.y / zoom, width: size.width / zoom, height: size.height / zoom } });
   }, [sources, offset.x, offset.y, zoom, size.width, size.height]);
@@ -431,9 +440,9 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
   const tileIds = useImage(require("../../assets/map/tiles-ids.png"), () =>
     console.warn("The map's object-ID atlas didn't load, so its ink follows the world's colours instead"),
   );
-  const ids = useIdLayer({ tiles, figure, ids: tileIds }, layers, player, settled, { zoom, offset, size }, { time, still });
+  const ids = useIdLayer({ tiles, ids: tileIds }, layers, figures, settled, { zoom, offset, size }, { time, still });
   // The map's own images and pictures go when it does (#369), so AR has the memory.
-  useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
+  useReleaseOnUnmount(streetImage, tileIds);
   return (
     <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />
@@ -441,7 +450,9 @@ export function MapBoard({ tiles, figure, layers: drawn, player, walker, reveale
         <Group transform={[{ translateX: offset.x }, { translateY: offset.y }, { scale: zoom }]}>
           <Sprites image={tiles} sprites={layers.behind} time={time} still={still} />
           <Grass image={tiles} clumps={layers.grass.behind} angles={angles} />
-          <Sprites image={figure} sprites={[player]} />
+          {figures.map(({ image, sprite }, i) => (
+            <Sprites key={i} image={image} sprites={[sprite]} />
+          ))}
           <Grass image={tiles} clumps={layers.grass.front} angles={angles} />
           <Sprites image={tiles} sprites={layers.front} time={time} still={still} />
           <Particles pool={particles} />

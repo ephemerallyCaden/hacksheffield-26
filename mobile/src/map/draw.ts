@@ -17,7 +17,7 @@ export type BoardView = {
   current?: string | null;
   /** The player's `base` (from `locate`): hexes behind it are drawn before the player, the rest after. */
   player?: { base: number } | null;
-  /** Hidden-gem hint hexes and dead-zone hexes (`GET /api/map`), each marked on its ground (MAP-STYLE rule 7). */
+  /** Hidden-gem hint hexes, which draw no mark of their own, and dead-zone hexes, washed on their ground (`GET /api/map`, MAP-STYLE rule 7). */
   hints?: ReadonlySet<string>;
   deadZones?: ReadonlySet<string>;
 };
@@ -32,10 +32,15 @@ const lowLying = (style: string) => style === "shore" || style.startsWith("bank-
 
 /**
  * The board's sprites, back to front, in two passes (design/map/README.md → The atlas): every revealed hex's ground
- * (with its hint or dead-zone marking and the player's glow, all on the ground), then every hex's height edges and
- * props, or fog over a hex not yet revealed, marked on the fog. `behind` is drawn before the player and `front` after.
+ * (with its dead-zone wash and the player's glow, all on the ground), then every hex's height edges and props, or fog
+ * over a hex not yet revealed, washed on the fog. `behind` is drawn before the player and `front` after. `hints` is
+ * each hint hex's point on the board, fogged or not, where #386's fireflies gather: a hint has no mark of its own.
  */
-export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } } {
+export function drawBoard(
+  board: Board,
+  atlas: Atlas,
+  view: BoardView,
+): { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] }; hints: { x: number; y: number }[] } {
   const [ax, ay] = atlas.anchor;
   const at = (rect: Rect, x: number, y: number): Sprite => ({ rect, x: x - ax, y: y - ay });
   const sideOf = (side: Side) => atlas.sides.indexOf(side);
@@ -48,13 +53,12 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
   const behind: Sprite[] = [];
   const front: Sprite[] = [];
 
-  // A hint or dead-zone hex's marking (MAP-STYLE rule 7) lies on its ground, or on its fog, under every prop.
+  // A dead-zone hex's wash (MAP-STYLE rule 7) lies on its ground, or on its fog, under every prop.
   const marks = (hex: BoardHex, into: Sprite[]) => {
-    if (view.hints?.has(hex.h3) && atlas.overlays.hint) into.push(at(atlas.overlays.hint[0], hex.x, hex.y));
     if (view.deadZones?.has(hex.h3) && atlas.overlays.deadzone) into.push(at(atlas.overlays.deadzone[0], hex.x, hex.y));
   };
 
-  // 1. Grounds: land, then water a step below it, each with its pieces at the water's edge, its marking and the player's
+  // 1. Grounds: land, then water a step below it, each with its pieces at the water's edge, its wash and the player's
   // glow.
   const shown = board.hexes.filter((hex) => view.revealed.has(hex.h3));
   for (const hex of [...shown.filter((h) => h.terrain !== WATER), ...shown.filter((h) => h.terrain === WATER)]) {
@@ -91,7 +95,8 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
   // The tall grass on revealed hexes, split at the player too; it leans, so it's drawn apart from the board.
   const shownGrass = (board.grass ?? []).filter((clump) => view.revealed.has(clump.h3));
   const ahead = (clump: GrassClump) => Boolean(view.player && clump.base > view.player.base);
-  return { behind, front, grass: { behind: shownGrass.filter((c) => !ahead(c)), front: shownGrass.filter(ahead) } };
+  const hints = board.hexes.filter((hex) => view.hints?.has(hex.h3)).map((hex) => ({ x: hex.x, y: hex.y }));
+  return { behind, front, grass: { behind: shownGrass.filter((c) => !ahead(c)), front: shownGrass.filter(ahead) }, hints };
 }
 
 /**

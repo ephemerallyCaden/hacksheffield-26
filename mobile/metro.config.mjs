@@ -9,6 +9,6 @@ config.watchFolders = [...new Set([...config.watchFolders, repositoryRoot])];
 config.resolver.nodeModulesPaths = [
   ...new Set([...config.resolver.nodeModulesPaths, path.join(projectRoot, "node_modules")]),
 ];
-config.resolver.assetExts = [...new Set([...config.resolver.assetExts, "glb"])];
+config.resolver.assetExts = [...new Set([...config.resolver.assetExts, "glb", "ogg"])];
 
 export default config;

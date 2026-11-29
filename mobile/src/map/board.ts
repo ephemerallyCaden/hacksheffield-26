@@ -1,15 +1,32 @@
 // The demo map pack's shapes (`npm run map:demo`, tools/map/demo.mjs), and where a position lies on the board.
 // tools/map/demo.mjs imports the board's layout and drawing modules through Node's type stripping, which can't resolve
 // extensionless relative imports, so they import this module for types only.
-import { latLngToCell } from "h3-js";
+import { cellToLatLng, latLngToCell } from "h3-js";
 import type { GrassClump } from "./grass";
 import { HEX_RESOLUTION } from "./reveal";
 
 /** A box as [west, south, east, north], the order of `GET /api/map`'s `bbox`. */
 export type Bounds = [west: number, south: number, east: number, north: number];
 
-/** The demo area's bounding box (design/map/DEMO-AREA.md → Bounding box). */
-export const DEMO_BOUNDS: Bounds = [-1.49498, 53.37967, -1.46667, 53.38516];
+/**
+ * The demo board's bounding box (#399): every hex centre of its 150 cells and a little round them, so `GET /api/map`
+ * serves every hex's hints and dead zones, and under the API's 5 km a side (4.2 × 3.5 km).
+ */
+export const DEMO_BOUNDS: Bounds = [-1.5112, 53.3676, -1.4486, 53.3993];
+
+/** The box `GET /api/map` is asked about for `board`: every hex centre inside, padded (#397). */
+export function boardBounds(board: Board): Bounds {
+  const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const hex of board.hexes) {
+    const [lat, lng] = cellToLatLng(hex.h3);
+    bounds[0] = Math.min(bounds[0], lng);
+    bounds[1] = Math.min(bounds[1], lat);
+    bounds[2] = Math.max(bounds[2], lng);
+    bounds[3] = Math.max(bounds[3], lat);
+  }
+  const pad = 0.0005;
+  return [bounds[0] - pad, bounds[1] - pad, bounds[2] + pad, bounds[3] + pad];
+}
 
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
 export type Side = "n" | "ne" | "se" | "s" | "sw" | "nw";
@@ -19,7 +36,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /**
  * `mobile/assets/map/tiles.json`: the tile atlas (design/map/README.md → The atlas), plus the map's overlays, each in
  * the same frame: `fog` (an unrevealed hex, then plain fog for below it), `fog-edge` (its hatched edge on one side, in
- * `sides` order), `highlight` (the player's hex), and `hint` and `deadzone` (a faint wash over a hint or dead-zone hex).
+ * `sides` order), `highlight` (the player's hex), and `deadzone` (a faint wash over a dead-zone hex; a hint hex has none).
  */
 export type Atlas = {
   /** [width, height], and the hex centre's pixel in every frame: arrays, as JSON imports type them. */
@@ -30,7 +47,7 @@ export type Atlas = {
   tiles: Record<string, Rect[]>;
   layers: { ground: Record<string, Rect[]>; props: Record<string, Rect[]> };
   edges: Record<string, Rect[]>;
-  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"hint" | "deadzone", Rect[]>>;
+  overlays: Record<"fog" | "fog-edge" | "highlight", Rect[]> & Partial<Record<"deadzone", Rect[]>>;
   /** Sprites drawn on their own, each in the same frame with its pivot at `anchor`: `tall-grass` clumps by variant. */
   sprites?: Record<string, Rect[]>;
   /** The map's parchment, round the board. */

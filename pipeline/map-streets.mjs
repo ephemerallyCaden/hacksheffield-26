@@ -2,7 +2,7 @@
 // (primary down to footways, paths and steps; no sidewalks, crossings or areas), kept only where it runs through a cell
 // of the board. Writes fixtures/streets/demo.v1.json, which `npm run map:demo` draws into the fog's street mask, from
 // one Overpass API query over the board's bounding box. Run from the repository root:
-//   node pipeline/map-streets.mjs [cache.json]   (default data/raw/overpass-streets.json, which keeps the answer)
+//   node pipeline/map-streets.mjs [cache.json]   (default data/raw/overpass-streets-<bbox>.json, which keeps the answer)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { cellToBoundary, latLngToCell } from "h3-js";
@@ -10,7 +10,8 @@ import { cellToBoundary, latLngToCell } from "h3-js";
 const ROOT = process.cwd();
 const PACK = path.join(ROOT, "fixtures/terrain/sample.v1.json");
 const OUT = path.join(ROOT, "fixtures/streets/demo.v1.json");
-const CACHE = path.join(ROOT, process.argv[2] ?? "data/raw/overpass-streets.json");
+// The cache is named by the board's bbox, so an answer for one area is never reused for another (#399).
+const area = () => bbox.map((v) => v.toFixed(4)).join("_");
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 const KINDS = ["primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "footway", "path", "steps"];
 // Points kept to 5 decimal places: about a metre, finer than a board pixel.
@@ -19,6 +20,7 @@ const round = (value) => Math.round(value * 1e5) / 1e5;
 const cells = new Set(JSON.parse(readFileSync(PACK, "utf8")).map((hex) => hex.h3));
 const corners = [...cells].flatMap((cell) => cellToBoundary(cell));
 const bbox = [Math.min(...corners.map(([lat]) => lat)), Math.min(...corners.map(([, lng]) => lng)), Math.max(...corners.map(([lat]) => lat)), Math.max(...corners.map(([, lng]) => lng))];
+const CACHE = path.join(ROOT, process.argv[2] ?? `data/raw/overpass-streets-${area()}.json`);
 
 /** The Overpass answer, read from CACHE once it has been saved there. */
 async function overpass() {

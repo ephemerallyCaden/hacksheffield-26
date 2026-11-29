@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { ClassifyResult } from "./classify-result";
 import { FindResult } from "./find-result";
 import { HexInfo } from "./hex-info";
 import { ItemCategory } from "./item-category";
@@ -43,8 +42,6 @@ const SPEC_ROLES: Record<string, string[]> = {
   Wanderer: ["viewpoint", "hidden-path", "oddity"],
 };
 
-const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
-
 const findResultFixture = () =>
   readJson(path.join(FIXTURES_DIR, "find-result", "local-cone.v1.json")) as {
     status: string;
@@ -64,7 +61,6 @@ const PHASE_3_LOCAL = {
 };
 
 const hexFixture = () => readJson(path.join(FIXTURES_DIR, "hexinfo", "sample.v1.json")) as Record<string, unknown>;
-const classifyFixture = () => readJson(path.join(FIXTURES_DIR, "classify-result", "cone.v1.json")) as Record<string, unknown>;
 
 describe("phase-3 contracts", () => {
   test("ItemCategory has a map to the 5 Roles (Architect, Artist, Naturalist, Engineer, Wanderer) that covers every category exactly once", () => {
@@ -85,7 +81,7 @@ describe("phase-3 contracts", () => {
     }
   });
 
-  test("FindResult gains placeLore, xpGained, totalXp, level, levelUp, role, roleCount, title and titleChanged; PlayerProfile gains xp, level, title and roleCounts; ClassifyResult gains placeLore; HexInfo gains placeFacts; every phase-1 and phase-2 fixture still validates", () => {
+  test("FindResult gains placeLore, xpGained, totalXp, level, levelUp, role, roleCount, title and titleChanged; PlayerProfile gains xp, level, title and roleCounts; HexInfo gains placeFacts; every phase-1 and phase-2 fixture still validates", () => {
     for (const { dir, schema } of FIXTURE_CONTRACTS) {
       for (const file of v1Fixtures(dir)) {
         expect(issuesOf(schema, readJson(file)), `${dir}/${path.basename(file)}`).toEqual([]);
@@ -116,10 +112,6 @@ describe("phase-3 contracts", () => {
       "roleCounts are keyed by Role",
     ).toBe(false);
 
-    const classify = { ...classifyFixture(), placeLore: "Kelham Island was once a busy hub of Sheffield's cutlery and steel trade." };
-    expect(issuesOf(ClassifyResult, classify), "ClassifyResult with placeLore").toEqual([]);
-    expect(ClassifyResult.parse(classify)).toMatchObject({ placeLore: classify.placeLore });
-
     const facts = [
       { text: "Kelham Island is a man-made island on the River Don.", source: "wikipedia" },
       { text: "The island was created by a goit for a water wheel.", source: "osm" },
@@ -127,11 +119,6 @@ describe("phase-3 contracts", () => {
     const hex = { ...hexFixture(), placeFacts: facts };
     expect(issuesOf(HexInfo, hex), "HexInfo with placeFacts").toEqual([]);
     expect(HexInfo.parse(hex)).toMatchObject({ placeFacts: facts });
-  });
-
-  test("ClassifyResult.placeLore is at most 20 words", () => {
-    expect(issuesOf(ClassifyResult, { ...classifyFixture(), placeLore: words(20) }), "20 words").toEqual([]);
-    expect(ClassifyResult.safeParse({ ...classifyFixture(), placeLore: words(21) }).success, "21 words").toBe(false);
   });
 
   test("HexInfo.placeFacts holds 0–3 {text, source} facts", () => {

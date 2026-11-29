@@ -32,8 +32,8 @@ export function useMotion(): Motion {
 
 export const easeOut = Easing.bezier(...tokens.easing.out);
 
-/** 0 → 1 once on mount: an arrival. With reduce motion it starts at 1. */
-export function useEnter(name: DurationName): Animated.Value {
+/** 0 → 1 once, `delayMs` after mount: an arrival. With reduce motion it starts at 1. */
+export function useEnter(name: DurationName, delayMs = 0): Animated.Value {
   const ms = useMotion().duration(name);
   const [value] = useState(() => new Animated.Value(ms === 0 ? 1 : 0));
   useEffect(() => {
@@ -41,10 +41,10 @@ export function useEnter(name: DurationName): Animated.Value {
       value.setValue(1);
       return;
     }
-    const arrive = Animated.timing(value, { toValue: 1, duration: ms, easing: easeOut, useNativeDriver: true });
+    const arrive = Animated.timing(value, { toValue: 1, duration: ms, delay: delayMs, easing: easeOut, useNativeDriver: true });
     arrive.start();
     return () => arrive.stop();
-  }, [ms, value]);
+  }, [delayMs, ms, value]);
   return value;
 }
 

@@ -1,12 +1,14 @@
-// The find's sound effects (#288): short synthesized blips, thumps and plinks, written as mono 16-bit WAVs to
-// mobile/assets/sfx/. Our own sounds, so there's nothing to license. Deterministic: the noise comes from a seeded
-// generator, so a rebuild writes the same bytes. Run `npm run sfx:build`.
+// The synthesized drafts of the find's sound effects (#288): short blips, thumps and plinks as mono 16-bit WAVs. The app
+// ships ElevenLabs recordings in mobile/assets/sfx/ instead (#479), so `npm run sfx:build` writes only to a scratch
+// folder in the system's temp directory, to audition or compare, and can never overwrite the shipped sounds.
+// Deterministic: the noise comes from a seeded generator, so a rebuild writes the same bytes.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { seededRandom } from "../creatures/seed.mjs";
 
 const RATE = 44_100;
-const OUT = path.join(import.meta.dirname, "..", "..", "mobile", "assets", "sfx");
+const OUT = path.join(tmpdir(), "locals-sfx-synth");
 const TAU = 2 * Math.PI;
 
 /** Seeded white noise, uniform in [-1, 1). */
@@ -139,3 +141,4 @@ for (const [name, make] of Object.entries(SOUNDS)) {
   writeFileSync(path.join(OUT, `${name}.wav`), wav(samples));
   console.log(`sfx ${name}.wav: ${Math.round((samples.length / RATE) * 1000)} ms`);
 }
+console.log(`drafts written to ${OUT}; the shipped sounds in mobile/assets/sfx/ are untouched`);

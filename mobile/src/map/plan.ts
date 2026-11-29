@@ -336,7 +336,7 @@ function layTown(hex: TownHex, radius: number, random: () => number): { plan: To
   /** A house of `form` with its walls `spacing` on from `prev` along `angle` (or at `at`), if it fits clear of `others`. */
   const build = (form: Form, angle: number, at: Point, others: readonly House[], prev?: House, stagger = 0): House | null => {
     const shape = FORMS[form];
-    const width = Number((shape.width[0] + random() * (shape.width[1] - shape.width[0])).toFixed(4));
+    const width = Number((shape.width[0] + random() * (shape.width[1] - shape.width[0])).toFixed(5));
     const spacing = prev ? Math.max(0.0505, (prev.width + width) / 2 + 0.002) : 0;
     const base: Point = prev ? [prev.at[0] + Math.cos(angle) * spacing, prev.at[1] + Math.sin(angle) * spacing] : at;
     const placed: Point = [base[0] - Math.sin(angle) * stagger, base[1] + Math.cos(angle) * stagger];

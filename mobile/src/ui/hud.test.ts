@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import progression from "../../../fixtures/progression/default.v1.json";
-import { hudModel } from "./hud";
+import { findHud, hudModel } from "./hud";
 
 const { levelThresholds } = progression;
 
@@ -26,5 +26,19 @@ describe("the one-line HUD (#39)", () => {
       waypoints: 0,
       label: "Level 1, Explorer, 0 of 50 XP, 0 Waypoints",
     });
+  });
+
+  it("+N XP fills the bar during a find: the find's whole +N XP shows, and what has landed so far fills in amber after the ink earned before it (#69)", () => {
+    // Level 4 runs from 300 to 500 XP. The player had 340; the find pays 40.
+    const before = { level: 4, title: "Engineer-Naturalist", xp: 340, waypoints: 15 };
+    const halfway = findHud({ ...before, xp: 360 }, 340, 40, levelThresholds);
+    expect(halfway).toMatchObject({ level: 4, figure: "360 / 500 XP", fill: (340 - 300) / 200, gained: "+40 XP" });
+    expect(halfway.gain).toBeCloseTo(20 / 200);
+    expect(findHud({ ...before, xp: 380 }, 340, 40, levelThresholds).gain).toBeCloseTo(40 / 200);
+    // Once the level-up beat moves the HUD on to level 5 (from 500), none of it was earned before the find.
+    const levelled = findHud({ ...before, level: 5, xp: 540 }, 480, 60, levelThresholds);
+    expect(levelled).toMatchObject({ fill: 0, gained: "+60 XP" });
+    expect(levelled.gain).toBeCloseTo(40 / 300);
+    expect(findHud(before, 340, 0, levelThresholds)).toEqual(hudModel(before, levelThresholds));
   });
 });

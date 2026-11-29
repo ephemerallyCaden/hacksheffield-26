@@ -1,40 +1,35 @@
 import React from "react";
-import { Image, StyleSheet, View, type ImageSourcePropType, type LayoutChangeEvent } from "react-native";
+import { Image, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { BottomBar } from "./BottomBar";
-import { Chip, Tag } from "./Chip";
+import { Tag } from "./Chip";
 import { XpBar } from "./HudBar";
-import { Icon } from "./Icon";
-import { useInsets } from "./insets";
+import { primaryDisc } from "./primary-disc";
 import { Latent, Print } from "./Print";
 import { Sheet } from "./Sheet";
 import { Snackbar } from "./Snackbar";
 import { Figures, UiText } from "./Text";
-import { color, layout, space } from "./theme";
+import { space } from "./theme";
 
 // The designed states of the demo path (design/screens/), built from the kit so #16, #20 and #60 can drop them in.
 
-/** How far below the status bar a find's print hangs. */
-const PRINT_DROP = 64;
-
 type MapSheetProps = {
   onJournal: () => void;
-  onWalk: () => void;
   onAr: () => void;
+  /** A demo walk is running (#486: started from the demo controls); the line over the keys says so. */
   walking?: boolean;
   /** At rest, the line over the keys: the city's % explored (#298), else an invitation to walk. */
   caption?: string;
   /** At rest, a thin rule under the caption filled to this share, 0 to 1. */
   progress?: number;
-  /** A long press on the Walk disc: the map's debug panel, kept out of the chrome. */
-  onDebug?: () => void;
   /** A notice just above the sheet, such as `ServerUnreachable`. */
   notice?: React.ReactNode;
   /** Where the sheet lands on screen, for keeping map labels clear of it. */
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-/** The map's sheet at rest: Journal, the Walk disc ("Walking" while the walk runs), and AR (#16). */
-export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, progress, onDebug, notice, onLayout }: MapSheetProps) {
+/** The map's sheet at rest: Journal and the round AR disc, the real app's main action (#16, #486). */
+export function MapSheet({ onJournal, onAr, walking = false, caption, progress, notice, onLayout }: MapSheetProps) {
+  const disc = primaryDisc(walking ? "walking" : "rest");
   const measured = !walking && progress !== undefined;
   return (
     <Sheet above={notice} onLayout={onLayout}>
@@ -46,15 +41,7 @@ export function MapSheet({ onJournal, onWalk, onAr, walking = false, caption, pr
       </View>
       <BottomBar
         onJournal={onJournal}
-        primary={{
-          icon: "walk",
-          label: walking ? "Walking" : "Walk",
-          busy: walking,
-          onPress: onWalk,
-          onLongPress: onDebug,
-          accessibilityHint: "Simulates a walk",
-        }}
-        end={{ icon: "look", label: "AR", onPress: onAr }}
+        primary={{ icon: disc.icon, label: disc.label, awake: disc.awake, onPress: onAr, accessibilityHint: "Opens AR to look for Locals" }}
       />
     </Sheet>
   );
@@ -76,72 +63,65 @@ export function StirsSheet({ onOpenAr, onJournal, onNotNow, notice, onLayout }: 
         <BottomBar
           onJournal={onJournal}
           primary={{ icon: "look", label: "Open AR", awake: true, onPress: onOpenAr }}
-          end={{ icon: "walk", label: "Not now", onPress: onNotNow }}
+          end={{ icon: "close", label: "Not now", onPress: onNotNow }}
         />
       </View>
     </Sheet>
   );
 }
 
-/** Over the AR feed: the find's print above a docked sheet, on the dimmed feed. */
-function FindOverlay({ chip, print, children }: { chip?: string; print: React.ReactNode; children: React.ReactNode }) {
-  const { top } = useInsets();
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <View style={[StyleSheet.absoluteFill, styles.scrim]} />
-      {chip && (
-        <View style={[styles.chip, { top: top + space.lg }]}>
-          <Chip label={chip} queue />
-        </View>
-      )}
-      <View style={[styles.print, { paddingTop: top + PRINT_DROP }]}>{print}</View>
-      {children}
-    </View>
-  );
+/** Interact with no signal: the snapshot is saved to develop back on the grid, and AR carries on. Pass it as `ArChrome`'s `notice` (#443). */
+export function SavedOffGrid() {
+  return <Snackbar title="Saved off the grid" detail="It develops when you’re back online." />;
 }
 
-type StillDevelopingProps = {
-  /** The grabbed AR view, shown latent. */
-  snapshot?: ImageSourcePropType;
-  /** How many snapshots wait to develop, for the chip. */
-  queued: number;
-  onJournal: () => void;
-  onDone: () => void;
+type ReadyProps = {
+  /** "N prints ready to develop". */
+  title: string;
+  /** The saved snapshots, in the order they were taken; the first few show as a stack of latent prints. */
+  snapshots: string[];
+  /** One of them was taken with no signal: the Off the Grid bonus. */
+  bonus: boolean;
+  onLater: () => void;
+  onDevelop: () => void;
 };
 
-/** "Still developing…": no signal, so the snapshot is saved undeveloped with the Off the Grid bonus (#20, #60). */
-export function StillDeveloping({ snapshot, queued, onJournal, onDone }: StillDevelopingProps) {
-  const well = 204;
+/** How each saved print in the stack leans, one per print shown (`map-offline`'s sheet). */
+const LEANS = ["-3deg", "4deg", "-1deg"] as const;
+const STACK_WELL = 44;
+
+/** Back on the grid: the saved prints come up to develop, over whichever screen is open (#443). Later keeps them in the journal. */
+export function ReadyToDevelop({ title, snapshots, bonus, onLater, onDevelop }: ReadyProps) {
   return (
-    <FindOverlay
-      chip={`${queued} to develop`}
-      print={
-        <Print size={well} captionEnd="Develops back on the grid" caption="Saved">
-          {snapshot && (
-            <Latent>
-              <Image source={snapshot} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            </Latent>
-          )}
-          <View style={styles.wellCentre}>
-            <Icon name="noSignal" size={28} />
-          </View>
-        </Print>
-      }
+    <Sheet
+      title={title}
+      body="The snapshots you saved off the grid can develop now."
+      secondary={{ label: "Later", onPress: onLater, accessibilityHint: "Keeps them in the journal" }}
+      primary={{ label: "Develop", onPress: onDevelop }}
     >
-      <Sheet
-        title="Still developing…"
-        body="No signal here, so your snapshot is saved on the phone. It develops by itself once you’re back on the grid."
-        secondary={{ label: "Journal", onPress: onJournal }}
-        primary={{ label: "Got it", onPress: onDone }}
-      >
-        <View style={styles.bonus}>
-          <Tag label="+1 tier" />
-          <UiText variant="label">Off the Grid bonus</UiText>
-        </View>
-      </Sheet>
-    </FindOverlay>
+      <View style={styles.stack}>
+        {snapshots.slice(0, LEANS.length).map((uri, i) => (
+          <View key={uri} style={[i > 0 && styles.stacked, { transform: [{ rotate: LEANS[i] ?? "0deg" }] }]}>
+            <Print size={STACK_WELL}>
+              <Latent>
+                <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              </Latent>
+            </Print>
+          </View>
+        ))}
+        {bonus && (
+          <View style={styles.bonus}>
+            <Tag label="+1 tier" />
+            <UiText variant="label">Off the Grid bonus</UiText>
+          </View>
+        )}
+      </View>
+    </Sheet>
   );
 }
+
+/** How long a find's notice (the gentle miss, "Saved off the grid") stays up (motion.md §2). */
+export const NOTICE_MS = 2_500;
 
 /** The gentle miss: nothing here, and no red error. Pass it as `ArChrome`'s `notice` (#20). */
 export function GentleMiss() {
@@ -189,9 +169,7 @@ const styles = StyleSheet.create({
   bar: { marginTop: space.xl },
   prompt: { marginBottom: space.md + 2, paddingHorizontal: space.xxl },
   centred: { textAlign: "center" },
-  scrim: { backgroundColor: color.scrim },
-  chip: { position: "absolute", right: layout.margin },
-  print: { alignItems: "center" },
-  wellCentre: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
-  bonus: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.lg },
+  stack: { flexDirection: "row", alignItems: "center", marginTop: space.lg },
+  stacked: { marginLeft: -18 },
+  bonus: { flexDirection: "row", alignItems: "center", gap: 10, marginLeft: space.lg },
 });

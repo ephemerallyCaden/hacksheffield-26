@@ -14,6 +14,11 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/city-cells.mjs`, #298; overpass-api.de, queried 2026-11-29) | the City of Sheffield's administrative boundary (relation 106956), filled to H3 res-9 cells for the map's "% explored" (`fixtures/city/`) | ODbL. © OpenStreetMap contributors. The cell set is a derived database, shared under the ODbL (see `fixtures/city/README.md`) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-streets.mjs`, #312; overpass-api.de, queried 2026-11-29) | the demo map's real streets, footways, paths and steps, which show through the fog of war (`fixtures/streets/`, and the street mask `mobile/assets/map/streets.png` drawn from them) | ODbL. © OpenStreetMap contributors. The street data is a derived database, shared under the ODbL (see `fixtures/streets/README.md`) |
 
+## Profile map coast (`mobile/assets/map/coast.json`, #451)
+| Source | Used for | Licence and credit |
+|---|---|---|
+| [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0 – Countries (`ne_50m_admin_0_countries`, fetched 2026-11-29 from the [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector) repository) | the UK, Ireland and Western Europe's coasts on a player's profile map, simplified to about 2,500 points | Public domain. Made with Natural Earth |
+
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.
 

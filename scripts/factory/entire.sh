@@ -10,6 +10,7 @@ set -u
 
 # shellcheck source=config.sh
 . "$(dirname "$0")/config.sh" || exit 2
+. "$(dirname "$0")/redact.sh" || exit 2
 
 : "${FACTORY_ENTIRE_BRAIN:=0}"          # 1: agents may call `entire brain brief` (opt-in, after hour ~8)
 : "${FACTORY_EVENT_START:=}"            # ISO-8601 UTC, e.g. 2026-11-28T14:00:00Z; `enable` refuses before it
@@ -24,7 +25,6 @@ export $ENTIRE_ENV GIT_TERMINAL_PROMPT=0   # GIT_TERMINAL_PROMPT=0: Entire never
 
 ENTIRE_HOOK_MARKER="Entire CLI hooks"
 ENTIRE_GIT_HOOKS="prepare-commit-msg post-commit pre-push"
-HOME_PATH_RE='/(Users|home)/[A-Za-z0-9._-]+'
 
 err() { printf 'entire: %s\n' "$*" >&2; }
 die() { err "$*"; exit 1; }
@@ -33,25 +33,7 @@ has_entire() { command -v entire >/dev/null 2>&1; }
 
 # ---------------------------------------------------------------- redaction (C7)
 
-# This machine's identity, as used by redact() and local_identity_redactions(). Names shorter than 3
-# characters are left alone: replacing them would mangle ordinary words.
-LOCAL_USER=$(id -un 2>/dev/null || true)
-LOCAL_HOST=$(hostname 2>/dev/null || true)
-LOCAL_SHORT_HOST=${LOCAL_HOST%%.*}
-[ "${#LOCAL_USER}" -ge 3 ] || LOCAL_USER=""
-[ "${#LOCAL_HOST}" -ge 3 ] || LOCAL_HOST=""
-[ "${#LOCAL_SHORT_HOST}" -ge 3 ] || LOCAL_SHORT_HOST=""
-
-# redact: stdin → stdout with $HOME → ~, any /Users/<x> or /home/<x> → ~, hostname (any case) → <host>,
-# username → <user>. Names are replaced only where they don't touch [[:alnum:]_-] (so `random` passes through).
-redact() {
-  R_HOME=${HOME:-} R_HOMES=$HOME_PATH_RE R_HOST=$LOCAL_HOST R_SHORT=$LOCAL_SHORT_HOST R_USER=$LOCAL_USER perl -pe '
-    BEGIN { ($home, $homes, $user) = @ENV{qw(R_HOME R_HOMES R_USER)}; @hosts = grep { $_ ne "" } @ENV{qw(R_HOST R_SHORT)}; }
-    s/\Q$home\E/~/g if length($home) > 1;
-    s#$homes#~#g;
-    for my $h (@hosts) { s/(?<![[:alnum:]_-])\Q$h\E(?![[:alnum:]_-])/<host>/gi }
-    s/(?<![[:alnum:]_-])\Q$user\E(?![[:alnum:]_-])/<user>/g if $user ne "";'
-}
+redact() { factory_redact_output; }
 
 # ---------------------------------------------------------------- repo facts
 
@@ -376,9 +358,11 @@ cmd_enable() {
 # Per-machine file only: they identify the machine, so they are never committed. Path-valued fields
 # (cwd, file_path, ...) bypass Entire's redaction, so this is defence in depth, not a guarantee.
 local_identity_redactions() {
-  local f=.entire/settings.local.json
+  local f=.entire/settings.local.json host
+  host=$(hostname 2>/dev/null || true)
   [ -f "$f" ] || echo '{}' >"$f"
-  jq_edit "$f" --arg home "${HOME:-}" --arg homes "$HOME_PATH_RE" --arg u "$LOCAL_USER" --arg h "$LOCAL_SHORT_HOST" '
+  jq_edit "$f" --arg home "${HOME:-}" --arg homes "$(factory_redaction_home_pattern)" \
+    --arg u "$(factory_redaction_user)" --arg h "${host%%.*}" '
       def re: gsub("(?<c>[\\\\.+*?()|\\[\\]{}^$])"; "\\\(.c)");
       def word($s): if ($s | test("^[A-Za-z0-9._-]{3,}$")) then "\\b" + ($s | re) + "\\b" else null end;
       .redaction.custom_redactions += ({home_paths: $homes}

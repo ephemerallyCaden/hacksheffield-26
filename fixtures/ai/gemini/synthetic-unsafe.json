@@ -1,7 +1,0 @@
-{
-  "synthetic": "Hand-written, not recorded: unsafe content. No real unsafe content is committed (the repo is public).",
-  "object": "interaction",
-  "status": "completed",
-  "model": "gemini-3.5-flash-lite",
-  "output_text": "{\"object\": \"unclear\", \"speciesId\": \"none\", \"family\": \"none\", \"confidence\": 0.9, \"evidence\": \"The image contains unsafe content.\", \"isScreen\": false, \"contentFlag\": \"unsafe\"}"
-}

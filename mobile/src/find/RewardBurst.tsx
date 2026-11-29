@@ -7,7 +7,7 @@ import progressionJson from "../../../fixtures/progression/default.v1.json";
 import { cachedProfile } from "../api/profile-cache";
 import { feel } from "../feel/device";
 import { Hud } from "../ui/HudBar";
-import { hudModel } from "../ui/hud";
+import { findHud, hudModel } from "../ui/hud";
 import { color, layout } from "../ui/theme";
 import { useMotion } from "../ui/useMotion";
 import { burstPlan, flightPath, landedBy, type Flight } from "./burst";
@@ -17,7 +17,8 @@ import type { PoppedLocal } from "./drop";
 const { levelThresholds } = Progression.parse(progressionJson);
 
 type Point = { x: number; y: number };
-type Standing = Pick<PlayerProfile, "xp" | "level" | "title" | "waypoints">;
+/** The player's XP, level, title and Waypoints. */
+export type Standing = Pick<PlayerProfile, "xp" | "level" | "title" | "waypoints">;
 
 /** An orb's and a coin's size, and how long after the last landing the burst hands over (dp, ms). */
 const ORB = 14;
@@ -49,17 +50,23 @@ type Props = {
   local: PoppedLocal;
   /** The Local on screen, in dp; the burst comes out of the middle of the screen (the aim box) without it. */
   origin?: Point;
-  /** After the last landing: the seam for #69's reveal steps (a level-up, "+1 role", a new title). */
-  onDone?: () => void;
+  /**
+   * After the last landing, with the player as they stood before the find: the seam for #69's reveal steps (a level-up,
+   * "+1 role", a new title).
+   */
+  onDone?: (before: Standing) => void;
+  /** The level and title those reveal steps have shown (#69): the HUD ends on them, not on the player's before the find. */
+  revealed?: { level: number | undefined; title: string | undefined };
 };
 
 /**
  * The find's payoff (#409): its XP bursts out of the Local as orbs and its Waypoints as coins, which scatter, then
  * magnet into the HUD one after another. Each landing ticks the XP bar or the Waypoints figure up by its share, with a
- * rising blip and a light tick. With reduce motion nothing flies: the HUD counts up, with one blip. It never holds up
- * the find: it takes no touches, and a missing saved profile only means Waypoints count from 0 (logged).
+ * rising blip and a light tick, and the find's "+N XP" fills the XP rule in amber (#69). With reduce motion nothing
+ * flies: the HUD counts up, with one blip. It never holds up the find: it takes no touches, and a missing saved profile
+ * only means Waypoints count from 0 (logged).
  */
-export function RewardBurst({ local, origin, onDone }: Props) {
+export function RewardBurst({ local, origin, onDone, revealed }: Props) {
   const { width, height } = useWindowDimensions();
   const reduce = !useMotion().loops;
   const xpGained = local.xpGained ?? 0;
@@ -101,7 +108,7 @@ export function RewardBurst({ local, origin, onDone }: Props) {
         });
       }
     }
-    if (onDone) later(plan.totalMs + SETTLE_MS, onDone);
+    if (onDone) later(plan.totalMs + SETTLE_MS, () => onDone(start));
     return () => {
       timers.forEach(clearTimeout);
       clock.stopAnimation();
@@ -116,8 +123,16 @@ export function RewardBurst({ local, origin, onDone }: Props) {
 
   if (!start) return null;
   const landed = landedBy(plan, now);
-  const hud = hudModel(
-    { xp: (start.xp ?? 0) + landed.xp, level: start.level, title: start.title, waypoints: (start.waypoints ?? 0) + landed.waypoints },
+  const xpBefore = start.xp ?? 0;
+  const hud = findHud(
+    {
+      xp: xpBefore + landed.xp,
+      level: revealed?.level ?? start.level,
+      title: revealed?.title ?? start.title,
+      waypoints: (start.waypoints ?? 0) + landed.waypoints,
+    },
+    xpBefore,
+    xpGained,
     levelThresholds,
   );
   const onHud = ({ nativeEvent: { layout: box } }: LayoutChangeEvent) =>

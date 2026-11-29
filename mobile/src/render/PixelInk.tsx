@@ -1,7 +1,8 @@
-import { Group, Skia, type SkPicture, type SkRuntimeEffect } from "@shopify/react-native-skia";
+import { FilterMode, Group, MipmapMode, Skia, type SkPicture, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import React, { useMemo, type ReactNode } from "react";
 import { PixelRatio } from "react-native";
-import { FOG_DEFAULTS, gridOrigin, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
+import { artLayer, FOG_DEFAULTS, type Mapping, POST_DEFAULTS, postUniforms, type PostParams } from "./post";
+import { useReleaseReplaced } from "./release";
 import { PIXEL_INK } from "./shader";
 
 function compile(): SkRuntimeEffect | null {
@@ -41,9 +42,12 @@ type PixelInkProps = Pick<PostParams, "pixelSize" | "ink"> &
 
 /**
  * Its children, the world layer, drawn smooth into one layer and then pixelated and inked in a single pass (shader.ts).
- * The layer is in device pixels, so the art pixel is a whole number of them. Its paint is made again only when a
- * parameter or the ID layer changes, and with the anchor on whole art pixels (`snapToArtPixel`) panning doesn't
- * change one.
+ * The layer is at art-pixel resolution (post.ts → `artLayer`), one pixel per art pixel, the world drawn into it at
+ * that scale, and the inked result blown up to the screen with nearest sampling, each art pixel over its block of
+ * device pixels; so are the ID layer and the fog's masks. Skia sizes the layer from the blow-up's input, a ninth of the
+ * screen's pixels at 3 device pixels per art pixel, not the whole screen. Its paint is made again only when a
+ * parameter or the ID layer changes, and with the anchor on whole art pixels (`snapToArtPixel`) panning doesn't change
+ * one.
  */
 export function PixelInk({
   size: { width, height },
@@ -58,40 +62,54 @@ export function PixelInk({
   children,
 }: PixelInkProps) {
   const ratio = PixelRatio.get();
-  const [ox, oy] = gridOrigin(anchor, pixelSize, ratio);
-  const layer = useMemo(() => {
+  const art = useMemo(() => artLayer({ width, height }, anchor, pixelSize, ratio), [width, height, anchor.x, anchor.y, pixelSize, ratio]);
+  // The ID layer and the fog's masks in the layer's pixels: made again when they or the layer change, not at the fog's
+  // tick.
+  const inputs = useMemo(() => {
+    const input = (picture: SkPicture | null | undefined) => (picture ? inLayer(picture, art.size, art.toLayer) : null);
+    return [input(ids), input(fog?.mask), input(fog?.streets)];
+  }, [art, ids, fog]);
+  const post = useMemo(() => {
     if (!EFFECT) return null;
-    // The board's origin in art pixels, so the fog's noise stays on the board as it pans.
-    const pixel = Math.max(1, Math.round(pixelSize * ratio));
-    const boardCell: [number, number] = [Math.round((anchor.x * ratio - ox) / pixel), Math.round((anchor.y * ratio - oy) / pixel)];
-    const uniforms = postUniforms({ width, height }, [ox, oy], { pixelSize, outlineWidth, edgeThreshold, ink }, ratio, Boolean(ids), fog ? { ...FOG_DEFAULTS, time, boardCell } : null);
+    const { size, toScreen, boardCell } = art;
+    const params = { pixelSize: 1, outlineWidth, edgeThreshold, ink };
+    const uniforms = postUniforms({ width: size[0], height: size[1] }, [0, 0], params, 1, Boolean(ids), fog ? { ...FOG_DEFAULTS, time, boardCell } : null);
     const builder = Skia.RuntimeShaderBuilder(EFFECT);
     for (const [name, value] of Object.entries(uniforms)) builder.setUniform(name, value);
-    // How far from a pixel the shader reads: the centre of a block up to two blocks away.
-    const reach = 3 * uniforms.pixelSize[0];
-    const paint = Skia.Paint();
-    const input = (picture: SkPicture | null | undefined) => (picture ? idFilter(picture, width, height, ratio) : null);
     const children = ["world", "ids", "fog", "streets"];
-    paint.setImageFilter(Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, reach, children, [null, input(ids), input(fog?.mask), input(fog?.streets)]));
-    return paint;
-  }, [width, height, ox, oy, pixelSize, outlineWidth, edgeThreshold, ink, ratio, ids, fog, time, anchor.x, anchor.y]);
+    // How far from a pixel the shader reads: the centre of a block up to two blocks away.
+    const inked = Skia.ImageFilter.MakeRuntimeShaderWithChildren(builder, 3, children, [null, ...inputs.map((input) => input?.filter ?? null)]);
+    const upscale = matrixOf(toScreen);
+    const blownUp = Skia.ImageFilter.MakeMatrixTransform(upscale, FilterMode.Nearest, MipmapMode.None, inked);
+    const paint = Skia.Paint();
+    paint.setImageFilter(blownUp);
+    return { paint, parts: [builder, inked, upscale, blownUp] };
+  }, [art, inputs, outlineWidth, edgeThreshold, ink, ids, fog, time]);
+  const toLayer = useMemo(() => matrixOf(art.toLayer), [art]);
+  // The paint is made again at every tick of the fog's clock (#467).
+  useReleaseReplaced(...inputs.flatMap((input) => [input?.picture, input?.filter]), post?.paint, ...(post?.parts ?? []), toLayer);
 
-  if (!layer) return <>{children}</>;
-  // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp.
+  if (!post) return <>{children}</>;
+  // The canvas is in dp; the layer is saved at the identity, in device pixels, and the world drawn into it in dp at
+  // art-pixel scale.
   return (
     <Group transform={[{ scale: 1 / ratio }]}>
-      <Group layer={layer} transform={[{ scale: ratio }]}>
+      <Group layer={post.paint} matrix={toLayer}>
         {children}
       </Group>
     </Group>
   );
 }
 
-/** A layer for the filter (the ID layer, or the fog's masks), in dp, as its input in the layer's device pixels. */
-function idFilter(ids: SkPicture, width: number, height: number, ratio: number) {
+/** A `Mapping` as a Skia matrix. */
+const matrixOf = ({ scale, translate: [x, y] }: Mapping) => Skia.Matrix([scale, 0, x, 0, scale, y, 0, 0, 1]);
+
+/** A layer for the filter (the ID layer, or the fog's masks), in dp, as its input in the art-pixel layer's pixels. */
+function inLayer(picture: SkPicture, size: [number, number], toLayer: Mapping) {
   const recorder = Skia.PictureRecorder();
-  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width * ratio, height * ratio));
-  canvas.scale(ratio, ratio);
-  canvas.drawPicture(ids);
-  return Skia.ImageFilter.MakePicture(recorder.finishRecordingAsPicture());
+  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, size[0], size[1]));
+  canvas.concat(matrixOf(toLayer));
+  canvas.drawPicture(picture);
+  const recorded = recorder.finishRecordingAsPicture();
+  return { picture: recorded, filter: Skia.ImageFilter.MakePicture(recorded) };
 }
