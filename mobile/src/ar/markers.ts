@@ -64,23 +64,6 @@ export function speciesIdForClass(className: string): string | null {
   return SPECIES_IDS.has(id) ? id : null;
 }
 
-/**
- * Marks a detection Debug's demo marker made (#475, #493). Module-private, so no other detection can carry it: the
- * detector's events cross the native bridge as plain data, which has no symbol keys.
- */
-const DEMO_MARKER = Symbol("demo marker");
-
-type Detection = ViroDetectedObject & { [DEMO_MARKER]?: true };
-
-/**
- * A detection Debug's demo marker made, labelled `markerId`: always a "!" candidate for that marker id, with no class,
- * floor or band, so it can name a Local the detector has no class for (the flowers, #493).
- */
-export function demoDetection(markerId: string, detection: Omit<ViroDetectedObject, "label">): ViroDetectedObject {
-  const demo: Detection = { ...detection, label: markerId, [DEMO_MARKER]: true };
-  return demo;
-}
-
 /** The detection's box in dp; the detector reports it as `screenBoundingBox` on iOS and Android. */
 export function screenBox(d: ViroDetectedObject): Box | null {
   const b = d.screenBoundingBox;
@@ -96,19 +79,12 @@ function isCandidate(species: string, d: ViroDetectedObject): boolean {
   return centre >= min && centre <= max;
 }
 
-/** The marker id a detection is a "!" candidate for: the demo marker's label, else its class's Local if `isCandidate`; or `null`. */
-function candidateId(d: Detection): string | null {
-  if (d[DEMO_MARKER]) return d.label;
-  const species = speciesIdForClass(d.label);
-  return species && isCandidate(species, d) ? species : null;
-}
-
 /** The most confident "!" candidate of each species in one event: the only detections the tracker counts and the placement queue hit-tests. */
 export function candidatesBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
   const best = new Map<string, ViroDetectedObject>();
   for (const d of event.detections) {
-    const species = candidateId(d);
-    if (!species) continue;
+    const species = speciesIdForClass(d.label);
+    if (!species || !isCandidate(species, d)) continue;
     const prev = best.get(species);
     if (!prev || d.confidence > prev.confidence) best.set(species, d);
   }
