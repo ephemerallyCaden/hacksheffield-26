@@ -17,7 +17,7 @@ The house rules above apply to you. The queue, labels and review loop are specif
 
 ## Commands
 - Dev server: `npm run dev` (binds 127.0.0.1; port from `PORT`, default 3000)
-- Typecheck `npx tsc --noEmit` · lint `npx eslint .` (both allowed mid-build to unblock a compile error, W3)
+- Typecheck `npx tsc --noEmit` · lint `npx eslint .`; for the app, `npm --prefix mobile run typecheck` · `npm --prefix mobile run lint` (all allowed mid-build to unblock a compile error, W3). `mobile/src/**/*.test.ts` logic tests run in the root Vitest suite and must not import `react-native`
 - Gate (build, lint, tests, hygiene; the only way tests run): `scripts/factory/gate.sh --issue <N>`; demo smoke test: `scripts/factory/gate.sh --demo`
 - Queue: `scripts/factory/status.sh` · start a worker: `scripts/factory/run.sh` · details: `docs/factory.md`
 
