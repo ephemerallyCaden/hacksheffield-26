@@ -513,3 +513,41 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     expect(findPosts(fetch), "and it's never uploaded again").toHaveLength(1);
   });
 });
+
+describe("A Local the server answered is revealed only when AR pops it out (#481, review r1.1)", () => {
+  it.each([
+    { before: "the player leaves AR", restart: false },
+    { before: "the app is killed", restart: true },
+  ])("given the server answers with the Local while AR is open, but $before before it pops out, the print still comes up on the reconnect sheet", async ({ restart }) => {
+    const kv = memoryKv();
+    const files = phoneFiles();
+    const { client, fetch } = clientWith(server);
+    const app = await startApp(kv, client, files);
+    const leaving = new AbortController();
+    app.reconnect.setBusy(true);
+
+    const screen = await developOrSave(grabbed({ clientId: CONE_ID, marker: "traffic-cone" }), {
+      netState: async () => ONLINE,
+      queue: app.queue,
+      client,
+      snapshotFile: jpegFile,
+      wait: noWait,
+      signal: leaving.signal,
+    });
+    expect(screen, "AR still shows the print developing").toMatchObject({ screen: "popout", local: { name: "Conekin" } });
+    expect(app.reconnect.view(), "the sheet waits while AR runs the find").toEqual({ show: "none" });
+
+    // Leaving AR aborts its signal and frees the sheet (ArScreen's unmount); a kill keeps only what's in the kv-store.
+    leaving.abort();
+    app.reconnect.setBusy(false);
+    const after = restart ? await startApp(kv, client, files) : app;
+    await after.queue.flush();
+
+    expect(after.reconnect.view()).toMatchObject({
+      show: "sheet",
+      title: "1 print ready to develop",
+      prints: [{ clientId: CONE_ID, state: "developed", result: { status: "local" } }],
+    });
+    expect(findPosts(fetch), "the server got the find once").toHaveLength(1);
+  });
+});
