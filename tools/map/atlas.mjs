@@ -38,8 +38,9 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * mesh `tile.ground` made, with the dashed hex border) and its props (everything else, with solid rims, free to
  * overhang the hex), and as both together. Returns:
  * - `png`: the atlas: per tile type, a row of its variants whole, one of their grounds and one of their props; then
- *   one row per edge style (its six sides), and one per land tile for its bank down to water (`bank-<tile>`). An edge
- *   piece's ground (a bank, a shoreline's shallows) has no ink rim; the rest of it does;
+ *   one row per edge style (its six sides), and one per land tile variant for its bank down to water
+ *   (`bank-<tile>-<variant>`). An edge piece's ground (a bank, a shoreline's shallows) has no ink rim; the rest of it
+ *   does;
  * - `json`: the frame size and the anchor (the hex centre's pixel in every frame), the density, the hex size, the
  *   board pitches in pixels (`board`: per column, per row, and the rise per height step), the side names, and rects
  *   per tile type and variant (`tiles`, and `layers.ground` and `layers.props`) and per edge piece (`edges`);
@@ -60,11 +61,14 @@ export async function renderAtlas(tiles, { map, kitStyle }) {
   for (const style of EDGE_STYLES) {
     rows.push({ group: "edges", id: style, ground: false, pieces: SIDES.map((_, k) => buildEdge(style, k, kitStyle, radius, step)) });
   }
-  // Every land tile's bank down to water, in the ground of its first variant.
+  // Every land tile variant's bank down to water, in that variant's ground, so its pattern runs on from the hex's.
   for (const { id, pieces } of rows.filter((row) => row.group === "tiles" && row.id !== WATER)) {
-    const ground = pieces[0].getObjectByName(GROUND);
-    if (!ground) continue;
-    rows.push({ group: "edges", id: bankStyle(id), ground: false, pieces: SIDES.map((_, k) => buildBank(id, ground, k, kitStyle, radius, step)) });
+    for (const [variant, piece] of pieces.entries()) {
+      const ground = piece.getObjectByName(GROUND);
+      if (!ground) continue;
+      const banks = SIDES.map((_, k) => buildBank(id, variant, ground, k, kitStyle, radius, step));
+      rows.push({ group: "edges", id: bankStyle(id, variant), ground: false, pieces: banks });
+    }
   }
 
   // The shared frame that fits every piece, at the map's fixed density, with the hex centre at `anchor`.

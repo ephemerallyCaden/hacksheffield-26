@@ -120,11 +120,13 @@ props reach, and every tile comes in two layers as well as whole:
 - **`layers.props`**: everything on it, with solid rims, unclipped.
 
 Draw the board in two passes, each back to front (north rows first, then by column):
-1. for each hex in turn, its ground layer, then its shore pieces (`bank-<tile>` and `shore`);
+1. for each land hex in turn, its ground layer, then its banks (`bank-<tile>-<variant>`); then for each water hex in
+   turn, its ground layer, then its shorelines (`shore`);
 2. for each hex in turn, its height edges (`cliff`, `log`), then its props layer.
 
-A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it. Land
-in front of a lake hides the shallows behind it, and a bank behind a lake slopes down to the water's edge.
+A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it. A
+bank behind a lake slopes down to the water's edge. A lake, a step lower, covers the far edge of the land in front of
+it, up to where that land's bank turns away out of sight, so its shallows and foam show whole on every side.
 `tiles[type][variant]` is the whole tile, for anywhere one tile is shown on its own. That's what `map:preview` does,
 from `tiles.json` alone.
 
@@ -137,9 +139,12 @@ from `tiles.json` alone.
 
 **Edge pieces** go over a tile, along one side:
 - `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.
-- `bank-<tile>`, one set per land tile, lies along a land hex's side where its neighbour is water: the tile's own
-  ground (colour, tones and texture) sloping gently down one height step to the water's edge. Banks on neighbouring
-  hexes meet along the side between them.
+- `bank-<tile>-<variant>`, one set per land tile variant, lies along a land hex's side where its neighbour is water:
+  that variant's own ground sloping gently down one height step to the water's edge, over about the outer half of the
+  apothem. Its colour and pattern run on from the flat ground without a seam (the pattern is laid out in the ground's
+  frame and projected from above, as on the flat), and it keeps the base tone, shading only where it turns well away
+  from the light. Banks on neighbouring hexes meet along the side between them. Keep decor off it: props spotted with
+  `tile.spots(n, { inset: 0.5 })` stand on the flat top.
 - `shore` lies along a water hex's side where its neighbour is land: a ring of `water-shallow` with a wobbly inner
   edge, a patch or two of lapping `water-foam`, and an inked foam line along the waterline. Water sits a step below
   the land round it.
