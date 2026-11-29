@@ -21,6 +21,7 @@ import {
   tappedMarker,
   type TouchPoint,
 } from "../ar/placement";
+import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
@@ -81,6 +82,7 @@ function MarkerAr() {
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
+  const { beforeInteract, notice } = useFirstInteractNotice();
 
   /** Once a label has a "!" (detected or tapped), the queue stops hit-testing it. */
   const show = useCallback(
@@ -138,6 +140,7 @@ function MarkerAr() {
         );
         const onMarker = markerAtTap({ x: tapPx[0], y: tapPx[1] }, projected, MARKER_TAP_RADIUS * ratio);
         if (onMarker) {
+          await beforeInteract();
           console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
           return;
         }
@@ -145,7 +148,7 @@ function MarkerAr() {
       const anchor = await hitTest(tapPx, "tap");
       if (anchor) show(tappedMarker(tap, recent.current, anchor));
     },
-    [hitTest, show],
+    [beforeInteract, hitTest, show],
   );
 
   const scene = useMemo(() => ({ markers, markersVisible: true, sceneRef }), [markers]);
@@ -183,6 +186,7 @@ function MarkerAr() {
         onError={({ error }) => console.log(`AR-MARKERS detector-error ${error}`)}
         onDetection={onDetection}
       />
+      {notice}
     </View>
   );
 }

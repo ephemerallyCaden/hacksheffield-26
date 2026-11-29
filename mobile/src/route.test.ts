@@ -15,6 +15,12 @@ describe("the app shell's route (#179)", () => {
     expect(routeReducer(collection, { type: "backToMap" })).toEqual({ screen: "map" });
   });
 
+  it("goes from the map to the credits and back to the map (#64)", () => {
+    const credits = routeReducer(initialRoute, { type: "openCredits" });
+    expect(credits).toEqual({ screen: "credits" });
+    expect(routeReducer(credits, { type: "backToMap" })).toEqual({ screen: "map" });
+  });
+
   it("leaves the route unchanged on an unknown action", () => {
     const ar = { screen: "ar" } as const;
     const unknown = { type: "teleport" } as unknown as RouteAction;
