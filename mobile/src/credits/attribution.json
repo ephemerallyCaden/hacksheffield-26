@@ -141,6 +141,27 @@
                 "url": "https://www.openstreetmap.org/copyright"
               },
               {
+                "text": " via the Overpass API (pipeline/city-cells.mjs, #298; overpass-api.de, queried 2026-11-29)"
+              }
+            ],
+            [
+              {
+                "text": "the City of Sheffield's administrative boundary (relation 106956), filled to H3 res-9 cells for the map's \"% explored\" (fixtures/city/)"
+              }
+            ],
+            [
+              {
+                "text": "ODbL. © OpenStreetMap contributors. The cell set is a derived database, shared under the ODbL (see fixtures/city/README.md)"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "text": "OpenStreetMap",
+                "url": "https://www.openstreetmap.org/copyright"
+              },
+              {
                 "text": " via the Overpass API (pipeline/map-streets.mjs, #312; overpass-api.de, queried 2026-11-29)"
               }
             ],

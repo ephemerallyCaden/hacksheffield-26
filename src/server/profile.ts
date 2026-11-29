@@ -9,6 +9,7 @@ import { getOrCreatePlayer, type Db } from "@/server/db";
 import { osGridRefOfCell } from "@/server/gridref";
 import { requirePlayer } from "@/server/player";
 import { loadProgression } from "@/server/progression";
+import { equippedOf, ownedCosmetics } from "@/server/shop";
 import { levelFor, titleFor } from "@/server/xp";
 
 export type ProfileDeps = {
@@ -113,6 +114,8 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     title: titleFor(roleCounts),
     roleCounts,
     waypoints: Number(balance?.waypoints ?? 0),
+    cosmetics: await ownedCosmetics(db, playerId),
+    equipped: await equippedOf(db, playerId),
   };
 }
 

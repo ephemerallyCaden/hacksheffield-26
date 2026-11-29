@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { GeminiInteraction, GroqChatCompletion, ProviderError } from "./ai-response";
+import { City } from "./city";
 import { ClassifyResult } from "./classify-result";
 import { Cosmetic } from "./cosmetic";
 import { CoverPack } from "./cover";
@@ -47,6 +48,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "purchase-result", schema: PurchaseResult },
   { dir: "terrain", schema: TerrainPack },
   { dir: "cover", schema: CoverPack },
+  { dir: "city", schema: City },
   { dir: "streets", schema: StreetPack },
   { dir: "tracks", schema: DemoTrack },
   { dir: "ai/gemini", schema: GeminiInteraction },

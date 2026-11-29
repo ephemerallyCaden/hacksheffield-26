@@ -39,7 +39,7 @@ async function seedFind(
   db: Db,
   playerId: string,
   find: { clientId: string; h3: string; localId: string; takenAt: string },
-  loot: { kind: "badge" | "item"; lootId: string; name: string }[],
+  loot: { kind: "badge"; lootId: string; name: string }[],
 ): Promise<void> {
   const [row] = await db.query<{ id: string }>(
     "insert into finds (player_id, client_id, h3, local_id, taken_at) values ($1, $2, $3, $4, $5) returning id",
@@ -75,10 +75,7 @@ describe("GET /api/me", () => {
         localId: "traffic-cone",
         takenAt: "2026-11-28T10:00:00Z",
       },
-      [
-        { kind: "badge", lootId: "street-furniture-badge", name: "Kerbkin Badge" },
-        { kind: "item", lootId: "hi-vis-sash", name: "Hi-Vis Sash" },
-      ],
+      [{ kind: "badge", lootId: "street-furniture-badge", name: "Kerbkin Badge" }],
     );
     await seedFind(
       db,
@@ -89,10 +86,7 @@ describe("GET /api/me", () => {
         localId: "rubber-duck",
         takenAt: "2026-11-28T11:00:00Z",
       },
-      [
-        { kind: "badge", lootId: "oddity-badge", name: "Oddling Badge" },
-        { kind: "item", lootId: "lost-button", name: "Lost Button" },
-      ],
+      [{ kind: "badge", lootId: "oddity-badge", name: "Oddling Badge" }],
     );
 
     const res = await handleGetMe(new Request(URL_ME, { headers: { "X-Device-Id": DEVICE_ID } }), {
@@ -111,7 +105,6 @@ describe("GET /api/me", () => {
     const duck = profile.locals.find((local) => local.localId === "rubber-duck");
     expect(duck).toMatchObject({ name: "Quackle", family: "oddity" });
 
-    // Item rows stored before #230 are left out: loot is badges only.
     expect(profile.loot.map((item) => `${item.kind}:${item.id}`).sort()).toEqual([
       "badge:oddity-badge",
       "badge:street-furniture-badge",

@@ -1,9 +1,9 @@
 import Storage from "expo-sqlite/kv-store";
 import React, { useCallback, useRef, useState, type ReactElement } from "react";
-import { NoticeModal } from "./NoticeModal";
+import { type Notice, NoticeModal } from "./NoticeModal";
 import { createOnceNotice } from "./once";
 
-const FIRST_INTERACT = {
+export const FIRST_INTERACT: Notice = {
   title: "Your snapshots go to Google",
   body:
     "When you press Interact, the game sends a snapshot of the AR view to Google's Gemini free tier to work out what " +
@@ -11,12 +11,13 @@ const FIRST_INTERACT = {
     "and anything private out of the frame.",
 };
 
-const firstInteract = createOnceNotice(Storage, "first-interact");
+/** Module scope, shared with the map's first screen (#291), whose OK covers this notice too. */
+export const firstInteract = createOnceNotice(Storage, "first-interact");
 
 /**
  * The one-time notice before the first Interact (#64). The AR screen renders `notice` and awaits `beforeInteract()` on a
- * tap on a "!", before the snapshot (#20). It resolves at once when the player has already pressed OK on this phone,
- * otherwise once they do.
+ * tap on a "!", before the snapshot (#20). It resolves at once when the player has already pressed OK on this phone
+ * (usually on the map's first screen, #291), otherwise once they do.
  */
 export function useFirstInteractNotice(): { beforeInteract: () => Promise<void>; notice: ReactElement } {
   const [visible, setVisible] = useState(false);
@@ -36,5 +37,5 @@ export function useFirstInteractNotice(): { beforeInteract: () => Promise<void>;
     for (const resolve of waiting.current.splice(0)) resolve();
   }, []);
 
-  return { beforeInteract, notice: <NoticeModal visible={visible} {...FIRST_INTERACT} onOk={ok} /> };
+  return { beforeInteract, notice: <NoticeModal visible={visible} notices={[FIRST_INTERACT]} onOk={ok} /> };
 }

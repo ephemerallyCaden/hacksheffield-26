@@ -84,6 +84,11 @@ function resolveLocal(outcome: Extract<ClassifyOutcome, { status: "classified" }
   return catalogue.find((entry) => entry.kind === "family" && entry.family === family) ?? null;
 }
 
+/** The species a detector-placed "!" names, trusted without asking the AI (#307); null for a tapped "!". */
+function detectedSpecies(marker: string, catalogue: LocalCatalogue): CatalogueEntry | null {
+  return catalogue.find((entry) => entry.kind === "species" && entry.id === marker) ?? null;
+}
+
 type ParsedFind = { request: FindRequest; snapshot: Blob };
 
 async function parseFind(req: Request): Promise<ParsedFind | Response> {
@@ -213,14 +218,19 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
 
   const hex = await getHexInfo(request.h3, { env });
   const placeFacts = hex.placeFacts ?? [];
-  const outcome = await classifySnapshot(
-    { base64: bytes.toString("base64"), mimeType },
-    { catalogue, marker: { label: request.marker }, env, placeFacts },
-  );
-  if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+  let local = detectedSpecies(request.marker, catalogue);
+  let modelLore: string | undefined;
+  if (!local) {
+    const outcome = await classifySnapshot(
+      { base64: bytes.toString("base64"), mimeType },
+      { catalogue, marker: { label: request.marker }, env, placeFacts },
+    );
+    if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+    local = resolveLocal(outcome, catalogue);
+    modelLore = outcome.result.placeLore;
+  }
   if (existing) await db.query("delete from loot where find_id = $1", [findId]);
 
-  const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
   let tier: Tier | null = null;
   let xpGained = 0;
@@ -273,7 +283,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         },
         loot,
         waypoints,
-        placeLore: placeLoreOf(outcome.result.placeLore, placeFacts),
+        placeLore: placeLoreOf(modelLore, placeFacts),
         xpGained,
         totalXp,
         ...levelFor({ progression, totalXp, xpGained }),

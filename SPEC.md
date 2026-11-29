@@ -31,6 +31,7 @@ Each phase ends **feature complete**: its demo runs end to end on the demo phone
 - **A new place wakes up** (P1): entering a hex for the first time shows "Something stirs here". One tap opens AR mode (assumption: a prompt, not automatic, so nobody walks into a road staring at the screen).
 - **"!" markers** (P1): in AR mode, a "!" floats over each object in view that the on-device detector recognises. In P1 that's the traffic cone and the potted plant (see AR → Detection), and more from P3. Detection runs on the phone, so markers also appear offline. Fallback, and the way to try anything else: tap an object to drop a "!" on it, and the AI names it when the snapshot develops.
 - **A find** (P1): with a "!" in view, press **Interact** (or tap the "!"). This is **not** taking a photo: it never opens the camera app or a camera screen. The app grabs the current AR view in place (a **snapshot**), and while it develops the server identifies it as a **species** (a specific pre-made Local: traffic cone, rubber duck, potted plant…) or else its **family** (one of the 22 categories below). **Uniques** were planned for P3 (cut, #66, #72).
+  - **Trust the detector** (#307; decided 2026-11-29 by the art owner): a "!" the on-device detector placed already names its species, so the server resolves that Local straight from the marker and never asks the AI. It develops as fast as its animation and needs no signal to the AI. The AI is only asked about **tapped** "!"s (a marker that isn't a species id, e.g. `unknown`). With no AI text, the Local's place line is the hex's first sourced fact.
   - **Gentle miss** for a blank snapshot, a screen, people as the main subject, unsafe content, or no match: "Nothing stirs here… try something stranger."
   - **AI error or timeout:** the snapshot stays "Still developing…" and retries. It never gives a wrong creature.
   - The same species in the same hex again: "You've already met this one here", with no loot.
@@ -109,7 +110,9 @@ Two parts in one repo:
 ```
 app (map, hexes, ViroReact AR, "!" markers, on-device queue, bundled map + models) → Next.js route handlers → Tiger Cloud Postgres
 P1 app → POST /api/finds { clientId, h3, takenAt, simulated, marker, snapshot } → device id + shared secret (C6)
-           → AI identifies the object against the catalogue (DEMO_MODE: fixtures) → species > family → loot roll → finds + loot, snapshot saved privately
+           → a species marker (detector-placed "!") is trusted as that species, no AI call (#307);
+             only a tapped "!" asks the AI to identify the object against the catalogue (DEMO_MODE: fixtures) → species > family
+           → loot roll → finds + loot, snapshot saved privately
 P1 app → GET  /api/me                        → profile: Locals and loot (P3: XP, level, title, role counts, Waypoints, owned and equipped cosmetics)
 P1 "!" detection: on the phone (ViroObjectDetector + YOLOE, offline), no server call
 P2 app → GET  /api/ping                      → { ok: "pong" } (never cached; the online check)
@@ -155,7 +158,7 @@ P2 pipeline (DuckDB SQL, run by a human) → Geograph + Overture + Wikipedia + K
 - Place names (P2) and place facts (P3): up to 3 short facts per hex with their source. Uniques were to be attached to their hexes here (cut, #66, #72).
 - Scope: the demo area (~300 hexes) first, then Sheffield. Any other hex gets a default rarity and no facts.
 
-**AI provider (decided: free chain):** behind one server-only interface, `classifySnapshot(snapshot, {catalogue, marker, placeFacts?}) → ClassifyResult`. The chain is:
+**AI provider (decided: free chain):** behind one server-only interface, `classifySnapshot(snapshot, {catalogue, marker, placeFacts?}) → ClassifyResult`. It is only called for tapped "!"s; a detector-placed "!" names its species and skips it (#307). The chain is:
 1. **Gemini free tier:** `gemini-3.5-flash-lite` via `@google/genai` 3.6.1 with `ai.interactions.create` (not the legacy `generateContent`). This is the primary path and the one named for the Gemini prize.
 2. **Groq** on a 429: `qwen/qwen3.8-27b` via `groq-sdk` 1.6.0 (OpenAI-compatible, `strict` json_schema, free tier ~30 RPM / 8K TPM, about 3 snapshots/min).
 3. If both fail or time out, the snapshot stays **developing** and the app retries.
