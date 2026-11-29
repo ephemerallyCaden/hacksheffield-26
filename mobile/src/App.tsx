@@ -6,6 +6,7 @@ import { ArScreen } from "./screens/ArScreen";
 import { CollectionScreen } from "./screens/CollectionScreen";
 import { CreditsScreen } from "./screens/CreditsScreen";
 import { MapScreen } from "./screens/MapScreen";
+import { ShopScreen } from "./screens/ShopScreen";
 import { FontsProvider } from "./ui/Fonts";
 import { color } from "./ui/theme";
 
@@ -19,6 +20,8 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
       return <CollectionScreen navigate={navigate} />;
     case "credits":
       return <CreditsScreen navigate={navigate} />;
+    case "shop":
+      return <ShopScreen navigate={navigate} h3={route.h3} />;
   }
 }
 

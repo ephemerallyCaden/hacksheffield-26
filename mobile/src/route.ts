@@ -1,7 +1,18 @@
 /** The screen the app shell shows. This module doesn't import react-native, so it runs under Node. */
-export type Route = { screen: "map" } | { screen: "ar" } | { screen: "collection" } | { screen: "credits" };
+export type Route =
+  | { screen: "map" }
+  | { screen: "ar" }
+  | { screen: "collection" }
+  | { screen: "credits" }
+  /** The shop of the district the res-9 cell `h3` is in (#234). */
+  | { screen: "shop"; h3: string };
 
-export type RouteAction = { type: "openAr" } | { type: "openCollection" } | { type: "openCredits" } | { type: "backToMap" };
+export type RouteAction =
+  | { type: "openAr" }
+  | { type: "openCollection" }
+  | { type: "openCredits" }
+  | { type: "openShop"; h3: string }
+  | { type: "backToMap" };
 
 /** What each screen gets to move to another screen. */
 export type Navigate = (action: RouteAction) => void;
@@ -18,6 +29,8 @@ export function routeReducer(route: Route, action: RouteAction): Route {
       return { screen: "collection" };
     case "openCredits":
       return { screen: "credits" };
+    case "openShop":
+      return { screen: "shop", h3: action.h3 };
     case "backToMap":
       return { screen: "map" };
     default:
