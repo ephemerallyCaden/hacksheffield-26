@@ -22,6 +22,10 @@ const SHAKES_TO_FINISH = 4;
 /** After the answer the print also fills by itself, reaching full this long after it, so nobody is stuck. */
 const SELF_DEVELOP_MS = 2_500;
 
+export function tap(d: Develop, _now: number): Develop {
+  return d;
+}
+
 /**
  * Feeds one accelerometer reading taken at `now`. A new shake (magnitude over 1.8 g, at most one per 250 ms) steps
  * the print towards full: 1/8 while the server hasn't answered, 1/4 once it has. Returns `d` itself when the reading
