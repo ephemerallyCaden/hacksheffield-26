@@ -170,8 +170,9 @@ export default function build({ THREE, kit, style }) {
   };
   const origin = surface(0, 0).point.clone();
   const face = kit.face({ y: origin.y, z: origin.z, mouth: "none" });
-  face.clear();
-  const seat = (geometry, ox, oy, colour) => {
+  const eyes = face.getObjectByName("eyes");
+  eyes.clear();
+  const seat = (geometry, ox, oy, colour, parent = face) => {
     const position = (geometry.index ? geometry.toNonIndexed() : geometry).getAttribute("position");
     const out = [];
     for (let i = 0; i < position.count; i++) {
@@ -179,7 +180,7 @@ export default function build({ THREE, kit, style }) {
       const at = hit.point.clone().addScaledVector(hit.face.normal, position.getZ(i)).sub(origin);
       out.push(at.x, at.y, at.z);
     }
-    face.add(kit.mesh(geometryOf(THREE, out), colour));
+    parent.add(kit.mesh(geometryOf(THREE, out), colour));
   };
   const domeHeight = (d) => {
     const f = Math.min(1, d / FACE.eye);
@@ -197,8 +198,8 @@ export default function build({ THREE, kit, style }) {
   };
   for (const side of [-1, 1]) {
     const ex = (side * FACE.spacing) / 2;
-    seat(dome(EYE, FACE.eye, 14), ex, 0, style.face.color);
-    for (const [sx, sy, r] of SHINES) seat(disc(r, (x, y) => domeHeight(Math.hypot(x + sx, y + sy)) + 0.0007), ex + sx, sy, "white-light");
+    seat(dome(EYE, FACE.eye, 14), ex, 0, style.face.color, eyes);
+    for (const [sx, sy, r] of SHINES) seat(disc(r, (x, y) => domeHeight(Math.hypot(x + sx, y + sy)) + 0.0007), ex + sx, sy, "white-light", eyes);
     seat(dome(FRECKLE, FACE.freckle.r, 8), side * FACE.freckle.x, FACE.freckle.y, "aqua-light");
   }
   const { mouth } = FACE;
@@ -252,7 +253,7 @@ const flap = (times, angles, lag) => ({
   "ear-l": { offset: lag, keys: times.map((at, i) => ({ at, rotation: [0, 0, -angles[i]] })) },
   "ear-r": { offset: lag, keys: times.map((at, i) => ({ at, rotation: [0, 0, angles[i]] })) },
 });
-/** The face squeezed shut for 2 frames from clip time `at`. */
+/** The eyes squeezed shut for 2 frames from clip time `at`, the mouth left still. */
 const blink = (at, steps) => [0, 1, 2, 3].map((f) => ({ at: at + f / steps, scale: [1, f === 1 || f === 2 ? 0.1 : 1, 1], ease: "linear" }));
 const TURN = 2 * Math.PI;
 
@@ -274,7 +275,7 @@ export const clips = {
       ...everyTentacle(() => [reach(0), reach(0.25, 0.1, 0.07), reach(0.5, 0.2), reach(0.75, 0.1, -0.07), reach(1)], (k) => k / TENTACLES.length),
       ...flap([0, 0.25, 0.5, 0.75, 1], [0, 0.12, 0, 0.12, 0], 4 / IDLE),
       "extra-lily": { offset: 6 / IDLE, keys: [0, 0.25, 0.5, 0.75, 1].map((at, i) => ({ at, rotation: [i % 2 ? 0.06 : 0, 0, 0] })) },
-      face: [...blink(0.4, IDLE), ...blink(0.86, IDLE)],
+      eyes: [...blink(0.4, IDLE), ...blink(0.86, IDLE)],
     },
   },
   popout: {
@@ -305,7 +306,7 @@ export const clips = {
       ),
       ...flap([0.25, 0.42, 0.68, 0.8, 0.9, 1], [0, 0.4, -0.2, 0.08, -0.03, 0], 3 / (POPOUT - 1)),
       "extra-lily": { offset: 4 / (POPOUT - 1), keys: [{ at: 0.25, rotation: [0, 0, 0] }, { at: 0.45, rotation: [-0.45, 0, 0] }, { at: 0.7, rotation: [0.15, 0, 0] }, { at: 0.85, rotation: [-0.05, 0, 0] }, { at: 1, rotation: [0, 0, 0] }] },
-      face: blink(0.74, POPOUT - 1),
+      eyes: blink(0.74, POPOUT - 1),
     },
   },
   happy: {
@@ -334,7 +335,7 @@ export const clips = {
       ),
       ...flap([0, 0.15, 0.35, 0.72, 0.84, 1], [0, -0.1, 0.45, -0.15, 0.05, 0], 2 / (HAPPY - 1)),
       "extra-lily": { offset: 3 / (HAPPY - 1), keys: [{ at: 0.15, rotation: [0, 0, 0] }, { at: 0.4, rotation: [0, 0, 0.3] }, { at: 0.75, rotation: [0, 0, -0.12] }, { at: 1, rotation: [0, 0, 0] }] },
-      face: [{ at: 0, scale: [1, 1, 1] }, { at: 0.25, scale: [1, 0.55, 1] }, { at: 0.6, scale: [1, 0.55, 1] }, { at: 0.8, scale: [1, 1, 1] }],
+      eyes: [{ at: 0, scale: [1, 1, 1] }, { at: 0.25, scale: [1, 0.55, 1] }, { at: 0.6, scale: [1, 0.55, 1] }, { at: 0.8, scale: [1, 1, 1] }],
     },
   },
   react: {
@@ -345,7 +346,7 @@ export const clips = {
       head: { offset: 2 / (REACT - 1), keys: [{ at: 0, rotation: [0, 0, 0] }, { at: 0.45, rotation: [-0.12, 0, 0] }, { at: 0.8, rotation: [0.04, 0, 0] }, { at: 1, rotation: [0, 0, 0] }] },
       ...everyTentacle((k) => [reach(0), reach(0.35, 0, 0.12 * sideOf(k)), reach(0.7, 0, -0.05 * sideOf(k)), reach(1)], (k) => k * 0.02),
       ...flap([0, 0.45, 0.8, 1], [0, 0.25, -0.06, 0], 2 / (REACT - 1)),
-      face: blink(0.45, REACT - 1),
+      eyes: blink(0.45, REACT - 1),
     },
   },
 };

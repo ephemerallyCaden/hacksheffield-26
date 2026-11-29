@@ -127,7 +127,7 @@ export const clips = {
           { at: 1, rotation: [0, 0, 0] },
         ],
       },
-      face: [
+      eyes: [
         { at: 0.5, scale: [1, 1, 1] },
         { at: 0.53, scale: [1, 0.1, 1] },
         { at: 0.6, scale: [1, 0.1, 1] },

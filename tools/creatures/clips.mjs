@@ -45,7 +45,9 @@ export function libraryClips(parts, motion) {
   const lagged = (frames, loop, lag, keys) => ({ offset: lag / span({ frames, loop }), keys });
   /** Keys swinging a part about z, outwards (sign = side) by `angles` at `times`. */
   const swing = (times, angles, sign) => times.map((at, i) => ({ at, rotation: [0, 0, sign * turn(angles[i])] }));
-  /** The face's blink: its height squeezed to 0.1 for 2 frames from clip time `at`. */
+  /** What blinks: the eyes (kit.face's "eyes" part), so the mouth stays still, or the face of a creature without one. */
+  const blinker = has("eyes") ? "eyes" : "face";
+  /** A blink: the eyes' height squeezed to 0.1 for 2 frames from clip time `at`. */
   const blink = (at, frames, loop) => {
     const step = 1 / span({ frames, loop });
     return [at, at + step, at + 2 * step, at + 3 * step].map((t, i) => ({ at: t, scale: [1, i === 1 || i === 2 ? 0.1 : 1, 1], ease: "linear" }));
@@ -82,7 +84,7 @@ export function libraryClips(parts, motion) {
         { at: 1, rotation: [0, 0, 0] },
       ]);
     }
-    if (has("face")) tracks.face = blink(0.6, frames, true);
+    if (has(blinker)) tracks[blinker] = blink(0.6, frames, true);
     secondary(tracks, frames, true, [0, 0.5, 1], [0, 0.08, 0]);
     return { fps: 30, frames, loop: true, tracks };
   })();
@@ -119,7 +121,7 @@ export function libraryClips(parts, motion) {
         { at: 1, rotation: [0, 0, 0] },
       ]);
     }
-    if (has("face")) tracks.face = blink(0.72, frames, false);
+    if (has(blinker)) tracks[blinker] = blink(0.72, frames, false);
     secondary(tracks, frames, false, [0.25, 0.42, 0.68, 0.8, 0.9, 1], [0, -0.3, 0.4, -0.15, 0.06, 0]);
     knees(tracks, [0.68]);
     return { fps: 30, frames, loop: false, jumps: [[0.25, 0.68]], tracks };
@@ -175,7 +177,7 @@ export function libraryClips(parts, motion) {
         { at: 1, rotation: [0, 0, 0] },
       ]);
     }
-    if (has("face")) tracks.face = blink(0.4, frames, false);
+    if (has(blinker)) tracks[blinker] = blink(0.4, frames, false);
     secondary(tracks, frames, false, [0, 0.45, 0.8, 1], [0, 0.2, -0.05, 0], 2);
     return { fps: 30, frames, loop: false, tracks };
   })();
