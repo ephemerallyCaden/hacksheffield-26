@@ -1,0 +1,167 @@
+{
+  "playerId": "539cc336-e2be-4e81-a70c-f0a9eeb45a4d",
+  "displayName": "Sharrow Vale Sam",
+  "level": 7,
+  "title": "Architect-Naturalist",
+  "xp": 1300,
+  "localStatus": "Sheffield Local",
+  "localsMet": [
+    {
+      "speciesId": "church-chapel",
+      "name": "Gargle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-piano",
+      "name": "Plinkle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "signposts",
+      "name": "Fingle",
+      "tier": "rare",
+      "timesMet": 6
+    },
+    {
+      "speciesId": "flower-plant",
+      "name": "Sprigling",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-daffodil",
+      "name": "Daffy",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-art-mural",
+      "name": "Canny",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "heritage-building",
+      "name": "Tockle",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "viewpoint",
+      "name": "Binks",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-poppy",
+      "name": "Pip",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "water",
+      "name": "Puddles",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "cathedral-angel",
+      "name": "Seraphine",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "tree",
+      "name": "Oakley",
+      "tier": "rare",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "church-chapel-badge",
+      "name": "Gargle Badge"
+    },
+    {
+      "id": "street-piano-badge",
+      "name": "Plinkle Badge"
+    },
+    {
+      "id": "signposts-badge",
+      "name": "Fingle Badge"
+    },
+    {
+      "id": "flower-plant-badge",
+      "name": "Sprigling Badge"
+    },
+    {
+      "id": "street-art-mural-badge",
+      "name": "Canny Badge"
+    },
+    {
+      "id": "heritage-building-badge",
+      "name": "Tockle Badge"
+    },
+    {
+      "id": "viewpoint-badge",
+      "name": "Binks Badge"
+    },
+    {
+      "id": "water-badge",
+      "name": "Puddles Badge"
+    },
+    {
+      "id": "statue-monument-badge",
+      "name": "Bustle Badge"
+    },
+    {
+      "id": "tree-badge",
+      "name": "Oakley Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "871942394ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719420c9ffffff",
+      "name": "The Cathedral",
+      "finds": 2
+    },
+    {
+      "h3": "8719420caffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719420ccffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719420ceffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719423b2ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871942390ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942396ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719423b6ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871942761ffffff",
+      "finds": 1
+    }
+  ]
+}

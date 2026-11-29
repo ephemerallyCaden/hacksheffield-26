@@ -1,3 +1,4 @@
+import type { Stamp } from "../../../contracts/find-result";
 import type { ItemCategory } from "../../../contracts/item-category";
 import type { LocalCatalogue, LocalKind } from "../../../contracts/local-catalogue";
 import type { MetLocal, PlayerProfile } from "../../../contracts/player-profile";
@@ -43,6 +44,11 @@ function displayDate(isoDate: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** `28 Nov 2026 · SK 35 87`, then the place name when there is one. */
+export function stampLine({ date, gridRef, place }: Stamp): string {
+  return [displayDate(date), gridRef, place].filter(Boolean).join(" · ");
+}
+
 /** Every catalogue Local by family, met or a silhouette, with each family's progress and the player's badges. */
 export function buildJournal(catalogue: LocalCatalogue, profile: JournalProfile): Journal {
   const met = new Map(profile.locals.map((local) => [local.localId, local]));
@@ -59,7 +65,6 @@ export function buildJournal(catalogue: LocalCatalogue, profile: JournalProfile)
       page.entries.push({ status: "unmet", id, kind, sprite, name: "???" });
       continue;
     }
-    const { date, gridRef, place } = local.stamp;
     page.entries.push({
       status: "met",
       id,
@@ -67,7 +72,7 @@ export function buildJournal(catalogue: LocalCatalogue, profile: JournalProfile)
       sprite,
       name: entry.name,
       lore: entry.lore,
-      stamp: [displayDate(date), gridRef, place].filter(Boolean).join(" · "),
+      stamp: stampLine(local.stamp),
       tier: local.tier,
       placeLore: local.placeLore,
       count: local.timesMet > 1 ? `×${local.timesMet}` : undefined,

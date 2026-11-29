@@ -1,0 +1,28 @@
+{
+  "playerId": "bfb3e98c-9d6b-4131-a2a5-beecdbaf7963",
+  "displayName": "nowt_but_puddles",
+  "level": 1,
+  "title": "Artist",
+  "xp": 30,
+  "localStatus": "Newcomer",
+  "localsMet": [
+    {
+      "speciesId": "ornate-door-window",
+      "name": "Doorothy",
+      "tier": "common",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "ornate-door-window-badge",
+      "name": "Doorothy Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "871942392ffffff",
+      "finds": 1
+    }
+  ]
+}

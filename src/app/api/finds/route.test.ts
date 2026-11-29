@@ -291,6 +291,17 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
     expect(classifyMock).not.toHaveBeenCalled();
   });
 
+  test("Given a marker that is a catalogue family id the detector placed (church-chapel, from the Cathedral's church and heritage building classes, #310), when it's posted to POST /api/finds, then the server resolves that family's Local (Gargle) without calling classifySnapshot", async () => {
+    failIfCalled();
+
+    const res = await postFind(uuid(), fields({ h3: CATHEDRAL_H3, marker: "church-chapel" }));
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: "church-chapel", kind: "family", name: "Gargle" });
+    expect(classifyMock).not.toHaveBeenCalled();
+  });
+
   test('Given a marker that is not a species (a tapped "!", e.g. unknown), then the server still classifies the snapshot with the AI as today (miss, family, screen and people flags)', async () => {
     for (const marker of ["unknown", "screen", "synthetic-people"]) {
       classifyMock.mockClear();

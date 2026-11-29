@@ -1,0 +1,319 @@
+{
+  "playerId": "d8eb838c-13ef-4901-a2c7-6f5bd722abee",
+  "displayName": "Kelham Kat",
+  "level": 10,
+  "title": "Naturalist-Engineer",
+  "xp": 3031,
+  "localStatus": "Sheffield Legend",
+  "localsMet": [
+    {
+      "speciesId": "christmas-lights",
+      "name": "Twinkle",
+      "tier": "rare",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "grindylow",
+      "name": "Grindylow",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "heritage-building",
+      "name": "Tockle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "tree",
+      "name": "Oakley",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "wildlife",
+      "name": "Pidge",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "plaque",
+      "name": "Memo",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-furniture",
+      "name": "Kerbkin",
+      "tier": "common",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "cathedral-angel",
+      "name": "Seraphine",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "potted-plant",
+      "name": "Pottle",
+      "tier": "rare",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "flower-foxglove",
+      "name": "Foxy",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "traffic-cone",
+      "name": "Conekin",
+      "tier": "legendary",
+      "timesMet": 3
+    },
+    {
+      "speciesId": "flower-bluebell",
+      "name": "Belle",
+      "tier": "common",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "flower-dandelion",
+      "name": "Dandy",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-art-mural",
+      "name": "Canny",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "cat",
+      "name": "Mochi",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "industrial-relic",
+      "name": "Chimley",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "viewpoint",
+      "name": "Binks",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "oddity",
+      "name": "Oddling",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "public-sculpture-mosaic",
+      "name": "Tessa",
+      "tier": "uncommon",
+      "timesMet": 2
+    },
+    {
+      "speciesId": "buildings",
+      "name": "Terry",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "church-chapel",
+      "name": "Gargle",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "rubber-duck",
+      "name": "Quackle",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-plant",
+      "name": "Sprigling",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "water",
+      "name": "Puddles",
+      "tier": "common",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "street-piano",
+      "name": "Plinkle",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-poppy",
+      "name": "Pip",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "hidden-path",
+      "name": "Stiley",
+      "tier": "rare",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "flower-daffodil",
+      "name": "Daffy",
+      "tier": "legendary",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "signposts",
+      "name": "Fingle",
+      "tier": "uncommon",
+      "timesMet": 1
+    },
+    {
+      "speciesId": "ornate-door-window",
+      "name": "Doorothy",
+      "tier": "rare",
+      "timesMet": 1
+    }
+  ],
+  "badges": [
+    {
+      "id": "street-furniture-badge",
+      "name": "Kerbkin Badge"
+    },
+    {
+      "id": "water-badge",
+      "name": "Puddles Badge"
+    },
+    {
+      "id": "heritage-building-badge",
+      "name": "Tockle Badge"
+    },
+    {
+      "id": "tree-badge",
+      "name": "Oakley Badge"
+    },
+    {
+      "id": "wildlife-badge",
+      "name": "Pidge Badge"
+    },
+    {
+      "id": "plaque-badge",
+      "name": "Memo Badge"
+    },
+    {
+      "id": "statue-monument-badge",
+      "name": "Bustle Badge"
+    },
+    {
+      "id": "flower-plant-badge",
+      "name": "Sprigling Badge"
+    },
+    {
+      "id": "street-art-mural-badge",
+      "name": "Canny Badge"
+    },
+    {
+      "id": "industrial-relic-badge",
+      "name": "Chimley Badge"
+    },
+    {
+      "id": "viewpoint-badge",
+      "name": "Binks Badge"
+    },
+    {
+      "id": "oddity-badge",
+      "name": "Oddling Badge"
+    },
+    {
+      "id": "public-sculpture-mosaic-badge",
+      "name": "Tessa Badge"
+    },
+    {
+      "id": "buildings-badge",
+      "name": "Terry Badge"
+    },
+    {
+      "id": "church-chapel-badge",
+      "name": "Gargle Badge"
+    },
+    {
+      "id": "street-piano-badge",
+      "name": "Plinkle Badge"
+    },
+    {
+      "id": "hidden-path-badge",
+      "name": "Stiley Badge"
+    },
+    {
+      "id": "signposts-badge",
+      "name": "Fingle Badge"
+    },
+    {
+      "id": "ornate-door-window-badge",
+      "name": "Doorothy Badge"
+    }
+  ],
+  "areas": [
+    {
+      "h3": "871942396ffffff",
+      "finds": 6
+    },
+    {
+      "h3": "8719420caffffff",
+      "finds": 5
+    },
+    {
+      "h3": "8719423b3ffffff",
+      "finds": 5
+    },
+    {
+      "h3": "8719423b6ffffff",
+      "finds": 5
+    },
+    {
+      "h3": "8719420cbffffff",
+      "name": "Weston Park and the Diamond",
+      "finds": 3
+    },
+    {
+      "h3": "871942761ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871942765ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719420c8ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719420ceffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871942764ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871942395ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719423b2ffffff",
+      "finds": 1
+    }
+  ]
+}

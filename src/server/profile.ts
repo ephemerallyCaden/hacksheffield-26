@@ -18,13 +18,13 @@ export type ProfileDeps = {
 };
 
 /** Shown until players can choose a name. */
-const DEFAULT_DISPLAY_NAME = "Walker";
+export const DEFAULT_DISPLAY_NAME = "Walker";
 
 type FindRow = { local_id: string; h3: string; met_at: Date | string; tier: Tier | null; result: unknown };
 type LootRow = { kind: "badge"; loot_id: string; name: string };
 
 /** The tier shown for a Local met before finds had tiers (#58): the lowest. */
-const UNTIERED: Tier = "common";
+export const UNTIERED: Tier = "common";
 
 /** The part of a find's stored `FindResult` the collection reads: the place line its pop-out showed. */
 const StoredPlaceLore = z.object({ local: z.object({ placeLore: z.string().min(1) }) });
@@ -62,7 +62,7 @@ export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: s
   return { xp, roleCounts, met: rows.map((row) => ({ localId: row.local_id, h3: row.h3 })) };
 }
 
-/** Builds the collection for a player: each Local met, with the tier and place line of its first meeting, every badge (oldest first; item rows from before #230 are left out), and their XP, level, title and Waypoints balance. */
+/** Builds the collection for a player: each Local met, with the tier and place line of its first meeting, every badge (oldest first), and their XP, level, title and Waypoints balance. */
 export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<PlayerProfile> {
   const finds = await db.query<FindRow>(
     `select local_id, h3, coalesce(taken_at, created_at) as met_at, tier, result
@@ -72,7 +72,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     [playerId],
   );
   const lootRows = await db.query<LootRow>(
-    "select kind, loot_id, name from loot where player_id = $1 and kind = 'badge' order by created_at, id",
+    "select kind, loot_id, name from loot where player_id = $1 order by created_at, id",
     [playerId],
   );
 
