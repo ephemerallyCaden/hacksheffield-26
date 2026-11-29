@@ -96,10 +96,15 @@ const glowing = (material) => {
   return Boolean(emissive && (emissive.r || emissive.g || emissive.b));
 };
 
-function merged(groups) {
+/**
+ * Each group's parts merged into one geometry per material, flat-shaded; or, with `smooth` (the ink outline, whose
+ * shading never shows), welded by position with smooth normals, so it stores each corner once.
+ */
+function merged(groups, { smooth = false } = {}) {
   return [...groups].map(([key, parts]) => {
     const { material, userData } = key.isMaterial ? { material: key, userData: null } : key;
-    const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+    const joined = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+    const geometry = smooth ? mergeVertices(joined, 1e-6) : joined;
     geometry.computeVertexNormals();
     return { material, geometry, userData };
   });
@@ -155,7 +160,7 @@ export function bake(root, { paint = true, outline, skip } = {}) {
       if (surface.getAttribute("position").count) add(rims, outline.material, triangles(hull(surface, outline.thickness), IDENTITY)[0]);
     }
   });
-  return { body: merged(body), face: merged(face), outline: merged(rims) };
+  return { body: merged(body), face: merged(face), outline: merged(rims, { smooth: true }) };
 }
 
 /**

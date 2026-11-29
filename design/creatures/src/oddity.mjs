@@ -6,6 +6,9 @@ export const meta = {
   notes: "Curious, giggly and wobbly: a chunky, lopsided peach with a dimple at the stalk and a suture line down one side, painted from a pale peach-pink crown down to a deep red bottom, with a few large warm painted spots and a shine spot, a green stalk with one jaunty leaf, a small face and sky-blue boots, wobbling to one side.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 /**
  * The peach, on the unit sphere: `detail` is the icosphere's, `cleft` and `dimple` are depths as a share of the radius,
  * and below `floor` the bottom is squashed to `squash` of its depth, level once the peach wobbles, so it sits flat.

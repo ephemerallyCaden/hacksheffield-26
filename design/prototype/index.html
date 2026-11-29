@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Off the Grid · clickable prototype</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <style>
+      /* The prototype plays the real screen mockups (../screens/*.html) in a phone-sized frame.
+         Their buttons are the hotspots; the arrow keys walk the demo path. Offline: open this file directly. */
+      html, body { height: 100%; }
+      body { display: grid; grid-template-columns: minmax(280px, 360px) auto; justify-content: center; align-items: center; gap: 48px;
+        padding: 24px; background: var(--paper-dim); overflow: hidden; }
+      .side { align-self: stretch; display: flex; flex-direction: column; gap: 18px; padding: 12px 0; overflow: auto; }
+      .side h1 { font-weight: 800; font-size: 28px; line-height: 32px; }
+      .steps { list-style: none; display: grid; gap: 2px; }
+      .steps button { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 10px; width: 100%; min-height: 40px;
+        padding: 6px 10px; border-radius: 12px; text-align: left; font-size: 15px; line-height: 20px; }
+      .steps button:hover { background: rgba(30, 27, 23, 0.06); }
+      .steps button[aria-current="step"] { background: var(--ink); color: var(--paper); }
+      .steps .n { font-family: var(--figure); font-size: 13px; }
+      .steps button[aria-current="step"] .n { color: var(--accent); }
+      .side h2 { font-weight: 800; font-size: 16px; margin-top: 6px; }
+      .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+      .tools .pill { min-height: 48px; min-width: 0; padding: 0 20px; font-size: 15px; }
+      .stage { position: relative; width: calc(412px * var(--k)); height: calc(915px * var(--k)); border-radius: calc(40px * var(--k));
+        box-shadow: 0 0 0 calc(10px * var(--k)) var(--ink), 0 24px 60px rgba(30, 27, 23, 0.35); overflow: hidden; background: var(--paper); }
+      .stage iframe { position: absolute; left: 0; top: 0; width: 412px; height: 915px; border: 0; transform: scale(var(--k)); transform-origin: 0 0; background: var(--paper); }
+      .stage iframe.is-out { pointer-events: none; }
+      .caption { text-align: center; margin-top: 14px; }
+      .keys { font-size: 14px; }
+      kbd { font-family: var(--figure); padding: 1px 6px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ink); }
+      @media (max-width: 820px) { body { grid-template-columns: auto; } .side { display: none; } }
+    </style>
+  </head>
+  <body>
+    <aside class="side" aria-label="The demo path">
+      <h1>Off the Grid</h1>
+      <p class="t-body">The demo path, played on the real screen mockups. Press their buttons, or use <kbd>←</kbd> <kbd>→</kbd>.</p>
+      <ol class="steps" id="path"></ol>
+      <h2>Side branches</h2>
+      <ol class="steps" id="branches"></ol>
+      <div class="tools">
+        <button class="pill pill--quiet" id="hot" aria-pressed="false">Show hotspots</button>
+        <button class="pill pill--quiet" id="restart">Restart</button>
+      </div>
+      <p class="keys"><kbd>H</kbd> hotspots · <kbd>R</kbd> restart · follows the system reduce-motion setting</p>
+    </aside>
+    <div>
+      <div class="stage" id="stage"></div>
+      <p class="caption t-label" id="caption" aria-live="polite"></p>
+    </div>
+
+    <script>
+      // The demo path (SPEC.md → Build phases), then the edge states. auto: advance after ms (the screen is a moment,
+      // not a decision). via: how the screen arrives (fade-through, or the develop for the world coming up).
+      const PATH = [
+        { id: "onboard-splash", name: "Splash", via: "develop" },
+        { id: "onboard-safety", name: "Safety notice" },
+        { id: "map-rest", name: "Map" },
+        { id: "map-walk", name: "Simulate walk", auto: 2600 },
+        { id: "map-stirs", name: "Something stirs here" },
+        { id: "ar-scan", name: "AR · scanning", via: "develop", auto: 2400 },
+        { id: "ar-ready", name: "AR · a Local in view" },
+        { id: "find-develop", name: "Interact → develop", via: "develop", auto: 3200 },
+        { id: "find-popout", name: "Pop-out", auto: 2600 },
+        { id: "find-loot", name: "Loot" },
+        { id: "progress-levelup", name: "Level up", via: "develop" },
+        { id: "journal-grid", name: "Field journal" },
+        { id: "journal-card", name: "Local card" },
+        { id: "map-after", src: "../screens/map-rest.html#after", name: "Back on the map" },
+      ];
+      const BRANCHES = [
+        { id: "ar-no-camera", name: "No camera access" },
+        { id: "find-miss", name: "Gentle miss" },
+        { id: "find-duplicate", name: "Already met" },
+        { id: "find-still-developing", name: "Still developing (no signal)" },
+        { id: "map-offline", name: "Can't reach the server" },
+        { id: "journal-empty", name: "Empty journal" },
+        { id: "progress-profile", name: "Profile" },
+        { id: "progress-credits", name: "Credits" },
+        { id: "find-popout-storyboard", name: "Pop-out storyboard" },
+      ];
+      const ALL = [...PATH, ...BRANCHES];
+      const byId = (id) => ALL.find((s) => s.id === id) || { id, name: id };
+      const src = (s) => s.src || `../screens/${s.id}.html`;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const stage = document.getElementById("stage");
+      const caption = document.getElementById("caption");
+      let current = null, timer = 0, hotspots = false;
+      const history = [];
+
+      function scaleToWindow() {
+        const k = Math.min(1, (innerHeight - 90) / 915, (innerWidth - 48) / 412);
+        document.documentElement.style.setProperty("--k", k.toFixed(4));
+      }
+      addEventListener("resize", scaleToWindow);
+      scaleToWindow();
+
+      function list(el, items, offset) {
+        items.forEach((s, i) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<button data-id="${s.id}"><span class="n">${String(i + offset).padStart(2, "0")}</span><span>${s.name}</span></button>`;
+          li.firstChild.addEventListener("click", () => go(s.id));
+          el.appendChild(li);
+        });
+      }
+      list(document.getElementById("path"), PATH, 1);
+      list(document.getElementById("branches"), BRANCHES, PATH.length + 1);
+
+      // Motion language: fade-through (200 ms out, 400 ms in with a 12 dp rise) between screens; the develop
+      // (latent → silver → colour, 1200 ms) when the world comes up. Reduce motion: an instant cut.
+      function go(id, fromHistory) {
+        const s = byId(id);
+        if (current && current.id === id) return;
+        if (current && !fromHistory) history.push(current.id);
+        clearTimeout(timer);
+        const old = stage.querySelector("iframe:not(.is-out)");
+        const frame = document.createElement("iframe");
+        frame.title = s.name;
+        frame.src = src(s);
+        stage.appendChild(frame);
+        const develop = s.via === "develop";
+        if (!reduce) {
+          frame.animate(
+            develop
+              ? [{ filter: "grayscale(1) contrast(0.35) brightness(1.55)", opacity: 0.35 },
+                 { filter: "grayscale(1) contrast(1.05) brightness(1)", opacity: 1, offset: 0.6 },
+                 { filter: "none", opacity: 1 }]
+              : [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }],
+            { duration: develop ? 1200 : 400, delay: 120, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
+        }
+        if (old) {
+          old.classList.add("is-out");
+          if (reduce) old.remove();
+          else old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.6, 0, 0.8, 0.2)", fill: "forwards" })
+            .finished.then(() => old.remove());
+        }
+        frame.addEventListener("load", () => frame.contentWindow.postMessage({ hotspots }, "*"));
+        current = s;
+        const i = PATH.indexOf(s);
+        caption.textContent = i >= 0 ? `${i + 1} / ${PATH.length} · ${s.name}` : s.name;
+        document.querySelectorAll(".steps button").forEach((b) => b.toggleAttribute("aria-current", false));
+        const btn = document.querySelector(`.steps button[data-id="${s.id}"]`);
+        if (btn) btn.setAttribute("aria-current", "step");
+        if (s.auto) timer = setTimeout(next, reduce ? Math.min(s.auto, 1400) : s.auto);
+      }
+      function next() {
+        const i = PATH.indexOf(current);
+        go(PATH[i >= 0 ? (i + 1) % PATH.length : 0].id);
+      }
+      function back() {
+        const prev = history.pop();
+        if (prev) go(prev, true);
+      }
+      function key(k) {
+        if (k === "ArrowRight" || k === " ") next();
+        else if (k === "ArrowLeft") back();
+        else if (k === "h" || k === "H") toggleHot();
+        else if (k === "r" || k === "R") restart();
+      }
+      function toggleHot() {
+        hotspots = !hotspots;
+        document.getElementById("hot").setAttribute("aria-pressed", String(hotspots));
+        stage.querySelectorAll("iframe").forEach((f) => f.contentWindow.postMessage({ hotspots }, "*"));
+      }
+      function restart() { history.length = 0; go(PATH[0].id, true); }
+
+      // A screen's hotspot asks for a screen by name. Map it onto the path where the demo goes next.
+      const ALIASES = { "map-rest": () => (current && PATH.indexOf(current) >= PATH.findIndex((s) => s.id === "journal-grid") ? "map-after" : "map-rest") };
+      addEventListener("message", (e) => {
+        if (!e.data) return;
+        if (e.data.go) {
+          let id = e.data.go;
+          if (ALIASES[id]) id = ALIASES[id]();
+          go(id);
+        }
+        if (e.data.key) key(e.data.key);
+      });
+      addEventListener("keydown", (e) => { if (!e.target.closest("button")) key(e.key); else if (e.key.startsWith("Arrow")) key(e.key); });
+      document.getElementById("hot").addEventListener("click", toggleHot);
+      document.getElementById("restart").addEventListener("click", restart);
+      go(PATH[0].id);
+    </script>
+  </body>
+</html>

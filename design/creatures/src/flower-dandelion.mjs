@@ -6,6 +6,9 @@ export const meta = {
   notes: "Sunny and fluffy: a big round dandelion puff of three stacked, scalloped rings of short yellow petal tips, with a wide grin on the front ring and green bracts curling back under it. A short thick stem splits into two toothed lion's-tooth leaf feet, one toothed leaf arm waves high and the head tips happily to one side.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { y: 0.35, z: 0.01, roll: 0.15, lookUp: 0.06 };
 const LEG_TOP = 0.095;
 const LEAN = -0.06;

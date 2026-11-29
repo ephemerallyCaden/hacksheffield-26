@@ -10,6 +10,9 @@ import { PATTERNS, SMALLEST_FEATURE } from "./texture.mjs";
 /** Size in KB with one decimal: the same string in every table and card. */
 export const formatKb = (kb) => kb.toFixed(1);
 
+/** The one extension the app's GLBs may use: Viro renders KHR_materials_unlit with Constant lighting (#241). */
+const VIRO_EXTENSIONS = new Set(["KHR_materials_unlit"]);
+
 const CHECKS = ["validator", "viro", "palette", "motion", "triangles", "materials", "kb", "height", "origin", "facing"];
 const m = (value) => `${(Math.abs(value) < 0.0005 ? 0 : value).toFixed(3)} m`;
 // The palette check (AGENTS.md P3), in OKLCH: below this chroma a colour reads as grey, below this lightness as
@@ -208,7 +211,8 @@ export async function inspectGlb(glb, id, style) {
   viro.push(...model.textureProblems);
   if (model.vertexColours) viro.push("vertex colours");
   if (model.otherModes) viro.push("non-triangle primitives");
-  if (model.extensions.length) viro.push(`extensions ${model.extensions.join(", ")}`);
+  const unknown = model.extensions.filter((name) => !VIRO_EXTENSIONS.has(name));
+  if (unknown.length) viro.push(`extensions ${unknown.join(", ")}`);
   if (model.skins) viro.push(`${model.skins} skin(s): rigs are rigid parts, without skinning`);
   if (model.morphs) viro.push("morph targets");
   const animationProblems = new Set();
@@ -222,7 +226,8 @@ export async function inspectGlb(glb, id, style) {
   }
   viro.push(...animationProblems);
   const played = model.animations.length ? `, TRS clips ${model.animations.map(({ name }) => name).join(", ")}` : "";
-  add("viro", viro.length === 0, viro.join("; ") || `one root node "${id}", flat colours or one embedded PNG baseColorTexture per material${played}`);
+  const unlit = model.extensions.length ? `, ${model.extensions.join(", ")}` : "";
+  add("viro", viro.length === 0, viro.join("; ") || `one root node "${id}", flat colours or one embedded PNG baseColorTexture per material${unlit}${played}`);
 
   const palette = paletteProblems(model, style);
   add("palette", palette.length === 0, palette.join("; ") || "hue-shifted shades, cartoon textures, ink only in the face (P3)");

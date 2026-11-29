@@ -167,4 +167,21 @@ describe("phase-3 contracts", () => {
     delete withoutXp.xpPerTier;
     expect(Progression.safeParse(withoutXp).success, "a Progression without xpPerTier").toBe(false);
   });
+
+  test("Progression gets newFamilyBonus and newAreaBonus, and its contract test validates default.v1.json", () => {
+    const raw = readJson(path.join(FIXTURES_DIR, "progression", "default.v1.json")) as Record<string, unknown>;
+    expect(Object.keys(raw), "the progression fixture").toEqual(expect.arrayContaining(["newFamilyBonus", "newAreaBonus"]));
+
+    const parsed = Progression.safeParse(raw);
+    expect(parsed.success ? [] : parsed.error.issues).toEqual([]);
+    const progression = parsed.data as Record<string, unknown>;
+    expect(typeof progression.newFamilyBonus, "newFamilyBonus").toBe("number");
+    expect(typeof progression.newAreaBonus, "newAreaBonus").toBe("number");
+
+    for (const key of ["newFamilyBonus", "newAreaBonus"]) {
+      const without: Record<string, unknown> = { ...raw };
+      delete without[key];
+      expect(Progression.safeParse(without).success, `a Progression without ${key}`).toBe(false);
+    }
+  });
 });

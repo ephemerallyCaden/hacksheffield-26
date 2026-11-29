@@ -5,10 +5,14 @@ import { uploadFind, type FindInput } from "../api/finds";
 /** A snapshot as the queue keeps it: everything `submitFind` sends, plus whether it was taken with no signal. */
 export type QueuedSnapshot = FindInput & { offline: boolean };
 
-/** A card in the collection: `undeveloped` until the server answers with anything but `developing`. */
+/**
+ * A card in the collection: `undeveloped` until the server answers with anything but `developing`,
+ * or `failed` once the server refuses the snapshot (400/413) and it will never be uploaded again.
+ */
 export type Card =
   | (QueuedSnapshot & { state: "undeveloped" })
-  | (QueuedSnapshot & { state: "developed"; result: FindResult });
+  | (QueuedSnapshot & { state: "developed"; result: FindResult })
+  | (QueuedSnapshot & { state: "failed" });
 
 /** The on-device store (SQLite on the phone, #60). `save` inserts or replaces the card with the same `clientId`. */
 export type QueueStore = {
@@ -19,7 +23,10 @@ export type QueueStore = {
 export type SnapshotQueue = {
   /** Saves the snapshot as an `undeveloped` card before any network call. */
   add(snapshot: QueuedSnapshot): Promise<void>;
-  /** Pings `/api/ping` (4 s timeout); if it answers, uploads each undeveloped card once. */
+  /**
+   * Pings `/api/ping` (4 s timeout); if it answers, uploads each undeveloped card once.
+   * A 400/413 marks that card `failed`; a 401 stops every later flush until the app restarts.
+   */
   flush(): Promise<void>;
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
@@ -52,9 +59,18 @@ async function ping(client: ApiClient): Promise<boolean> {
 export function createQueue(deps: { store: QueueStore; client: ApiClient }): SnapshotQueue {
   const { store, client } = deps;
   const inFlight = new Set<string>();
+  let rejected = false;
 
   async function upload(card: QueuedSnapshot): Promise<void> {
     const outcome = await uploadFind(card, client);
+    if (outcome.kind === "error") {
+      if (outcome.reason === "rejected") {
+        rejected = true;
+        return;
+      }
+      await store.save({ ...card, state: "failed" });
+      return;
+    }
     if (outcome.kind !== "result" || outcome.result.status === "developing") return;
     await store.save({ ...card, state: "developed", result: outcome.result });
   }
@@ -65,12 +81,14 @@ export function createQueue(deps: { store: QueueStore; client: ApiClient }): Sna
     },
 
     async flush() {
+      if (rejected) return;
       const waiting = (await store.list()).filter((card) => card.state === "undeveloped" && !inFlight.has(card.clientId));
       if (waiting.length === 0) return;
       if (!(await ping(client))) {
         console.warn(`offline: ping got no answer within ${PING_TIMEOUT_MS / 1000} s; ${waiting.length} snapshot(s) stay queued`);
         return;
       }
+      if (rejected) return;
       const claimed = waiting.filter((card) => !inFlight.has(card.clientId));
       claimed.forEach((card) => inFlight.add(card.clientId));
       await Promise.all(
