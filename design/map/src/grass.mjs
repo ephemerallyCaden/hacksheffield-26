@@ -6,7 +6,9 @@ export default function build({ THREE, kit, tile }) {
   const ground = tile.ground("grass");
   kit.texture(ground, "patches", { colour: "grass-light" });
   root.add(ground);
-  for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4), { inset: 0.5 })) {
+  // A hex of its own (tile.plan) carries the paths of the board's walk through it, above the ground's bumps.
+  root.add(tile.paths({ lift: 0.014 }));
+  for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4), { inset: 0.5, clear: 0.05 })) {
     const tuft = new THREE.Group();
     for (let blade = 0; blade < 3; blade++) {
       const leaf = kit.leaf(0.11, 0.045, "grass", { curl: 0.5 });
