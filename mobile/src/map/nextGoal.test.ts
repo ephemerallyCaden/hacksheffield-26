@@ -10,7 +10,7 @@ const board = boardJson as Board;
 const WESTON_PARK = "8719420cbffffff";
 /** The Diamond: where the demo walk ends, in Weston Park's district. */
 const DIAMOND = "8919420cbb7ffff";
-/** The demo walk's hexes, the Diamond among them: 4 of Weston Park's 22 board cells. */
+/** The demo walk's hexes, the Diamond among them: 4 of Weston Park's 46 board cells. */
 const WALKED = new Set(demoWalk.map(({ lat, lng }) => latLngToCell(lat, lng, 9)));
 
 /** The player at the Diamond after the demo walk, with nothing stirring and no hints. */
@@ -42,8 +42,8 @@ describe("the map's next goal (#292)", () => {
     expect(goal).toMatchObject({ kind: "hint", arrow: "→" });
   });
 
-  test("Else the current district's progress: 'Weston Park and the Diamond 4/22 · keep walking'", () => {
-    expect(nextGoal(after({}))).toEqual({ kind: "district", text: "Weston Park and the Diamond 4/22 · keep walking" });
+  test("Else the current district's progress: 'Weston Park and the Diamond 4/46 · keep walking'", () => {
+    expect(nextGoal(after({}))).toEqual({ kind: "district", text: "Weston Park and the Diamond 4/46 · keep walking" });
   });
 
   test("Else, with the district charted and every hint revealed: 'Charted. Find a new district'", () => {
