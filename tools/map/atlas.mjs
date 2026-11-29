@@ -4,7 +4,7 @@ import { toGlb } from "../creatures/export.mjs";
 import { paletteProblems } from "../creatures/inspect.mjs";
 import { readModel } from "../creatures/model.mjs";
 import { encodeRgbaPng } from "../creatures/png.mjs";
-import { renderSprite } from "../creatures/render.mjs";
+import { idModel, renderIds, renderSprite } from "../creatures/render.mjs";
 import { addToExtent, emptyExtent, screenAxes, spriteCamera } from "../creatures/sprites.mjs";
 import { bankStyle, buildBank, buildEdge, EDGE_STYLES } from "./edges.mjs";
 import { GROUND, SIDES, WATER, outside, side } from "./hex.mjs";
@@ -13,6 +13,10 @@ import { buildTile } from "./tile.mjs";
 
 // The hex border, as map-style.json's notes ask: one pixel of ink, in dashes of 3 with gaps of 2, at tile scale.
 const [DASH, GAP] = [3, 2];
+
+// The ID atlas's encoding (design/map/README.md → The object-ID atlas): an object is (255, 255, its number in its
+// piece), and the ground is clear.
+const [OBJECT, CLEAR, MOST] = [0xffff00, -1, 255];
 
 /**
  * Where the silhouette rim of a tile's ground layer (its hex border) is drawn: on the first pixel outside the hex
@@ -49,9 +53,13 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * - `problems`: the palette check's problems (AGENTS.md P3), by tile id or edge style.
  *
  * `plans` ({ tile, plan } each) are pieces made for particular hexes: each is built from its `plan` and added after
- * its tile's own variants, in order, as variant `meta.variants + n`. They get no banks.
+ * its tile's own variants, in order, as variant `meta.variants + n`. They get no banks. `sprites` ({ id, pieces } each)
+ * are props drawn on their own, such as clumps of tall grass, each piece in the shared frame with its pivot at the
+ * anchor (`json.sprites[id]`, `frames.sprites[id]`). With `render.smooth`, every frame is antialiased with no ink,
+ * and `ids` holds the object-ID atlas (design/map/README.md → The object-ID atlas): its `frames`, in the same shape as
+ * `frames`, and its `png`, in the same layout as `png`. Otherwise `ids` is null.
  */
-export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
+export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites = []) {
   const { hexWidth, pixelsPerMetre, elevation, outline, supersample, step } = map.render;
   const metresPerPixel = 1 / pixelsPerMetre;
   const radius = hexWidth / 2 / pixelsPerMetre;
@@ -63,6 +71,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
     for (const [n, { plan }] of own.entries()) pieces.push(await buildTile(tile, tile.meta.variants + n, kitStyle, radius, plan));
     rows.push({ group: "tiles", id: tile.meta.id, ground: true, pieces, variants: tile.meta.variants });
   }
+  for (const { id, pieces } of sprites) rows.push({ group: "sprites", id, ground: false, pieces, whole: true });
   for (const style of EDGE_STYLES) {
     rows.push({ group: "edges", id: style, ground: false, pieces: SIDES.map((_, k) => buildEdge(style, k, kitStyle, radius, step)) });
   }
@@ -72,7 +81,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
       const ground = piece.getObjectByName(GROUND);
       if (!ground) continue;
       const banks = SIDES.map((_, k) => buildBank(id, variant, ground, k, kitStyle, radius, step));
-      rows.push({ group: "edges", id: bankStyle(id, variant), ground: false, pieces: banks });
+      rows.push({ group: "edges", id: bankStyle(id, variant), ground: false, pieces: banks, bank: true });
     }
   }
 
@@ -85,27 +94,80 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
   const reach = Math.max(width, height) * metresPerPixel * 4 + 1;
   const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach });
   const { up } = screenAxes(elevation);
-  const settings = { width, height, supersample, outline };
+  const settings = { width, height, supersample, outline, smooth: map.render.smooth };
   // A tile's ground takes ink only on its dashed border: none where a path, a lawn or a square lies on it.
   const border = { ...settings, inner: false, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
 
   const problems = new Map();
-  /** Renders the meshes of `piece` that `keep` picks (all, by default), and notes their palette problems under `id`. */
-  async function render(piece, id, options, keep = () => true) {
+  const { smooth } = map.render;
+  /** A tile piece's top-level parts but its ground, numbered from 1 back to front: north to south by where they stand, then west to east. */
+  const numberParts = (piece) => {
+    piece.updateWorldMatrix(true, true);
+    const standing = piece.children.filter((part) => {
+      let found = false;
+      part.traverse((node) => {
+        if (node.isMesh && !inPart(node, piece, GROUND)) found = true;
+      });
+      return found;
+    });
+    if (standing.length > MOST) throw new Error(`a piece has ${standing.length} objects; the ID atlas numbers at most ${MOST}`);
+    const at = new Map(standing.map((part) => [part, new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3())]));
+    return new Map(standing.sort((a, b) => at.get(a).z - at.get(b).z || at.get(a).x - at.get(b).x).map((part, k) => [part, k + 1]));
+  };
+  // Each mesh's ID in its piece: the post-process inks the larger ID's side, so a tile's parts (a house, a tree, a tuft)
+  // are numbered back to front. A sprite (a clump of tall grass, its blades and all), a bank and an edge piece's parts
+  // but its ground are one object each. The ground is clear.
+  const objectId = (row, piece) => {
+    const numbers = row.group === "tiles" ? numberParts(piece) : null;
+    return (mesh) => {
+      if (row.bank || row.whole) return OBJECT | 1;
+      if (inPart(mesh, piece, GROUND)) return CLEAR;
+      if (!numbers) return OBJECT | 1;
+      let part = mesh;
+      while (part.parent !== piece) part = part.parent;
+      return OBJECT | numbers.get(part);
+    };
+  };
+  /**
+   * The meshes of `piece` that `keep` picks, rendered with `options`, and with `smooth` their object
+   * IDs by `ids(mesh)` too, as [pixels, ID pixels or null]; their palette problems are noted under `id`.
+   */
+  async function render(piece, id, options, keep, ids) {
     const hidden = [];
     piece.traverse((node) => {
       if (node.isMesh && node.visible && !keep(node)) hidden.push(node);
     });
     for (const node of hidden) node.visible = false;
-    const model = await readModel(new Uint8Array(await toGlb(new THREE.Group().add(piece), { id })));
+    const root = new THREE.Group().add(piece);
+    const model = await readModel(new Uint8Array(await toGlb(root, { id })));
+    const objectIds = smooth ? renderIds(idModel(root, ids), camera, options) : null;
     for (const node of hidden) node.visible = true;
     const found = paletteProblems(model, kitStyle);
     if (found.length) problems.set(id, [...new Set([...(problems.get(id) ?? []), ...found])]);
-    return renderSprite(model, camera, options, map.ink, radius);
+    return [renderSprite(model, camera, options, map.ink, radius), objectIds];
   }
-  const over = (top, bottom) => bottom.map((value, i) => (top[i - (i % 4) + 3] ? top[i] : value));
+  /** `top` over `bottom`, straight alpha. */
+  const over = (top, bottom) => {
+    const out = new Uint8Array(bottom.length);
+    for (let i = 0; i < bottom.length; i += 4) {
+      const [a, b] = [top[i + 3] / 255, bottom[i + 3] / 255];
+      const alpha = a + b * (1 - a);
+      if (!alpha) continue;
+      for (let c = 0; c < 3; c++) out[i + c] = Math.round((top[i + c] * a + bottom[i + c] * b * (1 - a)) / alpha);
+      out[i + 3] = Math.round(alpha * 255);
+    }
+    return out;
+  };
+  /** ID pixels `top` over `bottom`: IDs never blend. */
+  const overIds = (top, bottom) => {
+    if (!top) return null;
+    const out = bottom.slice();
+    for (let i = 0; i < top.length; i += 4) if (top[i + 3]) out.set(top.subarray(i, i + 4), i);
+    return out;
+  };
 
-  // Each tile row becomes three atlas rows (whole, ground, props); each edge row one.
+  // Each tile row becomes three atlas rows (whole, ground, props); each edge row one. Each piece is its pixels and
+  // its ID pixels (or null).
   const sheetRows = [];
   // An edge piece's ground takes no ink at all: no rim, and no overlap lines where a slope turns from the camera.
   const bare = { ...settings, outline: 0 };
@@ -114,37 +176,47 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
       const pieces = [];
       for (const piece of row.pieces) {
         const isGround = (node) => inPart(node, piece, GROUND);
-        const ground = await render(piece, row.id, bare, isGround);
-        pieces.push(over(await render(piece, row.id, settings, (node) => !isGround(node)), ground));
+        const ids = objectId(row, piece);
+        const [ground, groundIds] = await render(piece, row.id, bare, isGround, ids);
+        const [rest, restIds] = await render(piece, row.id, settings, (node) => !isGround(node), ids);
+        pieces.push([over(rest, ground), overIds(restIds, groundIds)]);
       }
-      sheetRows.push({ group: "edges", id: row.id, pieces });
+      sheetRows.push({ group: row.group === "sprites" ? "sprites" : "edges", id: row.id, pieces });
       continue;
     }
     const [whole, grounds, props] = [[], [], []];
     for (const piece of row.pieces) {
       const isGround = (node) => inPart(node, piece, GROUND);
-      grounds.push(await render(piece, row.id, border, isGround));
-      props.push(await render(piece, row.id, settings, (node) => !isGround(node)));
-      whole.push(over(props.at(-1), grounds.at(-1)));
+      const ids = objectId(row, piece);
+      grounds.push(await render(piece, row.id, border, isGround, ids));
+      props.push(await render(piece, row.id, settings, (node) => !isGround(node), ids));
+      const [[top, topIds], [bottom, bottomIds]] = [props.at(-1), grounds.at(-1)];
+      whole.push([over(top, bottom), overIds(topIds, bottomIds)]);
     }
     sheetRows.push({ group: "tiles", id: row.id, pieces: whole }, { group: "ground", id: row.id, pieces: grounds }, { group: "props", id: row.id, pieces: props });
   }
 
   const columns = Math.max(...sheetRows.map((row) => row.pieces.length));
-  const sheet = new Uint8Array(columns * width * sheetRows.length * height * 4);
-  const layout = { tiles: {}, ground: {}, props: {}, edges: {} };
-  const frames = { tiles: {}, ground: {}, props: {}, edges: {} };
+  const layout = { tiles: {}, ground: {}, props: {}, edges: {}, sprites: {} };
+  const frames = { tiles: {}, ground: {}, props: {}, edges: {}, sprites: {} };
+  const idFrames = { tiles: {}, ground: {}, props: {}, edges: {}, sprites: {} };
   for (const [r, row] of sheetRows.entries()) {
-    layout[row.group][row.id] = [];
-    frames[row.group][row.id] = row.pieces;
-    for (const [c, pixels] of row.pieces.entries()) {
-      const rect = { x: c * width, y: r * height, w: width, h: height };
-      for (let line = 0; line < height; line++) {
-        sheet.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), ((rect.y + line) * columns * width + rect.x) * 4);
-      }
-      layout[row.group][row.id].push(rect);
-    }
+    frames[row.group][row.id] = row.pieces.map(([pixels]) => pixels);
+    idFrames[row.group][row.id] = row.pieces.map(([, ids]) => ids);
+    layout[row.group][row.id] = row.pieces.map((_, c) => ({ x: c * width, y: r * height, w: width, h: height }));
   }
+  /** An atlas image of `framesOf` (frames or idFrames), built only when asked for (the app's map pack repacks the frames itself). */
+  const encode = (framesOf) => {
+    const sheet = new Uint8Array(columns * width * sheetRows.length * height * 4);
+    for (const [r, row] of sheetRows.entries()) {
+      for (const [c, pixels] of framesOf[row.group][row.id].entries()) {
+        for (let line = 0; line < height; line++) {
+          sheet.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), ((r * height + line) * columns * width + c * width) * 4);
+        }
+      }
+    }
+    return encodeRgbaPng(columns * width, sheetRows.length * height, sheet);
+  };
   const pitch = (vector) => Number((vector.dot(up) * pixelsPerMetre).toFixed(3));
   const json = {
     name: map.name,
@@ -161,6 +233,22 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
     tiles: layout.tiles,
     layers: { ground: layout.ground, props: layout.props },
     edges: layout.edges,
+    ...(sprites.length ? { sprites: layout.sprites } : {}),
   };
-  return { png: encodeRgbaPng(columns * width, sheetRows.length * height, sheet), json, frames, problems };
+  return {
+    get png() {
+      return encode(frames);
+    },
+    json,
+    frames,
+    ids: smooth
+      ? {
+          frames: idFrames,
+          get png() {
+            return encode(idFrames);
+          },
+        }
+      : null,
+    problems,
+  };
 }

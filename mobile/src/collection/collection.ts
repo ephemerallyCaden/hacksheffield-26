@@ -1,29 +1,19 @@
-import catalogue from "../../../catalogue/locals.v1.json";
-import type { Loot } from "../../../contracts/loot";
-import type { PlayerProfile } from "../../../contracts/player-profile";
+import shippedCatalogue from "../../../catalogue/locals.v1.json";
+import { LocalCatalogue } from "../../../contracts/local-catalogue";
 import type { ProfileError, ProfileFetch } from "../api/me";
+import { buildJournal, type Journal } from "../journal/journal";
 
-/** One met Local as the collection lists it. */
-export type LocalRow = { key: string; name: string; family: string; stamp: string };
-
-/** One badge, with how many times it dropped. */
-export type LootRow = { key: string; name: string; count: number };
-
-export type CollectionView = { locals: LocalRow[]; badges: LootRow[] };
-
-/** What the collection screen shows. */
+/** What the field journal screen shows. `empty` still carries the journal, so a new player sees every silhouette. */
 export type CollectionState =
   | { status: "loading" }
-  | { status: "empty" }
-  | { status: "ready"; view: CollectionView }
+  | { status: "empty"; journal: Journal }
+  | { status: "ready"; journal: Journal }
   | { status: "error"; message: string };
 
 export type CollectionAction = { type: "settled"; result: ProfileFetch } | { type: "retry" };
 
 /** The screen opens loading. */
 export const initialCollection: CollectionState = { status: "loading" };
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const ERROR_MESSAGES: Record<ProfileError["kind"], string> = {
   unauthorized: "The server didn't accept this phone.",
@@ -33,41 +23,8 @@ const ERROR_MESSAGES: Record<ProfileError["kind"], string> = {
   invalid: "The server's answer couldn't be read.",
 };
 
-/** Each category's family name from the shipped catalogue, e.g. `street-furniture` → Kerbkin. */
-const FAMILY_NAMES: ReadonlyMap<string, string> = new Map(
-  (catalogue as readonly { kind: string; family: string; name: string }[])
-    .filter((entry) => entry.kind === "family")
-    .map((entry) => [entry.family, entry.name]),
-);
-
-/** `2026-11-28` → `28 Nov 2026`, read from the string so the phone's time zone can't shift the day. */
-function displayDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
-}
-
-function lootRows(loot: Loot[]): LootRow[] {
-  const rows = new Map<string, LootRow>();
-  for (const drop of loot) {
-    const row = rows.get(drop.id);
-    if (row) row.count += 1;
-    else rows.set(drop.id, { key: drop.id, name: drop.name, count: 1 });
-  }
-  return [...rows.values()];
-}
-
-/** Turns a profile into the rows the collection lists. */
-export function collectionView(profile: PlayerProfile): CollectionView {
-  return {
-    locals: profile.locals.map((local) => ({
-      key: local.localId,
-      name: local.name,
-      family: FAMILY_NAMES.get(local.family) ?? local.family,
-      stamp: `${displayDate(local.stamp.date)} · ${local.stamp.gridRef}`,
-    })),
-    badges: lootRows(profile.loot),
-  };
-}
+/** The catalogue shipped in the app, validated once. */
+export const catalogue = LocalCatalogue.parse(shippedCatalogue);
 
 export function collectionReducer(state: CollectionState, action: CollectionAction): CollectionState {
   switch (action.type) {
@@ -76,9 +33,9 @@ export function collectionReducer(state: CollectionState, action: CollectionActi
     case "settled": {
       const { result } = action;
       if (result.kind !== "profile") return { status: "error", message: ERROR_MESSAGES[result.kind] };
-      const { locals, loot } = result.profile;
-      if (locals.length === 0 && loot.length === 0) return { status: "empty" };
-      return { status: "ready", view: collectionView(result.profile) };
+      const journal = buildJournal(catalogue, result.profile);
+      const nothingYet = result.profile.locals.length === 0 && journal.badges.length === 0;
+      return { status: nothingYet ? "empty" : "ready", journal };
     }
     default:
       return state;

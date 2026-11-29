@@ -19,6 +19,7 @@ import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
 import { MapNotices } from "../notices/MapNotices";
+import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
@@ -34,7 +35,9 @@ const BACKGROUND = atlasJson.background;
 // Every clip is drawn at the idle clip's scale, so the adventurer keeps its size as it starts and stops, and stands
 // pixel for pixel on the board while it rests (MAP-STYLE.md rule 9).
 const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
-/** About this many hex columns across the screen, at a whole number of device pixels per board pixel. */
+// The sheet's frames were drawn for a 128 px hex; the board's hexes are larger, drawn smooth for the post-process.
+const SHEET_HEX = 128;
+/** About this many hex columns across the screen. */
 const COLUMNS = 5;
 /** How long the adventurer takes to run to the walk's next position: the track's step. */
 const STEP_MS = 2000;
@@ -52,6 +55,8 @@ const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
 });
 /** A district label's box, centred on its point; a longer name wraps. */
 const LABEL_WIDTH = 200;
+/** How far a hint's speech bubble stands above its hex, its tail included. */
+const BUBBLE_TAIL = 6;
 
 /** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
 const session = createMapSession({
@@ -94,6 +99,16 @@ export function MapScreen({ navigate }: Props) {
   );
   const [layers, setLayers] = useState(lastHints);
   const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
+  // A speech bubble over each hint and dead-zone hex (MAP-STYLE rule 7), at the top of the hex, drawn crisp over the
+  // post-processed world.
+  const bubbles = useMemo(
+    () =>
+      board.hexes.flatMap((hex) => {
+        const label = hinted.hints.has(hex.h3) ? "✦ Uncharted?" : hinted.deadZones.has(hex.h3) ? "No signal" : null;
+        return label ? [{ h3: hex.h3, label, x: hex.x, y: hex.y - atlas.board.row / 2 }] : [];
+      }),
+    [hinted],
+  );
   const [failed, setFailed] = useState(false);
   const tiles = useImage(require("../../assets/map/tiles.png"), () => setFailed(true));
   const figure = useImage(require("../../assets/sprites/player-sprites.png"), () => setFailed(true));
@@ -143,7 +158,9 @@ export function MapScreen({ navigate }: Props) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const zoom = Math.max(1, Math.round((viewport.width * PixelRatio.get()) / (COLUMNS * atlas.board.column))) / PixelRatio.get();
+  const zoom = viewport.width / (COLUMNS * atlas.board.column);
+  const ratio = PixelRatio.get();
+  const pixelSize = artPixelSize(atlasJson.hex.width * zoom, ratio);
   const { position, frame } = poseAt(glide.current, now);
   const at = locate(board, position);
   // The board changes only when a hex is revealed, the hints change, the adventurer's hex changes or it passes a row.
@@ -152,15 +169,19 @@ export function MapScreen({ navigate }: Props) {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
-  const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
-  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
+  const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
+  // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
+  // doesn't shimmer as it runs.
+  const onGrid = (value: number) => snapToArtPixel(value * zoom, pixelSize, ratio) / zoom;
+  const player = { rect: frame.rect, x: onGrid(at.x - frame.anchor[0] * scale), y: onGrid(at.y - frame.anchor[1] * scale), scale };
 
-  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board.
+  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board, in whole
+  // art pixels.
   const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));
   const camera = { x: clamp(at.x + drag.x, board.size[0]), y: clamp(at.y + drag.y, board.size[1]) };
   const offset = {
-    x: PixelRatio.roundToNearestPixel(viewport.width / 2 - camera.x * zoom),
-    y: PixelRatio.roundToNearestPixel(viewport.height / 2 - camera.y * zoom),
+    x: snapToArtPixel(viewport.width / 2 - camera.x * zoom, pixelSize, ratio),
+    y: snapToArtPixel(viewport.height / 2 - camera.y * zoom, pixelSize, ratio),
   };
 
   const dragged = useRef(drag);
@@ -195,7 +216,20 @@ export function MapScreen({ navigate }: Props) {
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
         {tiles && figure && viewport.width > 0 ? (
           <>
-            <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} background={BACKGROUND} zoom={zoom} offset={offset} />
+            <MapBoard
+              style={StyleSheet.absoluteFill}
+              tiles={tiles}
+              figure={figure}
+              layers={sprites}
+              player={player}
+              walker={at}
+              background={BACKGROUND}
+              zoom={zoom}
+              offset={offset}
+              size={viewport}
+              pixelSize={pixelSize}
+              ink={ink}
+            />
             {districts.map(({ cell, name, x, y, percent, charted }) => (
               <View
                 key={cell}
@@ -211,6 +245,18 @@ export function MapScreen({ navigate }: Props) {
                   <Text style={styles.districtName}>{name}</Text>
                   <Text style={styles.districtPercent}>{charted ? "Charted" : `${percent}% explored`}</Text>
                 </View>
+              </View>
+            ))}
+            {bubbles.map(({ h3, label, x, y }) => (
+              <View
+                key={h3}
+                pointerEvents="none"
+                style={[styles.bubbleAt, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL }]}
+              >
+                <View style={styles.bubble}>
+                  <Text style={styles.bubbleText}>{label}</Text>
+                </View>
+                <View style={styles.bubbleTail} />
               </View>
             ))}
           </>
@@ -279,6 +325,19 @@ const styles = StyleSheet.create({
   },
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
+  bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
+  bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
+  bubbleText: { fontSize: 13, fontWeight: "600", color: ink },
+  bubbleTail: {
+    width: 10,
+    height: 10,
+    marginTop: -6,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: ink,
+    backgroundColor: ramps.render.light,
+    transform: [{ rotate: "45deg" }],
+  },
   debug: {
     position: "absolute",
     top: 48,

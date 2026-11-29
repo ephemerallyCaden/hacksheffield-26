@@ -2,6 +2,44 @@
 
 The release APK talks to a real HTTPS server, so the offline beat works on mobile data with Wi-Fi off and no laptop (SPEC.md → Architecture). Deploys and DNS are done by humans (AGENTS.md C6).
 
+**Two ways. Use A unless it fails on the day; B is the fallback.**
+- **A. Vercel (recommended, about 10 minutes, free).** Vercel builds the Next.js app and gives it HTTPS on a `*.vercel.app` address. No VM, DNS, Caddy or SSH, and nothing needed from Caden. Deployed from your own checkout with the Vercel CLI, so the repo's owner does not matter.
+- **B. Vultr VM + Caddy + a `.tech` domain** (below). Needs Caden's accounts. Only worth it if we want the `.tech` domain, and Vercel can serve that domain too (Project → Settings → Domains).
+
+## Before the first deploy: `/secure`
+Run `/secure` on `main` and fix or record what it finds. Never deploy a red report.
+
+## A. Deploy on Vercel
+In the repo folder:
+
+1. **Account:** sign up free at vercel.com with GitHub (once).
+2. **Log in and link:** `npx vercel login`, then `npx vercel link` (new project, name `off-the-grid`, accept the defaults).
+3. **Set the variables** (Production). Each command asks you to paste the value. Values are never typed into chat or committed:
+   ```sh
+   npx vercel env add DATABASE_URL production        # Tiger Cloud connection string
+   npx vercel env add APP_SHARED_SECRET production   # same value as EXPO_PUBLIC_APP_SECRET in mobile/.env
+   npx vercel env add SNAPSHOT_DIR production        # type /tmp/snapshots (the only writable folder on Vercel)
+   ```
+   `GEMINI_API_KEY` and `GROQ_API_KEY`: **Rand** adds her own in the Vercel dashboard (Project → Settings → Environment Variables → Production) or with `npx vercel env add GEMINI_API_KEY production`. **Never** add `DEMO_MODE`: Vercel sets `NODE_ENV=production`, and the server then refuses to start with it (#197).
+4. **Database:** Tiger Cloud must accept connections from anywhere (password + TLS), because Vercel's addresses change. Apply migrations from your laptop: `npm run db:migrate` (needs `DATABASE_URL` in your local `.env`).
+5. **Deploy:** `npx vercel deploy --prod`. It prints the address, e.g. `https://off-the-grid-xxxx.vercel.app`.
+6. **Check it** (from anywhere):
+   ```sh
+   curl -s https://<address>/api/ping
+   curl -s -H "X-Device-Id: 00000000-0000-4000-8000-000000000000" https://<address>/api/me
+   curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<address>/api/finds   # must be 401: a write without X-App-Secret is refused
+   ```
+7. **Region:** if `/api/finds` feels slow, set the function region near the database (Project → Settings → Functions → Function Region; London if the database is in Europe) and redeploy.
+
+**Redeploy `main` (about 2 minutes, at each demo check, not on every merge):** `git pull --ff-only && npm ci && npm run db:migrate && npx vercel deploy --prod`. To roll back, promote the previous deployment in the dashboard.
+
+**Limits to know:** a request body over 4.5 MB is rejected (the app sends a small JPEG snapshot; keep it downscaled). Snapshots in `/tmp` do not outlive the request; they are only read during the find and the result is stored in the database.
+
+## Point the release APK at it
+Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<address>` and `EXPO_PUBLIC_APP_SECRET` set to the same value as `APP_SHARED_SECRET` (both in `mobile/.env`, see `mobile/.env.example`). The phase-2 demo then runs on mobile data with Wi-Fi off.
+
+# B. Fallback: Vultr VM + Caddy
+
 **Shape:** Vultr VM → Caddy (HTTPS, the `.tech` domain) → `npm start` on `127.0.0.1:3000` → Tiger Cloud Postgres. Files: `deploy/Caddyfile`, `deploy/off-the-grid.service`.
 
 ## Who does what
@@ -10,9 +48,6 @@ The release APK talks to a real HTTPS server, so the offline beat works on mobil
 | Caden | Creates the Vultr VM, points the domain's DNS A record at it, adds the deployer's SSH key |
 | The Demo owner (Haris) | Everything on the VM below, and every redeploy |
 | Rand | Adds `GEMINI_API_KEY` and `GROQ_API_KEY` to the VM's `.env` herself |
-
-## Before the first deploy: `/secure`
-Run `/secure` on `main` and fix or record what it finds. Never deploy a red report.
 
 ## One-time VM setup
 1. **Packages:** Node 22.13+, Caddy, git (`apt`). Create a non-root user `deploy`.
@@ -43,9 +78,6 @@ curl -s https://<your-domain>.tech/api/ping
 curl -s -H "X-Device-Id: 00000000-0000-4000-8000-000000000000" https://<your-domain>.tech/api/me
 ```
 Both answer over HTTPS. A write without `X-App-Secret` must return 401.
-
-## Point the release APK at it
-Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<your-domain>.tech` and `EXPO_PUBLIC_APP_SECRET` set to the same value as the VM's `APP_SHARED_SECRET` (both in `mobile/.env`, see `mobile/.env.example`). The phase-2 demo then runs on mobile data with Wi-Fi off.
 
 ## If something is off
 - `sudo journalctl -u off-the-grid -n 50`: the server's log. "Refusing to start: DEMO_MODE …" means `DEMO_MODE` is in the `.env`; remove it.
