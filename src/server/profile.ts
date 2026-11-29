@@ -2,9 +2,12 @@ import "server-only";
 import type { LocalCatalogue } from "../../contracts/local-catalogue";
 import type { Loot } from "../../contracts/loot";
 import type { MetLocal, PlayerProfile } from "../../contracts/player-profile";
+import { CATEGORY_ROLE, Role } from "../../contracts/role";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { osGridRefOfCell } from "@/server/gridref";
 import { requirePlayer } from "@/server/player";
+import { loadProgression } from "@/server/progression";
+import { levelFor, titleFor } from "@/server/xp";
 
 export type ProfileDeps = {
   db: Db;
@@ -21,7 +24,30 @@ function isoDate(value: Date | string): string {
   return new Date(value).toISOString().slice(0, 10);
 }
 
-/** Builds the collection for a player: each Local met (first meeting wins) and every loot drop, oldest first. */
+/** A player's progression so far: their total XP, how many Locals of each role they've met, and where. */
+export type Progress = {
+  xp: number;
+  roleCounts: Record<Role, number>;
+  met: { localId: string; h3: string }[];
+};
+
+/** Sums the XP and role counts of every Local the player has met (duplicates and misses don't count). */
+export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<Progress> {
+  const rows = await db.query<{ local_id: string; h3: string; xp: number | string }>(
+    "select local_id, h3, xp from finds where player_id = $1 and local_id is not null",
+    [playerId],
+  );
+  const roleCounts = Object.fromEntries(Role.options.map((role) => [role, 0])) as Record<Role, number>;
+  let xp = 0;
+  for (const row of rows) {
+    xp += Number(row.xp);
+    const entry = catalogue.find((candidate) => candidate.id === row.local_id);
+    if (entry) roleCounts[CATEGORY_ROLE[entry.family]] += 1;
+  }
+  return { xp, roleCounts, met: rows.map((row) => ({ localId: row.local_id, h3: row.h3 })) };
+}
+
+/** Builds the collection for a player: each Local met (first meeting wins), every loot drop (oldest first), and their XP, level and title. */
 export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<PlayerProfile> {
   const finds = await db.query<FindRow>(
     `select local_id, h3, coalesce(taken_at, created_at) as met_at
@@ -52,7 +78,18 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
   }
 
   const loot: Loot[] = lootRows.map((row) => ({ kind: row.kind, id: row.loot_id, name: row.name }));
-  return { id: playerId, displayName: DEFAULT_DISPLAY_NAME, locals, loot };
+  const { xp, roleCounts } = await getProgress(db, catalogue, playerId);
+  const { level } = levelFor({ progression: await loadProgression(), totalXp: xp, xpGained: 0 });
+  return {
+    id: playerId,
+    displayName: DEFAULT_DISPLAY_NAME,
+    locals,
+    loot,
+    xp,
+    level,
+    title: titleFor(roleCounts),
+    roleCounts,
+  };
 }
 
 /**
