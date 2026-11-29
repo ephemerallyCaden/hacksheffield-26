@@ -568,7 +568,7 @@ function MarkerAr({ navigate }: Props) {
           />
         ) : find.step === "popout" ? (
           <>
-            {find.target.anchor === null && <FlatPopout sprite={spriteFor(find.local.localId)} at={find.target.at} onSettled={settle} />}
+            {find.target.anchor === null && <FlatPopout sprite={spriteFor(find.local.localId)} tier={find.local.tier} at={find.target.at} onSettled={settle} />}
             {find.stage !== "popping" && (
               <LootDrop local={find.local} open={find.stage === "open"} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
             )}

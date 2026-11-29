@@ -1,5 +1,9 @@
+import path from "node:path";
+import { ESLint } from "eslint";
 import { describe, expect, test } from "vitest";
 import * as route from "@/app/api/ping/route";
+
+const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
 const URL_PING = "http://127.0.0.1:3000/api/ping";
 
@@ -24,4 +28,9 @@ describe("/api/ping", () => {
     expect(post.status).toBe(405);
     expect(post.headers.get("allow")).toBe("GET");
   });
+
+  test("root lint has no warnings in src/app/api/ping/route.ts (#413)", async () => {
+    const [result] = await new ESLint({ cwd: ROOT }).lintFiles(["src/app/api/ping/route.ts"]);
+    expect(result!.messages.map((m) => `${m.line}:${m.column} ${m.ruleId}: ${m.message}`)).toEqual([]);
+  }, 60_000); // A cold ESLint start (config, plugins, TS parser) can take 9-30 s, as in eslint-rules/server-boundary.test.ts.
 });
