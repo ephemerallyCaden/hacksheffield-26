@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { Rect } from "./board";
 import { facing, pose, type Direction, type PlayerSheet } from "./player";
 
@@ -34,5 +35,21 @@ describe("the adventurer on the map (#16)", () => {
     expect(pose(frames, { moving: true, direction: "e", elapsedMs: 120 })).toEqual({ rect: frames.clips.run.frames[e][2], anchor: [64, 102] });
     expect(pose(frames, { moving: true, direction: "e", elapsedMs: 650 })).toEqual({ rect: frames.clips.run.frames[e][1], anchor: [64, 102] });
     expect(pose(frames, { moving: false, direction: "e", elapsedMs: 1000 })).toEqual({ rect: frames.clips.idle.frames[e][12], anchor: [64, 103] });
+  });
+});
+
+describe(`the adventurer always has a frame (#319)`, () => {
+  const shipped = sheetJson as PlayerSheet;
+  it("has its clip's first frame when asked for one up to a frame before the clip starts", () => {
+    for (const moving of [true, false]) {
+      const clip = shipped.clips[moving ? "run" : "idle"];
+      for (const direction of DIRECTIONS) {
+        for (const elapsedMs of [-1, -16, -51]) {
+          expect(pose(shipped, { moving, direction, elapsedMs }).rect, `${moving ? "run" : "idle"} ${direction} at ${elapsedMs}ms`).toEqual(
+            clip.frames[shipped.directions.indexOf(direction)][0],
+          );
+        }
+      }
+    }
   });
 });

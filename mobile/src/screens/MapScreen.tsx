@@ -16,6 +16,7 @@ import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
+import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { MapNotices } from "../notices/MapNotices";
@@ -74,7 +75,9 @@ function positionAt({ from, to, start, ms }: Glide, now: number): { position: La
 }
 
 /** Where the adventurer is at `now`, and its sprite frame: running while it glides, idle once it stands. */
-function poseAt(glide: Glide, now: number) {
+function poseAt(glide: Glide, clock: number) {
+  // A render can run before the next tick with a clock older than a glide that has just started: treat it as the start.
+  const now = Math.max(clock, glide.start);
   const { position, moving } = positionAt(glide, now);
   return { position, moving, frame: pose(sheet, { moving, direction: glide.direction, elapsedMs: moving ? now - glide.start : now }) };
 }
@@ -164,6 +167,11 @@ export function MapScreen({ navigate }: Props) {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
+  // One goal at a time (#292), from what the phone already has (P1).
+  const goal = useMemo(
+    () => nextGoal({ cell: at.cell, stirring, revealed, hints: layers.hints, districts: DEMO_DISTRICTS, board }),
+    [at.cell, stirring, revealed, layers],
+  );
   const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
   // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
   // doesn't shimmer as it runs.
@@ -284,6 +292,18 @@ export function MapScreen({ navigate }: Props) {
         </View>
       )}
 
+      <View style={styles.goalAt} pointerEvents="box-none">
+        <Text
+          style={styles.goal}
+          numberOfLines={1}
+          onPress={goal.kind === "stir" ? openAr : undefined}
+          accessibilityRole={goal.kind === "stir" ? "button" : "text"}
+          accessibilityLiveRegion="polite"
+        >
+          {goal.kind === "hint" ? `${goal.arrow} ${goal.text}` : goal.text}
+        </Text>
+      </View>
+
       {debug && (
         <ScrollView style={styles.debug} contentContainerStyle={styles.debugContent}>
           <DebugPanel />
@@ -335,6 +355,18 @@ const styles = StyleSheet.create({
   },
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
+  goalAt: { position: "absolute", left: 16, right: 16, bottom: 80, alignItems: "center" },
+  goal: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderWidth: 2,
+    borderColor: ink,
+    borderRadius: 6,
+    backgroundColor: ramps.render.light,
+    fontSize: 13,
+    fontWeight: "bold",
+    color: ink,
+  },
   bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
   bubbleText: { fontSize: 13, fontWeight: "600", color: ink },

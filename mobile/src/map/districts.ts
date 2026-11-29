@@ -1,7 +1,7 @@
 import { cellToLatLng, cellToParent } from "h3-js";
 
 /** The H3 resolution of a district. */
-const DISTRICT_RESOLUTION = 7;
+export const DISTRICT_RESOLUTION = 7;
 
 /** A district: an H3 res-7 cell, the public "area" (P1), and its name (SPEC.md → Economy). */
 export interface District {
