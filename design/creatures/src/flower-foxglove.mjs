@@ -23,6 +23,8 @@ const GIRTH = [
   [0.47, 0.0128], [0.484, 0.0136], [0.497, 0.0108], [0.506, 0.0062], [0.51, 0],
 ];
 const STEM_SIDES = 12;
+/** The GIRTH ring where the stem is cut in two: the trunk below is the body, and the spire above nods and sways as the head. */
+const NECK = 11;
 /**
  * Each leg (the +X one; the other mirrors it) as [point, radius] rings: closed off inside the trunk (in the body's
  * space), bending smoothly through the knee, then flaring into the foot leaf and closed off inside it.
@@ -95,6 +97,12 @@ const DOTS = [
 ];
 const FACE = { y: -0.008, spacing: 0.068, size: 0.028 };
 
+/**
+ * Graceful and curious: slow, soft moves, the whole spire swaying on the trunk and every bell swinging after it. The
+ * raised arm reaches up by the face bell, so each arm is named for the side its library swing opens away from it.
+ */
+export const motion = { amplitude: 0.85, tempo: 0.9, wobble: 0.5, weight: 1.15 };
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const v3 = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -118,10 +126,27 @@ export default function build({ THREE, kit }) {
   };
 
   /**
-   * A faceted tube through `rings` ([centre, radius] pairs), `sides` facets round, carried along the path without
-   * twisting. A ring of radius 0 closes it to a point, so a tube that starts and ends at 0 has no flat ends.
+   * Regroups `objects` into the rig part `name` under `parent`, pivoting at `pivot` (in root space) with root's axes,
+   * so every part bakes and tones as it did, and leaves each object where it was.
    */
-  const taper = (rings, sides, colour) => {
+  const rig = (name, parent, pivot, objects) => {
+    root.updateMatrixWorld(true);
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.copy(pivot);
+    root.add(part);
+    parent.attach(part);
+    for (const object of objects) part.attach(object);
+    return part;
+  };
+
+  /**
+   * A faceted tube through `rings` ([centre, radius] pairs), `sides` facets round, carried along the path without
+   * twisting. A ring of radius 0 closes it to a point, so a tube that starts and ends at 0 has no flat ends. With
+   * `cut`, it comes as two tubes, [below, above], cut at that ring, each closed off to a point halfway to the next
+   * ring of the other, inside it.
+   */
+  const taper = (rings, sides, colour, cut) => {
     const centres = rings.map(([p]) => v3(p));
     const last = centres.length - 1;
     const tangents = centres.map((_, i) => centres[Math.min(last, i + 1)].clone().sub(centres[Math.max(0, i - 1)]).normalize());
@@ -138,7 +163,9 @@ export default function build({ THREE, kit }) {
         return centre.clone().addScaledVector(normal, radius * Math.cos(angle)).addScaledVector(binormal, radius * Math.sin(angle));
       });
     });
-    return surface(grid, colour);
+    if (cut === undefined) return surface(grid, colour);
+    const plug = (towards) => Array.from({ length: sides }, () => centres[cut].clone().lerp(centres[towards], 0.5));
+    return [surface([...grid.slice(0, cut + 1), plug(cut + 1)], colour), surface([plug(cut - 1), ...grid.slice(cut)], colour)];
   };
 
   /** `rings` ([point, radius] pairs) smoothed along a Catmull-Rom curve, `per` rings to each span, radii eased linearly between. */
@@ -186,10 +213,12 @@ export default function build({ THREE, kit }) {
   root.add(lean);
   root.updateMatrixWorld(true);
 
+  const legs = [];
   for (const side of [-1, 1]) {
     const mirror = ([[x, y, z], r]) => [new THREE.Vector3(side * x, y, z), r];
     const top = LEG.top.map(mirror).map(([point, r]) => [body.localToWorld(point), r]);
-    root.add(taper([...top, ...smooth(LEG.bend.map(mirror), 2), ...LEG.ankle.map(mirror)], LEG_SIDES, "green"));
+    const shin = taper([...top, ...smooth(LEG.bend.map(mirror), 2), ...LEG.ankle.map(mirror)], LEG_SIDES, "green");
+    root.add(shin);
     const yaw = side * FEET.yaw;
     const [x, , z] = LEG.ankle[0][0];
     const foot = new THREE.Group();
@@ -200,17 +229,21 @@ export default function build({ THREE, kit }) {
     foot.position.set(side * x - back * Math.sin(yaw), FEET.width * 0.1, z - back * Math.cos(yaw));
     foot.rotation.y = yaw;
     root.add(foot);
+    legs.push([side, top[1][0], [shin, foot]]);
   }
 
   const stalk = new THREE.Group();
   body.add(stalk);
-  stalk.add(taper(GIRTH.map(([y, r]) => [stemPoint(y), r]), STEM_SIDES, "green"));
+  const [trunk, spire] = taper(GIRTH.map(([y, r]) => [stemPoint(y), r]), STEM_SIDES, "green", NECK);
+  stalk.add(trunk, spire);
 
+  const arms = [];
   for (const { side, raise, swing, length, width, curl } of ARMS) {
     const arm = kit.leaf(length, width, "green", { curl });
     arm.position.copy(stemPoint(NODE.y)).add(new THREE.Vector3(side * NODE.inset, 0, 0));
     arm.rotation.set(0, -side * swing, -side * (Math.PI / 2 - raise));
     body.add(arm);
+    arms.push([side, arm]);
   }
 
   const flowers = new THREE.Group();
@@ -257,12 +290,14 @@ export default function build({ THREE, kit }) {
     return kit.tube(ends, PEDICEL.radius, "green", { segments: PEDICEL.sides });
   };
 
+  const swinging = [];
   for (const [y, yaw, droop, radius, length, dotted] of BELLS) {
     const start = stemPoint(y);
     const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const axis = new THREE.Vector3(Math.cos(droop) * Math.sin(yaw), -Math.sin(droop), Math.cos(droop) * Math.cos(yaw));
     const back = start.clone().addScaledVector(out, PEDICEL.reach);
-    stalk.add(pedicel(back, axis, PEDICEL.reach));
+    const stalklet = pedicel(back, axis, PEDICEL.reach);
+    stalk.add(stalklet);
     const group = new THREE.Group();
     group.position.copy(back);
     group.rotation.set(droop, yaw, 0, "YXZ");
@@ -283,6 +318,7 @@ export default function build({ THREE, kit }) {
       }
     }
     flowers.add(group);
+    swinging.push([start, [stalklet, group]]);
   }
 
   for (const [y, yaw, tilt, radius, length] of BUDS) {
@@ -290,11 +326,13 @@ export default function build({ THREE, kit }) {
     const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const axis = new THREE.Vector3(Math.sin(tilt) * Math.sin(yaw), Math.cos(tilt), Math.sin(tilt) * Math.cos(yaw));
     const back = start.clone().addScaledVector(out, BUD_REACH);
-    stalk.add(pedicel(back, axis, BUD_REACH));
+    const stalklet = pedicel(back, axis, BUD_REACH);
+    stalk.add(stalklet);
     const bud = lathe([[(PEDICEL.radius * PEDICEL.neck) / radius, 0], ...BUD], radius, length, BELL_SEGMENTS, "pink");
     bud.position.copy(back);
     bud.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
     flowers.add(bud);
+    swinging.push([start, [stalklet, bud]]);
   }
 
   const nod = (v) => {
@@ -306,5 +344,19 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root);
   kit.tone(flowers, { light: 0.7 });
+
+  root.updateMatrixWorld(true);
+  const onStem = (point) => {
+    const bent = point.clone();
+    nod(bent);
+    return body.localToWorld(bent);
+  };
+  const trunkTop = onStem(stemPoint(GIRTH[NECK][0]));
+  const swings = swinging.map(([start, parts]) => [onStem(start), parts]);
+  const rigged = rig("body", root, new THREE.Vector3(), [...root.children]);
+  for (const [side, hip, parts] of legs) rig(side < 0 ? "leg-l" : "leg-r", rigged, hip, parts);
+  for (const [side, arm] of arms) rig(side < 0 ? "arm-r" : "arm-l", rigged, onStem(arm.position), [arm]);
+  const head = rig("head", rigged, trunkTop, [spire, cup, faceBell]);
+  swings.forEach(([pivot, parts], i) => rig(i < BELLS.length ? `extra-bell-${i + 1}` : `extra-bud-${i - BELLS.length + 1}`, head, pivot, parts));
   return root;
 }

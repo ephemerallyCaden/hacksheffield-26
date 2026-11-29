@@ -78,9 +78,30 @@ const STEM_NECK = [
 ];
 const ARM = { length: 0.098, width: 0.07, curl: 0.3, y: 0.148, lift: 1.0, sweep: 0.35, inset: 0.022 };
 
+/**
+ * Bold and bouncy: big, quick moves, the corolla whipping round after the head. The arms are flung up under the
+ * corolla, so each is named for the side its library swing opens away from the head.
+ */
+export const motion = { amplitude: 1.4, tempo: 1.2, wobble: 0.2, weight: 1.2 };
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const v3 = (p) => new THREE.Vector3(...p);
+
+  /**
+   * Regroups `objects` into the rig part `name` under `parent`, pivoting at `pivot` (in root space) with root's axes,
+   * so every part bakes and tones as it did, and leaves each object where it was.
+   */
+  const rig = (name, parent, pivot, objects) => {
+    root.updateMatrixWorld(true);
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.copy(pivot);
+    root.add(part);
+    parent.attach(part);
+    for (const object of objects) part.attach(object);
+    return part;
+  };
 
   const head = new THREE.Group();
   head.position.set(0, HEAD.y, 0);
@@ -89,12 +110,14 @@ export default function build({ THREE, kit }) {
   root.add(head);
 
   const ankles = {};
+  const feet = [];
   for (const { side, yaw } of FEET) {
     const pivot = new THREE.Group();
     pivot.rotation.set(Math.PI / 2, yaw, 0, "YXZ");
     pivot.position.set(side * FOOT.x - Math.sin(yaw) * FOOT.back, FOOT.width * 0.1, -FOOT.back);
     pivot.add(kit.leaf(FOOT.length, FOOT.width, "green", { curl: FOOT.curl }));
     root.add(pivot);
+    feet.push([side, pivot]);
     pivot.updateMatrix();
     const bend = FOOT.curl * FOOT.land;
     const r = FOOT.length / FOOT.curl;
@@ -126,11 +149,13 @@ export default function build({ THREE, kit }) {
   root.add(kit.mesh(stemGeometry(THREE, stem), "green"));
 
   const centre = stemAt(stem, ARM.y);
+  const arms = [];
   for (const side of [-1, 1]) {
     const arm = kit.leaf(ARM.length, ARM.width, "green", { curl: ARM.curl });
     arm.rotation.set(0, -side * ARM.sweep, -side * ARM.lift, "YXZ");
     arm.position.set(centre.x + side * ARM.inset, ARM.y, centre.z + 0.004);
     root.add(arm);
+    arms.push([side, arm]);
   }
 
   const lobe = (angle) => COROLLA.notch + (1 - COROLLA.notch) * Math.abs(Math.cos(2 * (angle - HEAD.turn))) ** 0.6;
@@ -171,6 +196,14 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root);
   kit.tone(corolla, { light: 0.75 });
+
+  const middle = head.position.clone();
+  const neck = v3(STEM_NECK[1]).applyMatrix4(head.matrix);
+  const body = rig("body", root, new THREE.Vector3(), [...root.children]);
+  for (const [side, foot] of feet) rig(side < 0 ? "leg-l" : "leg-r", body, ankles[side][1], [foot]);
+  for (const [side, arm] of arms) rig(side < 0 ? "arm-r" : "arm-l", body, arm.position.clone(), [arm]);
+  const flower = rig("head", body, neck, [head]);
+  rig("extra-petals", flower, middle, [corolla]);
   return root;
 }
 

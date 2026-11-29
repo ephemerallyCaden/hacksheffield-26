@@ -124,6 +124,9 @@ const ARM_ROWS = [
   [1, 0, 0],
 ];
 
+/** Shy and nodding: small, slow moves, the bell swaying on its stem and the little bells swinging after it. */
+export const motion = { amplitude: 0.85, tempo: 0.9, wobble: 0.3, weight: 1.15 };
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const vector = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
@@ -135,6 +138,20 @@ export default function build({ THREE, kit }) {
   const down = new THREE.Vector3(0, -1, 0);
   /** Turns `object`, built hanging down -Y from its origin, to hang along `direction`. */
   const hang = (object, direction) => object.quaternion.setFromUnitVectors(down, direction.clone().normalize());
+  /**
+   * Regroups `objects` into the rig part `name` under `parent`, pivoting at `pivot` (in root space) with root's axes,
+   * so every part bakes and tones as it did, and leaves each object where it was.
+   */
+  const rig = (name, parent, pivot, objects) => {
+    root.updateMatrixWorld(true);
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.copy(pivot);
+    root.add(part);
+    parent.attach(part);
+    for (const object of objects) part.attach(object);
+    return part;
+  };
 
   const stem = curve(STEM);
   const stemPoints = stem.getSpacedPoints(13);
@@ -152,6 +169,7 @@ export default function build({ THREE, kit }) {
     ),
   );
 
+  const legs = [];
   for (const { side, foot, yaw } of LEGS) {
     const toes = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const leg = [
@@ -164,19 +182,24 @@ export default function build({ THREE, kit }) {
       [foot[0], 0.0085, -0.002],
     ];
     const radius = (t) => LEG_RADIUS + 0.002 * (1 - smooth(t / 0.3)) + 0.004 * smooth((t - 0.75) / 0.25);
-    root.add(sweep(curve(leg).getSpacedPoints(8), (t) => round(radius(t)), 8, "green"));
+    const shin = sweep(curve(leg).getSpacedPoints(8), (t) => round(radius(t)), 8, "green");
+    root.add(shin);
     const pivot = new THREE.Group();
     pivot.rotation.set(Math.PI / 2, yaw, 0, "YXZ");
     pivot.position.set(foot[0] - Math.sin(yaw) * 0.04, 0.0074, -0.038);
     pivot.add(kit.leaf(0.11, 0.074, "green", { curl: -0.6 }));
     root.add(pivot);
+    legs.push([side, vector(leg[0]), [shin, pivot]]);
   }
 
   const shoulder = stem.getPoints(200).reduce((best, p) => (Math.abs(p.y - SHOULDER_Y) < Math.abs(best.y - SHOULDER_Y) ? p : best));
+  const arms = [];
   for (const side of [-1, 1]) {
     const arm = [[0, 0, 0], [side * 0.03, -0.003, 0.004], [side * 0.05, -0.012, 0.012], [side * 0.07, -0.03, 0.022], [side * 0.08, -0.055, 0.034], [side * 0.076, -0.074, 0.048], [side * 0.064, -0.086, 0.064]];
     const path = curve(arm.map((p) => vector(p).add(shoulder))).getSpacedPoints(10);
-    root.add(sweep(path, (t) => [lerpRows(ARM_ROWS, t, 1), lerpRows(ARM_ROWS, t, 2)], 6, "green"));
+    const leaf = sweep(path, (t) => [lerpRows(ARM_ROWS, t, 1), lerpRows(ARM_ROWS, t, 2)], 6, "green");
+    root.add(leaf);
+    arms.push([side, leaf]);
   }
 
   const head = new THREE.Group();
@@ -214,20 +237,24 @@ export default function build({ THREE, kit }) {
   const archSteps = Math.ceil((archLength - calyxEnd) / 0.021);
   const archRings = [...CALYX, ...Array.from({ length: archSteps }, (_, i) => [calyxEnd + ((i + 1) * (archLength - calyxEnd)) / archSteps, ARCH_RADIUS])];
   const archPoints = archRings.map(([along]) => arch.getPointAt(Math.min(1, along / archLength)));
-  root.add(sweep(archPoints, (t) => round(archRings[Math.round(t * (archRings.length - 1))][1]), 8, "green"));
+  const archStem = sweep(archPoints, (t) => round(archRings[Math.round(t * (archRings.length - 1))][1]), 8, "green");
+  root.add(archStem);
 
+  const bells = [];
   BELLS.forEach(([along, length, hem, offset]) => {
     const from = arch.getPointAt(along);
     const [x, y, z] = offset;
     const top = from.clone().add(vector(offset));
     const stalk = curve([from, from.clone().add(vector([x * 0.7, y * 0.3, z * 0.7])), top]);
     const direction = stalk.getTangentAt(1);
-    root.add(kit.tube([...stalk.getPoints(5), top.clone().addScaledVector(direction, 0.003)], PEDICEL, "green", { segments: 6 }));
+    const pedicel = kit.tube([...stalk.getPoints(5), top.clone().addScaledVector(direction, 0.003)], PEDICEL, "green", { segments: 6 });
+    root.add(pedicel);
     const neck = (PEDICEL + 0.0005) / hem;
     const small = lathe([...SMALL_BELL, [neck, 0], [0, 0]], 10, "purple", hem, length);
     small.position.copy(top);
     hang(small, direction);
     root.add(small);
+    bells.push([from, [pedicel, small]]);
   });
 
   const end = arch.getPointAt(1);
@@ -240,6 +267,14 @@ export default function build({ THREE, kit }) {
 
   kit.tone(root);
   kit.tone(head, { light: 0.55, shade: -0.6 });
+
+  const body = rig("body", root, new THREE.Vector3(), [...root.children]);
+  for (const [side, hip, parts] of legs) rig(side < 0 ? "leg-l" : "leg-r", body, hip, parts);
+  for (const [side, leaf] of arms) rig(side < 0 ? "arm-l" : "arm-r", body, shoulder, [leaf]);
+  const ceiling = head.localToWorld(new THREE.Vector3(0, HEAD_BELL[0][1], 0));
+  const nodding = rig("head", body, ceiling, [head, archStem]);
+  bells.forEach(([from, parts], i) => rig(`extra-bell-${i + 1}`, nodding, from, parts));
+  rig("extra-bud", nodding, end, [bud]);
   return root;
 }
 

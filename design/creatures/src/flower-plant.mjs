@@ -87,6 +87,9 @@ const ARM_ROOT = { y: 0.14, x: 0.022 };
 const GREEN_JITTER = 0.001;
 const FACE = { y: -0.004, spacing: 0.068, size: 0.028 };
 
+/** Sunny, shy and bouncy: light on her leaf feet, quick, with a small sway. */
+export const motion = { amplitude: 0.95, tempo: 1.1, wobble: 0.2, weight: 0.85 };
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
   const greens = [];
@@ -97,9 +100,10 @@ export default function build({ THREE, kit }) {
 
   /**
    * A faceted tube through `rings` (each `{ at, across, front }`: a centre and the ellipse's two radii), `sides` facets
-   * round, carried along the path without twisting like kit.tube, with flat caps on both ends.
+   * round, carried along the path without twisting like kit.tube, from ring `from` to ring `to` (all of them by
+   * default), with flat caps on both ends.
    */
-  const sweep = (rings, sides, colour) => {
+  const sweep = (rings, sides, colour, from = 0, to = rings.length - 1) => {
     const last = rings.length - 1;
     const tangents = rings.map((_, i) => rings[Math.min(last, i + 1)].at.clone().sub(rings[Math.max(0, i - 1)].at).normalize());
     const front = new THREE.Vector3(0, 0, 1);
@@ -116,7 +120,7 @@ export default function build({ THREE, kit }) {
     });
     const positions = [];
     const triangle = (...corners) => corners.forEach((c) => positions.push(c.x, c.y, c.z));
-    for (let i = 0; i < last; i++) {
+    for (let i = from; i < to; i++) {
       for (let j = 0; j < sides; j++) {
         const k = (j + 1) % sides;
         triangle(loops[i][j], loops[i][k], loops[i + 1][k]);
@@ -124,10 +128,25 @@ export default function build({ THREE, kit }) {
       }
     }
     for (let j = 1; j + 1 < sides; j++) {
-      triangle(loops[0][0], loops[0][j + 1], loops[0][j]);
-      triangle(loops[last][0], loops[last][j], loops[last][j + 1]);
+      triangle(loops[from][0], loops[from][j + 1], loops[from][j]);
+      triangle(loops[to][0], loops[to][j], loops[to][j + 1]);
     }
     return kit.mesh(geometryOf(positions), colour);
+  };
+
+  /**
+   * Regroups `objects` into the rig part `name` under `parent`, pivoting at `pivot` (in root space) with root's axes,
+   * so every part bakes and tones as it did, and leaves each object where it was.
+   */
+  const rig = (name, parent, pivot, objects) => {
+    root.updateMatrixWorld(true);
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.copy(pivot);
+    root.add(part);
+    parent.attach(part);
+    for (const object of objects) part.attach(object);
+    return part;
   };
 
   /** One stretch of a petal, rows `from`..`to` of PETAL_ROWS, with kit.leaf's hexagonal section; capped at the base. */
@@ -153,6 +172,7 @@ export default function build({ THREE, kit }) {
     return kit.mesh(geometryOf(positions), colour);
   };
 
+  const legs = [];
   for (const side of [-1, 1]) {
     const path = new THREE.CatmullRomCurve3(LEGS.points.map(([x, y, z]) => new THREE.Vector3(side * x, y, z))).getPoints(6);
     const ankle = path.at(-1);
@@ -174,6 +194,7 @@ export default function build({ THREE, kit }) {
     foot.rotation.y = side * FEET.yaw;
     root.add(foot);
     greens.push(foot);
+    legs.push([side, path[0], [leg, foot]]);
   }
 
   const lean = new THREE.Group();
@@ -201,11 +222,13 @@ export default function build({ THREE, kit }) {
     const k = THREE.MathUtils.smoothstep(at.y, hip.y, hip.y + 0.04);
     stemRings.push({ at, across: THREE.MathUtils.lerp(hip.across, STEM.radius, k), front: THREE.MathUtils.lerp(hip.front, STEM.radius, k) });
   }
+  const cupFrom = stemRings.length;
   for (const [r, z] of STEM.cup) stemRings.push({ at: onAxis(z), across: r, front: r });
-  const stem = sweep(stemRings, STEM.sides, "green");
+  const stem = sweep(stemRings, STEM.sides, "green", 0, cupFrom);
   body.add(stem);
   greens.push(stem);
 
+  const arms = [];
   for (const { side, raise, swing, length, width, curl } of ARMS) {
     const at = neck.reduce((best, p) => (Math.abs(p.y - ARM_ROOT.y) < Math.abs(best.y - ARM_ROOT.y) ? p : best));
     const arm = kit.leaf(length, width, "green", { curl });
@@ -213,12 +236,14 @@ export default function build({ THREE, kit }) {
     arm.rotation.set(0, -side * swing, -side * (Math.PI / 2 - raise));
     body.add(arm);
     greens.push(arm);
+    arms.push([side, arm]);
   }
 
   const dome = kit.mesh(new THREE.LatheGeometry(DOME.map(([r, h]) => new THREE.Vector2(r, h)), 16, Math.PI / 16), "yellow");
   dome.rotation.x = Math.PI / 2;
   head.add(dome);
 
+  const petals = [];
   for (let i = 0; i < PETALS.count; i++) {
     const layer = i % 2;
     const length = PETALS.length * (0.96 + kit.random() * 0.08);
@@ -231,12 +256,24 @@ export default function build({ THREE, kit }) {
     petal.add(petalPart(length, PETALS.width, 0, TIP, "white"), petalPart(length, PETALS.width, TIP, PETAL_ROWS.length - 1, "pink"));
     pivot.add(petal);
     head.add(pivot);
+    petals.push(pivot);
   }
 
   head.add(kit.face({ y: FACE.y, z: DOME.at(-1)[1] + 0.0015, spacing: FACE.spacing, size: FACE.size }));
 
+  const cup = sweep(stemRings, STEM.sides, "green", cupFrom);
+  stem.add(cup);
+
   kit.jitter(head);
   for (const part of greens) kit.jitter(part, GREEN_JITTER);
   kit.tone(root);
+
+  root.updateMatrixWorld(true);
+  const world = (object, point) => object.localToWorld(point.clone());
+  const rigged = rig("body", root, new THREE.Vector3(), [...root.children]);
+  for (const [side, hip, parts] of legs) rig(side < 0 ? "leg-l" : "leg-r", rigged, hip, parts);
+  for (const [side, arm] of arms) rig(side < 0 ? "arm-l" : "arm-r", rigged, world(body, arm.position), [arm]);
+  const flower = rig("head", rigged, world(body, stemRings[cupFrom].at), [head, cup]);
+  rig("extra-petals", flower, world(head, new THREE.Vector3()), petals);
   return root;
 }

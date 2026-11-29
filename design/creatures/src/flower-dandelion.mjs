@@ -46,8 +46,29 @@ const ARMS = [
 const ARM_ROOT = { y: 0.175, x: 0.026, z: -0.014 };
 const FACE = { y: -0.01, spacing: 0.074, size: 0.03 };
 
+/**
+ * Sunny and fluffy: a bright bounce, the head swaying happily and the puff jiggling after it. The high arm reaches up
+ * by the puff, so each arm is named for the side its library swing opens away from the head.
+ */
+export const motion = { amplitude: 1.05, tempo: 1, wobble: 0.4, weight: 0.95 };
+
 export default function build({ THREE, kit }) {
   const root = new THREE.Group();
+
+  /**
+   * Regroups `objects` into the rig part `name` under `parent`, pivoting at `pivot` (in root space) with root's axes,
+   * so every part bakes and tones as it did, and leaves each object where it was.
+   */
+  const rig = (name, parent, pivot, objects) => {
+    root.updateMatrixWorld(true);
+    const part = new THREE.Group();
+    part.name = name;
+    part.position.copy(pivot);
+    root.add(part);
+    parent.attach(part);
+    for (const object of objects) part.attach(object);
+    return part;
+  };
 
   /** A toothed leaf like kit.leaf (base at the origin, up +Y, curling towards +Z), with a diamond section for a midrib. */
   const toothedLeaf = (length, width, curl) => {
@@ -99,6 +120,7 @@ export default function build({ THREE, kit }) {
     });
   };
 
+  const legs = [];
   for (const side of [-1, 1]) {
     const foot = new THREE.Group();
     const blade = toothedLeaf(FEET.length, FEET.width, FEET.curl);
@@ -108,7 +130,9 @@ export default function build({ THREE, kit }) {
     foot.rotation.y = side * FEET.yaw;
     root.add(foot);
     const leg = [LEGS.top, LEGS.knee, LEGS.foot].map(([x, y, z]) => [side * x, y, z]);
-    root.add(kit.tube(leg, LEGS.radius, "green"));
+    const shin = kit.tube(leg, LEGS.radius, "green");
+    root.add(shin);
+    legs.push([side, new THREE.Vector3(...leg[0]), [shin, foot]]);
   }
 
   const lean = new THREE.Group();
@@ -118,6 +142,7 @@ export default function build({ THREE, kit }) {
   body.position.y = -LEG_TOP;
   lean.add(body);
   root.add(lean);
+  const arms = [];
   body.add(kit.tube(new THREE.CatmullRomCurve3(STEM.points.map((p) => new THREE.Vector3(...p))).getPoints(5), STEM.radius, "green"));
 
   for (const { side, raise, swing, length, width, curl } of ARMS) {
@@ -125,6 +150,7 @@ export default function build({ THREE, kit }) {
     arm.position.set(side * ARM_ROOT.x, ARM_ROOT.y, ARM_ROOT.z);
     arm.rotation.set(0, -side * swing, -side * (Math.PI / 2 - raise));
     body.add(arm);
+    arms.push([side, arm]);
   }
 
   const head = new THREE.Group();
@@ -163,5 +189,15 @@ export default function build({ THREE, kit }) {
   head.add(puff);
   kit.tone(root);
   kit.tone(puff, { light: 0.6 });
+
+  root.updateMatrixWorld(true);
+  const world = (object, point) => object.localToWorld(new THREE.Vector3(...point));
+  const neck = world(body, STEM.points.at(-1));
+  const middle = world(head, [0, 0, 0]);
+  const rigged = rig("body", root, new THREE.Vector3(), [...root.children]);
+  for (const [side, hip, parts] of legs) rig(side < 0 ? "leg-l" : "leg-r", rigged, hip, parts);
+  for (const [side, arm] of arms) rig(side < 0 ? "arm-r" : "arm-l", rigged, world(body, arm.position.toArray()), [arm]);
+  const flower = rig("head", rigged, neck, [head]);
+  rig("extra-puff", flower, middle, [puff]);
   return root;
 }
