@@ -6,12 +6,12 @@ import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
-import { grassField } from "../../mobile/src/map/grass.ts";
+import { CLUMP_IDS, grassField } from "../../mobile/src/map/grass.ts";
 import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
-import { renderAtlas } from "./atlas.mjs";
+import { IDS, renderAtlas } from "./atlas.mjs";
 import { SIDES, side } from "./hex.mjs";
 import { buildTile, loadTiles } from "./tile.mjs";
 
@@ -150,13 +150,32 @@ function renderOverlays(json, map) {
 }
 
 /**
+ * The overlays' object IDs: the fog is the fog wherever it lies, and the rest (its hatched edge, the glow and the
+ * washes) leave the IDs under them be.
+ */
+function overlayIds(overlays) {
+  const fog = [(IDS.fog >> 16) & 255, (IDS.fog >> 8) & 255, IDS.fog & 255, 255];
+  return Object.fromEntries(
+    Object.entries(overlays).map(([id, list]) => [
+      id,
+      list.map((pixels) => {
+        const ids = new Uint8Array(pixels.length);
+        if (id === "fog") for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3]) ids.set(fog, i);
+        return ids;
+      }),
+    ]),
+  );
+}
+
+/**
  * The atlas repacked for the app with the overlays, holding only the frames the board draws (`used`: `<tile>:<variant>`
  * for grounds and props, and edge styles), in a near-square grid of frames, so neither side of the image outgrows a
- * phone's largest texture: `json` (tiles.json, with `overlays`, `sprites` and the map's `background`), `png` and its
- * RGBA `sheet`.
+ * phone's largest texture: `json` (tiles.json, with `overlays`, `sprites`, the map's `background` and, for a smooth
+ * map, `ids`), `png` and its RGBA `sheet`, and for a smooth map `idsPng`, the object-ID atlas in the same layout.
  */
-function packAtlas({ json, frames }, overlays, background, used) {
+function packAtlas({ json, frames, ids: objectIds }, overlays, background, used) {
   const groups = { ground: frames.ground, props: frames.props, edges: frames.edges, overlays, sprites: frames.sprites };
+  const idGroups = objectIds && { ...objectIds.frames, overlays: overlayIds(overlays) };
   // Only what the board draws: its hexes' grounds and props, its edge styles, the overlays and the sprites.
   const wanted = (group, id, i) => (group === "ground" || group === "props" ? used.has(`${id}:${i}`) : group === "edges" ? used.has(id) : true);
   const pieces = Object.entries(groups).flatMap(([group, ids]) =>
@@ -165,15 +184,20 @@ function packAtlas({ json, frames }, overlays, background, used) {
   const [w, h] = json.frame;
   const columns = Math.ceil(Math.sqrt((pieces.length * h) / w));
   const [width, height] = [columns * w, Math.ceil(pieces.length / columns) * h];
-  const sheet = new Uint8Array(width * height * 4);
+  const [sheet, idSheet] = [new Uint8Array(width * height * 4), idGroups && new Uint8Array(width * height * 4)];
   const layout = Object.fromEntries(Object.keys(groups).map((group) => [group, {}]));
+  const blit = (into, pixels, rect) => {
+    for (let line = 0; line < h; line++) into.set(pixels.subarray(line * w * 4, (line + 1) * w * 4), ((rect.y + line) * width + rect.x) * 4);
+  };
   pieces.forEach(({ group, id, i, pixels }, n) => {
     const rect = { x: (n % columns) * w, y: Math.floor(n / columns) * h, w, h };
-    for (let line = 0; line < h; line++) sheet.set(pixels.subarray(line * w * 4, (line + 1) * w * 4), ((rect.y + line) * width + rect.x) * 4);
+    blit(sheet, pixels, rect);
+    if (idSheet) blit(idSheet, idGroups[group][id][i], rect);
     (layout[group][id] ??= [])[i] = rect;
   });
   const packed = { ...json, background, tiles: {}, layers: { ground: layout.ground, props: layout.props }, edges: layout.edges, overlays: layout.overlays, sprites: layout.sprites };
-  return { json: packed, png: encodeRgbaPng(width, height, sheet), sheet: { width, rgba: sheet } };
+  if (idSheet) packed.ids = { image: "tiles-ids.png", ground: IDS.ground, fog: IDS.fog, clumps: CLUMP_IDS };
+  return { json: packed, png: encodeRgbaPng(width, height, sheet), idsPng: idSheet && encodeRgbaPng(width, height, idSheet), sheet: { width, rgba: sheet } };
 }
 
 /** The board drawn the way the app draws it, on the map's background: `view` as drawBoard takes it. */
@@ -241,6 +265,7 @@ function boardPieces(lattice, cover, route, town, radius, seed) {
  * `root`, and the atlas's palette `problems`:
  * - `tiles.png` and `tiles.json`: the atlas with the overlays, and a piece of its own for each town hex and each hex
  *   on the walk;
+ * - `tiles-ids.png`, for a smooth map: its object IDs, in the same layout (design/map/README.md → The object-ID atlas);
  * - `demo-board.json`: the demo area's board;
  * - `demo-board.png`: that board fully revealed, with the Diamond glowing, for review.
  */
@@ -260,6 +285,7 @@ export async function demoPack({ style, tiles }, root) {
     sprites.push({ id: prop.meta.id, pieces: built });
   }
   const rendered = await renderAtlas(tiles, style, pieces, sprites);
+  if (rendered.ids && rendered.ids.next > CLUMP_IDS) throw new Error(`the atlas has ${rendered.ids.next} object IDs, past the clumps' (${CLUMP_IDS})`);
   // Each piece is its tile's next variant, in order.
   const variants = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta.variants]));
   drawGrid(rendered, style.map, pieces, variants);
@@ -285,6 +311,7 @@ export async function demoPack({ style, tiles }, root) {
     files: {
       "tiles.png": packed.png,
       "tiles.json": `${JSON.stringify(packed.json, null, 2)}\n`,
+      ...(packed.idsPng ? { "tiles-ids.png": packed.idsPng } : {}),
       "demo-board.json": `${JSON.stringify(board, null, 2)}\n`,
       "demo-board.png": drawPreview(board, packed, everything),
     },

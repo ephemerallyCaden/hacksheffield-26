@@ -35,6 +35,11 @@ export type Atlas = {
   sprites?: Record<string, Rect[]>;
   /** The map's parchment, round the board. */
   background?: string;
+  /**
+   * The object-ID atlas (design/map/README.md → The object-ID atlas): its image, in this atlas's layout, the ground's
+   * and the fog's IDs, and the first tall-grass clump's (GrassClump `id`).
+   */
+  ids?: { image: string; ground: number; fog: number; clumps: number };
 };
 
 /** A piece along one side of a hex: a height edge (`cliff`, `log`) stacked `drop` steps deep, a bank or a shoreline. */

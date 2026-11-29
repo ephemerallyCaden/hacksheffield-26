@@ -43,9 +43,10 @@ function write(file, bytes, dir = paths.out) {
   console.log(`wrote ${relative(path.join(dir, file))}`);
 }
 
-/** Writes the atlas, tiles.png and tiles.json, and says what is in it. */
+/** Writes the atlas, tiles.png and tiles.json (and with a smooth map, its object IDs, tiles-ids.png), and says what is in it. */
 function writeAtlas({ tiles, rendered }) {
   write("tiles.png", rendered.png);
+  if (rendered.ids) write("tiles-ids.png", rendered.ids.png);
   write("tiles.json", `${JSON.stringify(rendered.json, null, 2)}\n`);
   const variants = tiles.reduce((sum, tile) => sum + tile.meta.variants, 0);
   console.log(`${tiles.length} tile type(s), ${variants} variant(s), ${Object.keys(rendered.json.edges).length} edge styles × 6 sides`);

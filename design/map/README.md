@@ -1,9 +1,11 @@
 # Map tiles
 
 The hand-drawn hex map (`MAP-STYLE.md`) is built from tile modules like the creatures: each terrain type is a small
-three.js module built with the creature kit, rendered as pixel art by the creature pipeline's renderer. That means
-the same top-down 3/4 camera as the sprites, the same ink edge pass, and the same pixel density as the player sprite
-(#99).
+three.js module built with the creature kit, rendered by the creature pipeline's renderer with the same top-down 3/4
+camera as the sprites (#99). The demo map is captured smooth (`render.smooth`): antialiased, with no ink. Its pixels
+and its ink outlines come from the app's live post-process (#241), which pixelates the world layer to one art-pixel
+grid and inks it where neighbouring art pixels belong to different objects (from the object-ID atlas, below) or step
+sharply in colour or alpha. Without `render.smooth`, frames are pixel art with the renderer's own ink edge pass.
 
 ## Layout
 
@@ -12,7 +14,7 @@ design/map/
   MAP-STYLE.md     the style, decided with the art owner
   map-style.json   the map palette and render settings (see below)
   src/<tile>.mjs   one module per tile type (starters: grass, field, woodland, moor, water, path, town)
-  out/             build output, not committed: tiles.png, tiles.json, preview.png, preview.json
+  out/             build output, not committed: tiles.png, tiles.json, tiles-ids.png, preview.png, preview.json
 ```
 
 ## Commands
@@ -21,10 +23,10 @@ Run these from the repo root.
 
 | Command | What it does |
 |---|---|
-| `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
+| `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`, and with `render.smooth` its object IDs, `out/tiles-ids.png`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
 | `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
-| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below) and the prop sprites, holding only the frames the board draws, repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets). Every town hex gets a piece of its own (`mobile/src/map/plan.ts`): 1–3 houses in the sparser half of town, 4–6 in the next third and 7–10 only in the densest, by building cover; streets that cross a side only where the town hex beside it has one back, so lanes join from hex to hex; houses in clusters and terraces of 2–5 whose walls touch and roofs overlap, lining the streets out to the edges and over the south-facing sides into the town in front, or round one of the board's one or two squares, with gaps between the clusters (a hex of one house has a cottage); each cluster under one roof colour (mostly brown and terracotta, slate and moss as accents), each house a narrow tall house, a house or a wide cottage under a long roof, seeded in height, width and roof shape, unlike the houses beside it; and lawns, gardens, hedges and trees in the gaps, on cobbled streets. The dashed grid is faint and breaks where a street crosses it. A path also runs through the hexes of the simulated walk, park and woods included, so it reads as one route, and no hex shows the same variant as a neighbour of its terrain. The board is laid out from the cells' H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
+| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below) and the prop sprites, holding only the frames the board draws, repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets). Every town hex gets a piece of its own (`mobile/src/map/plan.ts`): 1–3 houses in the sparser half of town, 4–6 in the next third and 7–10 only in the densest, by building cover; streets that cross a side only where the town hex beside it has one back, so lanes join from hex to hex; houses in clusters and terraces of 2–5 whose walls touch and roofs overlap, lining the streets out to the edges and over the south-facing sides into the town in front, or round one of the board's one or two squares, with gaps between the clusters (a hex of one house has a cottage); each cluster under one roof colour (mostly brown and terracotta, slate and moss as accents), each house a narrow tall house, a house or a wide cottage under a long roof, seeded in height, width and roof shape, unlike the houses beside it; and lawns, gardens, hedges and trees in the gaps, on cobbled streets. The dashed grid is faint and breaks where a street crosses it. A path also runs through the hexes of the simulated walk, park and woods included, so it reads as one route, and no hex shows the same variant as a neighbour of its terrain. The board is laid out from the cells' H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. `tiles-ids.png` is the object-ID atlas (below), in `tiles.png`'s layout. |
 
 All three are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
@@ -128,7 +130,8 @@ export default function build({ THREE, kit, tile }) {
 `build`), but each builds one prop with its pivot at the origin, such as `props/tall-grass.mjs`, a clump of tall
 grass. `map:demo` renders each variant into the atlas's `sprites[id]`, in the shared frame with the pivot at the
 anchor, so the app can turn it about its base. The board's `grass` lists the clumps on the grass and moor hexes
-(seeded per hex, off the paths); the app leans them away from the player on springs (`mobile/src/map/grass.ts`).
+(seeded per hex, off the paths), each with an object `id` of its own; the app leans them away from the player on
+springs (`mobile/src/map/grass.ts`).
 
 ## The atlas
 
@@ -187,8 +190,34 @@ The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlay
   edge, a patch or two of lapping `water-foam`, and an inked foam line along the waterline. Water sits a step below
   the land round it.
 
-**Rendering:**
+**Rendering** (without `render.smooth`; a smooth atlas has no ink but the faint dashed grid `map:demo` draws, and the
+post-process inks it):
 - Every 3D object gets the ink rim, `render.outline` px, except ground: a bank, and a shoreline's shallows and foam
   patches, have none, so they flow into the tile.
 - The ground layer's rim, which is the hex border, is 1 px dashed (3 on, 2 off), as `MAP-STYLE.md` rule 1 and the
   palette notes ask. It is the ground's only ink: a path, a lawn or a square lying on it takes none.
+
+## The object-ID atlas
+
+With `render.smooth`, every frame also comes as object IDs, in `tiles-ids.png`, in exactly `tiles.png`'s layout: the
+same rects in `tiles.json` frame the same pieces in both, and the app's `tiles.json` (`map:demo`) names it and the
+reserved IDs in `ids`. The post-process inks wherever neighbouring art pixels hold
+different IDs, which finds the silhouettes a colour threshold misses (a tree in front of a tree of the same green).
+- Each pixel is one object's ID as 24-bit RGB (`r << 16 | g << 8 | b`), opaque, or clear. There's no antialiasing and
+  no blending: a pixel is opaque where its colour frame's alpha is 128 or more, and takes the object covering most of
+  it.
+- `ids.ground` (0) is the ground: a tile's ground layer (the hex, its paths, lawns and squares), and an edge piece's
+  ground (a terrace's earth, a shoreline's shallows and foam patches).
+- Every other object has an ID of its own, unique in the atlas: each top-level part of a tile's props (a house, a
+  terrace, a tree, a hedge, a tuft), each prop sprite (a clump of tall grass, its blades sharing its ID), one per edge
+  style (so a cliff runs on round a hex and down its steps without a seam), and one for every bank.
+- `ids.fog` (1) is the fog, both frames. The fog's hatched edge, the highlight and the hint and dead-zone washes are
+  clear: they leave the IDs under them be.
+- Each tall-grass clump on the board has its own `id` (`ids.clumps` and up, past every atlas ID), since one clump
+  sprite is drawn many times.
+
+To draw it, the app draws the ID atlas as it draws `tiles.png`: the same sprites, in the same order, with the same
+transforms, sampled nearest (never linear) and with no blending, into its own target. Each clump's frame is one ID,
+so draw the clumps with Skia's atlas `colors` set to each clump's `id` and `colorBlendMode` `dstIn` (the sprite is the
+source and the colour the destination, `SkCanvas::drawAtlas`), which keeps the frame's shape in the clump's ID. The
+player's sheet has no ID atlas: draw its frame the same way, in any ID the atlas doesn't use.

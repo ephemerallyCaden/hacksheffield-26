@@ -796,5 +796,11 @@
         "h": 273
       }
     ]
+  },
+  "ids": {
+    "image": "tiles-ids.png",
+    "ground": 0,
+    "fog": 1,
+    "clumps": 8388608
   }
 }
