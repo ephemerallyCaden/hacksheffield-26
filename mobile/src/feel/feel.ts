@@ -12,6 +12,8 @@ export type FeelPlatform = {
 export type Feel = {
   /** Plays a beat; `scene` plays its sound from the AR scene (`ViroSpatialSound`) instead of flat. */
   play: (beat: Beat, scene?: (sound: Sfx) => void) => void;
+  /** A shake developing the print (#289): a haptic tick, quicker as `progress` (0 to 1) nears full. */
+  tick: (progress: number) => void;
 };
 
 /**
@@ -52,6 +54,10 @@ export function createFeel(platform: FeelPlatform): Feel {
       } catch (error) {
         fail(beat, "sound", error);
       }
+    },
+    tick(progress) {
+      void progress;
+      throw new Error("not implemented");
     },
   };
 }
