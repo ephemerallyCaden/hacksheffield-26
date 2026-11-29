@@ -1,22 +1,48 @@
 # Screen mockups
 
-Phone-size HTML screens (412 × 915 dp) with PNG screenshots at DPR 2.625, built on the UI kit (`design/ui/`: `kit/ui.css`, `tokens.json`, the fonts) and the real art. Each designer's files carry a prefix; this file lists the `map-` and `onboard-` screens.
+Phone-size HTML screens (412 × 915 dp) with PNG screenshots at DPR 2.625, built on the UI kit v2, the darkroom print kept as a hand-drawn field notebook (`design/ui/`: `DESIGN.md`, `tokens.json`, `kit/ui.css`, the fonts), and the real art. The chrome is graph paper, hand-inked strokes and one amber accent; the map, the Locals, the player and the loot are the only full colour. Every button is a real `<button>` with `data-go="<screen>"`, which the clickable prototype (`design/prototype/index.html`) uses as its hotspots.
 
 ## Map and onboarding
 | Screen | Files | What it shows | Implemented by |
 |---|---|---|---|
-| Splash | `onboard-splash.html` / `.png` | The journal's leather cover, debossed with hex tiles: Coney, the player and Puddles on their tiles under a "!", the title (live text, so the TBD name changes in one place), and "Start exploring" in the thumb zone | #39 |
-| Safety notice | `onboard-safety.html` / `.png` | The one-time notice before the first walk, docked over the dimmed map: three rules (look up, no-signal places, tell someone), Bolly saying "Eyes up out there!", one "I'll be careful" button | #64 |
-| Map at rest | `map-rest.html` / `.png` | Profile header (level gem, title banner, XP bar), the offline-ready chip, revealed hexes under parchment fog with an ink-hatched edge, the player on the glowing current hex, a hidden-gem hint ("Uncharted?") in the fog, and the Journal / AR / Walk HUD | #16 |
-| Simulating a walk | `map-walk.html` / `.png` | The player mid-run north-east on a dotted route, the next hex mid-reveal (the fog opening inside a dashed yellow outline, sparkles, "+1 hex"), the Walk key pressed. There's no "simulated" marker (C2). | #16 |
-| Something stirs here | `map-stirs.html` / `.png` | Just arrived in a new hex: it glows, sparkles rise, the player cheers, and the prompt docks above the HUD (Not now / Open AR) while the AR key sparkles | #39 |
-| Can't reach the server | `map-offline.html` / `.png` | A "Can't reach the server · retrying" toast with the hex-trail loader, the offline-ready and "2 to develop" chips, a hatched dead-zone hint ("No signal"), and a dock with two saved snapshots, "Try again", and "Develop" disabled until the server is back | #39 ("Can't reach the server"); #60 (the develop half: saved snapshots, "N to develop") |
+| Splash | `onboard-splash.html` / `.png` | The title (live text, so the TBD name changes in one place) and "A map of the paths less trodden." over the latent board; one hex developed with the player and Conekin under an amber "!"; "Start exploring", Credits, HackSheffield 11 | #39 |
+| Safety notice | `onboard-safety.html` / `.png` | The one-time notice before the first walk, a sheet over the dimmed map: three rules (look up, no-signal places, tell someone), Kerbkin saying "Eyes up out there!", one "I'll be careful" button, "Shown once · read it again in Credits" | #64 |
+| Map at rest | `map-rest.html` / `.png` | The one-line HUD (level, dual title, XP), the Off-grid ready chip, walked hexes in full colour on an otherwise latent paper map, the player on the amber-outlined hex, an "Uncharted?" hint, and the sheet: Journal / **Walk** / AR | #16 |
+| Simulating a walk | `map-walk.html` / `.png` | The player mid-run on a dotted route, the next hex mid-develop (silver) inside a dashed amber outline, the Walk disc busy ("Walking"). No "simulated" marker (C2). | #16 |
+| Something stirs here | `map-stirs.html` / `.png` | Arrived in a new hex: it develops into colour, the player cheers, the sheet says "Something stirs here" and the round primary becomes **Open AR** (amber ring, sparkles); Walk moves aside as "Not now" | #39 |
+| Can't reach the server | `map-offline.html` / `.png` | A snackbar "Can't reach the server · Finds are saved · retrying" with Try again, the "2 to develop" chip, a hatched "No signal" hint, two saved prints in the sheet with "Develop" disabled until the server is back | #39, #60 |
 
-The offline-ready chip that appears on the map screens is #61's (the release APK cold-starts in airplane mode). The Credits link on the splash opens #64's credits.
+## AR and the find
+The find flow's motion (develop, pop-out, loot) is specified in `design/motion.md` (#40); the AR owner builds it (#12, #18).
+
+| Screen | Files | What it shows |
+|---|---|---|
+| AR · scanning | `ar-scan.html` / `.png` | Three "!" speech-bubble markers over the cone, the duck and the plant, dashed spots where they meet the table, the aim brackets, "Point at a !", Interact disabled ("No Local in view") |
+| AR · ready | `ar-ready.html` / `.png` | The cone's "!" centred: it fills amber, its spot goes solid, the brackets turn amber, and **Interact** wakes |
+| AR · no camera | `ar-no-camera.html` / `.png` | Camera access not granted: the view stays latent and a sheet asks "Let AR see the table" (Not now / Allow) |
+| Develop | `find-develop.html` / `.png` | The grabbed AR view as a print over the dimmed feed, coming up from latent to silver, "No. ??? · Sheaf Sq · 23:58", "Developing…", "Keep the cone in view" |
+| Pop-out | `find-popout.html` / `.png` | A full-bleed moment: Conekin plays its own popout clip out of the cone, lands on its uncommon glow with a burst of sparkles, and its name rises; no chrome, and the loot follows by itself |
+| Pop-out storyboard | `find-popout-storyboard.html` / `.png` | The motion spec as a contact sheet: Conekin's popout clip (f05 squash → f35 settle) at one scale on one baseline, and how the glow grows with the tier (motion.md's "find-popout storyboard") |
+| Loot | `find-loot.html` / `.png` | A full-bleed moment: Conekin in front of the cone on its uncommon glow, "Sheaf Sq · S1 · 29.11.26", the tier by name and marks, the family badge ("New") and two items, Journal / **Got it** |
+| Gentle miss | `find-miss.html` / `.png` | "Nothing stirs here… try something stranger." with a dashed "?" where the player tapped |
+| Already met | `find-duplicate.html` / `.png` | The print develops into Conekin with "Met · 23:41"; "You've already met this one here", no loot |
+| Still developing | `find-still-developing.html` / `.png` | No signal: the print is saved undeveloped, "1 to develop", "Still developing…" and the "+1 tier" Off the Grid bonus |
+
+## Journal and progress
+| Screen | Files | What it shows |
+|---|---|---|
+| Field journal | `journal-grid.html` / `.png` (+ `-full.png`) | "10 / 15 met"; Locals grouped by role with right-aligned counts, every Local at one scale on a hairline baseline, silhouettes for the unmet, a "New" tag |
+| Empty journal | `journal-empty.html` / `.png` | Silhouettes only, and a sheet: "A blank journal" (Not now / Explore) |
+| Local card | `journal-card.html` / `.png` | Quackle (rare) as a print on its tier sky, lore, where it was met (Porter Brook · SK 34 86, no signal · +1 tier), its line about the place, what it dropped, Next |
+| Level up | `progress-levelup.html` / `.png` | A full-bleed moment: the player cheering, "Level 7", "+40 XP", the XP bar, the new title "Naturalist-Architect" (was Architect-Naturalist, +1 Naturalist), **Continue** |
+| Profile | `progress-profile.html` / `.png` | The player, title, level and XP; Locals, hexes, finds and Off the Grid finds; roles with bars (the top two make the title); badges; Credits |
+| Credits | `progress-credits.html` / `.png` (+ `-full.png`) | Tier odds as a table, the map's data sources and licences, the fonts and tools |
+
+The offline-ready chip on the map screens is #61's (the release APK cold-starts in airplane mode).
 
 ## Building
-- `node design/screens/map-build.mjs` regenerates `map-assets/`: the board (a copy of the map tiles branch's `design/map/out/preview.png`), the fog sheets, the hint overlays, the current-hex glow, the walk route and target, the splash cover and the player frames. Hex (q, r) on the board is centred at x = 96q + 75, y = 63.582r + 31.791 (odd q) + 15.099 (1 − height) + 66, plus 256 px of sheet padding.
-- `node design/screens/map-shoot.mjs [name …]` takes the screenshots.
-- The map draws 4 device pixels per map art pixel on the demo phone (1.52381 dp), so tiles never resample; UI chrome stays at the kit's 2 dp per pixel.
-- `map-screens.css` holds the layout shared by these screens: the map camera, the info zone, docks and the HUD position.
-- The design detector (`impeccable detect`) reports low-contrast text on `onboard-splash` (the title and footer) and `map-walk` (the "+1 hex" floater). These are false positives: it measures against the parchment base colour in `map-screens.css`, but the text actually sits on the leather cover (about 5:1) or carries the kit's 8-way ink outline. They're left as they are.
+- `python3 design/screens/tools/build-assets.py` regenerates `assets/` (and the kit's paper grain, graph paper and hatch tiles): the demo hex board from the map pipeline (`mobile/assets/map/demo-board.png`, or the path you pass) with its ground keyed out plus `board.js` (hex centres), each Local's first idle frame in `locals/`, the sprite strips the prototype animates in `sprites/`, and the loot icons from `mobile/assets/icons/`.
+- `node design/screens/tools/shoot.mjs [name …]` takes the screenshots (all 21, the two `-full` pages), `design/ui/components.png` and `design/prototype/flow.png`.
+- `assets/map.js` draws the board into each `.map`: revealed hexes developed in colour, the rest latent, the player sprite, the current and target hexes, hints and the walk route, all from `data-` attributes (see the file's header).
+- `screens.css` holds the layout shared by the screens: the map camera, the AR feed, sprites, pages.
+- `ar-feed.svg` is a stylised camera feed that exists only to draw the mockups; in the app the feed is ARCore and the Locals are the GLBs.

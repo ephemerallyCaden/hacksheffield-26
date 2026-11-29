@@ -2,60 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
-    <title>Find · loot: Coney settles, the tier shows, a badge and two items drop</title>
+    <meta name="viewport" content="width=412" />
+    <title>Find · loot</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="ar-common.css" />
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone tier-uncommon" style="--t-l: #b8f5e8; --t: #3fb6f2; --t-s: #3a5fd1">
-    <!-- the phone has tilted up a little to watch the pop-out: the table sits higher in the view -->
-    <div class="feed" style="--pan-x: 121px; --pan-y: -130px"></div>
-    <div class="vignette"></div>
-    <div class="scrim"></div>
+  <body class="phone on-dark" data-time="23:59" data-tone="light">
+    <div class="feed" style="--pan-x: 121px; --pan-y: -150px"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(rgba(30,27,23,0.5), rgba(30,27,23,0.2) 30%, rgba(30,27,23,0.5) 56%, rgba(30,27,23,0.94) 70%)"></div>
+    <p class="t-label" style="position: absolute; left: var(--margin); top: 44px; display: flex; align-items: center; gap: 8px"><i class="icon icon--s" data-icon="hex"></i>Sheaf Sq<span class="t-figure-s soft">S1 · 29.11.26 · 23:59</span></p>
+    <span class="glow glow--uncommon" style="left: 206px; top: 486px"></span>
+    <div class="sprite sprite--cone-idle sprite--2x" style="position: absolute; left: 78px; top: 290px" role="img" aria-label="Conekin"></div>
+    <span class="sparkle sparkle--l twinkle" style="position: absolute; left: 92px; top: 300px; color: var(--paper)"></span>
+    <span class="sparkle twinkle" style="position: absolute; left: 306px; top: 332px; color: var(--paper); animation-delay: 0.6s"></span>
 
-    <!-- Coney landed just in front of its cone, facing the camera, in its tier glow -->
-    <svg class="tring is-tier" style="left: 206px; top: 508px" width="176" height="88" viewBox="0 0 176 88"><mask id="m-local"><rect width="176" height="88" fill="#fff" /><polygon points="17,-10 159,-10 159,38 130,48 46,48 17,38" fill="#000" /></mask><g mask="url(#m-local)"><path class="fill" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /><path class="ink" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /><path class="dash" d="M44 1 H132 L175 44 L132 87 H44 L1 44 Z" /></g></svg>
-    <img class="local local--glow" src="find-coney.png" alt="Coney" style="left: 135px; top: 322px; width: 142px; height: 190px" />
-    <img class="px spark" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 96px; top: 360px" alt="" />
-    <img class="px spark" src="../ui/kit/assets/sparkle-uncommon.png" style="left: 300px; top: 420px; animation-delay: 0.6s" alt="" />
-    <span class="tierplate" style="left: 206px; top: 264px; transform: translateX(-50%)"><img class="px" src="../ui/kit/assets/gem-uncommon-sm.png" alt="" />Uncommon</span>
-
-    <!-- the place stamp lands on the view first: where you met it -->
-    <div class="stamp" style="position: absolute; left: 16px; top: 120px; z-index: 5"><span class="stamp__place">Sheaf Sq.</span><span class="stamp__date">S1 · 29.11.26</span></div>
-
-    <div class="status"><span class="t-tag">23:59</span><span class="t-tag">Sheaf Sq · S1</span></div>
-
-    <!-- the reveal docks in the thumb zone, framed in the Local's tier -->
-    <div class="dock" style="bottom: 32px">
-      <div class="tierframe">
-        <div class="panel">
-          <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-star.png" alt="" style="width: 32px" /><span class="t-label">New Local</span></div>
-          <div class="reveal__head">
-            <p class="t-title">Coney</p>
-            <span class="card__no">No. 001</span>
-          </div>
-          <p class="reveal__meta"><span>Street furniture</span><span><i style="--r: #2c4f9e"></i>Engineer</span></p>
-          <div class="loot">
-            <div class="loot__it">
-              <div class="medal-lg"><span class="tag">New</span><span class="ribbons"><i></i><i></i></span><img class="px" src="../../mobile/assets/icons/street-furniture-badge.png" alt="Street furniture badge" /></div>
-              <span class="t-tag">Family badge</span>
-            </div>
-            <div class="loot__it">
-              <div class="slot slot--hero tier-uncommon" style="--t: #3fb6f2; --t-s: #3a5fd1"><img class="px" src="../../mobile/assets/icons/hi-vis-sash.png" alt="Hi-vis sash" /><img class="px slot__pip" src="../ui/kit/assets/gem-uncommon-sm.png" alt="" /></div>
-              <span class="t-tag">Hi-vis sash</span>
-            </div>
-            <div class="loot__it">
-              <div class="slot slot--hero tier-common" style="--t: #d8c8e0; --t-s: #7a6a8a"><img class="px" src="../../mobile/assets/icons/bollard-cap.png" alt="Bollard cap" /></div>
-              <span class="t-tag">Bollard cap</span>
-            </div>
-          </div>
-          <div class="panel__actions">
-            <button class="btn btn--secondary"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" />Journal</button>
-            <button class="btn">Got it</button>
-          </div>
-        </div>
+    <section style="position: absolute; left: var(--margin); right: var(--margin); bottom: 40px" aria-labelledby="loot-name">
+      <p class="tier" style="color: var(--paper)">Uncommon<span class="tier__marks"><i class="on"></i><i class="on"></i><i></i><i></i></span></p>
+      <h1 id="loot-name" class="t-display" style="margin-top: 6px">Conekin</h1>
+      <p class="t-body soft">No. 001 · Street furniture · Engineer</p>
+      <div style="display: flex; justify-content: space-between; margin: 24px 4px 26px">
+        <div class="token"><span class="token__disc"><img src="assets/icons/street-furniture-badge.png" alt="" /><span class="tag">New</span></span><span class="token__name">Street furniture</span><span class="token__kind">Family badge</span></div>
+        <div class="token"><span class="token__disc"><img src="assets/icons/hi-vis-sash.png" alt="" /></span><span class="token__name">Hi-vis sash</span><span class="token__kind">Item</span></div>
+        <div class="token"><span class="token__disc"><img src="assets/icons/bollard-cap.png" alt="" /></span><span class="token__name">Bollard cap</span><span class="token__kind">Item</span></div>
       </div>
-    </div>
-    <i class="gesture"></i>
+      <div class="sheet__actions" style="margin-top: 0">
+        <button class="btn-text" data-go="journal-grid">Journal</button>
+        <button class="pill pill--paper" data-go="progress-levelup">Got it</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

@@ -1,197 +1,366 @@
-# UI design system v1: the field journal
+---
+name: Off the Grid (name TBD)
+description: The darkroom print, kept as a hand-drawn field notebook. Paper and ink chrome around a full-colour world.
+colors:
+  paper: "#f2ede4"
+  paper-bright: "#fbf9f4"
+  paper-dim: "#e4dccd"
+  ink: "#1e1b17"
+  ink-soft: "#504a43"
+  line: "#cfc6b6"
+  safelight-amber: "#f2b33d"
+  scrim: "rgba(30, 27, 23, 0.55)"
+  scrim-light: "rgba(242, 237, 228, 0.94)"
+  grid-ink-cyan: "#62b2be"
+  grid-ink-teal: "#46968c"
+  tier-common-sky: "#e9e4ee"
+  tier-common-glow: "#d8c8e0"
+  tier-uncommon-sky: "#d9eef6"
+  tier-uncommon-glow: "#3fb6f2"
+  tier-rare-sky: "#e6dcf7"
+  tier-rare-glow: "#8a6cff"
+  tier-legendary-sky: "#f8ecc8"
+  tier-legendary-glow: "#ffc21a"
+typography:
+  display:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "44px"
+    fontWeight: 800
+    lineHeight: "48px"
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 800
+    lineHeight: "34px"
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 800
+    lineHeight: "26px"
+  body:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "25px"
+  body-strong:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: "25px"
+  label:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    lineHeight: "20px"
+    letterSpacing: "0.006em"
+  caption:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "19px"
+  figure:
+    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: "20px"
+    fontFeature: "tnum"
+  figure-small:
+    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: "18px"
+    letterSpacing: "0.015em"
+    fontFeature: "tnum"
+  figure-large:
+    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
+    fontSize: "96px"
+    fontWeight: 500
+    lineHeight: "96px"
+    letterSpacing: "-4px"
+rounded:
+  print-s: "3px"
+  print: "4px"
+  snack: "16px"
+  hint: "22px"
+  sheet: "28px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  margin: "20px"
+  xl: "24px"
+  xxl: "32px"
+  xxxl: "48px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 28px"
+    height: "56px"
+  button-primary-large:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    padding: "0 32px"
+    height: "64px"
+  button-quiet:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 28px"
+    height: "56px"
+  button-paper:
+    backgroundColor: "{colors.paper-bright}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 28px"
+    height: "56px"
+  button-disabled:
+    textColor: "{colors.ink-soft}"
+    rounded: "{rounded.pill}"
+    height: "56px"
+  button-text:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 16px"
+    height: "48px"
+  key:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    size: "56px"
+  disc:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    size: "88px"
+  chip:
+    backgroundColor: "{colors.scrim-light}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px 0 8px"
+    height: "32px"
+  tag:
+    backgroundColor: "{colors.safelight-amber}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 8px"
+    height: "22px"
+  snackbar:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.snack}"
+    padding: "10px 8px 10px 18px"
+    height: "56px"
+  sheet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sheet}"
+    padding: "20px 20px 40px"
+  print:
+    backgroundColor: "{colors.paper-bright}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.print}"
+    padding: "12px"
+  hud-level:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.figure}"
+    rounded: "{rounded.pill}"
+    size: "36px"
+  ar-hint:
+    backgroundColor: "{colors.scrim-light}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.hint}"
+    padding: "10px 20px"
+---
 
-The app's interface is the explorer's **field journal**, laid over the map: parchment pages on hex graph paper, plum ink, chunky pixel chrome painted in the same hue-shifted 3-tone ramps as the Locals. It shares the map's ink (`#2a1f3d`), its dashed hex borders and its 2:1 hex tile, so the map, the creatures and the UI read as one world.
+# Design System: Off the Grid (name TBD)
 
-- **Tokens:** `tokens.json` (import it from `mobile/` `theme.ts`).
-- **Working kit:** `kit/ui.css` and `kit/components.html`; screenshot in `components.png` (412 dp wide at 2.625×).
-- **Pixel art:** `kit/assets/`, built by `node design/ui/tools/make-assets.mjs` from the creature renders and the palettes. Re-run it after the creatures change.
-- **Screenshot:** `node design/ui/tools/shoot.mjs design/ui/kit/components.html design/ui/components.png`.
-- **Fonts and licences:** `fonts/`, `ATTRIBUTION.md`.
+Sources of truth: `tokens.json` (read by `mobile/` `theme.ts`; dp and sp), mirrored as custom properties in `kit/ui.css`; the kit page `kit/components.html` (`components.png`); the 21 screens in `design/screens/`; the clickable prototype in `design/prototype/`. In the mockups 1 CSS px = 1 dp (type: 1 sp). Rebuild rasters with `design/screens/tools/build-assets.py`, re-shoot with `design/screens/tools/shoot.mjs`.
 
-## Principles
-1. **One world, one ink.** Every outline is `ink` `#2a1f3d`, the creatures' and the map's ink. Nothing is grey or black: neutrals are parchment and plum (AGENTS.md P3).
-2. **Two hexes carry meaning.**
-   - The **tile** (flat-top, twice as wide as tall, 45° stepped sides) is the map's H3 hex in 3/4 view. It means **a place**: journal slots, place stamps, the loader, the Interact button and the HUD's AR key.
-   - The **gem** (pointy-top, 2:1 stepped slopes) is the iso block seen front-on. It means **a thing you found**: tier pips, the level badge, family badges and the "!" marker.
-3. **Dashed means not yet; solid means met.** Fog tiles, silhouettes, empty slots, disabled buttons and the loader's empty hexes all use the map's dashed border (6 dp on, 4 dp off). Anything present or earned has a solid rim.
-4. **Painted, not shaded.** Every surface is 3 tones: a warm light along the top or top-left edge, the base, a hue-shifted shade lip at the bottom. Shadows are hard, offset, and plum (`#4b3f6c`), never a blur.
-5. **Yellow is you, now.** `action` yellow is the map's player-hex glow. It's used only for the player's level, the current action (Open AR, Interact) and the "!". One yellow thing per screen is the thing to press.
-6. **The thumb does the work.** Every primary action is in the bottom 272 dp; the top of the screen only shows status.
-7. **Big shapes, no noise.** Pixel features are at least one art pixel (2 dp) and textures are a few large patches, as P3 asks for the creatures.
+## Overview
 
-## The pixel unit
-One **art pixel** is **2 dp** (`tokens.pixel.unit`). Every rim, bevel, notch, shadow offset, icon pixel and sprite pixel is a whole number of art pixels.
+**Creative North Star: "The Darkroom Print, kept as a Field Notebook"**
 
-- PNGs in `kit/assets/` are drawn at 1 image pixel per art pixel and shown at exactly 2×, with nearest-neighbour sampling (`image-rendering: pixelated`).
-- **On the phone:** draw one art pixel as `round(2 × PixelRatio.get())` device pixels (5 on the 2.625 demo phone) so art never resamples. Pre-scale the PNGs with nearest-neighbour to that integer and set the image size in dp to `devicePx / PixelRatio`. React Native's `Image` on Android filters bilinearly when it scales, so never let it scale pixel art.
+Everything you find develops. The chrome is warm fibre paper ruled as graph paper, with silver-black ink drawn by hand. The world (the hex map, the Locals, the player, the loot) comes up out of that paper in full colour. Chrome is near-monochrome so the world can be the colour, and it refuses the category default of a loud cartoon HUD with chunky bevelled buttons, badges and banners (the rejected v1 field-journal pixel UI).
 
-## Colour
-All values come from `design/creatures/style.json` or the map palette v2; `tokens.json` → `color` has them all.
+Density is low and one-handed: each screen has one next step (Walk, Open AR, Interact, Got it) in the thumb zone, a single primary, and quiet secondaries. Pop-out, loot and level-up are full-bleed moments where the chrome steps aside. Rank comes from size and weight, never from fading text.
 
-| Token | Light / base / shade | Use |
-|---|---|---|
-| `ink` | `#2a1f3d` (soft `#4b3f6c`, faint `#6a5a8a`) | Rims, text, the "!" glyph. `inkSoft` for secondary text, `inkFaint` for disabled text only. |
-| `paper` | `#fbf1d8` / `#f1dfbc` / `#d6a995` | Panels, buttons, the HUD, page background. |
-| `fog` | `#f6eed8` / `#e5dac1` / `#d1b49f` | Not yet: disabled faces, unmet slots, silhouettes (`fog.shade`), the XP track. |
-| `leather` | `#c86c4e` / `#af4442` / `#84314e` | The journal's binding: title banners, dialog tabs, section numbers, badge ribbons. |
-| `action` | `#fff59c` / `#ffd339` / `#f09b48` | You, now: primary buttons, Interact, the "!", the level gem. |
-| `go` | `#b8ec6a` / `#3fbf5a` / `#1c8a7a` | XP and "Develop now". |
-| `magic` | `#d6a6ff` / `#8a6cff` / `#4a3fbf` | Developing, "something stirs", the develop queue. |
-| `offline` | `#4abdb1` / `#07a7a7` / `#16819d` | Off the Grid: offline-ready, no-signal finds. |
-| `alert` | `#ff9a5c` / `#f2392b` / `#b8225a` | Pins and the no-signal cross only. There are no red error screens (C2: gentle misses). |
-| `stamp` | `#a8344a` | Place stamps. Undocumented places stamp in `magic.shade`. |
-| `shadow.map` | `#4b3f6c` | Every drop shadow and lip on paper and over the map. |
+The notebook's hand shows in strokes, not in text: outlines, rings, rules and icons carry a slight inked waver; pressed states and the only shadow are ink hatching. Nothing is blurred.
 
-**Tiers** (`tokens.tier`), from SPEC.md:
+**Key Characteristics:**
+- Graph-paper ground, plain-paper cut-outs (sheets, prints, cards) laid on it.
+- Paper, ink and one accent, safelight amber, which marks the live thing and always sits with ink.
+- Full colour only in the world art; tier colour lives with the creature.
+- Atkinson Hyperlegible Next for words, Atkinson Hyperlegible Mono for numerals only.
+- One signature move, the develop: latent, then silver, then colour.
+- One motion grammar (200 / 400 / 1200 ms, one ease-out); chrome never bounces.
 
-| Tier | Light / base / shade | Effects (they grow with rarity) |
-|---|---|---|
-| Common (white/grey) | `#ffffff` / `#d8c8e0` / `#7a6a8a` | A lilac-silver frame. Its "grey" is hue-shifted lilac. |
-| Uncommon (blue) | `#b8f5e8` / `#3fb6f2` / `#3a5fd1` | + corner rivets |
-| Rare (purple) | `#d6a6ff` / `#8a6cff` / `#4a3fbf` | + 4 corner gems, 2 sparkles |
-| Legendary (orange/yellow) | `#fff07a` / `#ffc21a` / `#f07c1a`, accent `#ff6a1a` | + yellow corner gems, 4 sparkles, a stepped 2-ring halo, a shimmer sweep |
+## Colors
 
-**Roles** (`tokens.role`) colour family badges and the role square on cards: Architect terracotta, Artist pink, Naturalist green, Engineer navy, Wanderer teal.
+A warm paper-and-silver-ink chrome with a single safelight amber; the only saturated colour belongs to the world.
 
-**Terrain** (`tokens.terrain`) is the map's ramps, used for journal tiles: a Local stands on a tile of the terrain where you met it.
+### Primary
+- **Safelight Amber** (`safelight-amber`): the live thing. The "!" marker when it is centred, the player's hex outline and the dashed target hex, the woken disc's ring and sparkles, the XP just gained, the "New" and "+1 tier" tags, the snackbar's action. It is always paired with ink: ink glyph on amber, amber on an ink surface, or an amber stroke beside an ink stroke.
 
-**Contrast:** body text is `ink` or `inkSoft` on paper (≥ 7:1). Text on coloured chips is `ink`, never paper-white (the teal and purple fail AA for small paper text). `inkFaint` is only for disabled labels.
+### Neutral
+- **Fibre Paper** (`paper`): every page ground, the sheet, keys, text on ink (`onInk`).
+- **Print White** (`paper-bright`): prints, loot token discs, map speech bubbles, the paper pill on dark views.
+- **Dim Paper** (`paper-dim`): the XP track, the empty print well, the busy ring's track.
+- **Silver Ink** (`ink`): all text, every outline, the primary pill and disc, the snackbar, the focus ring. 14.7:1 on paper.
+- **Pencil** (`ink-soft`): disabled labels and dashed "not yet" outlines only.
+- **Ruled Line** (`line`): ruled rows and table rules only.
+- **Scrims** (`scrim`, `scrim-light`): ink at 55% behind the develop print; paper at 92% under chips, AR hints and floating keys so they read over any feed.
+- **Grid Ink** (`grid-ink-cyan`, `grid-ink-teal`): the faint graph-paper lines baked into the grid tiles. It is paper, not an accent, and never colours a control or text.
 
-## Type
-Two OFL pixel fonts from the Google Fonts repository (see `ATTRIBUTION.md`):
+### World colour (tier)
+Each tier has a **sky** (the card's art-window ground) and a **glow** (hard-edged rings under the Local in AR). These are world colour: they appear only inside the art, never on chrome. `scheme.night` exists in `tokens.json` as tokens only; no night mockups exist yet.
 
-- **Jersey 10** (`font.display`) for every word: chunky, warm and readable at body size. One font pixel is 75/1400 em, so 56 dp draws 3 dp font pixels and 38 dp about 2.
-- **Silkscreen** (`font.label`) for capitals and numbers: tags, captions, counts, stamps. One font pixel is 1/8 em; use only 12, 16 or 24 dp. Always uppercase, letter-spacing 1.
+### Named Rules
+**The Safelight Rule.** Amber marks the one live thing and always sits with ink. It is never text on paper.
 
-| Style | Font | Size / line | Use |
-|---|---|---|---|
-| `display` | Jersey 10 | 56 / 52 | Level-up, big moments |
-| `title` | Jersey 10 | 38 / 38 | Dialog titles, Interact, the level number |
-| `heading` | Jersey 10 | 28 / 30 | Card names, toasts, buttons (`button`, letter-spacing 1) |
-| `bodyLg` | Jersey 10 | 24 / 31 | Banners, gentle misses |
-| `body` | Jersey 10 | 19 / 25 | Lore lines, dialog copy |
-| `label` | Silkscreen | 16 / 18 | Tabs, section labels |
-| `tag` | Silkscreen | 12 / 14 | Tier tags, numbers, captions, HUD labels |
+**The World Is the Colour Rule.** Full colour belongs to the map, the Locals, the player and the loot art. Tier colour stays with the creature (the card's sky, the glow in AR); tiers on chrome read by name plus drawn triangles.
 
-Rules: sentence case for Jersey and uppercase for Silkscreen. Body styles keep a line height of at least 1.3× (lore and dialog copy run to 3 lines); single-line headings may sit tighter. Never set Jersey below 19 dp or Silkscreen below 12 dp. Text on a coloured face gets a 2 dp hard text shadow one tone lighter (on yellow) or darker (on leather), never a blur. Floating numbers (`+40 XP`) use the 8-direction ink outline (`--ink-text`).
+**The Full-Strength Ink Rule.** All text is full ink, ranked by size and weight. Pencil (`ink-soft`) is reserved for disabled labels and "not yet" outlines.
 
-## Spacing, radii, outline, shadow
-- **Spacing:** a 4 dp scale (`tokens.space`: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64). Screen margin 16, gutter 12, panel padding 16 (20 top under a tab).
-- **Radii:** none. Corners are **notched**: the ink rim stops one art pixel short of each corner, the classic pixel rounded box (`radius.notch` = 2). Hex shapes replace rounding everywhere else.
-- **Outline:** exactly one **2 dp ink rim** around every surface, button, slot, sprite and icon. Solid for present, dashed 6/4 for not yet. Inner rules (a dialog's stitched edge, the HUD's top seam) are dashed in `paper.shade`. In CSS the rim is four hard box-shadows (`--rim`), or four drop-shadows for PNGs (`--rim-f`).
-- **Bevel:** a 2 dp light band inside the top (and left) edge and a 4 dp shade lip inside the bottom.
-- **Shadow:** a hard `shadow.map` offset of 6 dp below the rim (4 dp visible) for raised things; 2 dp for pressed things; none for disabled things. The legendary halo is the only glow: two stepped hard rings in `tier.light` (opaque, then 45%).
+## Typography
 
-## Iconography
-- 16 × 16 art-pixel canvas (32 dp on screen), a glyph of at most 12 × 12 inside, and a 2 dp ink rim that the build adds around the glyph's silhouette.
-- 3-tone, lit from the top left, using one ramp plus at most one accent ramp. White-light shine pixels in 2 × 2 or larger blocks only.
-- Set: map (a tile with a pin), journal, binoculars (AR), walk (boot), star (XP), develop (sparkles), pin (place), offline (bars with a cross), satchel, back, close, and family glyphs (lamp, flower, question).
-- Icons sit centred in a 56 dp key or a 40 dp coloured cell. Never scale an icon to anything but 32 dp (or 64 dp for a hero).
-- No camera, shutter or photo icon anywhere (P2): the find is "Interact", and its glyph is the "!" gem.
+**Body Font:** Atkinson Hyperlegible Next (Regular 400, Italic 400, SemiBold 600, ExtraBold 800), fallback system-ui
+**Label/Mono Font:** Atkinson Hyperlegible Mono (Medium 500), fallback ui-monospace
 
-## Motion
-The UI follows `design/ANIMATION.md`: anticipation, squash and stretch, overshoot, decaying bounces (each about 45% of the last). UI-specific rules:
+**Character:** one low-vision-legible humanist family does all the words, from the 44 sp display to 14 sp captions; its mono sibling sets every figure in tabular columns, like a notebook's measurements. Both are OFL 1.1 static instances (see `ATTRIBUTION.md`); in React Native each weight is its own `fontFamily` (`tokens.font`), because Android can't select weights from a variable font.
 
-1. **Held frames.** Pixel UI moves in steps (`steps()` at 15 fps for loops) so art stays on the pixel grid. Only translations of whole art pixels.
-2. **Press:** the face drops 4 dp in 2 frames (66 ms) and its lip and shadow shrink by the same amount, so the bottom edge stays put. Release springs back with a 1-frame overshoot.
-3. **Arrive:** toasts and dialogs drop in from 24 dp above with a vertical squash to 0.8, overshoot by 4 dp, and settle (400 ms, `easing.overshoot`).
-4. **Gain:** `+40 XP` pops from 0.6 to 1.15 and settles (900 ms) while the XP bar fills in 12 steps. Level-up uses `display` type and the gem's pop.
-5. **Idle life:** the "!" bobs 8 dp over 1.6 s with a stretch at the top (1.05) and a squash on the way down; sparkles twinkle on 2 frames. Idle loops stay small, never upstaging the creature.
-6. **Pop-out (flat fallback):** the `pop` keyframes: scale 0, squash 0.7, stretch 1.3 on the rise, overshoot 1.1 at the peak, land at 0.82, one small rebound, settle (1.2 s). These are the `popout` clip values from ANIMATION.md.
-7. **Develop:** a snapshot develops from fog through a checker of 8 dp `magic.light` squares (2.4 s, 3 steps). It never fades smoothly: it develops like a pixel dissolve.
-8. Respect reduced motion: loops stop and one-shots jump to their end state.
+### Hierarchy
+- **Display** (800, 44/48 sp, -0.02em): a Local's name on loot, "Level 7".
+- **Headline** (800, 28/34 sp, -0.01em): sheet titles ("Something stirs here"), the new title on level-up.
+- **Title** (800, 20/26 sp): section titles in pages; the HUD title is a 19/24 sp variant and the app-bar title a 24/30 sp variant.
+- **Body** (400, 17/25 sp): prompts, lore, copy. Body Strong at 600.
+- **Label** (600, 15/20 sp): key labels, tiers, row ends. Pills set 17 sp at 800 (19 sp on the large pill).
+- **Caption** (400, 14/19 sp): sub-lines, the HUD's XP words, token kinds.
+- **Figure** (Mono 500, 15/20 sp, tabular): levels, XP, counts, catalogue numbers, times, dates, grid refs. Figure Small 13/18 sp; Figure Large 96/96 sp.
 
-## Layout: 412 × 915 dp, one-handed
-- **Grid:** 4 columns of 86 dp, 12 dp gutters, 16 dp margins. Status bar 24 dp, gesture bar 24 dp.
-- **Zones** (`tokens.layout.zones`):
-  - **Info, 0–120:** the profile header (level gem, title banner, XP bar) on paper with a plum shadow. Read-only.
-  - **Stage, 120–643:** the map or the AR view. Status chips float at its top right. Nothing to press here except the "!" itself and map hexes.
-  - **Thumb, 643–915:** the HUD and everything you press: the "Something stirs here" prompt, dialog buttons, Interact. Dialogs dock just above the HUD, never centred high on the screen.
-- **HUD:** 84 dp plus the 24 dp gesture inset. Journal key on the left, the raised AR tile key in the centre (it rises 40 dp above the bar), Walk ("Simulate walk") on the right. In AR mode the centre key becomes Interact, the left key goes back to the map, and the right key opens the journal.
-- Touch targets are at least 48 dp; keys are 56 dp.
+### Named Rules
+**The Numerals-Only Mono Rule.** Mono sets numerals only; the words beside them stay in the text face ("**224 / 350** XP", "No. **002**").
+
+**The Measure Rule.** Every row carries its measure right-aligned in tabular figures.
+
+## Layout
+
+A single 412 × 915 dp portrait frame (the demo phone at DPR 2.625), 20 dp side margins, a 28 dp status bar and 24 dp gesture area. The spacing scale is 4 / 8 / 12 / 16 / 24 / 32 / 48 dp.
+
+- **Map:** the map runs edge to edge; the HUD is one quiet line at the top (a 36 dp ink level disc, the dual title, XP figures right-aligned, a 4 dp XP rule under it) over a paper fade, never a box; status chips sit below it at the right; the sheet holds the bottom with one prompt line and three keys: Journal (56 dp) left, the 88 dp disc centre, AR (56 dp) right.
+- **AR:** the feed is full-bleed; a hint pill at top centre, a close key top left, the large Interact pill bottom centre with a floating Journal key to its right.
+- **Pages (journal, card, profile, credits):** a 92 dp app bar with a back key, content at the margin, a foot bar fading from paper over the last 22 dp. Reading pages use the quieter grid tile so it never reads as rules through the rows.
+- **Full-bleed moments:** pop-out, loot and level-up drop the HUD and sheet; content stacks at the bottom of the frame above a single primary.
+- **Space divides.** Type and space do the dividing; a hand-drawn rule appears only where a list needs one.
+- **Fixed registration.** Every Local is drawn at one scale on one baseline (96 dp in the journal, 192 dp on the card, 256 dp on loot), pixel art with nearest-neighbour sampling.
+- **Touch:** every target is at least 48 dp (`size.touchMin`); keys are 56 dp, the disc 88 dp, pills 56 dp (64 dp large). The whole key column, label included, is the target.
+
+## Elevation & Depth
+
+Nothing is blurred anywhere. Depth is paper laid on paper and drawn with ink.
+
+- **Sheet:** a 2 dp inked top edge on a 28 dp-radius cut-out, no shadow.
+- **Print and card:** a 1.5 dp inked outline and a cross-hatched band offset 8 dp down and right (4 dp on the small print), at 85% opacity.
+- **Pressed:** the hatch tile fills the pressed key, quiet pill, text button or journal tile, with a 0.94 to 0.97 scale.
+- **Over the world:** chips, hints and floating keys sit on the 92% paper scrim; the develop print sits over the feed dimmed by the 55% ink scrim.
+- **Tier glow (world):** hard rings, 3 dp solid then 9 dp at 35%, never bloom.
+
+### Named Rules
+**The Hatch-Not-Blur Rule.** The only shadow is the cross-hatched band; the only pressed fill is the hatch. No blurred shadow, ever.
+
+### React Native mapping
+Hatch, cross-hatch, grain and both grids are tiled PNGs drawn at 3 px per dp: set each tile's size in dp (grid and grid-quiet 128, grain 256, hatch and cross-hatch 48) with `resizeMode="repeat"` so they never upscale. The grid is on page grounds and the map only, never on sheets, prints or cards.
+
+## Shapes
+
+Round keys and discs, full pill buttons and chips, 28 dp sheet tops, nearly square prints (4 dp; 3 dp small), a 16 dp snackbar. Strokes are 1 dp hair, 1.5 dp for print outlines, chips and rules, 2 dp bold for keys, sheets and pills, 3 dp for focus (offset 3 dp) and the amber wake ring. Hex outlines on the map follow the board's hexes.
+
+**The Hand-Inked Stroke Rule.** Outlines, rings, rules and icons carry a slight hand-drawn waver (`ink.outlineWobble` 2.4, `ink.iconWobble` 1.1; feTurbulence plus feDisplacementMap as `#ink` and `#ink-fine` in the mockups). Text is never filtered. In the app, draw these as pre-drawn wobbly paths in react-native-svg, not as runtime filters.
+
+Pictograms are notebook glyphs: the "!" is an inked paper speech bubble, tiers are drawn triangles (filled per step of rarity, open for the rest), and the four-point sparkle marks what is new or waking, never decoration at rest.
 
 ## Components
-Every component below is in `kit/components.html`. Sizes are dp.
-
-### Pixel frame (the base of everything)
-A face colour, a notched 2 dp ink rim, a 2 dp light band at the top and a 4 dp shade lip at the bottom, and a 6 dp plum drop shadow. **In React Native** box-shadow stacks aren't available: build it as nested `View`s (an ink `View` with 2 dp margins on its top and bottom rim strips, so the corners stay open) or as a 9-slice made from 3 × 3 `View`s. Don't use `borderRadius`.
 
 ### Buttons
-| Variant | Face | Use |
-|---|---|---|
-| Primary | `action` | The one thing to do: Open AR, Got it |
-| Secondary | `paper` | Not now, Back |
-| Go | `go` | Develop now |
-| Icon key | `paper`, 56 × 56, 32 dp icon | HUD keys, back, close |
+Calm, inked and round. One primary per screen.
+- **Primary pill:** ink fill, paper text, 56 dp tall, min 156 dp wide; the large variant (64 dp) carries Interact and Continue, flanked by paper sparkles.
+- **Quiet pill:** a 2 dp ink outline, transparent; hatched when pressed. **Paper pill:** the primary on dark views (loot's Got it).
+- **Text button:** 48 dp, 600 weight, for the secondary beside a pill ("Not now", "Journal"); hatched when pressed.
+- **Disabled ("not yet"):** a 2 dp dashed pencil outline with pencil words, weight 600.
+- **Focus:** a 3 dp ink outline offset 3 dp (paper on dark).
 
-- Height 56, min width 120, padding 0 20, label `button` (Jersey 28). An icon left of the label is 32 dp with an 8 dp gap.
-- **Normal:** light band, shade lip, 6 dp plum shadow.
-- **Pressed:** moves down 4 dp; the lip turns into a 4 dp shade band at the top (pressed in); the shadow drops to 2 dp.
-- **Disabled:** sits pressed-in on `fog` with an `inkFaint` label, a **dashed** rim and no shadow. A disabled icon key fades its icon to 45%.
+### The Disc (map primary)
+An 88 dp ink circle with the icon and label inside. It context-swaps: **Walk** at rest; **Walking** with a busy ink arc on a paper-dim track; **Open AR** after "Something stirs here", with an amber wake ring and three amber sparkles.
 
-### The tile button (Interact, the HUD's AR key)
-A tile-shaped key drawn as pixel art: `interact-up.png`, `-down.png` and `-off.png` (212 × 120), `tile-btn-*.png` (132 × 76).
-- **Enabled** (a "!" is in view): `action` face with a light band along its upper edges, one big warm shine patch, a 4 art-pixel shade lip, a plum shadow, and sparkles twinkling around it. Label "Interact" in Jersey 38 with the small "!" gem.
-- **Pressed:** the face sinks 3 art pixels and loses the lip. This is when the app hides the markers and grabs the AR view (P2): no shutter sound, no flash, no camera screen.
-- **Disabled** (no "!" in view): flat fog tile, dashed rim, label "No Local in view" in `inkFaint`. It stays in place so the thumb doesn't move.
+### Keys
+56 dp paper circles with a 2 dp ink ring and the label underneath; the bare 48 dp variant has no label (back, close, AR's journal); the floating variant sits on the paper scrim.
 
-### Dialog (panel)
-Paper, ink rim, bevel, plum shadow, and a dashed `paper.shade` stitch 6 dp inside the edge. A leather **tab** overlaps the top-left edge with a 32 dp icon and a `label`-style title. Body: `title` or `heading`, then `body` in `inkSoft`. Actions: a row of two buttons, secondary left and primary right, each `flex: 1`. Docks above the HUD. Used for "Something stirs here", the safety notice and develop prompts.
+### Chips and Tags
+- **Chip:** status only, never a button. 32 dp, paper scrim, 1.5 dp ink outline, 18 dp icon; the queue chip adds an amber dot ringed in ink ("**2** to develop").
+- **Tag:** the only filled label, amber with an ink ring and ink text, meaning "just now" ("New", "+1 tier", "+40 XP").
 
-### Toast
-A paper-light strip (min height 56) with a 40 dp coloured icon cell on the left (`magic` for news, `fog` for a gentle miss, `action` for a gain) and a heading plus an optional tag line. Arrives with the drop-and-squash, stays 2.5 s, and leaves upward. Copy: "Something stirs here", "Nothing stirs here… try something stranger.", "+1 Engineer".
+### Cards / Containers
+- **Sheet:** paper with grain (no grid), 28 dp top corners, inked top edge, 20 / 20 / 40 dp padding; actions right-aligned with the pill taking the space.
+- **Print:** print white with an even 12 dp border, the well inside, caption below (place left, figures right), cross-hatched band.
+- **Card art window:** the Local on its tier sky inside a print, standing on a 10% ink ground ellipse.
+- **Journal tile:** no box. The Local on a hairline ink baseline, name (600) and Mono number under it; unmet Locals are 10% silhouettes with "???".
 
-### Loading and developing
-- **Hex trail:** four small tiles nested like the map; they fill with `action` one after another (1.2 s loop, held frames). Used for walking, loading the map and sending a find. Always next to a line saying what's happening.
-- **Snapshot card:** a 112 dp paper-light print with a 100 dp image well and a tag caption. Three states:
-  - **Saved** (no signal): fog well with the offline glyph.
-  - **Developing:** the checker dissolve over the creature, caption "Developing…".
-  - **Developed:** the creature on its tile against a tier-tinted sky, caption with its name.
-- "Develop now" is a full-width `go` button under the queue.
+### Navigation
+No tab bar. The map sheet's keys and the round primary are the navigation; pages return through a back key in the app bar; the HUD itself opens the profile.
 
-### XP bar, level gem, title banner
-- **XP bar:** a 20 dp track in `fog.shade` (recessed: `paper.shade` band at the top), a `go` fill with light and shade bands, ink notches every 10%, and the ink rim. It fills in 12 steps. `+N XP` floats beside it in yellow with the ink outline.
-- **Level gem:** the 52 × 60 yellow gem (`gem-level.png`) with the level number in Jersey 38 and a 2 dp light text shadow.
-- **Title banner:** a leather band (Jersey 24, paper-light text, shade text shadow) with two notched ribbon tails tucked 8 dp behind and below it. The title is the player's two strongest roles, e.g. "Naturalist-Architect".
+### HUD and XP
+One line: a 36 dp ink level disc in Mono, the dual title (800, 19 sp), XP figures right-aligned. The XP rule is 4 dp (8 dp on level-up): ink is earned, amber is what this find just added.
 
-### Chips
-36 dp tall, notched rim, a 32 dp icon on the left and `tag` text in `ink`.
-- **Offline-ready** (`offline`): the app can work here with no signal (maps, catalogue and model cached).
-- **Develop queue** (`magic.light`): "2 to develop".
-- **Not ready** (fog, dashed, faded icon): "Maps not saved".
+### Snackbar and Progress
+Ink snackbar, paper text, at most one amber action ("Try again"). Progress is an indeterminate 2 dp line, always beside words saying what is happening.
 
-### The "!" marker (AR)
-`marker.png` (60 × 72): a yellow gem with a bold ink "!", an ink rim, a soft plum shadow below it and two twinkling sparkles. It bobs (motion rule 5). A dashed yellow **ring** (`ring.png`, a tile outline) marks where the object meets the surface; it's the hit-test point the marker floats 0.15 m above (SPEC → AR). Above the AR view, a `tag` hint with the ink outline says "Point at the !". Viewfinder corners are 4 dp paper-light brackets, 16 dp in from the edges.
+### AR overlays
+The "!" marker (52 × 62 dp speech bubble, print white, 2.5 dp ink) bobs over its object; centred, it fills amber with an amber ping ring, its dashed table spot goes solid amber, and the aim brackets turn amber. A miss leaves a dashed "?" bubble. The hint pill sits on the paper scrim.
 
-### Local card (tier frames)
-184 dp wide. A tier-coloured frame (8 dp, lit top-left, shaded bottom-right) around a paper card:
-- the head: a tier tag (`tier.light` fill) and the catalogue number (`001`);
-- the stage (156 dp): a tier-tinted sky, the terrain tile and the creature at 128 dp, plus the tier's effects;
-- the name in Jersey 28, the family and a role square with the role name in `tag`, and the lore line in `body` `inkSoft`.
-Tier effects as in the tier table. Cards in a row stretch to the tallest.
+### Loot token
+A 72 dp print-white disc with a 2 dp ink ring holding a 48 dp pixel icon, name and kind under it, an optional tag at its shoulder.
 
-### Loot item slot vs family badge slot
-- **Item slot (square: things you carry):** 64 × 64, `fog.light` face, recessed with a shade band inside the top-left, a 32 dp item icon, a 4 dp tier band along the bottom, the tier gem pip over the top-right corner (uncommon and up), and a count (`×2`) in `tag`. Empty: fog, dashed rim, no band.
-- **Family badge slot (hex medal: one per family, earned once):** 60 × 88, a gem in the role colour with the family glyph on its face and two leather ribbon tails. Unearned: a dashed gem recess on fog with "???".
+### Icons
+Monoline on a 24 dp grid, 2 dp round stroke, `currentColor`, drawn with the fine ink waver (18 and 28 dp variants). The set: journal, look, walk, close, back, next, profile, info, offlineReady, noSignal, develop, retry, hex, check, eyeUp, tell, map, clock. In the app they are react-native-svg components with the same paths.
 
-### Field journal grid
-The journal is a little map. Each slot (116 × 168) is a **tile** of the terrain where you met the Local, and slots nest like the map's hexes: a column stride of 87 dp (¾ of a tile), with every second column dropped 30 dp. Four columns fit 380 dp.
-- **Met:** the terrain tile (`plate-<terrain>-56.png`) with the creature (96 dp) standing on it and a paper-light name tag on the tile's front edge: `001 CONEY`. A new find gets a yellow "New" tag.
-- **Unmet:** a dashed fog tile with the species' silhouette (`fog.shade` fill, dashed ink rim) and `004 ???`.
-- The header shows progress: "5 / 22 met".
+### The Develop (signature)
+Latent (grayscale, contrast 0.35, brightness 1.55, opacity 0.35) to silver over the first 60% of 1200 ms, then colour floods outward from the subject, on the one ease-out. It applies to snapshots, newly entered hexes, new journal entries and the level number. On the map the developing edge breaks into a dither of board pixels, never a soft fade. While waiting for the server, the print breathes between latent and a lighter silver over 2400 ms.
 
-### Place stamp
-180 × 92: a tile outline in stamp ink (solid outside, dashed inside), with the place in Jersey 28 caps and the area code and date in `tag`. A Local's card is stamped with the real place you met it. An undocumented hex stamps "Uncharted · No story yet" in `magic.shade`. Stamps never rotate: rotated pixel art breaks the grid.
+### Motion
+One grammar: 200 ms quick (presses, swaps), 400 ms base (rise, settle), 1200 ms develop, all on `cubic-bezier(0.2, 0.8, 0.2, 1)` (an ease-in only for leaving). Chrome never bounces; only the Locals do (their popout, idle and happy clips). Reduce motion: loops stop on their first frame, one-shots jump to their end state, and the pop-out becomes a 200 ms scale from 0.9 to 1.
 
-### HUD bar
-Full-width paper bar, 84 dp plus a 24 dp gesture inset, with an ink top rim, a plum shadow above it and a dashed seam 6 dp below the top. Three slots: 56 dp icon keys with `tag` labels at the edges, and the raised tile key in the centre. Exactly one key glows (sparkles) when it is the thing to press next, e.g. AR after "Something stirs here".
+## Do's and Don'ts
 
-### Profile header
-On paper under the status bar: the level gem on the left, the title banner and the XP bar to its right, with a plum shadow over the map. 120 dp tall including the status bar.
+### Do:
+- **Do** keep one primary per screen: the ink pill, or the 88 dp disc on the map.
+- **Do** pair every use of safelight amber with ink.
+- **Do** read tiers by name plus drawn triangles; keep tier colour inside the art.
+- **Do** set every numeral in Atkinson Hyperlegible Mono with tabular figures, and right-align each row's measure.
+- **Do** reveal anything newly found with the develop (latent, silver, colour), with the dithered pixel edge on the map.
+- **Do** make every target at least 48 dp, and honour reduce motion.
+- **Do** show depth with the inked sheet edge, the cross-hatched band offset 8 dp, and hatched pressed states.
+- **Do** step the grid back (grid-quiet) on reading pages, and keep sheets, prints and cards plain paper.
 
-## Don't
-- No blur, gradients for shading, glassy highlights, drop-shadow blur or grey.
-- No rounded corners, and no rotation or non-integer scaling of pixel art.
-- No camera, shutter or photo affordances (P2).
-- No banner or badge that marks demo or fixture mode (C2).
-- Don't add a hue: extend a ramp in `style.json` first, saturated and warm.
+### Don't:
+- **Don't** add a camera, shutter or photo affordance anywhere (P2); Interact grabs the AR view in place.
+- **Don't** add a banner, badge or marker for a fallback (C2); fallbacks log, the UI stays minimal.
+- **Don't** set amber as text on paper, or use the grid ink as an accent.
+- **Don't** use `ink-soft` for anything but disabled labels and "not yet" outlines; never fade secondary text.
+- **Don't** use a blurred shadow, glow bloom or plain opacity fade for a reveal.
+- **Don't** apply the ink waver to text.
+- **Don't** bounce chrome; only the Locals bounce.
+- **Don't** box what space can divide.
+
+## Known issues and follow-ups
+- **motion.md conflict.** `design/motion.md` (#40) gives the find flow's timings, which stand, but its look predates this system: the pixel-dissolve veil, plum and magic colours, leather photo corners, yellow "action" names and v1 kit asset names. Where it conflicts, this file wins. Follow-up: rewrite motion.md's look in this system's terms (the develop, amber, hatching).
+- **Finish review.** The finish reviewer ran 3 rounds (recapture, fix, fix). After the last verdict the map's speech-bubble placement was fixed but not re-reviewed.
+- **Map extent.** The bare graph paper beyond the demo board is the board's real extent, kept on purpose.
+- **Open, not mocked:** the product name (the splash title is live text) and the night scheme (tokens only).
