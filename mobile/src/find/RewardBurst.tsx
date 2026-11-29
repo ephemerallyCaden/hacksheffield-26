@@ -51,6 +51,8 @@ type Props = {
   origin?: Point;
   /** After the last landing: the seam for #69's reveal steps (a level-up, "+1 role", a new title). */
   onDone?: () => void;
+  /** The level and title those reveal steps have shown (#69): the HUD ends on them, not on the player's before the find. */
+  revealed?: { level: number | undefined; title: string | undefined };
 };
 
 /**
@@ -59,7 +61,7 @@ type Props = {
  * rising blip and a light tick. With reduce motion nothing flies: the HUD counts up, with one blip. It never holds up
  * the find: it takes no touches, and a missing saved profile only means Waypoints count from 0 (logged).
  */
-export function RewardBurst({ local, origin, onDone }: Props) {
+export function RewardBurst({ local, origin, onDone, revealed }: Props) {
   const { width, height } = useWindowDimensions();
   const reduce = !useMotion().loops;
   const xpGained = local.xpGained ?? 0;
@@ -117,7 +119,12 @@ export function RewardBurst({ local, origin, onDone }: Props) {
   if (!start) return null;
   const landed = landedBy(plan, now);
   const hud = hudModel(
-    { xp: (start.xp ?? 0) + landed.xp, level: start.level, title: start.title, waypoints: (start.waypoints ?? 0) + landed.waypoints },
+    {
+      xp: (start.xp ?? 0) + landed.xp,
+      level: revealed?.level ?? start.level,
+      title: revealed?.title ?? start.title,
+      waypoints: (start.waypoints ?? 0) + landed.waypoints,
+    },
     levelThresholds,
   );
   const onHud = ({ nativeEvent: { layout: box } }: LayoutChangeEvent) =>
