@@ -15,7 +15,7 @@ import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { useWorn } from "../character/useWorn";
 import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
-import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { boardBounds, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { defaultZoom, pinchZoom, zoomAbout } from "../map/camera";
 import { mapSession as session } from "../map/current";
@@ -83,6 +83,7 @@ const STEP_MS = 2000;
 
 /** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
 const BOARD_CELLS = board.hexes.map((hex) => hex.h3);
+const BOARD_BOUNDS = boardBounds(board);
 const HEXES = new Map(board.hexes.map((hex) => [hex.h3, hex]));
 
 /** Each district with the board point its label stands on; a district with no board cells gets no label. */
@@ -184,7 +185,7 @@ export function MapScreen({ navigate }: Props) {
     void cachedHints(API.store).then((cached) => {
       if (cached && lastHints === NO_HINTS) show(cached);
     });
-    void loadHints(API, DEMO_BOUNDS).then(show);
+    void loadHints(API, BOARD_BOUNDS).then(show);
   }, [attempt]);
 
   // The HUD shows the profile saved on the phone at once, then the server's when it answers, so it stays up with no

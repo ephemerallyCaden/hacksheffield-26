@@ -92,7 +92,7 @@
     },
     {
       "speciesId": "cat",
-      "name": "Mochi",
+      "name": "Pibbles",
       "tier": "rare",
       "timesMet": 1
     },
@@ -313,6 +313,110 @@
     },
     {
       "h3": "8719423b2ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "87195da49ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "87195da48ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "87195da4cffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871952d6effffff",
+      "finds": 2
+    },
+    {
+      "h3": "871952d63ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871952d6affffff",
+      "finds": 3
+    },
+    {
+      "h3": "871952d68ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871952d41ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719586b4ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719586b0ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719586b3ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "87195ab69ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "87195879affffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719429a8ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719429aeffffff",
+      "finds": 2
+    },
+    {
+      "h3": "8719429adffffff",
+      "finds": 1
+    },
+    {
+      "h3": "8719429a1ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871942985ffffff",
+      "finds": 2
+    },
+    {
+      "h3": "871976bb6ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871976bb2ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871976bb4ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871976bb5ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "8719768cdffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871fb4662ffffff",
+      "finds": 1
+    },
+    {
+      "h3": "871fb4675ffffff",
+      "finds": 3
+    },
+    {
+      "h3": "871fb475bffffff",
       "finds": 1
     }
   ]

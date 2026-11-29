@@ -1,5 +1,5 @@
-import { isReady, type ReadyPrint } from "../find/reconnect";
-import type { Card } from "../queue/queue";
+import { isReady, type ReadyPrint, type Reconnect } from "../find/reconnect";
+import type { Card, FlushOutcome, SnapshotQueue } from "../queue/queue";
 
 /**
  * A snapshot still on the phone, as the journal shows it (#60): undeveloped or ready to develop (#443) with "Develop
@@ -50,4 +50,31 @@ function savedPrint(card: SavedCard): SavedPrint {
 export function collectionCards(cards: Card[]): CollectionCards {
   const saved = cards.filter(isSaved).map(savedPrint);
   return { undevelopedCount: saved.filter((print) => print.developNow).length, saved };
+}
+
+/** What Develop now tells the player in the kit's snackbar when the flush didn't get through (#464). */
+export type DevelopNowNotice = { title: string; detail: string };
+
+const NOTICES: Record<Exclude<FlushOutcome, "done">, DevelopNowNotice> = {
+  offline: { title: "Can’t reach the server", detail: "Your snapshots are saved and develop back on the grid." },
+  rejected: { title: "The server refused the upload", detail: "Your snapshots are saved. Restart the app to try again." },
+};
+
+/**
+ * The journal's Develop now: a ready print opens its develop step (#443); one still waiting for the server flushes the
+ * queue at once (#60), and resolves with the snackbar to show when that flush couldn't reach the server or a 401 has
+ * stopped the queue.
+ */
+export async function developNow(
+  print: SavedPrint,
+  deps: { queue: Pick<SnapshotQueue, "flush">; reconnect: Pick<Reconnect, "develop"> },
+): Promise<DevelopNowNotice | undefined> {
+  if (print.ready) {
+    deps.reconnect.develop(print.clientId);
+    return undefined;
+  }
+  const outcome = await deps.queue.flush();
+  if (outcome === "done") return undefined;
+  console.warn(`journal: Develop now's flush ended ${outcome}; showing "${NOTICES[outcome].title}"`);
+  return NOTICES[outcome];
 }

@@ -26,7 +26,7 @@ import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import { PixelInk } from "../render/PixelInk";
 import { idColour, POST_DEFAULTS } from "../render/post";
-import { useReleaseOnUnmount } from "../render/release";
+import { useReleaseOnUnmount, useReleaseReplaced } from "../render/release";
 import type { Atlas as TileAtlas, Board } from "./board";
 import { drawIds, type IdDraw, type Sprite } from "./draw";
 import { fogField } from "./fog";
@@ -292,7 +292,7 @@ function useIdLayer(
     return recorder.finishRecordingAsPicture();
   }, [board, tiles, layers, plan, figures, angles]);
   const { zoom, offset, size } = camera;
-  return useMemo(() => {
+  const onScreen = useMemo(() => {
     if (!world) return null;
     const recorder = Skia.PictureRecorder();
     const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, size.width, size.height));
@@ -301,6 +301,9 @@ function useIdLayer(
     canvas.drawPicture(world);
     return recorder.finishRecordingAsPicture();
   }, [world, zoom, offset.x, offset.y, size.width, size.height]);
+  // Both are made again at every tick of the wind, for the swaying trees' IDs (#403).
+  useReleaseReplaced(world, onScreen);
+  return onScreen;
 }
 
 /** Whether the phone asks for reduced motion, kept up to date. */
@@ -361,10 +364,10 @@ function useFog(
     data.forEach((fogged, i) => (pixels[i * 4 + 3] = fogged));
     return Skia.Image.MakeImage({ width, height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul }, Skia.Data.fromBytes(pixels), width * 4);
   }, [revealed, scale]);
-  useReleaseOnUnmount(cleared);
+  useReleaseReplaced(cleared);
   const marks = useMemo(() => [...layers.behind, ...layers.front].filter((sprite) => MARK_FRAMES.has(sprite.rect)), [layers]);
   const { zoom, offset, size } = camera;
-  return useMemo(() => {
+  const fog = useMemo(() => {
     if (!cleared || !streets) return null;
     const bounds = Skia.XYWHRect(0, 0, size.width, size.height);
     const onBoard = (canvas: SkCanvas) => {
@@ -397,6 +400,8 @@ function useFog(
     roads.drawImage(streets, 0, 0);
     return { mask, streets: road.finishRecordingAsPicture() };
   }, [cleared, streets, tiles, figures, marks, scale, zoom, offset.x, offset.y, size.width, size.height]);
+  useReleaseReplaced(fog?.mask, fog?.streets);
+  return fog;
 }
 
 /**
@@ -437,7 +442,7 @@ export function MapBoard({ tiles, figure, layers: drawn, player, worn, walker, r
   );
   const ids = useIdLayer({ tiles, ids: tileIds }, layers, figures, settled, { zoom, offset, size }, { time, still });
   // The map's own images and pictures go when it does (#369), so AR has the memory.
-  useReleaseOnUnmount(streetImage, tileIds, ids, fog?.mask, fog?.streets);
+  useReleaseOnUnmount(streetImage, tileIds);
   return (
     <Canvas style={style} accessibilityLabel="Map of the demo area">
       <Fill color={background} />

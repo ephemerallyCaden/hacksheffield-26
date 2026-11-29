@@ -3,7 +3,9 @@ import demoLayers from "../../../fixtures/map-layers/demo.v1.json";
 import { MapLayers } from "../../../contracts/map-layers";
 import type { ApiClient } from "../api/client";
 import type { KeyValueStore } from "../identity";
-import { DEMO_BOUNDS } from "./board";
+import { cellToLatLng } from "h3-js";
+import boardJson from "../../assets/map/demo-board.json";
+import { boardBounds, DEMO_BOUNDS, type Board, type Bounds } from "./board";
 import { loadHints } from "./hints";
 
 const BASE = "http://127.0.0.1:3000";
@@ -85,5 +87,48 @@ describe("loadHints", () => {
     expect(settled).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
     expect(settled).toEqual(LAYERS);
+  });
+
+  const WIDE: Bounds = [-1.55, 53.36, -1.4, 53.4]; // about 10 km east to west
+  const ANSWERS = [
+    { hints: ["891a1110003ffff"], deadZones: [] },
+    { hints: [], deadZones: ["891a1110007ffff"] },
+  ];
+  const bboxOf = (call: unknown[]): Bounds => String(call[0]).split("bbox=")[1].split(",").map(Number) as Bounds;
+
+  test("The bbox the map requests for the shipped board contains every board hex centre", () => {
+    const board = boardJson as unknown as Board;
+    const [w, s, e, n] = boardBounds(board);
+    for (const hex of board.hexes) {
+      const [lat, lng] = cellToLatLng(hex.h3);
+      expect(lng).toBeGreaterThanOrEqual(w);
+      expect(lng).toBeLessThanOrEqual(e);
+      expect(lat).toBeGreaterThanOrEqual(s);
+      expect(lat).toBeLessThanOrEqual(n);
+    }
+  });
+
+  test("A board wider than 5 km is requested in several bboxes of at most 5 km that cover it, and the answers are merged", async () => {
+    let call = 0;
+    const { client, fetch } = clientWith(memoryStore(), async () => Response.json(ANSWERS[Math.min(call++, 1)]));
+    const merged = await loadHints(client, WIDE);
+
+    expect(fetch.mock.calls.length).toBeGreaterThan(1);
+    const boxes = fetch.mock.calls.map(bboxOf);
+    const kmEast = (b: Bounds) => (b[2] - b[0]) * 111.32 * Math.cos((53.38 * Math.PI) / 180);
+    for (const b of boxes) expect(kmEast(b)).toBeLessThanOrEqual(5);
+    expect(Math.min(...boxes.map((b) => b[0]))).toBeLessThanOrEqual(WIDE[0]);
+    expect(Math.max(...boxes.map((b) => b[2]))).toBeGreaterThanOrEqual(WIDE[2]);
+    expect(merged.hints).toContain("891a1110003ffff");
+    expect(merged.deadZones).toContain("891a1110007ffff");
+  });
+
+  test("The hints cached for no signal cover the merged set from every request", async () => {
+    const store = memoryStore();
+    let call = 0;
+    await loadHints(clientWith(store, async () => Response.json(ANSWERS[Math.min(call++, 1)])).client, WIDE);
+    const cached = await loadHints(clientWith(store, offline).client, WIDE);
+    expect(cached.hints).toContain("891a1110003ffff");
+    expect(cached.deadZones).toContain("891a1110007ffff");
   });
 });

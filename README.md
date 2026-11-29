@@ -50,8 +50,8 @@ Every agent session behind this project was recorded with [Entire](https://githu
 
 - **Where the sessions are:** checkpoints are stored as git refs (`refs/entire/checkpoints/*`) in the private repo `ephemerallyCaden/hacksheffield-26-sessions`, not in this public repo, because transcripts contain tool output and local paths. Judges get **Read** access: tell us your GitHub account.
 - **How they link to the code:** each agent commit carries an `Entire-Checkpoint: <id>` trailer. PRs merge with a merge commit, never a squash (the repo doesn't allow squash merges), so the trailers stay on `main`. Each factory PR lists its checkpoints as `entire checkpoint explain <id>` links.
-- **The stock judge path:** with Read access, `entire judge add https://github.com/ephemerallyCaden/hacksheffield-26` works as it is. The committed `.entire/settings.json` names the sessions repo, so Brain fetches the checkpoints with your credentials. It finds every checkpoint whose trailer is on a commit in `main`.
-- **Every checkpoint, trailer or not:**
+- **The stock judge path:** with Read access, `entire judge add https://github.com/ephemerallyCaden/hacksheffield-26` works as it is. The committed `.entire/settings.json` names the sessions repo, so Brain fetches the checkpoints with your credentials. It finds every checkpoint whose trailer is on a commit in `main`. **On our repo it undercounts:** our dry run (#260) found only 2 sessions this way, against 38 with the commands below, likely because `main` has over 950 commits. Please use the commands below.
+- **Every checkpoint, trailer or not (recommended):**
   ```sh
   entire judge add https://github.com/ephemerallyCaden/hacksheffield-26 --dir subs --build=false
   git -C subs/ephemerallyCaden_hacksheffield-26 fetch https://github.com/ephemerallyCaden/hacksheffield-26-sessions.git 'refs/entire/checkpoints/*:refs/entire/checkpoints/*'
@@ -66,7 +66,7 @@ Every agent session behind this project was recorded with [Entire](https://githu
   - Graph as every agent's first step in finding code;
   - Brain briefs, recall and saved decisions;
   - the `entire-why` skill (`.claude/skills/entire-why/`);
-  - an entire.com mirror for Trails reviews.
+  - an entire.com mirror with Trails reviews of three key PRs: the phase-1 contracts ([trail 218](https://entire.com/gh/ephemerallycaden/-/trails/218), PR #86), hex rarity from open data ([trail 219](https://entire.com/gh/ephemerallycaden/-/trails/219), PR #154) and the Local's line about the real place ([trail 220](https://entire.com/gh/ephemerallycaden/-/trails/220), PR #188).
 
   The details are in [`docs/entire-log.md`](docs/entire-log.md), [`docs/entire.md`](docs/entire.md) and [`docs/entire-features.md`](docs/entire-features.md).
 
