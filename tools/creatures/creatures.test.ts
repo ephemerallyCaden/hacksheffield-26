@@ -1050,6 +1050,7 @@ export default function build({ THREE, kit }) {
 // A creature with two clips on named part groups: a looping bob and a one-shot squash.
 const HOPPER = `
 export const meta = { id: "hopper", name: "Hopper", object: "a test hopper", family: "oddity", notes: "" };
+export const sprites = { clips: ["bob", "squash"] };
 export const clips = {
   bob: {
     fps: 8,
@@ -1619,6 +1620,7 @@ export default function build({ THREE, kit }) {
 // A creature on legs, with knees: leg-* at the hips and shin-* below them, reaching the ground.
 const LEGGED = `
 export const meta = { id: "legged", name: "Legged", object: "a test walker", family: "oddity", notes: "" };
+export const sprites = { clips: ["walk"] };
 export const clips = {
   walk: { frames: 4, loop: true, tracks: { "shin-l": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0.6, 0, 0] }, { at: 1, rotation: [0, 0, 0] }] } },
 };
@@ -1661,13 +1663,14 @@ const JUMPER = withClips("jumper", `{ idle: { frames: 10, loop: true, jumps: [[0
 const SHORT_REACT = withClips("short-react", `{ react: { frames: 6, loop: false, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 0.9 }, { at: 1, squash: 1 }] } } }`);
 
 // Clips for per-clip sprite framing: a gentle idle and run, and a cheer with a big jump.
-const CHEERFUL = withClips(
+const CHEERFUL = rigged(
   "cheerful",
-  `{
+  `export const sprites = { clips: ["idle", "run", "cheer"] };
+export const clips = {
   idle: { frames: 4, loop: true, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.04 }, { at: 1, squash: 1 }] } },
   run: { frames: 4, loop: true, tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.01, 0] }, { at: 1, position: [0, 0, 0] }] } },
   cheer: { frames: 6, loop: false, jumps: [[0.1, 0.9]], tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.2, 0] }, { at: 1, position: [0, 0, 0] }] } },
-}`,
+};`,
 );
 
 type Channel = { node: string; path: string; times: number[]; values: number[][] };
@@ -1728,6 +1731,19 @@ export default function build({ THREE, kit }) {
   return root;
 }
 `;
+
+// Sprite clips: a rigged module that overrides only idle and adds a sprite-only wave, and one that picks two clips.
+const ONLY_IDLE = withClips(
+  "only-idle",
+  `{ idle: { frames: 4, loop: true, tracks: { body: [{ at: 0, squash: 1 }, { at: 0.5, squash: 1.04 }, { at: 1, squash: 1 }] } }, wave: { frames: 2, loop: true, tracks: { "arm-l": [{ at: 0, rotation: [0, 0, 0] }, { at: 0.5, rotation: [0, 0, 0.5] }] } } }`,
+);
+const PICKY = rigged(
+  "picky",
+  `export const clips = { run: { frames: 4, loop: true, tracks: { body: [{ at: 0, position: [0, 0, 0] }, { at: 0.5, position: [0, 0.01, 0] }, { at: 1, position: [0, 0, 0] }] } } };
+export const sprites = { clips: ["run", "react"] };`,
+);
+// The textured rig's sprites, popout only: its first frame has the body at scale 0.
+const HIDDEN_START = TEXTURED_RIG.replace("export default", 'export const sprites = { clips: ["popout"] };\nexport default');
 
 describe("creature rigs and animation (#118)", () => {
   it(
@@ -1938,6 +1954,35 @@ describe("creature rigs and animation (#118)", () => {
       const textured = doc.getRoot().listMaterials().filter((material) => material.getBaseColorTexture());
       expect(textured.map((material) => material.getName()).sort()).toEqual(["orange+specks", "orange-light+specks", "orange-shade+specks"]);
       expect(doc.getRoot().listTextures()).toHaveLength(3);
+    },
+    SLOW,
+  );
+
+  it(
+    "sprites: a rigged creature's sheet has the four library clips in order, its module's overrides in their place, then its other clips; export const sprites picks which clips, in its order",
+    () => {
+      const root = workspace({ "only-idle": ONLY_IDLE, picky: PICKY }, { ...STYLE, sprites: { directions: 1 } });
+      const run = npmRun(root, "creatures:sprites", "only-idle", "picky");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = (id: string): SpriteSheet => JSON.parse(readFileSync(out(root, `${id}-sprites.json`), "utf8"));
+      expect(Object.keys(sheet("only-idle").clips)).toEqual(["idle", "popout", "happy", "react", "wave"]);
+      expect(sheet("only-idle").clips.idle.frames[0]).toHaveLength(4);
+      expect(Object.keys(sheet("picky").clips)).toEqual(["run", "react"]);
+    },
+    SLOW,
+  );
+
+  it(
+    "sprites: a textured rigged creature's popout starts at scale 0 as an empty frame, then shows",
+    () => {
+      const root = workspace({ "textured-rig": HIDDEN_START }, { ...TEXTURE_STYLE, sprites: { directions: 1 } });
+      const run = npmRun(root, "creatures:sprites", "textured-rig");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = decodePng(new Uint8Array(readFileSync(out(root, "textured-rig-sprites.png"))));
+      const meta: SpriteSheet = JSON.parse(readFileSync(out(root, "textured-rig-sprites.json"), "utf8"));
+      const frames = meta.clips.popout.frames[0];
+      expect(crop(sheet, frames[0]).alpha.some(Boolean)).toBe(false);
+      expect(crop(sheet, frames.at(-1)!).alpha.some(Boolean)).toBe(true);
     },
     SLOW,
   );
