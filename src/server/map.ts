@@ -1,5 +1,5 @@
 import "server-only";
-import { cellToLatLng, greatCircleDistance, gridDisk, gridDistance, polygonToCells } from "h3-js";
+import { cellToLatLng, greatCircleDistance, gridDisk, gridRing, polygonToCells } from "h3-js";
 import { MapLayers } from "../../contracts/map-layers";
 import { getHexInfo, type HexInfoOptions } from "@/server/hexes";
 
@@ -7,6 +7,7 @@ const HEX_RESOLUTION = 9;
 const MAX_BBOX_KM = 5;
 const HINT_SEED = 57;
 const HINT_RADIUS = 1;
+const HINT_OFFSET = 2;
 
 type Bbox = { w: number; s: number; e: number; n: number };
 
@@ -43,12 +44,12 @@ function seededHash(text: string): number {
   return hash;
 }
 
-/** An offset disk: a disk around a cell 1–2 rings from the gem, never centred on it. */
-function hintDisk(gem: string, bbox: Bbox): string[] {
-  const candidates = gridDisk(gem, 2)
-    .filter((cell) => cell !== gem && gridDistance(cell, gem) >= 1 && inside(cell, bbox))
-    .sort();
-  if (candidates.length === 0) return [];
+/**
+ * An offset disk around a cell 2 rings from the gem, so the gem is never in it. It depends only on the gem,
+ * never on the bbox it is read through.
+ */
+function hintDisk(gem: string): string[] {
+  const candidates = gridRing(gem, HINT_OFFSET).sort();
   const centre = candidates[seededHash(gem) % candidates.length];
   return gridDisk(centre, HINT_RADIUS);
 }
@@ -70,10 +71,13 @@ export async function handleGetMap(request: Request, options: HexInfoOptions = {
   const cells = polygonToCells(ring, HEX_RESOLUTION);
   const hexes = await Promise.all(cells.map((cell) => getHexInfo(cell, options)));
 
-  const gems = new Set(hexes.filter((hex) => hex.gem).map((hex) => hex.h3));
+  // Any gem whose hint disk can reach into the bbox, including gems just outside it.
+  const reach = new Set(cells.flatMap((cell) => gridDisk(cell, HINT_OFFSET + HINT_RADIUS)));
+  const nearby = await Promise.all([...reach].map((cell) => getHexInfo(cell, options)));
+  const gems = new Set(nearby.filter((hex) => hex.gem).map((hex) => hex.h3));
   const hints = new Set<string>();
   for (const gem of [...gems].sort()) {
-    for (const cell of hintDisk(gem, bbox)) {
+    for (const cell of hintDisk(gem)) {
       if (!gems.has(cell) && inside(cell, bbox)) hints.add(cell);
     }
   }

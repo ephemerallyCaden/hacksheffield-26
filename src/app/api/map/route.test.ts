@@ -64,12 +64,44 @@ describe("GET /api/map", () => {
     const layers = MapLayers.parse(JSON.parse(body));
     const hints = new Set(layers.hints);
     for (const gem of GEMS) {
+      expect(layers.hints.filter((hint) => gridDistance(hint, gem) <= 1)).toEqual([]);
       const near = layers.hints.filter((hint) => gridDistance(hint, gem) <= 4);
       expect(near.length).toBeGreaterThan(0);
       for (const k of [1, 2, 3, 4]) {
         const centredOnGem = gridDisk(gem, k).filter((cell) => cell !== gem);
         const isCentredDisk = centredOnGem.every((cell) => hints.has(cell)) && near.every((cell) => gridDistance(cell, gem) <= k);
         expect(isCentredDisk).toBe(false);
+      }
+    }
+  });
+
+  test("A gem's hint cells are the same whatever bbox they are read through, so a small bbox can't single out a gem", async () => {
+    const EPS = 1e-6;
+    const around = (cells: string[], pad: number) => {
+      const points = cells.map((cell) => cellToLatLng(cell));
+      return {
+        w: Math.min(...points.map(([, lng]) => lng)) - pad,
+        s: Math.min(...points.map(([lat]) => lat)) - pad,
+        e: Math.max(...points.map(([, lng]) => lng)) + pad,
+        n: Math.max(...points.map(([lat]) => lat)) + pad,
+      };
+    };
+    const fetchHints = async (box: { w: number; s: number; e: number; n: number }) => {
+      const res = await handleGetMap(new Request(mapUrl([box.w, box.s, box.e, box.n].join(","))), OPTIONS);
+      expect(res.status).toBe(200);
+      return MapLayers.parse(await res.json()).hints;
+    };
+    const within = (cell: string, box: { w: number; s: number; e: number; n: number }) => {
+      const [lat, lng] = cellToLatLng(cell);
+      return lng >= box.w && lng <= box.e && lat >= box.s && lat <= box.n;
+    };
+
+    for (const gem of GEMS) {
+      const wide = await fetchHints(around([gem], 0.02));
+      for (const neighbour of gridDisk(gem, 1).filter((cell) => cell !== gem)) {
+        const tiny = around([gem, neighbour], EPS);
+        const seen = await fetchHints(tiny);
+        expect(new Set(seen), `${gem} via ${neighbour}`).toEqual(new Set(wide.filter((cell) => within(cell, tiny))));
       }
     }
   });
