@@ -161,38 +161,50 @@ function terrace(THREE, kit, { x, z, height }) {
 const TERRACE_CAP = 0.004;
 
 /**
- * The landmark church: a cream nave under a terracotta hat roof with tall window slots, and a chunky west tower with
- * a terracotta band, belfry slots, a cornice and a tall, flared terracotta spire.
+ * The landmark, Sheffield Cathedral: a stone Gothic nave under a slate hat roof, buttressed along its side, with tall
+ * arched window slots, and a strong west tower with a rose window, corner pinnacles and a short slate spire.
  */
 function church(THREE, kit) {
   const group = new THREE.Group();
-  const nave = { width: 0.1, depth: 0.06, height: 0.08 };
-  const hall = new THREE.Group().add(place(kit.box(nave.width, nave.height, nave.depth, "render"), 0, nave.height / 2, 0));
-  hall.add(hat(THREE, kit, { ...nave, roofing: "terracotta", overhang: 0.012, rise: 0.034 }));
-  for (const x of [-0.022, 0.022]) hall.add(slot(THREE, kit, { w: 0.009, h: 0.026, y: 0.034, along: x, wall: nave.depth / 2 + 0.0008 }));
-  group.add(place(hall, 0.035, 0, -0.012));
+  const nave = { width: 0.13, depth: 0.07, height: 0.085 };
+  const hall = new THREE.Group().add(place(kit.box(nave.width, nave.height, nave.depth, "town"), 0, nave.height / 2, 0));
+  hall.add(hat(THREE, kit, { ...nave, roofing: "slate", overhang: 0.01, rise: 0.04 }));
+  for (const x of [-0.045, -0.015, 0.015, 0.045]) {
+    hall.add(slot(THREE, kit, { w: 0.009, h: 0.03, y: 0.036, along: x, wall: nave.depth / 2 + 0.0008 }));
+    hall.add(place(kit.box(0.008, 0.07, 0.012, "town"), x + 0.015, 0.035, nave.depth / 2 + 0.006));
+  }
+  group.add(place(hall, 0.045, 0, -0.012));
 
-  const [side, tall, tx, tz] = [0.05, 0.16, -0.05, 0.004];
+  const [side, tall, tx, tz] = [0.058, 0.175, -0.05, 0.004];
   const tower = new THREE.Group();
-  tower.add(place(kit.box(side, tall, side, "render"), tx, tall / 2, tz));
-  tower.add(place(kit.box(side + 0.012, 0.01, side + 0.012, "terracotta"), tx, tall + 0.005, tz));
-  tower.add(place(kit.box(side + 0.006, 0.007, side + 0.006, "terracotta"), tx, 0.098, tz));
+  tower.add(place(kit.box(side, tall, side, "town"), tx, tall / 2, tz));
+  tower.add(place(kit.box(side + 0.01, 0.009, side + 0.01, "slate"), tx, tall + 0.0045, tz));
+  tower.add(place(kit.box(side + 0.005, 0.006, side + 0.005, "town"), tx, 0.105, tz));
+  for (const [dx, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+    const pinnacle = stack(THREE, kit, [
+      { y: tall + 0.009, x: 0.007, z: 0.007 },
+      { y: tall + 0.03, x: 0.004, z: 0.004 },
+      { y: tall + 0.048, x: 0, z: 0 },
+    ], "town");
+    tower.add(place(pinnacle, tx + (dx * side) / 2, 0, tz + (dz * side) / 2));
+  }
   const spire = stack(THREE, kit, [
-    { y: tall + 0.01, x: side / 2 + 0.008, z: side / 2 + 0.008 },
-    { y: tall + 0.04, x: side * 0.27, z: side * 0.27 },
-    { y: tall + 0.12, x: 0, z: 0 },
-  ], "terracotta");
+    { y: tall + 0.009, x: side * 0.34, z: side * 0.34 },
+    { y: tall + 0.075, x: 0, z: 0 },
+  ], "slate");
   spire.name = "roof";
   tower.add(place(spire, tx, 0, tz));
   const face = tz + side / 2 + 0.0008;
-  tower.add(slot(THREE, kit, { w: 0.014, h: 0.026, y: 0.013, along: tx, wall: face }));
-  tower.add(slot(THREE, kit, { w: 0.008, h: 0.014, y: 0.07, along: tx, wall: face }));
-  for (const along of [-0.009, 0.009]) tower.add(slot(THREE, kit, { w: 0.007, h: 0.022, y: tall - 0.024, along: tx + along, wall: face }));
-  tower.add(slot(THREE, kit, { w: 0.007, h: 0.022, y: tall - 0.024, along: tz, wall: tx - side / 2 - 0.0008, axis: "x" }));
+  const rose = kit.cylinder(0.012, 0.012, 0.002, "window", { segments: 10 });
+  rose.rotation.x = Math.PI / 2;
+  tower.add(place(rose, tx, 0.075, face));
+  tower.add(slot(THREE, kit, { w: 0.016, h: 0.032, y: 0.016, along: tx, wall: face }));
+  for (const along of [-0.011, 0.011]) tower.add(slot(THREE, kit, { w: 0.008, h: 0.026, y: tall - 0.03, along: tx + along, wall: face }));
+  tower.add(slot(THREE, kit, { w: 0.008, h: 0.026, y: tall - 0.03, along: tz, wall: tx - side / 2 - 0.0008, axis: "x" }));
   group.add(tower);
+  group.scale.setScalar(1.3);
   return group;
 }
-
 
 /** A round garden tree, `size` its crown's radius: a short trunk under two or three canopy balls. */
 export function tree(THREE, kit, size) {
@@ -488,12 +500,19 @@ export default function build({ THREE, kit, tile }) {
   if (centre?.kind === "tree") add(tree(THREE, kit, 0.04), centre.at);
   for (const { at, ...size } of terraces) add(terrace(THREE, kit, size), at, { tone: WALL_TONE });
   if (landmark) add(church(THREE, kit), landmark.at, { turn: landmark.turn, tone: WALL_TONE });
-  for (const { at, level, storeys, turn: given, width, roof, shape, form } of houses) {
+  // The cathedral stands clear: no house, tree or bush of the plan on its footprint, a capsule along its nave and tower.
+  const clear = ({ at: [x, z] }) => {
+    if (!landmark) return true;
+    const [cx, cz, t] = [landmark.at[0], landmark.at[1], landmark.turn];
+    const along = Math.max(-0.1, Math.min(0.14, (x - cx) * Math.cos(t) - (z - cz) * Math.sin(t)));
+    return Math.hypot(x - (cx + along * Math.cos(t)), z - (cz - along * Math.sin(t))) >= 0.075;
+  };
+  for (const { at, level, storeys, turn: given, width, roof, shape, form } of houses.filter(clear)) {
     const turn = given ?? 0.2 + kit.random() * 0.2;
     add(house(THREE, kit, { storeys, width, roof, shape, form }), at, { y: level === undefined ? 0 : tops[level], turn, tone: WALL_TONE });
   }
   for (const { from, to } of hedges) add(hedge(THREE, kit, from, to), [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
-  for (const { at, size } of trees) add(tree(THREE, kit, size), at);
-  for (const { at, colour, size } of bushes) add(bush(THREE, kit, colour, size), at);
+  for (const { at, size } of trees.filter(clear)) add(tree(THREE, kit, size), at);
+  for (const { at, colour, size } of bushes.filter(clear)) add(bush(THREE, kit, colour, size), at);
   return root;
 }
