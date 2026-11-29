@@ -53,3 +53,8 @@ Text of English Wikipedia articles: CC BY-SA 4.0, © Wikipedia contributors.
 | [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono), by the Braille Institute of America with Applied Design Works | every figure (Medium) | SIL Open Font License 1.1, `mobile/assets/fonts/AtkinsonHyperlegibleMono-OFL.txt`. Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors |
 
 The files are static instances cut from the variable fonts in the Google Fonts repository; `design/ui/ATTRIBUTION.md` records how and their hashes.
+
+## Sound effects (`mobile/assets/sfx`, #288)
+| Sound | Used for | Licence and credit |
+|---|---|---|
+| `tick.wav`, `click.wav`, `thump.wav`, `squeak.wav`, `bump.wav`, `plink.wav` | the beats of a find: a "!" waking, Interact, the print resolving, the Local popping out and landing, and each badge or Waypoints token | Our own, synthesized by `tools/sfx/build.mjs` from sine waves and seeded noise, with no recordings or samples; MIT, like the rest of the repository |

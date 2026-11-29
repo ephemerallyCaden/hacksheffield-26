@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
 import mapPalette from "../../../design/map/map-style.json";
 import type { FindScreen } from "../api/finds";
+import { feel } from "../feel/device";
 
 type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 
@@ -16,12 +17,18 @@ type Props = {
 const { ink, ramps } = mapPalette;
 const paper = ramps.render.light;
 
-/** One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5). */
-function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
+/**
+ * One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5).
+ * A `plink` line (a badge or Waypoints token) plinks as it lands (#288).
+ */
+function Rise({ delay, plink, children }: { delay: number; plink?: boolean; children: React.ReactNode }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 400, delay, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
-  }, [delay, t]);
+    const easing = Easing.bezier(0.2, 0.8, 0.2, 1);
+    Animated.timing(t, { toValue: 1, duration: 400, delay, easing, useNativeDriver: true }).start(({ finished }) => {
+      if (finished && plink) feel.play("loot");
+    });
+  }, [delay, plink, t]);
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [24, 0] });
   return <Animated.View style={{ opacity: t, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
@@ -38,7 +45,7 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
       {open && (
         <View style={styles.card}>
           {local.loot.map((badge, i) => (
-            <Rise key={badge.id} delay={200 + i * 150}>
+            <Rise key={badge.id} delay={200 + i * 150} plink>
               <Text style={styles.line}>
                 <Text style={styles.tag}>New </Text>
                 {badge.name}
@@ -46,7 +53,7 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
             </Rise>
           ))}
           {local.waypoints !== undefined && local.waypoints > 0 && (
-            <Rise delay={200 + local.loot.length * 150}>
+            <Rise delay={200 + local.loot.length * 150} plink>
               <Text style={styles.line}>+{local.waypoints} Waypoints</Text>
             </Rise>
           )}

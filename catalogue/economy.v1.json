@@ -1,0 +1,72 @@
+{
+  "districts": [
+    { "h3": "8719420cbffffff", "name": "Weston Park and the Diamond", "shopId": "weston-park" },
+    { "h3": "8719420c9ffffff", "name": "The Cathedral", "shopId": "cathedral" }
+  ],
+  "cosmetics": [
+    {
+      "id": "weston-park-bobble-hat",
+      "name": "Weston Park Bobble Hat",
+      "slot": "hat",
+      "district": "8719420cbffffff",
+      "price": 15,
+      "sprite": "weston-park-bobble-hat"
+    },
+    {
+      "id": "pressed-fern-brooch",
+      "name": "Pressed Fern Brooch",
+      "slot": "accessory",
+      "district": "8719420cbffffff",
+      "price": 18,
+      "sprite": "pressed-fern-brooch"
+    },
+    {
+      "id": "curators-cap",
+      "name": "Curator's Cap",
+      "slot": "hat",
+      "district": "8719420cbffffff",
+      "price": 20,
+      "sprite": "curators-cap"
+    },
+    {
+      "id": "diamond-lab-coat",
+      "name": "Diamond Lab Coat",
+      "slot": "outfit",
+      "district": "8719420cbffffff",
+      "price": 25,
+      "sprite": "diamond-lab-coat"
+    },
+    {
+      "id": "bell-charm",
+      "name": "Bell Charm",
+      "slot": "accessory",
+      "district": "8719420c9ffffff",
+      "price": 15,
+      "sprite": "bell-charm"
+    },
+    {
+      "id": "kelham-flat-cap",
+      "name": "Kelham Flat Cap",
+      "slot": "hat",
+      "district": "8719420c9ffffff",
+      "price": 18,
+      "sprite": "kelham-flat-cap"
+    },
+    {
+      "id": "gargoyle-hood",
+      "name": "Gargoyle Hood",
+      "slot": "hat",
+      "district": "8719420c9ffffff",
+      "price": 20,
+      "sprite": "gargoyle-hood"
+    },
+    {
+      "id": "stained-glass-cape",
+      "name": "Stained-Glass Cape",
+      "slot": "outfit",
+      "district": "8719420c9ffffff",
+      "price": 25,
+      "sprite": "stained-glass-cape"
+    }
+  ]
+}

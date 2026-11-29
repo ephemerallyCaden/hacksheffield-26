@@ -19,6 +19,7 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
+import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { candidatesBySpecies, createMarkerTracker, hitTestPoint, screenBox, selectMarker, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
 import {
@@ -42,6 +43,7 @@ import {
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
+import { feel } from "../feel/device";
 import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
@@ -183,6 +185,7 @@ function MarkerAr({ navigate }: Props) {
   const [queue] = useState(createPlacementQueue);
   const [surface] = useState(createSurfaceWatch);
   const recent = useRef<ViroDetectionEvent[]>([]);
+  const boxes = useRef<MarkerBoxesHandle>(null);
   const touchStart = useRef<TouchPoint | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -252,6 +255,7 @@ function MarkerAr({ navigate }: Props) {
   const onDetection = useCallback(
     (event: ViroDetectionEvent) => {
       recent.current = [...recent.current.slice(1 - TAP_EVENTS), event];
+      boxes.current?.see(event);
       for (const candidate of queue.next(event, tracker.push(event))) void place(candidate);
     },
     [place, queue, tracker],
@@ -281,6 +285,7 @@ function MarkerAr({ navigate }: Props) {
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
     busy.current = true;
+    feel.play("interact");
     setMissed(false);
     await beforeInteract();
     const id = randomUUID();
@@ -314,6 +319,7 @@ function MarkerAr({ navigate }: Props) {
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
     if (developed.screen === "popout") {
+      feel.play("resolve");
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
     } else if (developed.screen === "miss") {
@@ -451,6 +457,7 @@ function MarkerAr({ navigate }: Props) {
           const now = wake.update(nearest !== null, Date.now());
           if (now !== shown) {
             shown = now;
+            if (now) feel.play("wake");
             const first = projected[0]?.projection;
             console.log(
               `AR-FIND interact ${now ? "awake" : "asleep"}: ${projected.length} "!", the first projects to ${JSON.stringify(first)} px; screen ${width}x${height} dp at ${ratio}x`,
@@ -533,6 +540,7 @@ function MarkerAr({ navigate }: Props) {
           onDetection={onDetection}
         />
       </View>
+      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} />
 
       <ArChrome
         markers={markers.length}

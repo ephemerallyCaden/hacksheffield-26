@@ -28,6 +28,7 @@ import { glidePose, positionAt, type Glide } from "../map/glide";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
+import { useShopHere } from "../shop/useShopHere";
 import { Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
@@ -238,6 +239,7 @@ export function MapScreen({ navigate }: Props) {
     () => nextGoal({ cell: at.cell, stirring, revealed, hints: layers.hints, districts: DEMO_DISTRICTS, board }),
     [at.cell, stirring, revealed, layers],
   );
+  const shopHere = useShopHere(API, at.cell);
   const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
   // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
   // doesn't shimmer as it runs.
@@ -390,6 +392,11 @@ export function MapScreen({ navigate }: Props) {
           <Chip label="Off-grid ready" icon="offlineReady" />
         </View>
       )}
+      {shopHere && (
+        <View style={[styles.shop, { top: insets.top + layout.hudHeight + space.xxl }]}>
+          <Pill variant="paper" label="Shop" onPress={() => navigate({ type: "openShop", h3: at.cell })} />
+        </View>
+      )}
 
       {chrome.sheet === "stirs" ? (
         <StirsSheet onOpenAr={openAr} onJournal={openJournal} onNotNow={() => session.answerStir()} notice={above} />
@@ -431,6 +438,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
   status: { margin: space.xl, marginTop: 96, textAlign: "center" },
   chip: { position: "absolute", right: layout.margin },
+  shop: { position: "absolute", left: layout.margin },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
   flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
