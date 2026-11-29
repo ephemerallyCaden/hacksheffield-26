@@ -205,6 +205,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
     { catalogue, marker: { label: request.marker }, env, placeFacts },
   );
   if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
+  if (existing) await db.query("delete from loot where find_id = $1", [findId]);
 
   const local = resolveLocal(outcome, catalogue);
   let result: FindResult;
