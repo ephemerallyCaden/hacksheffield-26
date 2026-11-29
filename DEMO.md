@@ -12,11 +12,11 @@ Hold up the phone on the map.
 ### Core demo (70 s)
 | Step | Do | The judges see | Say |
 |---|---|---|---|
-| 1 | Tap **Walk** | The adventurer walks from Weston Park and stops in the first hex it has never entered, at Bartolomé House. "Something stirs here" | "It's off *your* grid first: only a hex you've never entered wakes up." |
+| 1 | Tap **Walk** | The adventurer walks from the Diamond round Division Street, City Hall and the Peace Gardens, then east past the Town Hall and north to the Cathedral; the fog clears from four hexes it has never entered, and at the Cathedral "Something stirs here" | "It's off *your* grid first: only a hex you've never entered wakes up." |
 | 2 | Tap into AR and point at the table | "!" marks float over the traffic cone and the plant | "That's an object detector running on the phone, so it works with no signal." |
 | 3 | Point at the cone and press **Interact** | The snapshot develops and Conekin pops out of the cone with its badge | "This isn't a photo. It grabs the AR view, and the Local comes from what the phone's detector saw. No cloud AI, so it works with no signal." |
-| 4 | Tap **Journal** and read Conekin's line | *"Bartolomé House opened in 1881 as the Winter Street Hospital for Infectious Diseases."* | "Every Local says one true thing about where you found it, from facts we wrote from Wikipedia and sourced, never made up." |
-| 5 | Point at Conekin's stamp | The date, the OS grid reference and the place, Bartolomé House | "Every card is stamped with the real place you met it." |
+| 4 | Tap **Journal** and read Conekin's line | *"The oldest part of Sheffield Cathedral dates from about 1200; the newest was finished in 1966."* | "Every Local says one true thing about where you found it, from facts we wrote from Wikipedia and sourced, never made up." |
+| 5 | Point at Conekin's stamp | The date, the OS grid reference and the place, Sheffield Cathedral | "Every card is stamped with the real place you met it." |
 
 ### "Off the Grid", the other two ways (20 s)
 "Rarity isn't a spawn table. We scored every hex by how documented it is: photos, Wikipedia articles and named map features. The city centre, the Winter Garden and the Cathedral, is the most documented part of our board. **Chapel Heights**, half a kilometre west of Weston Park, has almost nothing, so a quarter of its Locals are legendary, and they tell you *'Nobody has written about this place yet.'* And if you're truly off the network, with no signal, your snapshot saves undeveloped and develops with a bonus tier when you're back online."
@@ -35,7 +35,7 @@ Hold up the phone on the map.
 ## Known fragile points
 - **USB forwarding:** `adb reverse` drops when the phone is unplugged or the laptop sleeps. Re-run it, as in `docs/demo.md`.
 - **AR closing by itself on the S24:** an out-of-memory abort in ARCore (#365). Force-stop and relaunch the app right before the demo, as in `docs/demo.md`, and relaunch if AR closes.
-- **The place line:** it's the first fact of the hex you Interact in, so step 4's line needs the Interact at Bartolomé House, the walk's first stop.
+- **The place line:** it's the first fact of the hex you Interact in, so step 4's line needs the Interact at the Cathedral, where the walk ends (#492). To re-run the walk, use Debug → Reset the walk.
 - **AR:** the detector needs light. Keep the props well lit and about an arm's length away.
 
 ## Talking points if asked

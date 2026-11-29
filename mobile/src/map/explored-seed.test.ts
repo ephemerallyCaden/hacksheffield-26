@@ -1,18 +1,17 @@
 import { latLngToCell } from "h3-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import exploredSeed from "../../assets/map/explored-seed.json";
 import { SHEFFIELD, cityCompletion } from "./city";
+import { DEFAULT_WALK } from "./demo-routes";
 import type { KeyValueStore } from "./reveal";
 import { createMapSession } from "./session";
-import type { Clock, WalkPosition } from "./walk";
+import type { Clock } from "./walk";
 
-const track: WalkPosition[] = demoWalk;
 const SEED: string[] = exploredSeed;
-/** The res-9 cells the demo walk enters, in order of first entry. */
-const walkedCells = [...new Set(track.map(({ lat, lng }) => latLngToCell(lat, lng, 9)))];
-/** Bartolomé House's hex, the walk's first stir (DEMO.md, step 1). */
-const BARTOLOME_HEX = "8919420cbbbffff";
+/** The res-9 cells the walk (#492) enters, in order of first entry. */
+const walkedCells = [...new Set(DEFAULT_WALK.track.map(({ lat, lng }) => latLngToCell(lat, lng, 9)))];
+/** Sheffield Cathedral's hex, where the walk ends in a stir (#492). */
+const CATHEDRAL_HEX = "8919420c973ffff";
 
 function memoryStore(data = new Map<string, string>()): KeyValueStore {
   return {
@@ -34,8 +33,9 @@ function fakeClock(): Clock {
   };
 }
 
-/** The map's session as `current.ts` makes it: with the bundled seed. */
-const seededSession = (store: KeyValueStore) => createMapSession({ store, clock: fakeClock(), track, seed: SEED });
+/** The map's session as `current.ts` makes it: the walk to the Cathedral (#492), with the bundled seed. */
+const seededSession = (store: KeyValueStore) =>
+  createMapSession({ store, clock: fakeClock(), track: DEFAULT_WALK.track, destination: DEFAULT_WALK.destination, seed: SEED });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -55,7 +55,7 @@ describe("a fresh install starts with much of Sheffield explored (#396)", () => 
     expect(city.label).toMatch(/^2[0-5]%$/);
   });
 
-  test("A stored set is used as it is, and \"Forget revealed hexes\" resets it to the explored seed, not to an empty set (#466): the map never reads \"0% explored\" and Walk still stops at Bartolomé House", async () => {
+  test("A stored set is used as it is, and \"Forget revealed hexes\" resets it to the explored seed, not to an empty set (#466): the map never reads \"0% explored\" and Walk still ends in the Cathedral's stir (#492)", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const forgotten = new Map<string, string>();
     const before = seededSession(memoryStore(forgotten));
@@ -70,7 +70,7 @@ describe("a fresh install starts with much of Sheffield explored (#396)", () => 
     await restarted.load();
     expect([...restarted.state().revealed].sort(), "still the seed after a restart").toEqual([...SEED].sort());
     await restarted.simulateWalk();
-    expect(restarted.state().stirring, "Walk stops at Bartolomé House, the walk's first new hex").toBe(BARTOLOME_HEX);
+    expect(restarted.state().stirring, "Walk ends at the Cathedral").toBe(CATHEDRAL_HEX);
 
     const walked = seededSession(memoryStore(new Map([["map.revealedHexes", JSON.stringify(walkedCells)]])));
     await walked.load();
@@ -85,8 +85,8 @@ describe("a fresh install starts with much of Sheffield explored (#396)", () => 
 
     await session.simulateWalk();
 
-    expect(session.state().stirring).toBe(walkedCells[1]);
-    expect([...session.state().revealed].sort()).toEqual([...SEED, walkedCells[0], walkedCells[1]].sort());
+    expect(session.state().stirring).toBe(CATHEDRAL_HEX);
+    expect([...session.state().revealed].sort()).toEqual([...new Set([...SEED, ...walkedCells])].sort());
   });
 
   test("Applying the seed logs one line, `map: seeded N explored hexes`, and the seed never leaves the phone", async () => {

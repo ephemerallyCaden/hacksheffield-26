@@ -11,15 +11,15 @@ const AT: [number, number, number] = [0, LOCAL_HEIGHT / 2, POPOUT_REST.position[
 /**
  * The pop-out's beats in AR (#288): the squeak at the overshoot and the bump on landing, each played by a
  * `ViroSpatialSound` at the Local, so it comes from the object. Mount it in the Local's anchor node; the cues start
- * when `running` turns true, with the pop-out keys.
+ * when `running` turns true, with the pop-out keys. The Local's `voice` (#497) comes from it as it lands.
  */
-export function PopoutSounds({ running }: { running: boolean }) {
+export function PopoutSounds({ running, voice }: { running: boolean; voice?: Sfx | null }) {
   const [playing, setPlaying] = useState<Sfx[]>([]);
 
   useEffect(() => {
     if (!running) return;
-    return cuePopout(feel, (sound) => setPlaying((sounds) => [...sounds, sound]));
-  }, [running]);
+    return cuePopout(feel, (sound) => setPlaying((sounds) => [...sounds, sound]), voice);
+  }, [running, voice]);
 
   const stop = (sound: Sfx) => setPlaying((sounds) => sounds.filter((s) => s !== sound));
 

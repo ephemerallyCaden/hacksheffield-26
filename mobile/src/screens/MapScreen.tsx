@@ -15,6 +15,8 @@ import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { useWorn } from "../character/useWorn";
 import { wear } from "../character/worn";
 import { DebugPanel } from "../DebugPanel";
+import { feel } from "../feel/device";
+import { footstepFor } from "../feel/sounds";
 import { boardBounds, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { defaultZoom, pinchZoom, zoomAbout } from "../map/camera";
@@ -85,6 +87,10 @@ const STEP_MS = 2000;
 const BOARD_CELLS = board.hexes.map((hex) => hex.h3);
 const BOARD_BOUNDS = boardBounds(board);
 const HEXES = new Map(board.hexes.map((hex) => [hex.h3, hex]));
+/** The hexes whose tall grass rustles as the adventurer runs into them (#241, #497). */
+const GRASS_CELLS = new Set((board.grass ?? []).map((clump) => clump.h3));
+/** A footstep on each run cycle (8 frames at 20 fps), on the hex's ground (#497). */
+const FOOTSTEP_MS = 400;
 
 /** Each district with the board point its label stands on; a district with no board cells gets no label. */
 const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
@@ -121,6 +127,9 @@ let lastHints: MapLayers = NO_HINTS;
 /** When each hint's speech bubble appeared, so a remount (back from AR) doesn't show the bubbles again (#62). */
 let bubbleTimes: BubbleTimes = new Map();
 
+/** The stir and the count of revealed hexes last heard, so coming back from AR doesn't play them again (#497). */
+const heard = { stirring: null as string | null, revealed: -1 };
+
 /** The HUD last drawn, so coming back from AR or the journal shows it at once while the profile reloads. */
 let lastHud: HudModel | undefined;
 
@@ -129,9 +138,10 @@ const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
 
 /**
  * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed
- * over it, and the adventurer on the glowing hex it stands in. The player pans the board; "Simulate walk" walks the
- * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR). Each
- * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
+ * over it, and the adventurer on the glowing hex it stands in. The player pans the board; the sheet's round disc opens
+ * AR. In the demo controls (the corner's info key, #486), "Simulate walk" walks the demo track, and a hex entered for the
+ * first time is revealed and stirs ("Something stirs here", then AR). Each district is labelled on the board with how
+ * much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
   const { player: walker, revealed, stirring, walking, realLocation, locationError, demoRoute } = useSyncExternalStore(
@@ -233,10 +243,19 @@ export function MapScreen({ navigate }: Props) {
   useEffect(() => {
     let shown = "";
     let last = Date.now();
+    let stepAt = 0;
+    let stepCell = "";
     let frame = requestAnimationFrame(function tick() {
       const time = Date.now();
-      const { position, frame: sprite } = poseAt(glide.current, time);
-      const target = followTarget(locate(board, position), manual.current, time);
+      const { position, moving, frame: sprite } = poseAt(glide.current, time);
+      const spot = locate(board, position);
+      if (moving && time - stepAt >= FOOTSTEP_MS) {
+        stepAt = time;
+        feel.cue(footstepFor(HEXES.get(spot.cell)?.terrain ?? ""));
+      }
+      if (moving && spot.cell !== stepCell && GRASS_CELLS.has(spot.cell)) feel.cue("rustle.wav");
+      stepCell = spot.cell;
+      const target = followTarget(spot, manual.current, time);
       const eased = followStep(follow.current, target, (time - last) / 1000, touching.current || cutCamera.current);
       follow.current = eased;
       last = time;
@@ -250,6 +269,16 @@ export function MapScreen({ navigate }: Props) {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  // "Something stirs here" and a newly revealed hex each have a sound; the explored hexes a launch starts with don't.
+  useEffect(() => {
+    if (stirring !== null && stirring !== heard.stirring) feel.cue("stirs.wav");
+    heard.stirring = stirring;
+  }, [stirring]);
+  useEffect(() => {
+    if (heard.revealed >= 0 && revealed.size > heard.revealed) feel.cue("reveal.wav");
+    heard.revealed = revealed.size;
+  }, [revealed]);
 
   const zoom = pinched ?? defaultZoom(viewport.width, atlas.board);
   const ratio = PixelRatio.get();
@@ -535,6 +564,13 @@ export function MapScreen({ navigate }: Props) {
             onPress={() => navigate(key.id === "shop" ? { type: "openShop", h3: at.cell } : { type: "openLeaderboard" })}
           />
         ))}
+        <Key
+          icon="info"
+          float
+          accessibilityLabel="Demo controls"
+          accessibilityHint="Simulate walk, real location, Go to and the other demo tools"
+          onPress={() => setDebug(true)}
+        />
       </View>
 
       {chrome.sheet === "stirs" ? (
@@ -548,10 +584,8 @@ export function MapScreen({ navigate }: Props) {
       ) : (
         <MapSheet
           onJournal={openJournal}
-          onWalk={walk}
           onAr={() => navigate({ type: "openAr" })}
           walking={chrome.sheet === "walking"}
-          onDebug={() => setDebug(true)}
           caption={`${SHEFFIELD.name} · ${city.label} explored`}
           progress={city.share}
           notice={above}
@@ -562,6 +596,16 @@ export function MapScreen({ navigate }: Props) {
       {debug && (
         <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
           <ScrollView contentContainerStyle={styles.debugContent}>
+            <Pill
+              wide
+              label={walking ? "Walking…" : "Simulate walk"}
+              disabled={walking}
+              accessibilityHint="Walks the demo track; the panel closes so you can watch"
+              onPress={() => {
+                walk();
+                setDebug(false);
+              }}
+            />
             <DebugPanel
               store={API.store}
               realLocation={realLocation}
@@ -572,11 +616,12 @@ export function MapScreen({ navigate }: Props) {
               onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
               walking={walking}
             />
+            <Pill variant="secondary" wide label="Reset the walk" onPress={() => void session.resetWalk()} disabled={walking} />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Clear saved prints" onPress={() => void clearPrints()} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
             <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
-            <Pill wide label="Close debug" onPress={() => setDebug(false)} />
+            <Pill variant="secondary" wide label="Close demo controls" onPress={() => setDebug(false)} />
           </ScrollView>
         </Paper>
       )}

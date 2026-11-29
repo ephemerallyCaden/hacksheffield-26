@@ -16,7 +16,7 @@ import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { FindScreen } from "../api/finds";
-import { demoMarker, withDemoMarker } from "../ar/demo-marker";
+import { demoBang, demoMarker, demoTarget, forDemoMarker } from "../ar/demo-marker";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext, type PoppedLocal } from "../ar/MarkerScene";
@@ -41,6 +41,7 @@ import {
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
 import { feel } from "../feel/device";
+import { voiceFor } from "../feel/sounds";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
@@ -75,6 +76,12 @@ const GRAB_FAILED_TEXT = "Couldn't grab the view. Try again.";
 const CATALOGUE = catalogue as readonly CatalogueEntry[];
 
 const entryFor = (localId: string) => CATALOGUE.find((entry) => entry.id === localId);
+
+/** The Local's voice on the pop-out (#497): its model's, else its family's. */
+const voiceOf = (localId: string) => {
+  const entry = entryFor(localId);
+  return voiceFor(entry?.model ?? localId, entry?.family);
+};
 
 type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 
@@ -202,6 +209,8 @@ function MarkerAr({ navigate }: Props) {
   const findRef = useRef(find);
   const screen = useWindowDimensions();
   const screenRef = useRef(screen);
+  /** Debug's demo marker "!" (#493), on the centre of the view while it's on; Debug can't change it while AR is open. */
+  const demo = useMemo(() => demoBang(demoMarker.current(), screen), [screen]);
   useEffect(() => {
     findRef.current = find;
     screenRef.current = screen;
@@ -226,6 +235,7 @@ function MarkerAr({ navigate }: Props) {
       if (next === markersRef.current) return;
       markersRef.current = next;
       setMarkers(next);
+      feel.cue("marker-appear.wav");
       console.log(`AR-MARKERS marker ${marker.label} ${marker.source}`);
     },
     [queue],
@@ -260,7 +270,7 @@ function MarkerAr({ navigate }: Props) {
 
   const onDetection = useCallback(
     (detected: ViroDetectionEvent) => {
-      const event = withDemoMarker(detected, demoMarker.current(), screenRef.current);
+      const event = forDemoMarker(detected, demoMarker.current());
       latestDetection.current = event;
       boxes.current?.see(event);
       const created = tracker.push(event);
@@ -319,6 +329,7 @@ function MarkerAr({ navigate }: Props) {
     const navigator = navigatorRef.current?.arSceneNavigator;
     const uri = navigator ? await grabSnapshot(navigator, `find-${id}`) : null;
     if (!uri) {
+      feel.cue("error.wav");
       setFind({ step: "notice", text: GRAB_FAILED_TEXT });
       return;
     }
@@ -346,6 +357,7 @@ function MarkerAr({ navigate }: Props) {
       setNotice(developed.screen);
       finish();
     } else {
+      feel.cue("error.wav");
       setFind({ step: "notice", text: developed.text });
     }
   }, [claim, finish]);
@@ -393,10 +405,11 @@ function MarkerAr({ navigate }: Props) {
         settle();
         if (camera) void logRest(local.localId, restCentre(spot, camera));
       };
-      setLocals((ls) => [...ls, { key: id, localId: local.localId, tier: local.tier, anchor: spot, model: modelFor(local.localId), onSettled }]);
+      setLocals((ls) => [...ls, { key: id, localId: local.localId, tier: local.tier, anchor: spot, model: modelFor(local.localId), voice: voiceOf(local.localId), onSettled }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
+    void offlineQueue.revealed(id);
     setFind({ step: "popout", target, local, stage: "popping" });
   }, [logRest, settle]);
 
@@ -418,9 +431,14 @@ function MarkerAr({ navigate }: Props) {
 
   /**
    * Interact (or a tap on the hint): the "!" that projects nearest the screen centre now; with no surface, the "!"
-   * candidate detected nearest the centre, popped out flat. With neither it does nothing.
+   * candidate detected nearest the centre, popped out flat. With neither it does nothing. While Debug's demo marker is
+   * on, always its "!" (#493), popping out on the surface under its box, or flat with none.
    */
   const onInteract = useCallback(async () => {
+    if (demo) {
+      void interact(demoTarget(demo, await hitTest(hitTestPoint(demo.box, PixelRatio.get()), demo.label)));
+      return;
+    }
     const target = interactTarget(await project(), screenRef.current, PixelRatio.get(), noSurface);
     if (target === null) {
       console.log('AR-FIND interact: no "!" on screen now, so nothing to grab');
@@ -436,7 +454,7 @@ function MarkerAr({ navigate }: Props) {
       return;
     }
     void interact({ ...flat, anchor: null });
-  }, [interact, noSurface, project]);
+  }, [demo, hitTest, interact, noSurface, project]);
 
   // Every POLL_MS while idle: is a "!" in view (Interact wakes)? Until the surface question is decided, also hit-test
   // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, where a detected
@@ -470,6 +488,7 @@ function MarkerAr({ navigate }: Props) {
             surface.found();
           }
           const target =
+            demo !== null ||
             interactMarker(projected, screenRef.current, ratio) !== null ||
             (flat && flatTarget(latestDetection.current, screenRef.current) !== null);
           const now = wake.update(target, Date.now());
@@ -488,14 +507,21 @@ function MarkerAr({ navigate }: Props) {
       })();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [project, surface, wake]);
+  }, [demo, project, surface, wake]);
 
   // The gentle miss, or "Saved off the grid", shows over the chrome for 2.5 s, with the markers back.
   useEffect(() => {
     if (!notice) return;
+    feel.cue(notice === "miss" ? "miss.wav" : "saved.wav");
     const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  // A Local met before says so once it has settled (#497).
+  const metAgain = find.step === "popout" && find.stage !== "popping" && find.local.repeat === true;
+  useEffect(() => {
+    if (metAgain) feel.cue("already-met.wav");
+  }, [metAgain]);
 
   // After the settle, the loot drops in by itself (a tap drops it sooner).
   const awaitingLoot = find.step === "popout" && find.stage === "settled";
@@ -516,10 +542,15 @@ function MarkerAr({ navigate }: Props) {
   }, [markersVisible]);
   const scene = useMemo(() => ({ markers, markersVisible, locals, sceneRef }), [markers, markersVisible, locals]);
 
+  /** Whether tracking was last NORMAL, so losing it plays its sound once (#497). */
+  const tracked = useRef(false);
   const onTrackingUpdated = useCallback(
     (state: ViroTrackingState, reason: ViroTrackingReason) => {
       console.log(`AR-MARKERS tracking ${state} ${reason}`);
-      surface.tracking(state === ViroTrackingStateConstants.TRACKING_NORMAL, Date.now());
+      const normal = state === ViroTrackingStateConstants.TRACKING_NORMAL;
+      if (tracked.current && !normal) feel.cue("tracking-lost.wav");
+      tracked.current = normal;
+      surface.tracking(normal, Date.now());
     },
     [surface],
   );
@@ -559,7 +590,7 @@ function MarkerAr({ navigate }: Props) {
           onDetection={onDetection}
         />
       </View>
-      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} />
+      <MarkerBoxes ref={boxes} markers={markers} markersVisible={markersVisible} demo={demo} />
 
       <ArChrome
         markers={markers.length}
@@ -582,7 +613,7 @@ function MarkerAr({ navigate }: Props) {
           />
         ) : find.step === "popout" ? (
           <>
-            {find.target.anchor === null && <FlatPopout sprite={spriteForLocal(find.local.localId)} tier={find.local.tier} at={find.target.at} onSettled={settle} />}
+            {find.target.anchor === null && <FlatPopout sprite={spriteForLocal(find.local.localId)} tier={find.local.tier} at={find.target.at} voice={voiceOf(find.local.localId)} onSettled={settle} />}
             {find.stage !== "popping" && (
               <LootDrop
                 local={find.local}

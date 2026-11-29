@@ -270,6 +270,26 @@ describe("Trust the detector: a detected species skips the AI (#307)", () => {
   });
 });
 
+describe("Flower markers from Debug's demo marker resolve to their Locals (#493)", () => {
+  test("Given a FindRequest whose marker is a flower species (Belle, Daffy, Dandy, Foxy, Pip) or the flower family (Sprigling), when it's posted to POST /api/finds, then the server resolves that flower's Local", async () => {
+    const flowers: [marker: string, kind: "species" | "family", name: string][] = [
+      ["flower-plant", "family", "Sprigling"],
+      ["flower-bluebell", "species", "Belle"],
+      ["flower-daffodil", "species", "Daffy"],
+      ["flower-dandelion", "species", "Dandy"],
+      ["flower-foxglove", "species", "Foxy"],
+      ["flower-poppy", "species", "Pip"],
+    ];
+    for (const [marker, kind, name] of flowers) {
+      const res = await postFind(uuid(), fields({ marker }));
+      expect(res.status, marker).toBe(200);
+      const result = FindResult.parse(await res.json());
+      expect(result.status, marker).toBe("local");
+      expect(result.local, marker).toMatchObject({ localId: marker, kind, name });
+    }
+  });
+});
+
 describe("A find whose marker isn't a species or family is a miss, never sent to the AI (#347)", () => {
   test("Given a FindRequest whose marker is neither a catalogue species id nor a family id (e.g. a stale unknown from an older build's queue), when it's posted to POST /api/finds, then the answer is miss", async () => {
     for (const marker of ["unknown", "screen", "synthetic-people", "no-such-local"]) {
