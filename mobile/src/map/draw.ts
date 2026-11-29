@@ -16,6 +16,8 @@ export type BoardView = {
 };
 
 const WATER = "water";
+/** The sides at a hex's back: an edge on one lies half a row behind its centre, and on any other half a row in front. */
+const BACK: Side[] = ["nw", "n", "ne"];
 /** The sides of the hexes in front, whose drop a fogged hex's fog fills down to. */
 const FRONT: Side[] = ["sw", "s", "se"];
 /** Pieces that lie flat at the water's edge, drawn with the grounds: a land hex's bank and a water hex's shoreline. */
@@ -55,8 +57,11 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
   for (const hex of board.hexes) {
     const into = view.player && hex.base > view.player.base ? front : behind;
     if (view.revealed.has(hex.h3)) {
+      // Each height edge by where it lies (#378): one at the hex's back stays behind a player standing in the hex.
       for (const edge of hex.edges.filter((e) => !lowLying(e.style))) {
-        for (let step = 0; step < edge.drop; step++) into.push(at(atlas.edges[edge.style][sideOf(edge.side)], hex.x, Math.round(hex.y + step * board.rise)));
+        const depth = hex.base + (BACK.includes(edge.side) ? -0.5 : 0.5) * atlas.board.row;
+        const side = view.player && depth > view.player.base ? front : behind;
+        for (let step = 0; step < edge.drop; step++) side.push(at(atlas.edges[edge.style][sideOf(edge.side)], hex.x, Math.round(hex.y + step * board.rise)));
       }
       into.push(at(atlas.layers.props[hex.terrain][hex.variant], hex.x, hex.y));
       continue;
