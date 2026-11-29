@@ -6,6 +6,7 @@ import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
+import { streetMask } from "../../mobile/src/map/fog.ts";
 import { grassField } from "../../mobile/src/map/grass.ts";
 import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
@@ -23,6 +24,8 @@ const DEMO = {
   cover: "fixtures/cover/demo.v1.json",
   // The simulated walk, whose hexes a path joins up from Weston Park to the Diamond.
   walk: "fixtures/tracks/demo-walk.json",
+  // The real streets from OpenStreetMap (pipeline/map-streets.mjs), which show through the fog of war (#312).
+  streets: "fixtures/streets/demo.v1.json",
   // DEMO-AREA.md → Terrain per place: 25 m terraces.
   terrace: 25,
   // Sheffield Cathedral, a listed church.
@@ -41,6 +44,8 @@ const [HATCH_EVERY, HATCH_WIDTH, HATCH_ALPHA] = [6, 1.5, 150];
 // Tall grass grows on these terrains, from these prop modules (design/map/props).
 const GRASSY = ["grass", "moor"];
 const PROPS = "design/map/props";
+// The fog of war's masks are drawn at an art pixel a pixel: 2 board px on the demo map's 256 px hexes.
+const FOG_SCALE = 2;
 
 /**
  * Calls `visit(i, distances, u, v)` for each pixel `i` of a frame of the atlas, with its distance in screen pixels
@@ -255,6 +260,8 @@ function boardPieces(lattice, cover, route, town, radius, seed) {
  * - `tiles.png` and `tiles.json`: the atlas with the overlays, and a piece of its own for each town hex and each hex
  *   on the walk;
  * - `tiles-ids.png`, for a smooth map: its object IDs, in the same layout (design/map/README.md → The object-ID atlas);
+ * - `streets.png`: the real streets' coverage as alpha, over the board at FOG_SCALE board px a pixel, for the fog of
+ *   war (#312; `tiles.json` → `streets`);
  * - `demo-board.json`: the demo area's board;
  * - `demo-board.png`: that board fully revealed, with the Diamond glowing, for review.
  */
@@ -292,6 +299,11 @@ export async function demoPack({ style, tiles }, root) {
   });
   const used = new Set(board.hexes.flatMap((hex) => [`${hex.terrain}:${hex.variant}`, ...hex.edges.map((edge) => edge.style)]));
   const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background, used);
+  const ways = JSON.parse(readFileSync(path.join(root, DEMO.streets), "utf8")).ways;
+  const roads = streetMask(board, { radius: render.hexWidth / 2, squash: -screenAxes(render.elevation).up.z }, ways, FOG_SCALE);
+  const streetPixels = new Uint8Array(roads.width * roads.height * 4);
+  roads.data.forEach((cover, i) => (streetPixels[i * 4 + 3] = cover));
+  packed.json.streets = { image: "streets.png", scale: FOG_SCALE };
   const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
   return {
     board,
@@ -300,6 +312,7 @@ export async function demoPack({ style, tiles }, root) {
       "tiles.png": packed.png,
       "tiles.json": `${JSON.stringify(packed.json, null, 2)}\n`,
       ...(packed.idsPng ? { "tiles-ids.png": packed.idsPng } : {}),
+      "streets.png": encodeRgbaPng(roads.width, roads.height, streetPixels),
       "demo-board.json": `${JSON.stringify(board, null, 2)}\n`,
       "demo-board.png": drawPreview(board, packed, everything),
     },
