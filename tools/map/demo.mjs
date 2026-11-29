@@ -1,0 +1,151 @@
+// The demo map pack (#16): the tile atlas plus the map's overlays, repacked for the app, and the demo area's board laid
+// out from its real H3 cells. The app's board logic (mobile/src/map) lays it out and draws the preview, imported
+// through Node's type stripping.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { drawBoard } from "../../mobile/src/map/draw.ts";
+import { layoutBoard } from "../../mobile/src/map/layout.ts";
+import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
+import { hashString, seededRandom } from "../creatures/seed.mjs";
+import { screenAxes } from "../creatures/sprites.mjs";
+import { SIDES, side } from "./hex.mjs";
+
+/** The demo area (design/map/DEMO-AREA.md): its terrain pack, its height steps and the landmarks the board shows. */
+const DEMO = {
+  name: "Demo area: Weston Park → the Diamond → Sheffield Cathedral",
+  terrain: "fixtures/terrain/sample.v1.json",
+  // DEMO-AREA.md → Terrain per place: 25 m terraces.
+  terrace: 25,
+  // Sheffield Cathedral, a listed church.
+  landmarks: ["8919420c973ffff"],
+  // The demo walk ends in the Diamond's hex, which the preview highlights.
+  diamond: "8919420cbb7ffff",
+};
+
+// The fog's hatched edge: diagonal ink strokes this many pixels deep, one in every HATCH pixels.
+const [BAND, HATCH] = [6, 4];
+// The highlight's bright rim, in pixels.
+const RIM = 3;
+
+/**
+ * Paints a frame of the atlas from `paint(distances, u, v)`, which gets each pixel's distance in screen pixels inside
+ * each side of the hex (in SIDES order, negative outside) and its place on the ground in pixels from the hex centre,
+ * and returns [r, g, b, a] or nothing.
+ */
+function frame({ json, radius, squash }, paint) {
+  const [width, height] = json.frame;
+  const [ax, ay] = json.anchor;
+  const apothem = (radius * Math.sqrt(3)) / 2;
+  const normals = SIDES.map((_, k) => side(k, radius).normal);
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [u, v] = [x + 0.5 - ax, (y + 0.5 - ay) / squash];
+      const distances = normals.map((n) => (apothem - (u * n.x + v * n.z)) / Math.hypot(n.x, n.z / squash));
+      const colour = paint(distances, u, v);
+      if (colour) pixels.set(colour, (y * width + x) * 4);
+    }
+  }
+  return pixels;
+}
+
+/**
+ * The overlays (MAP-STYLE.md rules 7 and 8), in the atlas frame:
+ * - `fog`: a parchment hex with a few large, lighter patches, and a plain one for the fog filling down below a raised
+ *   hex. Both reach a pixel past the hex, so fogged neighbours meet without a seam;
+ * - `fog-edge`: one per side, diagonal ink hatching just inside it, where the fog meets revealed land;
+ * - `highlight`: the player's hex, a warm yellow glow at the ramp's opacity with a bright rim.
+ */
+function renderOverlays(json, map) {
+  const { fog, highlight } = map.ramps;
+  const opaque = (hex, alpha = 255) => [...hexBytes(hex), alpha];
+  const hex = { json, radius: json.hex.width / 2, squash: -screenAxes(map.render.elevation).up.z };
+  const random = seededRandom(hashString(`${map.seed}:fog`));
+  const patches = Array.from({ length: 4 }, () => {
+    const [angle, out] = [random() * 2 * Math.PI, random() * 0.45 * hex.radius];
+    return { u: Math.cos(angle) * out, v: Math.sin(angle) * out, r: (0.16 + random() * 0.08) * hex.radius };
+  });
+  const fogFrame = (patched) =>
+    frame(hex, (d, u, v) => {
+      if (Math.min(...d) < -1) return null;
+      return opaque(patched && patches.some((p) => Math.hypot(u - p.u, v - p.v) < p.r) ? fog.light : fog.base);
+    });
+  const edges = SIDES.map((_, k) =>
+    frame(hex, (d, u, v) => (Math.min(...d) >= 0 && d[k] < BAND && Math.round(u + v) % HATCH === 0 ? opaque(map.ink) : null)),
+  );
+  const glow = frame(hex, (d) => {
+    const inside = Math.min(...d);
+    if (inside < 0) return null;
+    return inside < RIM ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
+  });
+  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow] };
+}
+
+/**
+ * The atlas repacked with the overlays in a near-square grid of frames, so neither side of the image outgrows a phone's
+ * largest texture: `json` (tiles.json, with `overlays` and the map's `background`), `png` and its RGBA `sheet`.
+ */
+function packAtlas({ json, frames }, overlays, background) {
+  const groups = { tiles: frames.tiles, ground: frames.ground, props: frames.props, edges: frames.edges, overlays };
+  const pieces = Object.entries(groups).flatMap(([group, ids]) =>
+    Object.entries(ids).flatMap(([id, list]) => list.map((pixels, i) => ({ group, id, i, pixels }))),
+  );
+  const [w, h] = json.frame;
+  const columns = Math.ceil(Math.sqrt((pieces.length * h) / w));
+  const [width, height] = [columns * w, Math.ceil(pieces.length / columns) * h];
+  const sheet = new Uint8Array(width * height * 4);
+  const layout = Object.fromEntries(Object.keys(groups).map((group) => [group, {}]));
+  pieces.forEach(({ group, id, i, pixels }, n) => {
+    const rect = { x: (n % columns) * w, y: Math.floor(n / columns) * h, w, h };
+    for (let line = 0; line < h; line++) sheet.set(pixels.subarray(line * w * 4, (line + 1) * w * 4), ((rect.y + line) * width + rect.x) * 4);
+    (layout[group][id] ??= [])[i] = rect;
+  });
+  const packed = { ...json, background, tiles: layout.tiles, layers: { ground: layout.ground, props: layout.props }, edges: layout.edges, overlays: layout.overlays };
+  return { json: packed, png: encodeRgbaPng(width, height, sheet), sheet: { width, rgba: sheet } };
+}
+
+/** The board drawn the way the app draws it, on the map's background: `view` as drawBoard takes it. */
+function drawPreview(board, { json, sheet }, view) {
+  const [width, height] = board.size;
+  const rgb = new Uint8Array(width * height * 3);
+  const fill = hexBytes(json.background);
+  for (let i = 0; i < width * height; i++) rgb.set(fill, i * 3);
+  const { behind, front } = drawBoard(board, json, view);
+  for (const { rect, x, y } of [...behind, ...front]) {
+    for (let row = 0; row < rect.h; row++) {
+      for (let column = 0; column < rect.w; column++) {
+        const [tx, ty] = [x + column, y + row];
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
+        const from = ((rect.y + row) * sheet.width + rect.x + column) * 4;
+        const alpha = sheet.rgba[from + 3] / 255;
+        if (!alpha) continue;
+        const to = (ty * width + tx) * 3;
+        for (let c = 0; c < 3; c++) rgb[to + c] = Math.round(sheet.rgba[from + c] * alpha + rgb[to + c] * (1 - alpha));
+      }
+    }
+  }
+  return encodePng(width, height, rgb);
+}
+
+/**
+ * The app's map pack, by file name, from the atlas (`atlas()` in cli.mjs) and the repository at `root`:
+ * - `tiles.png` and `tiles.json`: the atlas with the overlays;
+ * - `demo-board.json`: the demo area's board;
+ * - `demo-board.png`: that board fully revealed, with the Diamond glowing, for review.
+ */
+export function demoPack({ style, tiles, rendered }, root) {
+  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), style.map.render.background);
+  const pack = JSON.parse(readFileSync(path.join(root, DEMO.terrain), "utf8"));
+  const info = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta]));
+  const board = layoutBoard(pack, packed.json, { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed: style.map.seed });
+  const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
+  return {
+    board,
+    files: {
+      "tiles.png": packed.png,
+      "tiles.json": `${JSON.stringify(packed.json, null, 2)}\n`,
+      "demo-board.json": `${JSON.stringify(board, null, 2)}\n`,
+      "demo-board.png": drawPreview(board, packed, everything),
+    },
+  };
+}

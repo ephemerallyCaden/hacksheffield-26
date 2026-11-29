@@ -20,4 +20,6 @@ npx expo start --dev-client --localhost
 
 Open the installed dev client and select **Check server** to check `GET /api/ping`. The dev client defaults to `http://127.0.0.1:3000`. Set `EXPO_PUBLIC_SERVER_URL` before starting Metro to use a different public server URL.
 
+Select **Open map** for the map of the demo area (#16): drag to pan, and select **Simulate walk** to walk the demo track from Weston Park to the Diamond, revealing each hex as the adventurer enters it. Metro's log shows "simulated position" for each step. Revealed hexes are saved in the app's documents and survive a restart. The map draws with `@shopify/react-native-skia`, a native module, so rebuild the development client after pulling it in. Its art (`assets/map/`) comes from `npm run map:demo` at the repository root, and the adventurer's sprite sheet (`assets/sprites/player-sprites.*`) from `npm run creatures:sprites -- player` with `design/creatures/src/player.mjs` (#10) and the creature style's `sprites.framing` set to `"sheet"`, so the run and idle clips share one scale.
+
 Select **Check device permissions** to request camera and location access. Use **Open Google Play Services for AR** to install or update ARCore on a supported device.

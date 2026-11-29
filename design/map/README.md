@@ -24,7 +24,9 @@ Run these from the repo root.
 | `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
 | `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
-Both are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
+| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below), repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`) from their H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
+
+All three are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
 ## map-style.json
 
@@ -87,7 +89,10 @@ export default function build({ THREE, kit, tile }) {
 **The module:**
 - **`meta`:** `id` (the file name, and not an edge style's name), `name`, `variants` (1–16, default 1), and `edge`:
   the height edge this terrain uses where it drops to lower land, `cliff` (the default) or `log`. Where it meets
-  water it slopes down instead (see the edge pieces below). The tile with id `water` is the water.
+  water it slopes down instead (see the edge pieces below). The tile with id `water` is the water. `landmarks`
+  (optional) names the variant that shows a landmark, by its type in `contracts/terrain.ts` (town: `{ church: 3 }`):
+  a board shows it only in the hexes it lists as landmarks (the demo lists Sheffield Cathedral) and picks every other
+  hex's variant from the rest.
 - **Seeding:** each variant builds with a kit seeded from `seed`, the id and the variant, so a hex always looks the
   same. `Math.random` is seeded too, while the module loads and while it builds.
 - **Coordinates:** the hex centre is at the origin, its top at y = 0, north towards −Z and south (towards the camera)
@@ -136,6 +141,15 @@ from `tiles.json` alone.
 - `sides`: `n`, `ne`, `se`, `s`, `sw`, `nw`, clockwise from north;
 - `{ x, y, w, h }` rects in the atlas for `tiles[type][variant]`, `layers.ground[type][variant]`,
   `layers.props[type][variant]` and `edges[style][side]`.
+
+The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlays`, drawn in the same frame
+(`MAP-STYLE.md` rules 7 and 8):
+- `fog[0]`: an unrevealed hex, parchment with a few large lighter patches; `fog[1]`: plain parchment, stacked under a
+  raised fogged hex down to the hexes in front of it, so it never floats. Fog reaches a pixel past the hex, so
+  fogged neighbours meet without a seam;
+- `fog-edge[side]`: diagonal ink hatching just inside a fogged hex's side, where it meets a revealed hex;
+- `highlight[0]`: the player's hex, `highlight` at its `alpha` with a bright rim, drawn over the hex's ground and
+  under its props.
 
 **Edge pieces** go over a tile, along one side:
 - `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.

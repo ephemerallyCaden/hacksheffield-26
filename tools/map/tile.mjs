@@ -71,6 +71,12 @@ const Meta = z.object({
   name: z.string().min(1),
   variants: z.number().int().min(1).max(16).default(1),
   edge: z.enum(HEIGHT_EDGES).default(HEIGHT_EDGES[0]),
+  // The variant that shows a landmark (contracts/terrain.ts → LandmarkType), by type: a map shows it only in the
+  // hexes it names, and picks the other hexes' variants from the rest.
+  landmarks: z.record(z.string(), z.number().int().min(0)).optional(),
+}).refine((meta) => Object.values(meta.landmarks ?? {}).every((variant) => variant < meta.variants), {
+  message: "a landmark's variant must be one of the tile's variants",
+  path: ["landmarks"],
 });
 
 /**

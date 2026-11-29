@@ -3,6 +3,7 @@ import { registerRootComponent } from "expo";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, PermissionsAndroid, ScrollView, StyleSheet, Text } from "react-native";
 import { ItemCategory } from "../../contracts/item-category";
+import MapScreen from "./map/MapScreen";
 import { describePermissions } from "./permissions";
 
 const exampleCategory = ItemCategory.parse("heritage-building");
@@ -14,6 +15,7 @@ function App() {
   const [checking, setChecking] = useState(false);
   const [permissions, setPermissions] = useState("Camera and location access have not been checked.");
   const [ar, setAr] = useState("ARCore availability has not been checked.");
+  const [map, setMap] = useState(false);
 
   async function checkServer() {
     setChecking(true);
@@ -52,10 +54,13 @@ function App() {
     }
   }
 
+  if (map) return <MapScreen />;
+
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Locals</Text>
       <Text>Shared contract loaded ({exampleCategory})</Text>
+      <Button title="Open map" onPress={() => setMap(true)} />
       <Button title="Check server" onPress={checkServer} disabled={checking} />
       <Text accessibilityLiveRegion="polite">{connection}</Text>
       <Button title="Check device permissions" onPress={requestPermissions} />

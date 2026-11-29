@@ -3,7 +3,7 @@
 // shrubs in the narrow gaps and a path winding through; one variant has a church with a tower and spire. The houses
 // are cosy background props: one builder, seeded in size, height and roof, a few large shapes each with small dark
 // window and door slots. Every building faces south (+Z), towards the camera, and rises above the tile.
-export const meta = { id: "town", name: "Town", variants: 4 };
+export const meta = { id: "town", name: "Town", variants: 4, landmarks: { church: 3 } };
 
 /** A mesh from `triangles` (arrays of three [x, y, z] corners) of a convex solid, each wound to face outwards. */
 function convex(THREE, kit, triangles, colour) {
