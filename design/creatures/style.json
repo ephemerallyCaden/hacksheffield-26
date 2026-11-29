@@ -92,6 +92,8 @@
   "sprites": {
     "width": 128,
     "height": 128,
-    "outline": 2
+    "outline": 2,
+    "framing": "clip",
+    "fill": 0.75
   }
 }
