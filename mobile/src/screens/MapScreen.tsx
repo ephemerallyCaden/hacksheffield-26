@@ -170,6 +170,7 @@ export function MapScreen({ navigate }: Props) {
           <DebugPanel />
           <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
           <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+          <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD)} disabled={walking} />
         </ScrollView>
       )}
 
