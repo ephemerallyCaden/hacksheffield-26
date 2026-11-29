@@ -18,13 +18,13 @@ export type ProfileDeps = {
 };
 
 /** Shown until players can choose a name. */
-const DEFAULT_DISPLAY_NAME = "Walker";
+export const DEFAULT_DISPLAY_NAME = "Walker";
 
 type FindRow = { local_id: string; h3: string; met_at: Date | string; tier: Tier | null; result: unknown };
 type LootRow = { kind: "badge"; loot_id: string; name: string };
 
 /** The tier shown for a Local met before finds had tiers (#58): the lowest. */
-const UNTIERED: Tier = "common";
+export const UNTIERED: Tier = "common";
 
 /** The part of a find's stored `FindResult` the collection reads: the place line its pop-out showed. */
 const StoredPlaceLore = z.object({ local: z.object({ placeLore: z.string().min(1) }) });
