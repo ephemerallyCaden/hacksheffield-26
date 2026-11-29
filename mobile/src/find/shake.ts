@@ -2,7 +2,7 @@
 export type Reading = { x: number; y: number; z: number };
 
 /**
- * The develop's state: how far shaking has brought the print (0 to 1), the last counted shake and the server's answer,
+ * The develop's state: how far shakes or taps have brought the print (0 to 1), the last counted step and the server's answer,
  * in ms, and how long the print holds once full before it finishes (#290).
  */
 export type Develop = { shaken: number; lastShakeAt?: number; answeredAt?: number; holdMs?: number };
@@ -22,17 +22,18 @@ const SHAKES_TO_FINISH = 4;
 /** After the answer the print also fills by itself, reaching full this long after it, so nobody is stuck. */
 const SELF_DEVELOP_MS = 2_500;
 
-export function tap(d: Develop, _now: number): Develop {
-  return d;
-}
-
 /**
  * Feeds one accelerometer reading taken at `now`. A new shake (magnitude over 1.8 g, at most one per 250 ms) steps
  * the print towards full: 1/8 while the server hasn't answered, 1/4 once it has. Returns `d` itself when the reading
  * isn't a new shake or the print is already full, so the caller ticks only on a shake that advanced it.
  */
 export function sense(d: Develop, { x, y, z }: Reading, now: number): Develop {
-  if (d.shaken >= 1 || Math.hypot(x, y, z) <= SHAKE_G) return d;
+  return Math.hypot(x, y, z) > SHAKE_G ? tap(d, now) : d;
+}
+
+/** A deliberate input advances the print, sharing the shake debounce and step sizes. */
+export function tap(d: Develop, now: number): Develop {
+  if (d.shaken >= 1) return d;
   if (d.lastShakeAt !== undefined && now - d.lastShakeAt < SHAKE_DEBOUNCE_MS) return d;
   const step = d.answeredAt === undefined ? 1 / SHAKES_TO_FULL : 1 / SHAKES_TO_FINISH;
   return { ...d, shaken: Math.min(1, d.shaken + step), lastShakeAt: now };
