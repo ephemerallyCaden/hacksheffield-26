@@ -5,7 +5,7 @@ import mapPalette from "../../../design/map/map-style.json";
 import { LOCAL_HEIGHT, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 
 type Props = {
-  /** The selected marker's anchor: the Local pops out of the object there. */
+  /** Where the Local pops out and stands: `popoutSpot`, on the selected marker's floor, clear of the camera. */
   anchor: Marker["anchor"];
   /** The Local's bundled GLB (#37), or `undefined` for the stand-in shape. */
   model: number | undefined;
@@ -25,7 +25,7 @@ ViroMaterials.createMaterials({
 type Phase = "loading" | "popping" | "idle";
 
 /**
- * A Local popping out of its object (motion.md §3), mounted as a direct child of `ViroARScene` at the marker's anchor.
+ * A Local popping out of its object (motion.md §3), mounted as a direct child of `ViroARScene` at its `anchor`.
  * The outer node turns about y to face the camera, so its `z` points from the anchor to the camera; the inner node plays
  * the pop-out keyframes, then the bob. Until the GLB has loaded the Local stays hidden at scale 0.
  */

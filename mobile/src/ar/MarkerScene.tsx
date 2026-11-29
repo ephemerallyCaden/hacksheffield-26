@@ -12,7 +12,7 @@ type MarkerSceneState = {
   markers: Marker[];
   /** `false` hides every "!" without unmounting it, so its anchor survives (Interact hides them for the snapshot, #20). */
   markersVisible: boolean;
-  /** The Locals popped out so far, each standing at its marker's anchor. */
+  /** The Locals popped out so far, each standing at its `popoutSpot`, near its marker's anchor. */
   locals: PoppedLocal[];
   /** Attached to the `ViroARScene`, for `performARHitTestWithPoint`. */
   sceneRef: RefObject<ViroARScene | null>;
