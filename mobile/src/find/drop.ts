@@ -17,3 +17,8 @@ export function dropLines(local: PoppedLocal): DropLine[] {
   if (local.waypoints !== undefined && local.waypoints > 0) lines.push({ kind: "waypoints", text: `+${local.waypoints} Waypoints` });
   return lines;
 }
+
+/** How long after the card opens its last line (the badges, then the Waypoints) has landed: the reveal (#69) waits for it. */
+export function dropLandedAt(_lines: readonly DropLine[]): number {
+  throw new Error("not implemented");
+}
