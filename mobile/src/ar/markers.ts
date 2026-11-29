@@ -33,13 +33,13 @@ export function speciesIdForClass(className: string): string | null {
 }
 
 /** The detection's box in dp; the detector reports it as `screenBoundingBox` on iOS and Android. */
-function screenBox(d: ViroDetectedObject): Box | null {
+export function screenBox(d: ViroDetectedObject): Box | null {
   const b = d.screenBoundingBox;
   return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
 }
 
 /** The most confident detection of each species in one event. */
-function bestBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
+export function bestBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
   const best = new Map<string, ViroDetectedObject>();
   for (const d of event.detections) {
     const species = speciesIdForClass(d.label);
@@ -99,20 +99,24 @@ function contains(box: Box, p: Point): boolean {
   return p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
 }
 
-/** The species id whose most recent box contains the tap (dp), else `"unknown"`. */
-export function labelForTap(point: Point, recentDetections: ViroDetectionEvent[]): string {
+/** The most confident species whose most recent box contains the tap (dp), with that detection and box, or `null`. */
+export function detectionAtTap(
+  point: Point,
+  recentDetections: ViroDetectionEvent[],
+): { species: string; detection: ViroDetectedObject; box: Box } | null {
   const latest = new Map<string, ViroDetectedObject>();
   for (const event of recentDetections) {
     for (const [species, d] of bestBySpecies(event)) latest.set(species, d);
   }
-  let hit: ViroDetectedObject | null = null;
-  let hitSpecies = "unknown";
+  let hit: { species: string; detection: ViroDetectedObject; box: Box } | null = null;
   for (const [species, d] of latest) {
     const box = screenBox(d);
-    if (box && contains(box, point) && (!hit || d.confidence > hit.confidence)) {
-      hit = d;
-      hitSpecies = species;
-    }
+    if (box && contains(box, point) && (!hit || d.confidence > hit.detection.confidence)) hit = { species, detection: d, box };
   }
-  return hitSpecies;
+  return hit;
+}
+
+/** The species id whose most recent box contains the tap (dp), else `"unknown"`. */
+export function labelForTap(point: Point, recentDetections: ViroDetectionEvent[]): string {
+  return detectionAtTap(point, recentDetections)?.species ?? "unknown";
 }
