@@ -8,7 +8,8 @@ import { HexTerrain, TerrainPack } from "./terrain";
 const SAMPLE = path.join(import.meta.dirname, "..", "fixtures", "terrain", "sample.v1.json");
 
 // The demo area from design/map/DEMO-AREA.md: its bbox (south, west, north, east) and three places.
-const [S, W, N, E] = [53.37967, -1.49498, 53.38516, -1.46667];
+// The bigger board (#399): today's area reaching out to the city centre and Kelham Island, 150 hexes.
+const [S, W, N, E] = [53.3725, -1.504, 53.3945, -1.456];
 const WESTON_PARK = latLngToCell(53.3825, -1.49, 9);
 const DIAMOND = latLngToCell(53.38162, -1.48214, 9);
 const CATHEDRAL = latLngToCell(53.38323, -1.46927, 9);

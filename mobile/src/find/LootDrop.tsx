@@ -5,6 +5,7 @@ import { feel } from "../feel/device";
 import { Icon } from "../ui/Icon";
 import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
 import { dropLines, type PoppedLocal } from "./drop";
+import { RewardBurst } from "./RewardBurst";
 
 type Props = {
   local: PoppedLocal;
@@ -12,6 +13,8 @@ type Props = {
   open: boolean;
   onDone: () => void;
   onCollection: () => void;
+  /** Where the Local stands on screen (dp), for its rewards to burst out of (#409). */
+  origin?: { x: number; y: number };
 };
 
 const { ink, ramps } = mapPalette;
@@ -37,10 +40,11 @@ function Rise({ delay, plink, children }: { delay: number; plink?: boolean; chil
  * After the pop-out: the Local's name, then its card's lines drop in: its badges and Waypoints (beside their icon), or
  * "Met ×N" on a repeat. The card is bordered in its tier's colour.
  */
-export function LootDrop({ local, open, onDone, onCollection }: Props) {
+export function LootDrop({ local, open, onDone, onCollection, origin }: Props) {
   const lines = dropLines(local);
   return (
     <View style={styles.drop} pointerEvents="box-none">
+      <RewardBurst local={local} origin={origin} />
       <Rise delay={0}>
         <Text style={styles.name} accessibilityRole="header">
           {local.name}
@@ -76,7 +80,7 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
 }
 
 const styles = StyleSheet.create({
-  drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 72, paddingBottom: 120, paddingHorizontal: 24 },
+  drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 140, paddingBottom: 120, paddingHorizontal: 24 },
   name: { fontSize: 32, fontWeight: "bold", color: paper, textAlign: "center", textShadowColor: ink, textShadowRadius: 6 },
   card: { gap: 12, padding: 16, borderWidth: TIER_BORDER_WIDTH, backgroundColor: paper },
   line: { fontSize: 20, color: ink },

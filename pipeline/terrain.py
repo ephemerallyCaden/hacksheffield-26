@@ -46,7 +46,7 @@ OVERTURE = "s3://overturemaps-us-west-2/release/2026-11-18.0"
 WORLDCOVER = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N51W003_Map.tif"
 DEM = "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N53_00_W002_00_DEM/Copernicus_DSM_COG_10_N53_00_W002_00_DEM.tif"
 KONTUR = "https://geodata-eu-central-1-kontur-public.s3.eu-central-1.amazonaws.com/kontur_datasets/kontur_population_GB_20231101.gpkg.gz"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
 
 # ESA WorldCover 2021 classes → tile type (MAP-STYLE.md).
 WORLDCOVER_TERRAIN = {10: "woodland", 20: "moor", 30: "grass", 40: "field", 50: "town", 60: "moor", 70: "moor",
@@ -196,9 +196,14 @@ def raster_by_cell(url, bbox, cellset, mode):
     return dict(acc) if mode == "classes" else {c: float(np.mean(v)) for c, v in acc.items()}
 
 
+def bbox_key(bbox):
+    """A data bbox's part of a cache file name, so a cache made for one area is never read for another (#399)."""
+    return "_".join(f"{v:.4f}" for v in bbox)
+
+
 def overture(theme, typ, bbox, refresh):
     """Overture features in the bbox as (subtype, class, shapely geometry), cached as parquet in data/raw/."""
-    cache = RAW / f"overture-{typ}.parquet"
+    cache = RAW / f"overture-{typ}-{bbox_key(bbox)}.parquet"
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial;")
     if refresh or not cache.exists():
@@ -243,7 +248,7 @@ def vector_by_cell(theme, typ, bbox, hexes, project, refresh, mode):
 
 
 def landmarks_by_cell(bbox, cellset, refresh):
-    cache = RAW / "osm-landmarks.json"
+    cache = RAW / f"osm-landmarks-{bbox_key(bbox)}.json"
     if refresh or not cache.exists():
         print("downloading OSM landmarks …")
         s, w, n, e = bbox[1], bbox[0], bbox[3], bbox[2]

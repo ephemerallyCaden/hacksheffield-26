@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cellToParent, getResolution, isValidCell } from "h3-js";
+import type { z } from "zod";
 import { FindRequest } from "../../contracts/find-request";
 import { FindResult } from "../../contracts/find-result";
 import type { PlaceFact } from "../../contracts/hex-info";
@@ -11,7 +12,7 @@ import type { ItemCategory } from "../../contracts/item-category";
 import type { Loot } from "../../contracts/loot";
 import { CATEGORY_ROLE } from "../../contracts/role";
 import { Tier } from "../../contracts/tier";
-import { classifySnapshot, type ClassifyOutcome, type Snapshot } from "@/server/ai/classify";
+import { SpeciesId } from "../../contracts/marker";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import { loadEnv, type EnvSource } from "@/server/env";
 import { osGridRefOfCell } from "@/server/gridref";
@@ -43,7 +44,7 @@ export type FindDeps = {
 
 type StoredFind = { id: string; player_id: string; result: FindResult | string | null; created_at: Date | string };
 
-/** How long an unfinished find belongs to its first request before a retry may classify it again (server worst case ~16 s). */
+/** How long an unfinished find belongs to its first request before a retry may process it again. */
 const IN_FLIGHT_MS = 30_000;
 
 function problem(status: number, error: string): Response {
@@ -76,14 +77,6 @@ function seedOf(clientId: string): number {
   return createHash("sha256").update(clientId).digest().readUInt32BE(0);
 }
 
-/** Species first, then the family's fallback Local; null when nothing in the catalogue matches. */
-function resolveLocal(outcome: Extract<ClassifyOutcome, { status: "classified" }>, catalogue: LocalCatalogue) {
-  const { speciesId, family } = outcome.result;
-  const species = catalogue.find((entry) => entry.kind === "species" && entry.id === speciesId);
-  if (species) return species;
-  return catalogue.find((entry) => entry.kind === "family" && entry.family === family) ?? null;
-}
-
 /**
  * The tier `DEMO_FORCE_TIER` (`<speciesId>=<tier>,…`) forces for a Local, honoured only under `DEMO_MODE`, for filming
  * (#329); null when nothing is forced.
@@ -108,7 +101,14 @@ function detectedLocal(marker: string, catalogue: LocalCatalogue): CatalogueEntr
   return catalogue.find((entry) => (entry.kind === "species" || entry.kind === "family") && entry.id === marker) ?? null;
 }
 
-type ParsedFind = { request: FindRequest; snapshot: Blob };
+/**
+ * The fields the server accepts: `FindRequest`, but with any kebab-case marker, so a stale queued find (an older
+ * build's `unknown`, #347) answers miss instead of failing validation and staying stuck in the app's queue.
+ */
+const ReceivedFind = FindRequest.extend({ marker: SpeciesId });
+type ReceivedFind = z.infer<typeof ReceivedFind>;
+
+type ParsedFind = { request: ReceivedFind; snapshot: Blob };
 
 async function parseFind(req: Request): Promise<ParsedFind | Response> {
   let form: FormData;
@@ -123,7 +123,7 @@ async function parseFind(req: Request): Promise<ParsedFind | Response> {
 
   const simulated = form.get("simulated");
   const offline = form.get("offline");
-  const parsed = FindRequest.safeParse({
+  const parsed = ReceivedFind.safeParse({
     clientId: form.get("clientId"),
     h3: form.get("h3"),
     takenAt: form.get("takenAt"),
@@ -153,10 +153,9 @@ async function metFamilies(db: Db, catalogue: LocalCatalogue, playerId: string):
 /** What a Local says about a hex nobody has documented (SPEC.md → Game rules, "Place lore"). */
 const NO_PLACE_LORE = "Nobody has written about this place yet.";
 
-/** The model's line about the place, else the first sourced fact as written, else the "nobody has written" line. */
-function placeLoreOf(modelLore: string | undefined, facts: PlaceFact[]): string {
-  if (facts.length === 0) return NO_PLACE_LORE;
-  return modelLore ?? facts[0]!.text;
+/** The first sourced fact as written, else the "nobody has written" line. */
+function placeLoreOf(facts: PlaceFact[]): string {
+  return facts[0]?.text ?? NO_PLACE_LORE;
 }
 
 /** The badge a player earns for their first Local in a named place. */
@@ -188,7 +187,8 @@ async function earlierMeetings(db: Db, playerId: string, local: CatalogueEntry, 
 
 /**
  * Handles POST /api/finds: authenticates the device (with the shared secret, C6), stores the snapshot
- * privately under `SNAPSHOT_DIR`, identifies the Local in it and returns a `FindResult`. Idempotent on `clientId`.
+ * privately under `SNAPSHOT_DIR`, resolves the Local its detector-placed marker names (a miss for any other marker;
+ * the snapshot is never sent to the AI, #347) and returns a `FindResult`. Idempotent on `clientId`.
  */
 export async function handlePostFind(req: Request, deps: FindDeps): Promise<Response> {
   const env = deps.env ?? process.env;
@@ -213,10 +213,9 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
   }
 
   const bytes = Buffer.from(await snapshot.arrayBuffer());
-  const mimeType: Snapshot["mimeType"] = snapshot.type === "image/png" ? "image/png" : "image/jpeg";
   const dir = snapshotDir(env);
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, `${request.clientId}.${mimeType === "image/png" ? "png" : "jpg"}`), bytes);
+  await writeFile(path.join(dir, `${request.clientId}.${snapshot.type === "image/png" ? "png" : "jpg"}`), bytes);
 
   let findId = existing?.id;
   if (!findId) {
@@ -237,17 +236,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
 
   const hex = await getHexInfo(request.h3, { env });
   const placeFacts = hex.placeFacts ?? [];
-  let local = detectedLocal(request.marker, catalogue);
-  let modelLore: string | undefined;
-  if (!local) {
-    const outcome = await classifySnapshot(
-      { base64: bytes.toString("base64"), mimeType },
-      { catalogue, marker: { label: request.marker }, env, placeFacts },
-    );
-    if (outcome.status === "developing") return Response.json({ status: "developing" } satisfies FindResult);
-    local = resolveLocal(outcome, catalogue);
-    modelLore = outcome.result.placeLore;
-  }
+  const local = detectedLocal(request.marker, catalogue);
   if (existing) await db.query("delete from loot where find_id = $1", [findId]);
 
   let result: FindResult;
@@ -305,7 +294,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         },
         loot,
         waypoints,
-        placeLore: placeLoreOf(modelLore, placeFacts),
+        placeLore: placeLoreOf(placeFacts),
         xpGained,
         totalXp,
         ...levelFor({ progression, totalXp, xpGained }),

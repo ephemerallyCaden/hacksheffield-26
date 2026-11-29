@@ -63,6 +63,8 @@ export interface MapSessionOptions {
   track: readonly WalkPosition[];
   /** The phone's location, for "Use real location"; without one, it can't turn on. */
   location?: LocationSource;
+  /** The hexes a fresh install starts with revealed, while no revealed set is saved (#396); none if omitted. */
+  seed?: Iterable<string>;
 }
 
 /** From the track's start, the walk plays this many times faster until its first stir (#291). */
@@ -73,7 +75,7 @@ const REFUSED =
   "Location access was refused, so the map keeps the simulated walk. Allow location for this app in Android's settings to use real location.";
 
 /** A store that fails to load or save leaves the reveal in memory only, with a warning in the log (C2). */
-export function createMapSession({ store, clock, track, location }: MapSessionOptions): MapSession {
+export function createMapSession({ store, clock, track, location, seed }: MapSessionOptions): MapSession {
   const start: LatLng = { lat: track[0].lat, lng: track[0].lng };
   const listeners = new Set<() => void>();
   let revealer = createRevealer();
@@ -114,7 +116,7 @@ export function createMapSession({ store, clock, track, location }: MapSessionOp
 
   function load() {
     loading ??= Promise.all([
-      loadRevealed(store).catch((error: unknown) => {
+      loadRevealed(store, seed).catch((error: unknown) => {
         console.warn(`map: could not load the revealed hexes, starting with none: ${String(error)}`);
         return new Set<string>();
       }),

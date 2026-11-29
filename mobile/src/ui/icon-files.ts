@@ -21,5 +21,7 @@ export const ICON_FILES = {
   map: require("../../assets/ui/icons/map.png"),
   clock: require("../../assets/ui/icons/clock.png"),
   waypoints: require("../../assets/ui/icons/waypoints.png"),
+  trophy: require("../../assets/ui/icons/trophy.png"),
+  shop: require("../../assets/ui/icons/shop.png"),
   sparkle: require("../../assets/ui/icons/sparkle.png"),
 };

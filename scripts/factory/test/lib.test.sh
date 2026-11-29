@@ -160,15 +160,18 @@ test_scripts_avoid_bash4_constructs() {
 
 test_everything_posted_is_redacted() {
   t_lib; factory_identity
-  local out host k1 k2 k3 tail20=abcdefghijklmnopqrst; host=$(hostname -s)
+  local out host local_user k1 k2 k3 tail20=abcdefghijklmnopqrst
+  local mac="/""Users/alice" linux="/""home/bob"
+  host=$(hostname); host=${host%%.*}
+  local_user=$(id -un)
   k1="sk""-ant-api03-$tail20$tail20" k2="gh""p_$tail20$tail20" k3="AK""IA$(echo $tail20 | tr a-z A-Z | cut -c1-16)"   # built at runtime: no key-shaped literal in the repo
-  out=$(printf '%s\n' "log $HOME/proj/x.log and /Users/alice/y and /home/bob/z on $(hostname) and $host by $USER-x" \
+  out=$(printf '%s\n' "log $HOME/proj/x.log and $mac/y and $linux/z on $(hostname) and $host by $local_user-x" \
     "arn:aws:iam::123456789012:role/Admin account 123456789012 sha 0123456789ab0123456789ab0123456789abcdef" \
     "keys $k1 $k2 $k3" | factory_redact)
   t_not_contains "$out" "$HOME" "home path"; t_contains "$out" "~/proj/x.log" "home becomes ~"
   t_not_contains "$out" "/Users/alice" "other home paths"; t_not_contains "$out" "/home/bob" "linux home paths"
   t_not_contains "$out" "$host" "hostname"
-  [ "${#USER}" -ge 3 ] && t_not_contains "$out" "by $USER-x" "local username"
+  t_contains "$out" "by $local_user-x" "username in a hyphenated name stays intact"
   t_not_contains "$out" "123456789012" "account id and ARN"
   t_contains "$out" "<redacted>" "placeholder"
   t_contains "$out" "0123456789ab0123456789ab0123456789abcdef" "commit SHAs untouched"
@@ -211,12 +214,24 @@ test_hostname_as_a_whole_word_is_still_redacted() {
 }
 
 test_username_and_home_redaction_is_unchanged_with_a_hostname_set() {
-  export USER=tester7
   t_lib
+  printf '#!/bin/sh\nprintf "tester7\\n"\n' >"$T/bin/id" && chmod +x "$T/bin/id"
   t_fake_host build-box.corp.example.com build-box
   local mac="/""Users/alice" linux="/""home/bob"   # split so the gate's home-path hygiene check doesn't flag this line
   t_eq "$(echo "log $HOME/proj/x.log and $mac/y and $linux/z by tester7 and tester7-x on build-box" | factory_redact)" \
-    "log ~/proj/x.log and ~/y and ~/z by <user> and <user>-x on <host>"
+    "log ~/proj/x.log and ~/y and ~/z by <user> and tester7-x on <host>"
+}
+
+test_runner_redaction_handles_apostrophes_and_uses_system_identity() {
+  t_lib
+  printf '#!/bin/sh\nprintf "alice\\n"\n' >"$T/bin/id" && chmod +x "$T/bin/id"
+  t_eq "$(printf '%s\n' 'alice alice-bot shell-user' | USER=shell-user factory_redact)" \
+    '<user> alice-bot shell-user' 'system identity and username boundary'
+  t_eq "$(printf '%s\n' 'alice' | FACTORY_ME=alice factory_redact)" 'alice' 'public GitHub login stays intact'
+  local path="/""home/o'neil/x"
+  t_eq "$(printf "path '%s'\n" "$path" | factory_redact)" "path '~/x'" 'apostrophe stays within the username segment'
+  local home="/""home/o'neil"
+  t_eq "$(printf "path '%s', next\n" "$home" | factory_redact)" "path '~', next" 'closing apostrophe and comma stay visible'
 }
 
 t_main

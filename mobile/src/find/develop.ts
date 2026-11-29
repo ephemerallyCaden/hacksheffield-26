@@ -1,10 +1,13 @@
 import type { FindInput, FindScreen } from "../api/finds";
 
-/** What the find flow shows once a find stops developing: #43's screens, or "Can't reach the server". */
-type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
+/**
+ * What the find flow shows once a find stops developing: #43's screens, "Can't reach the server", or `offline` at once
+ * when an upload never reached the server (#60: `developOrSave` saves it undeveloped).
+ */
+export type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
 
-type DevelopDeps = {
-  /** `submitFind`, bound to the API client. */
+export type DevelopDeps = {
+  /** `sendFind`, bound to the API client. */
   submit: (input: FindInput) => Promise<FindScreen>;
   /** Resolves after `ms`; injected so tests don't wait. */
   wait: (ms: number) => Promise<void>;
@@ -23,7 +26,7 @@ export async function developFind(input: FindInput, deps: DevelopDeps): Promise<
   for (let retry = 0; ; retry++) {
     if (deps.signal?.aborted) return UNREACHABLE;
     const screen = await deps.submit(input);
-    // A 400/401/413 never succeeds on a retry, so it ends the find at once (submitFind logs which it was).
+    // A 400/401/413 never succeeds on a retry, so it ends the find at once (sendFind logs which it was).
     if (screen.screen === "error") return UNREACHABLE;
     if (screen.screen !== "developing") return screen;
     if (retry === MAX_RETRIES) {

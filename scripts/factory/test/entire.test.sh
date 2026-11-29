@@ -444,6 +444,9 @@ t_redaction_rules() {
     "$(redact_as build-box.example.com alice 'alice alice' 'by alice.' 'alice.local')" '<user> <user>|by <user>.|<user>.local|'
   check_eq "words that contain the username are left intact" \
     "$(redact_as build-box.example.com alice 'malice alicent alice-bot')" 'malice alicent alice-bot|'
+  local apostrophe_home="/""home/o'neil/x"
+  check_eq "an apostrophe inside a home path is redacted along with the username" \
+    "$(redact_as build-box.example.com alice "path '$apostrophe_home'")" "path '~/x'|"
   check_eq "with hostname Rand, rand is redacted regardless of case" \
     "$(redact_as_host Rand rand RAND 'on rand.local: done')" '<host>|<host>|on <host>.local: done|'
   check_eq "a short hostname under 3 characters isn't redacted" \
