@@ -5,7 +5,7 @@ import { developFind } from "./develop";
 
 const input: FindInput = {
   clientId: "3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c",
-  snapshot: { uri: "file:///cache/ImageManipulator/snapshot.jpg", name: "snapshot.jpg", type: "image/jpeg" },
+  snapshot: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }),
   marker: "traffic-cone",
   h3: "89195da49b7ffff",
   takenAt: "2026-11-29T01:02:03.000Z",
