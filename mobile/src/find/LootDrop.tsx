@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Button, Easing, StyleSheet, Text, View } from "react-native";
+import mapPalette from "../../../design/map/map-style.json";
 import type { FindScreen } from "../api/finds";
 
 type Local = Extract<FindScreen, { screen: "popout" }>["local"];
@@ -12,9 +13,8 @@ type Props = {
   onCollection: () => void;
 };
 
-const INK = "#2B2140";
-const PAPER = "#FBF7EE";
-const AMBER = "#F2A93B";
+const { ink, ramps } = mapPalette;
+const paper = ramps.render.light;
 
 /** One line of the drop: rises 24 dp and inks in (400 ms, `easing.out`), `delay` ms after the drop opens (motion.md §5). */
 function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
@@ -64,9 +64,9 @@ export function LootDrop({ local, open, onDone, onCollection }: Props) {
 
 const styles = StyleSheet.create({
   drop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "space-between", paddingTop: 72, paddingBottom: 120, paddingHorizontal: 24 },
-  name: { fontSize: 32, fontWeight: "bold", color: PAPER, textAlign: "center", textShadowColor: INK, textShadowRadius: 6 },
-  card: { gap: 12, padding: 16, borderWidth: 1.5, borderColor: INK, backgroundColor: PAPER },
-  line: { fontSize: 20, color: INK },
-  tag: { color: AMBER, fontWeight: "bold" },
+  name: { fontSize: 32, fontWeight: "bold", color: paper, textAlign: "center", textShadowColor: ink, textShadowRadius: 6 },
+  card: { gap: 12, padding: 16, borderWidth: 1.5, borderColor: ink, backgroundColor: paper },
+  line: { fontSize: 20, color: ink },
+  tag: { color: ramps.highlight.shade, fontWeight: "bold" },
   actions: { flexDirection: "row", justifyContent: "space-between" },
 });

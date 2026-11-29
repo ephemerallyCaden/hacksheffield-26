@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View, type FilterFunction } from "react-native";
+import { ActivityIndicator, Easing, Image, StyleSheet, Text, View, type FilterFunction } from "react-native";
+import mapPalette from "../../../design/map/map-style.json";
 
 type Props = {
   /** The resized snapshot. */
@@ -10,8 +11,8 @@ type Props = {
   onResolved: () => void;
 };
 
-const INK = "#2B2140";
-const PAPER = "#FBF7EE";
+const { ink } = mapPalette;
+const paper = mapPalette.ramps.render.light;
 
 /** motion.md §2: while waiting, `p` breathes between latent (0) and light silver (0.6) every 2.4 s. */
 const BREATH_MS = 2_400;
@@ -35,7 +36,7 @@ function look(p: number): FilterFunction[] {
   return [{ grayscale: l.grayscale }, { contrast: l.contrast }, { brightness: l.brightness }, { opacity: l.opacity }];
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const easeInOut = Easing.inOut(Easing.quad);
 
 /** The develop (motion.md §2): the grabbed AR view on a paper print, coming up out of the paper while the find develops. */
 export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
@@ -73,7 +74,7 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
         </View>
       </View>
       <View style={styles.caption}>
-        {!resolved && <ActivityIndicator color={PAPER} />}
+        {!resolved && <ActivityIndicator color={paper} />}
         <Text style={styles.captionText} accessibilityLiveRegion="polite">
           {caption}
         </Text>
@@ -83,10 +84,10 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
 }
 
 const styles = StyleSheet.create({
-  scrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(43, 33, 64, 0.55)" },
-  print: { padding: 12, backgroundColor: PAPER, borderWidth: 1.5, borderColor: INK },
-  well: { width: 220, height: 293, backgroundColor: PAPER, overflow: "hidden" },
+  scrim: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: `${ink}8c` },
+  print: { padding: 12, backgroundColor: paper, borderWidth: 1.5, borderColor: ink },
+  well: { width: 220, height: 293, backgroundColor: paper, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
   caption: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 8 },
-  captionText: { fontSize: 18, color: PAPER },
+  captionText: { fontSize: 18, color: paper },
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
-import { BOB_HEIGHT, keyMs, LOCAL_HEIGHT, POPOUT_KEYS, type PopoutKey } from "./popout";
+import mapPalette from "../../../design/map/map-style.json";
+import { BOB_HEIGHT, BOB_MS, keyMs, LOCAL_HEIGHT, POPOUT_KEYS, type PopoutKey } from "./popout";
 
 type Props = {
   /** The Local's bundled card sprite, or `undefined` for a plain stand-in block. */
@@ -38,8 +39,8 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
     const bob = (BOB_HEIGHT / LOCAL_HEIGHT) * SIZE;
     const bobbing = Animated.loop(
       Animated.sequence([
-        Animated.timing(lift, { toValue: -bob, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(lift, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(lift, { toValue: -bob, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(lift, { toValue: 0, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ]),
     );
     console.log("AR-FIND flat popout");
@@ -70,5 +71,5 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
 const styles = StyleSheet.create({
   stand: { position: "absolute", width: SIZE, height: SIZE },
   local: { width: SIZE, height: SIZE, transformOrigin: "50% 100%" },
-  standIn: { backgroundColor: "#F28C38", borderRadius: 24 },
+  standIn: { backgroundColor: mapPalette.ramps.highlight.shade, borderRadius: 24 },
 });

@@ -5,13 +5,7 @@ import { markerPosition } from "./placement";
 import { PopoutNode } from "./PopoutNode";
 
 /** A Local that has popped out of its object in this AR session (#20). */
-export type PoppedLocal = {
-  key: string;
-  localId: string;
-  anchor: Marker["anchor"];
-  model: number | undefined;
-  onSettled: () => void;
-};
+export type PoppedLocal = React.ComponentProps<typeof PopoutNode> & { key: string };
 
 /** What `ArScreen` hands the scene; Viro renders the scene inside the navigator, so it arrives by context rather than props. */
 type MarkerSceneState = {

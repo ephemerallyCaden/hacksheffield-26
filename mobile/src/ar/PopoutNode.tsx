@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroSphere } from "@reactvision/react-viro";
 import type { Marker } from "../../../contracts/marker";
+import mapPalette from "../../../design/map/map-style.json";
 import { LOCAL_HEIGHT, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 
 type Props = {
@@ -17,8 +18,8 @@ type Props = {
 ViroAnimations.registerAnimations(popoutAnimations());
 
 ViroMaterials.createMaterials({
-  standInBody: { diffuseColor: "#F28C38", lightingModel: "Constant" },
-  standInFace: { diffuseColor: "#2B2140", lightingModel: "Constant" },
+  standInBody: { diffuseColor: mapPalette.ramps.highlight.shade, lightingModel: "Constant" },
+  standInFace: { diffuseColor: mapPalette.ink, lightingModel: "Constant" },
 });
 
 type Phase = "loading" | "popping" | "idle";

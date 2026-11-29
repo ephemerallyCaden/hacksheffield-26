@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
+import mapPalette from "../../../design/map/map-style.json";
 
 type Props = {
   text: string;
@@ -8,8 +9,7 @@ type Props = {
   autoDismissMs?: number;
 };
 
-const INK = "#2B2140";
-const PAPER = "#FBF7EE";
+const { ink } = mapPalette;
 
 /** A find's end that isn't a Local: the gentle miss, "You've already met this one here", or "Can't reach the server". */
 export function FindNotice({ text, onDone, autoDismissMs }: Props) {
@@ -30,6 +30,6 @@ export function FindNotice({ text, onDone, autoDismissMs }: Props) {
 }
 
 const styles = StyleSheet.create({
-  notice: { position: "absolute", left: 16, right: 16, bottom: 120, gap: 12, padding: 16, borderWidth: 1.5, borderColor: INK, backgroundColor: PAPER },
-  text: { fontSize: 18, color: INK, textAlign: "center" },
+  notice: { position: "absolute", left: 16, right: 16, bottom: 120, gap: 12, padding: 16, borderWidth: 1.5, borderColor: ink, backgroundColor: mapPalette.ramps.render.light },
+  text: { fontSize: 18, color: ink, textAlign: "center" },
 });

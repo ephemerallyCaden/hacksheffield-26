@@ -1,15 +1,17 @@
 import type { FindInput, FindScreen } from "../api/finds";
 
 /** What the find flow shows once a find stops developing: #43's screens, or "Can't reach the server". */
-export type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
+type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
 
-export type DevelopDeps = {
+type DevelopDeps = {
   /** `submitFind`, bound to the API client. */
   submit: (input: FindInput) => Promise<FindScreen>;
   /** Resolves after `ms`; injected so tests don't wait. */
   wait: (ms: number) => Promise<void>;
   /** Called on each `developing` answer, so the screen can say "Still developing…". */
   onDeveloping?: () => void;
+  /** Aborted when the player leaves AR mode: no more retries. */
+  signal?: AbortSignal;
 };
 
 const RETRY_MS = 3_000;
@@ -19,6 +21,7 @@ const UNREACHABLE: DevelopedScreen = { screen: "unreachable", text: "Can't reach
 /** Submits a find, then resubmits the same input every 3 s while it is still developing, at most 5 times. */
 export async function developFind(input: FindInput, deps: DevelopDeps): Promise<DevelopedScreen> {
   for (let retry = 0; ; retry++) {
+    if (deps.signal?.aborted) return UNREACHABLE;
     const screen = await deps.submit(input);
     // A 400/401/413 never succeeds on a retry, so it ends the find at once (submitFind logs which it was).
     if (screen.screen === "error") return UNREACHABLE;

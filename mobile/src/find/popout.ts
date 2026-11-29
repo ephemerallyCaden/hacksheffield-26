@@ -3,10 +3,10 @@ import type { ViroAnimationChain, ViroRegisterableAnimation } from "@reactvision
 type Vec3 = [number, number, number];
 
 /** A node's transform at one end of the pop-out, in its parent's frame (`z` points from the anchor to the camera). */
-export type Pose = { position: Vec3; scale: Vec3; rotation: Vec3 };
+type Pose = { position: Vec3; scale: Vec3; rotation: Vec3 };
 
 /** A Viro easing (the renderer's `VROTimingFunction`s). */
-export type Easing = "EaseIn" | "EaseOut" | "Bounce";
+type Easing = "EaseIn" | "EaseOut" | "Bounce";
 
 /** One key of the pop-out, as `design/motion.md` §3 tabulates it: frames at 30 fps, `lift` in Local heights, `forward` in metres. */
 export type PopoutKey = { frame: number; scaleY: number; scaleXZ: number; lift: number; forward: number; yaw: number; easing: Easing };
@@ -19,7 +19,7 @@ const TURN_FROM = 60;
 
 /** The idle bob after the settle: 2.75 cm (#6's spike asked for 2.5–3 cm), over a 2.4 s cycle. */
 export const BOB_HEIGHT = 0.0275;
-const BOB_MS = 1_200;
+export const BOB_MS = 1_200;
 
 const FPS = 30;
 
@@ -40,22 +40,17 @@ export const POPOUT_KEYS: readonly PopoutKey[] = [
 /** A key's time in ms; each step's duration is the difference, so the steps add up to exactly the last key's time. */
 export const keyMs = (key: PopoutKey) => Math.round((key.frame * 1000) / FPS);
 
-const first = POPOUT_KEYS[0];
-const last = POPOUT_KEYS[POPOUT_KEYS.length - 1];
+const poseOf = (key: PopoutKey): Pose => ({
+  position: [0, key.lift * LOCAL_HEIGHT, key.forward],
+  scale: [key.scaleXZ, key.scaleY, key.scaleXZ],
+  rotation: [0, key.yaw, 0],
+});
 
 /** Hidden inside the object, turned side-on. */
-export const POPOUT_START: Pose = {
-  position: [0, first.lift * LOCAL_HEIGHT, first.forward],
-  scale: [first.scaleXZ, first.scaleY, first.scaleXZ],
-  rotation: [0, first.yaw, 0],
-};
+export const POPOUT_START = poseOf(POPOUT_KEYS[0]);
 
 /** At rest in front of the object, facing the camera. */
-export const POPOUT_REST: Pose = {
-  position: [0, last.lift * LOCAL_HEIGHT, last.forward],
-  scale: [last.scaleXZ, last.scaleY, last.scaleXZ],
-  rotation: [0, last.yaw, 0],
-};
+export const POPOUT_REST = poseOf(POPOUT_KEYS[POPOUT_KEYS.length - 1]);
 
 /** The Viro animations of a pop-out: `popout` (the one-shot sequence) and `bob` (the idle loop), for `registerAnimations`. */
 export function popoutAnimations(): Record<string, ViroAnimationChain> {

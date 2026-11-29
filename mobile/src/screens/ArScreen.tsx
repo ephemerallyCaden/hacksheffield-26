@@ -7,11 +7,14 @@ import {
   ViroObjectDetector,
   ViroTrackingStateConstants,
   type ViroDetectionEvent,
+  type ViroTrackingReason,
+  type ViroTrackingState,
 } from "@reactvision/react-viro";
 import { randomUUID } from "expo-crypto";
 import Storage from "expo-sqlite/kv-store";
 import { Button, PixelRatio, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import catalogue from "../../../catalogue/locals.v1.json";
+import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import type { ApiClient } from "../api/client";
 import { submitFind, type FindScreen } from "../api/finds";
@@ -34,7 +37,7 @@ import { developFind } from "../find/develop";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
 import { FlatPopout } from "../find/FlatPopout";
-import { grabSnapshot, type Snapshot } from "../find/grab";
+import { grabSnapshot } from "../find/grab";
 import { LootDrop } from "../find/LootDrop";
 import { currentHex } from "../map/current";
 import { modelSource } from "../models";
@@ -66,22 +69,28 @@ const API: ApiClient = {
   store: Storage,
 };
 
-const CATALOGUE = catalogue as readonly { id: string; model: string; sprite: string }[];
+const CATALOGUE = catalogue as readonly CatalogueEntry[];
+
+const entryFor = (localId: string) => CATALOGUE.find((entry) => entry.id === localId);
 
 type Local = Extract<FindScreen, { screen: "popout" }>["local"];
 
 /** What Interact acts on: a marker's label and anchor, or (with no surface) a detection's label and screen position. */
-type Target = { label: string; anchor: Marker["anchor"] | null; at: Point };
+type Target = { label: string; anchor: Marker["anchor"] } | { label: string; anchor: null; at: Point };
 
 /** The find flow: grab (markers hidden) → develop → pop-out and loot, or a notice. */
 type Find =
   | { step: "idle" }
-  | { step: "grab"; target: Target }
-  | { step: "develop"; id: string; target: Target; snapshot: Snapshot; still: boolean; local?: Local }
-  | { step: "popout"; target: Target; local: Local; settled: boolean; open: boolean }
+  | { step: "grab" }
+  | { step: "develop"; id: string; target: Target; uri: string; still: boolean; local?: Local }
+  /** `popping` until the settle, then `settled` (the name shows), then `open` (the loot drops in). */
+  | { step: "popout"; target: Target; local: Local; stage: "popping" | "settled" | "open" }
   | { step: "notice"; text: string; autoDismissMs?: number };
 
 const IDLE: Find = { step: "idle" };
+
+/** Module scope: a new object each render would make the navigator re-render its scene. */
+const INITIAL_SCENE = { scene: MarkerScene };
 
 const touchPoint = (e: GestureResponderEvent): TouchPoint => ({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, time: e.nativeEvent.timestamp });
 
@@ -89,13 +98,13 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 
 /** The Local's bundled GLB (#37); a Local without one pops out as a stand-in shape, logged (C2). */
 function modelFor(localId: string): number | undefined {
-  const model = CATALOGUE.find((entry) => entry.id === localId)?.model ?? localId;
+  const model = entryFor(localId)?.model ?? localId;
   const source = modelSource(model);
   if (source === undefined) console.log(`AR-FIND no bundled model for ${localId} (${model}); using a stand-in shape`);
   return source;
 }
 
-const spriteFor = (localId: string) => localSprite(CATALOGUE.find((entry) => entry.id === localId)?.sprite ?? localId);
+const spriteFor = (localId: string) => localSprite(entryFor(localId)?.sprite ?? localId);
 
 /** AR mode: asks for the camera, then runs the detector and places a "!" over each object with a Local in it. */
 export function ArScreen({ navigate }: Props) {
@@ -159,6 +168,13 @@ function MarkerAr({ navigate }: Props) {
   const [inView, setInView] = useState(false);
   const [noSurface, setNoSurface] = useState(false);
   const busy = useRef(false);
+  /** Aborted when AR mode closes, so a find still developing stops retrying. */
+  const leaving = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    leaving.current = controller;
+    return () => controller.abort();
+  }, []);
   const findRef = useRef(find);
   const screen = useWindowDimensions();
   const screenRef = useRef(screen);
@@ -243,22 +259,23 @@ function MarkerAr({ navigate }: Props) {
     const h3 = currentHex();
     const takenAt = new Date().toISOString();
     console.log(`AR-FIND interact ${target.label} ${target.anchor ? "at its anchor" : "flat"} in ${h3} (simulated position)`);
-    setFind({ step: "grab", target });
+    setFind({ step: "grab" });
     await nextFrame();
     await nextFrame();
     const navigator = navigatorRef.current?.arSceneNavigator;
-    const snapshot = navigator ? await grabSnapshot(navigator, `find-${id}`) : null;
-    if (!snapshot) {
+    const uri = navigator ? await grabSnapshot(navigator, `find-${id}`) : null;
+    if (!uri) {
       setFind({ step: "notice", text: GRAB_FAILED_TEXT });
       return;
     }
-    setFind({ step: "develop", id, target, snapshot, still: false });
+    setFind({ step: "develop", id, target, uri, still: false });
     const developed = await developFind(
-      { clientId: id, snapshot: { uri: snapshot.uri, name: "snapshot.jpg", type: "image/jpeg" }, marker: target.label, h3, takenAt, simulated: true },
+      { clientId: id, snapshot: { uri, name: "snapshot.jpg", type: "image/jpeg" }, marker: target.label, h3, takenAt, simulated: true },
       {
         submit: (input) => submitFind(input, API),
         wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
+        signal: leaving.current?.signal,
       },
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
@@ -270,7 +287,7 @@ function MarkerAr({ navigate }: Props) {
     }
   }, [beforeInteract]);
 
-  const settle = useCallback(() => setFind((f) => (f.step === "popout" ? { ...f, settled: true } : f)), []);
+  const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
   /** The print has run up to colour: the Local pops out of its object (in AR at the anchor, else flat). */
   const popOut = useCallback(() => {
@@ -278,21 +295,21 @@ function MarkerAr({ navigate }: Props) {
     if (f.step !== "develop" || !f.local) return;
     const { id, target, local } = f;
     if (target.anchor) {
-      const anchor = target.anchor;
+      const { anchor } = target;
       markersRef.current = markersRef.current.filter((m) => m.anchor !== anchor);
       setMarkers(markersRef.current);
       setLocals((ls) => [...ls, { key: id, localId: local.localId, anchor, model: modelFor(local.localId), onSettled: settle }]);
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
-    setFind({ step: "popout", target, local, settled: false, open: false });
+    setFind({ step: "popout", target, local, stage: "popping" });
   }, [settle]);
 
   const onTap = useCallback(
     async (tap: Point) => {
       const f = findRef.current;
       if (f.step === "popout") {
-        if (f.settled && !f.open) setFind({ ...f, open: true });
+        if (f.stage === "settled") setFind({ ...f, stage: "open" });
         return;
       }
       if (busy.current) return;
@@ -301,7 +318,7 @@ function MarkerAr({ navigate }: Props) {
       const onMarker = markerAtTap({ x: tapPx[0], y: tapPx[1] }, await project(), MARKER_TAP_RADIUS * ratio);
       if (onMarker) {
         console.log(`AR-MARKERS marker-tap ${onMarker.label}`);
-        void interact({ label: onMarker.label, anchor: onMarker.anchor, at: tap });
+        void interact({ label: onMarker.label, anchor: onMarker.anchor });
         return;
       }
       const anchor = await hitTest(tapPx, "tap");
@@ -316,15 +333,15 @@ function MarkerAr({ navigate }: Props) {
     const centre = { x: width / 2, y: height / 2 };
     const marker = interactMarker(await project(), screenRef.current, PixelRatio.get());
     if (marker) {
-      void interact({ label: marker.label, anchor: marker.anchor, at: centre });
+      void interact({ label: marker.label, anchor: marker.anchor });
       return;
     }
     if (!noSurface) return;
     const latest = recent.current[recent.current.length - 1];
-    const detected: DetectedMarker[] = latest
+    const detected = latest
       ? [...candidatesBySpecies(latest)].flatMap(([label, d]) => {
           const box = screenBox(d);
-          return box ? [{ label, confidence: d.confidence, box, source: "detected" as const }] : [];
+          return box ? [{ label, confidence: d.confidence, box }] : [];
         })
       : [];
     const nearest = selectMarker(detected, screenRef.current);
@@ -332,28 +349,34 @@ function MarkerAr({ navigate }: Props) {
     void interact({ label: nearest?.label ?? "unknown", anchor: null, at });
   }, [interact, noSurface, project]);
 
-  // Every POLL_MS while idle: is a "!" in view (Interact wakes), and has the centre hit a surface yet (else, after 8 s
-  // of NORMAL tracking, the flat fallback)?
+  // Every POLL_MS while idle: is a "!" in view (Interact wakes)? Until the surface question is decided, also hit-test
+  // the centre: a hit means a surface; 8 s of NORMAL tracking without one means the flat fallback, and Interact stays on.
   useEffect(() => {
     let polling = false;
-    let fellBack = false;
+    let decided = false;
     const timer = setInterval(() => {
       if (polling || busy.current) return;
       polling = true;
       void (async () => {
         try {
-          if (!fellBack && surface.expired(Date.now())) {
-            fellBack = true;
+          if (!decided && surface.expired(Date.now())) {
+            decided = true;
             console.log("AR-FIND no surface after 8 s of NORMAL tracking: Interact works without a \"!\" and pops out flat");
             setNoSurface(true);
+            return;
           }
-          if (!fellBack) {
-            const { width, height } = screenRef.current;
-            const ratio = PixelRatio.get();
-            const centre = await sceneRef.current?.performARHitTestWithPoint(Math.round((width / 2) * ratio), Math.round((height / 2) * ratio)).catch(() => null);
-            if (anchorFromHitTest(centre)) surface.found();
+          const ratio = PixelRatio.get();
+          const { width, height } = screenRef.current;
+          const [x, y] = hitTestPoint({ x: width / 2, y: height / 2, width: 0, height: 0 }, ratio);
+          const [centre, projected] = await Promise.all([
+            decided ? null : sceneRef.current?.performARHitTestWithPoint(x, y).catch(() => null),
+            project(),
+          ]);
+          if (anchorFromHitTest(centre)) {
+            decided = true;
+            surface.found();
           }
-          setInView(interactMarker(await project(), screenRef.current, PixelRatio.get()) !== null);
+          setInView(interactMarker(projected, screenRef.current, ratio) !== null);
         } finally {
           polling = false;
         }
@@ -363,14 +386,23 @@ function MarkerAr({ navigate }: Props) {
   }, [project, surface]);
 
   // After the settle, the loot drops in by itself (a tap drops it sooner).
-  const awaitingLoot = find.step === "popout" && find.settled && !find.open;
+  const awaitingLoot = find.step === "popout" && find.stage === "settled";
   useEffect(() => {
     if (!awaitingLoot) return;
-    const timer = setTimeout(() => setFind((f) => (f.step === "popout" ? { ...f, open: true } : f)), LOOT_DELAY_MS);
+    const timer = setTimeout(() => setFind((f) => (f.step === "popout" && f.stage === "settled" ? { ...f, stage: "open" } : f)), LOOT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [awaitingLoot]);
 
-  const scene = useMemo(() => ({ markers, markersVisible: find.step === "idle", locals, sceneRef }), [markers, find.step, locals]);
+  const markersVisible = find.step === "idle";
+  const scene = useMemo(() => ({ markers, markersVisible, locals, sceneRef }), [markers, markersVisible, locals]);
+
+  const onTrackingUpdated = useCallback(
+    (state: ViroTrackingState, reason: ViroTrackingReason) => {
+      console.log(`AR-MARKERS tracking ${state} ${reason}`);
+      surface.tracking(state === ViroTrackingStateConstants.TRACKING_NORMAL, Date.now());
+    },
+    [surface],
+  );
 
   return (
     <View style={styles.screen}>
@@ -391,11 +423,8 @@ function MarkerAr({ navigate }: Props) {
             ref={navigatorRef}
             autofocus
             depthEnabled
-            initialScene={{ scene: MarkerScene }}
-            onTrackingUpdated={(state, reason) => {
-              console.log(`AR-MARKERS tracking ${state} ${reason}`);
-              surface.tracking(state === ViroTrackingStateConstants.TRACKING_NORMAL, Date.now());
-            }}
+            initialScene={INITIAL_SCENE}
+            onTrackingUpdated={onTrackingUpdated}
             style={styles.screen}
           />
         </MarkerSceneContext.Provider>
@@ -418,17 +447,17 @@ function MarkerAr({ navigate }: Props) {
       )}
       {find.step === "develop" && (
         <DevelopPrint
-          uri={find.snapshot.uri}
+          uri={find.uri}
           caption={find.still ? "Still developing…" : "Developing…"}
           resolved={find.local !== undefined}
           onResolved={popOut}
         />
       )}
-      {find.step === "popout" && !find.target.anchor && (
+      {find.step === "popout" && find.target.anchor === null && (
         <FlatPopout sprite={spriteFor(find.local.localId)} at={find.target.at} onSettled={settle} />
       )}
-      {find.step === "popout" && find.settled && (
-        <LootDrop local={find.local} open={find.open} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
+      {find.step === "popout" && find.stage !== "popping" && (
+        <LootDrop local={find.local} open={find.stage === "open"} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
       )}
       {find.step === "notice" && <FindNotice text={find.text} autoDismissMs={find.autoDismissMs} onDone={finish} />}
       {notice}

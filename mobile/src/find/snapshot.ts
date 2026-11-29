@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type Size = { width: number; height: number };
+type Size = { width: number; height: number };
 
 /** An uploaded snapshot's longest side, in px (SPEC.md → AR). */
 const LONGEST_SIDE = 1024;

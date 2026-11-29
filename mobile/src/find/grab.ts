@@ -2,9 +2,6 @@ import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { screenshotUri, snapshotSize } from "./snapshot";
 
-/** A resized snapshot, ready to upload and to show in the develop print. */
-export type Snapshot = { uri: string; width: number; height: number; bytes: number };
-
 /** The part of `arSceneNavigator` a grab needs. */
 type Grabber = { takeScreenshot(fileName: string, saveToCameraRoll: boolean): Promise<unknown> };
 
@@ -16,9 +13,10 @@ const QUALITIES = [0.85, 0.6];
 
 /**
  * Grabs the running AR view in place with Viro's `takeScreenshot` (P2: never the camera app), then resizes it to
- * 1024 px on its longest side as a JPEG under 1 MB. The full-size grab is deleted. Resolves `null` if any step fails.
+ * 1024 px on its longest side as a JPEG under 1 MB. The full-size grab is deleted. Resolves the resized JPEG's URI, or
+ * `null` if any step fails.
  */
-export async function grabSnapshot(grabber: Grabber, name: string): Promise<Snapshot | null> {
+export async function grabSnapshot(grabber: Grabber, name: string): Promise<string | null> {
   let grabbed: string | null = null;
   try {
     const result = await grabber.takeScreenshot(name, false);
@@ -28,16 +26,20 @@ export async function grabSnapshot(grabber: Grabber, name: string): Promise<Snap
       return null;
     }
     const source = await ImageManipulator.manipulate(grabbed).renderAsync();
-    const size = snapshotSize(source);
-    const image = await ImageManipulator.manipulate(source).resize(size).renderAsync();
-    for (const compress of QUALITIES) {
-      const saved = await image.saveAsync({ compress, format: SaveFormat.JPEG });
-      const bytes = new File(saved.uri).size;
-      console.log(`AR-FIND snapshot ${source.width}x${source.height} -> ${saved.width}x${saved.height} JPEG ${compress}: ${bytes} bytes`);
-      if (bytes <= MAX_BYTES) return { uri: saved.uri, width: saved.width, height: saved.height, bytes };
+    const image = await ImageManipulator.manipulate(source).resize(snapshotSize(source)).renderAsync();
+    try {
+      for (const compress of QUALITIES) {
+        const saved = await image.saveAsync({ compress, format: SaveFormat.JPEG });
+        const bytes = new File(saved.uri).size;
+        console.log(`AR-FIND snapshot ${source.width}x${source.height} -> ${saved.width}x${saved.height} JPEG ${compress}: ${bytes} bytes`);
+        if (bytes <= MAX_BYTES) return saved.uri;
+      }
+      console.warn("AR-FIND snapshot is still over 1 MB at the lowest quality");
+      return null;
+    } finally {
+      image.release();
+      source.release();
     }
-    console.warn("AR-FIND snapshot is still over 1 MB at the lowest quality");
-    return null;
   } catch (error) {
     console.warn(`AR-FIND snapshot failed: ${String(error)}`);
     return null;
