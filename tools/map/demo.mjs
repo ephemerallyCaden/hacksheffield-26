@@ -6,12 +6,14 @@ import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
+import { grassField } from "../../mobile/src/map/grass.ts";
 import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
 import { renderAtlas } from "./atlas.mjs";
 import { SIDES, side } from "./hex.mjs";
+import { buildTile, loadTiles } from "./tile.mjs";
 
 /** The demo area (design/map/DEMO-AREA.md): its terrain and cover packs, its height steps and the landmarks it shows. */
 const DEMO = {
@@ -29,10 +31,12 @@ const DEMO = {
   diamond: "8919420cbb7ffff",
 };
 
-// The fog's hatched edge: diagonal ink strokes this many pixels deep, one in every HATCH pixels.
-const [BAND, HATCH] = [6, 4];
-// The highlight's bright rim, in pixels.
-const RIM = 3;
+// In pixels of a 128 px hex, scaled with the hex: the fog's hatched edge, strokes BAND deep, one in every HATCH; the
+// highlight's bright rim; and the hex grid's dashes, DASH on and GAP off, WEIGHT wide.
+const [BAND, HATCH, RIM, DASH, GAP, WEIGHT] = [6, 4, 3, 3, 2, 1];
+// Tall grass grows on these terrains, from these prop modules (design/map/props).
+const GRASSY = ["grass", "moor"];
+const PROPS = "design/map/props";
 
 /**
  * Calls `visit(i, distances, u, v)` for each pixel `i` of a frame of the atlas, with its distance in screen pixels
@@ -62,28 +66,32 @@ function frame(hex, paint) {
   return pixels;
 }
 
-// The dashed hex border's opacity: the grid lies faint over the board.
+// The hex grid's opacity: it lies faint over the board.
 const BORDER = 115;
 
 /**
- * Every ground frame's dashed border made faint, and broken where a piece's street or path crosses its side, so the
- * grid lies over a continuous town rather than round it. `pieces` are renderAtlas's, each with its `streets`.
+ * The faint dashed hex grid (MAP-STYLE.md rule 1), drawn on every ground frame just outside its hex, and broken where a
+ * piece's street or path crosses a side, so the grid lies over a continuous town rather than round it. The smooth
+ * frames take no ink of their own (#241): this is the grid, not an outline. `pieces` are renderAtlas's, each with its
+ * `streets`.
  */
-function softenBorders({ json, frames }, map, pieces, variants) {
+function drawGrid({ json, frames }, map, pieces, variants) {
   const ink = hexBytes(map.ink);
   const hex = { json, radius: json.hex.width / 2, squash: -screenAxes(map.render.elevation).up.z };
+  const k = json.hex.width / 128;
   const next = { ...variants };
   const crossings = new Map(pieces.map(({ tile, streets }) => [`${tile}:${next[tile]++}`, streets]));
   for (const [tile, list] of Object.entries(frames.ground)) {
     list.forEach((pixels, variant) => {
       const streets = crossings.get(`${tile}:${variant}`) ?? [];
       eachPixel(hex, (i, d, u, v) => {
-        if (!pixels[i * 4 + 3] || ink.some((c, n) => pixels[i * 4 + n] !== c)) return;
-        const k = d.indexOf(Math.min(...d));
-        if (d[k] > 1.5) return;
-        const along = u * Math.cos((k * Math.PI) / 3) + v * Math.sin((k * Math.PI) / 3);
-        const crossed = streets.some(({ side: s, width }) => SIDES.indexOf(s) === k && Math.abs(along) <= (width * json.pixelsPerMetre) / 2 + 1.5);
-        pixels[i * 4 + 3] = crossed ? 0 : BORDER;
+        const nearest = Math.min(...d);
+        if (nearest >= 0 || nearest < -WEIGHT * k || pixels[i * 4 + 3]) return;
+        const side = d.indexOf(nearest);
+        const along = u * Math.cos((side * Math.PI) / 3) + v * Math.sin((side * Math.PI) / 3);
+        if (((Math.floor(along + 1000 * (DASH + GAP) * k) % ((DASH + GAP) * k)) + (DASH + GAP) * k) % ((DASH + GAP) * k) >= DASH * k) return;
+        if (streets.some(({ side: s, width }) => SIDES.indexOf(s) === side && Math.abs(along) <= (width * json.pixelsPerMetre) / 2 + 2 * k)) return;
+        pixels.set([...ink, BORDER], i * 4);
       });
     });
   }
@@ -101,6 +109,7 @@ function renderOverlays(json, map) {
   const { fog, highlight } = map.ramps;
   const opaque = (hex, alpha = 255) => [...hexBytes(hex), alpha];
   const hex = { json, radius: json.hex.width / 2, squash: -screenAxes(map.render.elevation).up.z };
+  const k = json.hex.width / 128;
   const random = seededRandom(hashString(`${map.seed}:fog`));
   const patches = Array.from({ length: 4 }, () => {
     const [angle, out] = [random() * 2 * Math.PI, random() * 0.45 * hex.radius];
@@ -111,13 +120,14 @@ function renderOverlays(json, map) {
       if (Math.min(...d) < -1) return null;
       return opaque(patched && patches.some((p) => Math.hypot(u - p.u, v - p.v) < p.r) ? fog.light : fog.base);
     });
-  const edges = SIDES.map((_, k) =>
-    frame(hex, (d, u, v) => (Math.min(...d) >= 0 && d[k] < BAND && Math.round(u + v) % HATCH === 0 ? opaque(map.ink) : null)),
+  // The hatching is fog shade, not ink: the app's post-process inks what stands out (#241).
+  const edges = SIDES.map((_, n) =>
+    frame(hex, (d, u, v) => (Math.min(...d) >= 0 && d[n] < BAND * k && Math.floor((u + v) / k) % HATCH === 0 ? opaque(fog.shade) : null)),
   );
   const glow = frame(hex, (d) => {
     const inside = Math.min(...d);
     if (inside < 0) return null;
-    return inside < RIM ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
+    return inside < RIM * k ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
   });
   // Hints and dead zones (#62): a faint wash at the ramp's opacity, with what tells them apart opaque on top, as the
   // palette notes ask (a violet or indigo wash alone goes grey over olive): a hint's rim and sparkles, a dead zone's
@@ -128,25 +138,29 @@ function renderOverlays(json, map) {
   const hintFrame = frame(hex, (d, u, v) => {
     const inside = Math.min(...d);
     if (inside < 0) return null;
-    if (inside < 2) return opaque(hint.light);
-    const star = sparkles.some(([su, sv]) => (Math.abs(u - su) < 1 && Math.abs(v - sv) < 6) || (Math.abs(v - sv) < 1.5 && Math.abs(u - su) < 4));
+    if (inside < 2 * k) return opaque(hint.light);
+    const star = sparkles.some(([su, sv]) => (Math.abs(u - su) < k && Math.abs(v - sv) < 6 * k) || (Math.abs(v - sv) < 1.5 * k && Math.abs(u - su) < 4 * k));
     return star ? opaque(hint.light) : wash(hint);
   });
   const deadFrame = frame(hex, (d, u, v) => {
     if (Math.min(...d) < 0) return null;
-    return Math.round(u - v) % 7 === 0 ? opaque(deadzone.shade) : wash(deadzone);
+    return Math.floor((u - v) / k) % 7 === 0 ? opaque(deadzone.shade) : wash(deadzone);
   });
   return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], hint: [hintFrame], deadzone: [deadFrame] };
 }
 
 /**
- * The atlas repacked with the overlays in a near-square grid of frames, so neither side of the image outgrows a phone's
- * largest texture: `json` (tiles.json, with `overlays` and the map's `background`), `png` and its RGBA `sheet`.
+ * The atlas repacked for the app with the overlays, holding only the frames the board draws (`used`: `<tile>:<variant>`
+ * for grounds and props, and edge styles), in a near-square grid of frames, so neither side of the image outgrows a
+ * phone's largest texture: `json` (tiles.json, with `overlays`, `sprites` and the map's `background`), `png` and its
+ * RGBA `sheet`.
  */
-function packAtlas({ json, frames }, overlays, background) {
-  const groups = { tiles: frames.tiles, ground: frames.ground, props: frames.props, edges: frames.edges, overlays };
+function packAtlas({ json, frames }, overlays, background, used) {
+  const groups = { ground: frames.ground, props: frames.props, edges: frames.edges, overlays, sprites: frames.sprites };
+  // Only what the board draws: its hexes' grounds and props, its edge styles, the overlays and the sprites.
+  const wanted = (group, id, i) => (group === "ground" || group === "props" ? used.has(`${id}:${i}`) : group === "edges" ? used.has(id) : true);
   const pieces = Object.entries(groups).flatMap(([group, ids]) =>
-    Object.entries(ids).flatMap(([id, list]) => list.map((pixels, i) => ({ group, id, i, pixels }))),
+    Object.entries(ids).flatMap(([id, list]) => list.flatMap((pixels, i) => (wanted(group, id, i) ? [{ group, id, i, pixels }] : []))),
   );
   const [w, h] = json.frame;
   const columns = Math.ceil(Math.sqrt((pieces.length * h) / w));
@@ -158,7 +172,7 @@ function packAtlas({ json, frames }, overlays, background) {
     for (let line = 0; line < h; line++) sheet.set(pixels.subarray(line * w * 4, (line + 1) * w * 4), ((rect.y + line) * width + rect.x) * 4);
     (layout[group][id] ??= [])[i] = rect;
   });
-  const packed = { ...json, background, tiles: layout.tiles, layers: { ground: layout.ground, props: layout.props }, edges: layout.edges, overlays: layout.overlays };
+  const packed = { ...json, background, tiles: {}, layers: { ground: layout.ground, props: layout.props }, edges: layout.edges, overlays: layout.overlays, sprites: layout.sprites };
   return { json: packed, png: encodeRgbaPng(width, height, sheet), sheet: { width, rgba: sheet } };
 }
 
@@ -168,8 +182,9 @@ function drawPreview(board, { json, sheet }, view) {
   const rgb = new Uint8Array(width * height * 3);
   const fill = hexBytes(json.background);
   for (let i = 0; i < width * height; i++) rgb.set(fill, i * 3);
-  const { behind, front } = drawBoard(board, json, view);
-  for (const { rect, x, y } of [...behind, ...front]) {
+  const { behind, front, grass } = drawBoard(board, json, view);
+  const clumps = [...grass.behind, ...grass.front].map(({ x, y, variant }) => ({ rect: json.sprites["tall-grass"][variant], x: Math.round(x) - json.anchor[0], y: Math.round(y) - json.anchor[1] }));
+  for (const { rect, x, y } of [...behind, ...clumps, ...front]) {
     for (let row = 0; row < rect.h; row++) {
       for (let column = 0; column < rect.w; column++) {
         const [tx, ty] = [x + column, y + row];
@@ -237,15 +252,32 @@ export async function demoPack({ style, tiles }, root) {
   const options = { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed, cover };
   const radius = render.hexWidth / 2 / render.pixelsPerMetre;
   const { pieces, streets } = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed);
-  const rendered = await renderAtlas(tiles, style, pieces);
+  const props = await loadTiles(path.join(root, PROPS), seed);
+  const sprites = [];
+  for (const prop of props) {
+    const built = [];
+    for (let variant = 0; variant < prop.meta.variants; variant++) built.push(await buildTile(prop, variant, style.kitStyle, radius));
+    sprites.push({ id: prop.meta.id, pieces: built });
+  }
+  const rendered = await renderAtlas(tiles, style, pieces, sprites);
   // Each piece is its tile's next variant, in order.
   const variants = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta.variants]));
-  softenBorders(rendered, style.map, pieces, variants);
-  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background);
+  drawGrid(rendered, style.map, pieces, variants);
   const next = { ...variants };
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
   const sides = new Map([...streets].map(([h3, list]) => [h3, list.map(({ side }) => side)]));
-  const board = layoutBoard(pack, packed.json, { ...options, pieces: own, streets: sides });
+  const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: sides });
+  board.grass = grassField(board, {
+    radius,
+    pixelsPerMetre: render.pixelsPerMetre,
+    squash: -screenAxes(render.elevation).up.z,
+    variants: props.find(({ meta }) => meta.id === "tall-grass").meta.variants,
+    seed,
+    terrains: GRASSY,
+    paths: Object.fromEntries(pieces.map(({ h3, plan }) => [h3, plan.paths])),
+  });
+  const used = new Set(board.hexes.flatMap((hex) => [`${hex.terrain}:${hex.variant}`, ...hex.edges.map((edge) => edge.style)]));
+  const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background, used);
   const everything = { revealed: new Set(board.hexes.map((hex) => hex.h3)), current: DEMO.diamond };
   return {
     board,

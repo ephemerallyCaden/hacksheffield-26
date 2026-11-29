@@ -141,6 +141,31 @@ function downsample(frame, factor, mode) {
   return { width, height, colour, depth, triangle, normals: frame.normals };
 }
 
+/** RGBA from a `factor`-times supersampled frame: covered samples' mean colour, and coverage as alpha (straight). */
+function smoothSprite(frame, factor) {
+  const [width, height] = [frame.width / factor, frame.height / factor];
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const sum = [0, 0, 0];
+      let covered = 0;
+      for (let dy = 0; dy < factor; dy++) {
+        for (let dx = 0; dx < factor; dx++) {
+          const from = (y * factor + dy) * frame.width + x * factor + dx;
+          if (frame.triangle[from] < 0) continue;
+          covered++;
+          for (let c = 0; c < 3; c++) sum[c] += frame.colour[from * 3 + c];
+        }
+      }
+      if (!covered) continue;
+      const at = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) rgba[at + c] = Math.round(sum[c] / covered);
+      rgba[at + 3] = Math.round((255 * covered) / (factor * factor));
+    }
+  }
+  return rgba;
+}
+
 /**
  * The edge pass: which pixels of `frame` take the ink outline.
  * - Silhouettes: an empty pixel within `thickness` pixels of the model.
@@ -248,9 +273,12 @@ export function renderSheet(model, style) {
  * times larger, scaled down nearest and ringed with `outline` pixels of `ink` (#rrggbb). Empty pixels are clear.
  * `radius` sets the depth step for the edge pass, so every frame of a sheet inks the same way. With `rim(x, y)`, the
  * silhouette rim (ink on otherwise empty pixels) is drawn only where it returns true. With `inner: false`, only the
- * silhouette rim is inked: no overlap or crease lines inside the model.
+ * silhouette rim is inked: no overlap or crease lines inside the model. With `smooth`, the frame is antialiased instead
+ * and takes no ink at all (a post-process adds the pixels and the ink, #241): each pixel's colour is the mean of the
+ * samples the model covers, and its alpha the share it covers.
  */
-export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true }, ink, radius) {
+export function renderSprite(model, camera, { width, height, supersample, outline, rim, inner = true, smooth = false }, ink, radius) {
+  if (smooth) return smoothSprite(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample);
   const frame = downsample(rasterize(model, camera, width * supersample, height * supersample, [0, 0, 0]), supersample, "nearest");
   const mask = inkMask(frame, outline, DEPTH_STEP * radius);
   const inkBytes = hexBytes(ink);

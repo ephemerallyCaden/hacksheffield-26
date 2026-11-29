@@ -32,7 +32,9 @@ const BACKGROUND = atlasJson.background;
 // Every clip is drawn at the idle clip's scale, so the adventurer keeps its size as it starts and stops, and stands
 // pixel for pixel on the board while it rests (MAP-STYLE.md rule 9).
 const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
-/** About this many hex columns across the screen, at a whole number of device pixels per board pixel. */
+// The sheet's frames were drawn for a 128 px hex; the board's hexes are larger, drawn smooth for the post-process.
+const SHEET_HEX = 128;
+/** About this many hex columns across the screen. */
 const COLUMNS = 5;
 /** How long the adventurer takes to run to the walk's next position: the track's step. */
 const STEP_MS = 2000;
@@ -122,7 +124,7 @@ export function MapScreen({ navigate }: Props) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const zoom = Math.max(1, Math.round((viewport.width * PixelRatio.get()) / (COLUMNS * atlas.board.column))) / PixelRatio.get();
+  const zoom = viewport.width / (COLUMNS * atlas.board.column);
   const { position, frame } = poseAt(glide.current, now);
   const at = locate(board, position);
   // The board changes only when a hex is revealed, the hints change, the adventurer's hex changes or it passes a row.
@@ -131,7 +133,7 @@ export function MapScreen({ navigate }: Props) {
     const base = split === -1 ? Infinity : board.hexes[split].base - 0.5;
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
-  const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
+  const scale = (atlasJson.hex.width / SHEET_HEX) * (PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1);
   const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
 
   // The camera follows the adventurer, plus however far the board has been dragged, kept over the board.
@@ -173,7 +175,7 @@ export function MapScreen({ navigate }: Props) {
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
         {tiles && figure && viewport.width > 0 ? (
-          <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} background={BACKGROUND} zoom={zoom} offset={offset} />
+          <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} walker={at} background={BACKGROUND} zoom={zoom} offset={offset} />
         ) : (
           <Text style={styles.status} accessibilityLiveRegion="polite">
             {failed ? "The map could not be loaded." : "Loading the map…"}

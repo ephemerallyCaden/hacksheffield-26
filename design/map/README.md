@@ -24,7 +24,7 @@ Run these from the repo root.
 | `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
 | `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with natural shores, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
 
-| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below), repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets). Every town hex gets a piece of its own (`mobile/src/map/plan.ts`): 1–3 houses in the sparser half of town, 4–6 in the next third and 7–10 only in the densest, by building cover; streets that cross a side only where the town hex beside it has one back, so lanes join from hex to hex; houses in clusters and terraces of 2–5 whose walls touch and roofs overlap, lining the streets out to the edges and over the south-facing sides into the town in front, or round one of the board's one or two squares, with gaps between the clusters (a hex of one house has a cottage); each house a narrow tall house, a house or a wide cottage under a long roof, seeded in height, width, roof colour and roof shape, unlike the houses beside it; and lawns, gardens, hedges and trees in the gaps, on cobbled streets. The dashed grid is faint and breaks where a street crosses it. A path also runs through the hexes of the simulated walk, park and woods included, so it reads as one route, and no hex shows the same variant as a neighbour of its terrain. The board is laid out from the cells' H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
+| `npm run map:demo` | The app's map pack, in `mobile/assets/map/` (#16). `tiles.png` and `tiles.json` are the atlas plus the map's overlays (below) and the prop sprites, holding only the frames the board draws, repacked into a near-square grid so the image fits a phone's largest texture. `demo-board.json` lays out the demo area's real H3 res-9 cells (`fixtures/terrain/sample.v1.json`, see `DEMO-AREA.md`), each hex's tile picked by its OpenStreetMap ground cover (`fixtures/cover/demo.v1.json` from `node pipeline/map-cover.mjs`: green town hexes become grass or woodland, and town takes a kind by its buildings, paving and streets). Every town hex gets a piece of its own (`mobile/src/map/plan.ts`): 1–3 houses in the sparser half of town, 4–6 in the next third and 7–10 only in the densest, by building cover; streets that cross a side only where the town hex beside it has one back, so lanes join from hex to hex; houses in clusters and terraces of 2–5 whose walls touch and roofs overlap, lining the streets out to the edges and over the south-facing sides into the town in front, or round one of the board's one or two squares, with gaps between the clusters (a hex of one house has a cottage); each cluster under one roof colour (mostly brown and terracotta, slate and moss as accents), each house a narrow tall house, a house or a wide cottage under a long roof, seeded in height, width and roof shape, unlike the houses beside it; and lawns, gardens, hedges and trees in the gaps, on cobbled streets. The dashed grid is faint and breaks where a street crosses it. A path also runs through the hexes of the simulated walk, park and woods included, so it reads as one route, and no hex shows the same variant as a neighbour of its terrain. The board is laid out from the cells' H3 local IJ coordinates, turned so north is as near up as flat-top hexes allow (within 30°), one height step per 25 m of elevation, with each hex's tile, variant, edge pieces, neighbours and position in board pixels. `demo-board.png` is that board fully revealed, drawn by the app's own board code, for review. |
 
 All three are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
 
@@ -69,6 +69,8 @@ A name can't end in `-light`, `-shade` or `-glow`, the kit's own suffixes.
 - `supersample`: rendered this many times larger, then scaled down nearest (4).
 - `step`: one height step in metres (0.08).
 - `background`: the preview board's background.
+- `smooth`: render every frame antialiased (each pixel the mean colour of the samples it covers, its alpha their
+  share) with no ink at all, for the app's pixel and ink post-process (#241). Off by default; the demo map sets it.
 
 ## A tile module
 
@@ -117,7 +119,16 @@ export default function build({ THREE, kit, tile }) {
 - `tile.plan`: for a piece made for one hex (`renderAtlas`'s `plans`, which `map:demo` uses for town and for each hex
   on the walk), that hex's layout, else undefined. Town builds from it instead of its variant (see `src/town.mjs`);
   grass and woodland lay its `paths` with `tile.paths()`, and `tile.spots` keeps their decor off them.
-- `tile.path(points, width, { lift })` and `tile.paths({ lift })`: a path strip on the ground layer, and the plan's.
+- `tile.path(points, width, { lift, colour })` and `tile.paths({ lift, colour })`: a path strip on the ground layer,
+  and the plan's.
+
+## Props drawn on their own
+
+`props/<id>.mjs` modules have the same shape as tile modules (`meta` with `id`, `name` and `variants`, and a default
+`build`), but each builds one prop with its pivot at the origin, such as `props/tall-grass.mjs`, a clump of tall
+grass. `map:demo` renders each variant into the atlas's `sprites[id]`, in the shared frame with the pivot at the
+anchor, so the app can turn it about its base. The board's `grass` lists the clumps on the grass and moor hexes
+(seeded per hex, off the paths); the app leans them away from the player on springs (`mobile/src/map/grass.ts`).
 
 ## The atlas
 
@@ -156,7 +167,8 @@ The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlay
 - `fog[0]`: an unrevealed hex, parchment with a few large lighter patches; `fog[1]`: plain parchment, stacked under a
   raised fogged hex down to the hexes in front of it, so it never floats. Fog reaches a pixel past the hex, so
   fogged neighbours meet without a seam;
-- `fog-edge[side]`: diagonal ink hatching just inside a fogged hex's side, where it meets a revealed hex;
+- `fog-edge[side]`: diagonal hatching in the fog's shade just inside a fogged hex's side, where it meets a revealed
+  hex (no ink: the app's post-process inks it);
 - `highlight[0]`: the player's hex, `highlight` at its `alpha` with a bright rim, drawn over the hex's ground and
   under its props.
 

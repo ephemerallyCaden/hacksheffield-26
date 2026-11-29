@@ -49,9 +49,11 @@ function hexBorder({ anchor, metresPerPixel, radius, squash }) {
  * - `problems`: the palette check's problems (AGENTS.md P3), by tile id or edge style.
  *
  * `plans` ({ tile, plan } each) are pieces made for particular hexes: each is built from its `plan` and added after
- * its tile's own variants, in order, as variant `meta.variants + n`. They get no banks.
+ * its tile's own variants, in order, as variant `meta.variants + n`. They get no banks. `sprites` ({ id, pieces } each)
+ * are props drawn on their own, such as clumps of tall grass, each piece in the shared frame with its pivot at the
+ * anchor (`json.sprites[id]`, `frames.sprites[id]`). With `render.smooth`, every frame is antialiased with no ink.
  */
-export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
+export async function renderAtlas(tiles, { map, kitStyle }, plans = [], sprites = []) {
   const { hexWidth, pixelsPerMetre, elevation, outline, supersample, step } = map.render;
   const metresPerPixel = 1 / pixelsPerMetre;
   const radius = hexWidth / 2 / pixelsPerMetre;
@@ -63,6 +65,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
     for (const [n, { plan }] of own.entries()) pieces.push(await buildTile(tile, tile.meta.variants + n, kitStyle, radius, plan));
     rows.push({ group: "tiles", id: tile.meta.id, ground: true, pieces, variants: tile.meta.variants });
   }
+  for (const { id, pieces } of sprites) rows.push({ group: "sprites", id, ground: false, pieces });
   for (const style of EDGE_STYLES) {
     rows.push({ group: "edges", id: style, ground: false, pieces: SIDES.map((_, k) => buildEdge(style, k, kitStyle, radius, step)) });
   }
@@ -85,7 +88,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
   const reach = Math.max(width, height) * metresPerPixel * 4 + 1;
   const camera = spriteCamera({ elevation, anchor, width, height, metresPerPixel, reach });
   const { up } = screenAxes(elevation);
-  const settings = { width, height, supersample, outline };
+  const settings = { width, height, supersample, outline, smooth: map.render.smooth };
   // A tile's ground takes ink only on its dashed border: none where a path, a lawn or a square lies on it.
   const border = { ...settings, inner: false, rim: hexBorder({ anchor, metresPerPixel, radius, squash: -up.z }) };
 
@@ -103,7 +106,18 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
     if (found.length) problems.set(id, [...new Set([...(problems.get(id) ?? []), ...found])]);
     return renderSprite(model, camera, options, map.ink, radius);
   }
-  const over = (top, bottom) => bottom.map((value, i) => (top[i - (i % 4) + 3] ? top[i] : value));
+  /** `top` over `bottom`, straight alpha. */
+  const over = (top, bottom) => {
+    const out = new Uint8Array(bottom.length);
+    for (let i = 0; i < bottom.length; i += 4) {
+      const [a, b] = [top[i + 3] / 255, bottom[i + 3] / 255];
+      const alpha = a + b * (1 - a);
+      if (!alpha) continue;
+      for (let c = 0; c < 3; c++) out[i + c] = Math.round((top[i + c] * a + bottom[i + c] * b * (1 - a)) / alpha);
+      out[i + 3] = Math.round(alpha * 255);
+    }
+    return out;
+  };
 
   // Each tile row becomes three atlas rows (whole, ground, props); each edge row one.
   const sheetRows = [];
@@ -117,7 +131,7 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
         const ground = await render(piece, row.id, bare, isGround);
         pieces.push(over(await render(piece, row.id, settings, (node) => !isGround(node)), ground));
       }
-      sheetRows.push({ group: "edges", id: row.id, pieces });
+      sheetRows.push({ group: row.group === "sprites" ? "sprites" : "edges", id: row.id, pieces });
       continue;
     }
     const [whole, grounds, props] = [[], [], []];
@@ -131,20 +145,24 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
   }
 
   const columns = Math.max(...sheetRows.map((row) => row.pieces.length));
-  const sheet = new Uint8Array(columns * width * sheetRows.length * height * 4);
-  const layout = { tiles: {}, ground: {}, props: {}, edges: {} };
-  const frames = { tiles: {}, ground: {}, props: {}, edges: {} };
+  const layout = { tiles: {}, ground: {}, props: {}, edges: {}, sprites: {} };
+  const frames = { tiles: {}, ground: {}, props: {}, edges: {}, sprites: {} };
   for (const [r, row] of sheetRows.entries()) {
-    layout[row.group][row.id] = [];
     frames[row.group][row.id] = row.pieces;
-    for (const [c, pixels] of row.pieces.entries()) {
-      const rect = { x: c * width, y: r * height, w: width, h: height };
-      for (let line = 0; line < height; line++) {
-        sheet.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), ((rect.y + line) * columns * width + rect.x) * 4);
-      }
-      layout[row.group][row.id].push(rect);
-    }
+    layout[row.group][row.id] = row.pieces.map((_, c) => ({ x: c * width, y: r * height, w: width, h: height }));
   }
+  /** The atlas image, built only when asked for (the app's map pack repacks the frames itself). */
+  const encode = () => {
+    const sheet = new Uint8Array(columns * width * sheetRows.length * height * 4);
+    for (const [r, row] of sheetRows.entries()) {
+      for (const [c, pixels] of row.pieces.entries()) {
+        for (let line = 0; line < height; line++) {
+          sheet.set(pixels.subarray(line * width * 4, (line + 1) * width * 4), ((r * height + line) * columns * width + c * width) * 4);
+        }
+      }
+    }
+    return encodeRgbaPng(columns * width, sheetRows.length * height, sheet);
+  };
   const pitch = (vector) => Number((vector.dot(up) * pixelsPerMetre).toFixed(3));
   const json = {
     name: map.name,
@@ -161,6 +179,14 @@ export async function renderAtlas(tiles, { map, kitStyle }, plans = []) {
     tiles: layout.tiles,
     layers: { ground: layout.ground, props: layout.props },
     edges: layout.edges,
+    ...(sprites.length ? { sprites: layout.sprites } : {}),
   };
-  return { png: encodeRgbaPng(columns * width, sheetRows.length * height, sheet), json, frames, problems };
+  return {
+    get png() {
+      return encode();
+    },
+    json,
+    frames,
+    problems,
+  };
 }

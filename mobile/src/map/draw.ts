@@ -66,5 +66,8 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
     }
     washes(hex, into);
   }
-  return { behind, front, grass: { behind: [], front: [] } };
+  // The tall grass on revealed hexes, split at the player too; it leans, so it's drawn apart from the board.
+  const shownGrass = (board.grass ?? []).filter((clump) => view.revealed.has(clump.h3));
+  const ahead = (clump: GrassClump) => Boolean(view.player && clump.base > view.player.base);
+  return { behind, front, grass: { behind: shownGrass.filter((c) => !ahead(c)), front: shownGrass.filter(ahead) } };
 }
