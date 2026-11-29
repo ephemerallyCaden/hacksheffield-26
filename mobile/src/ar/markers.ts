@@ -18,6 +18,16 @@ export interface MarkerTracker {
 const HITS = 3;
 const WINDOW = 5;
 
+/**
+ * Which detections can become a "!" (#228): each species' confidence floor (a species not listed never gets one
+ * from the detector), and the band the box centre's x, normalised to the camera frame, must lie in. Tuned on the
+ * demo phone's frames with `tools/detector/eval-frames.py` (`--floor`, `--band`).
+ */
+export const MARKER_CANDIDATES: { floors: Readonly<Record<string, number>>; band: readonly [number, number] } = {
+  floors: { "traffic-cone": 0.25, "potted-plant": 0.25 },
+  band: [0.2, 0.8],
+};
+
 const SPECIES_IDS: ReadonlySet<string> = new Set(
   (catalogue as ReadonlyArray<{ id: string; kind: string }>).filter((e) => e.kind === "species").map((e) => e.id),
 );
@@ -38,25 +48,42 @@ export function screenBox(d: ViroDetectedObject): Box | null {
   return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
 }
 
-/** The most confident detection of each species in one event. */
-export function bestBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
+/** The most confident detection of each species in one event, among those `keep` accepts (all, by default). */
+function bestBySpecies(
+  event: ViroDetectionEvent,
+  keep: (species: string, d: ViroDetectedObject) => boolean = () => true,
+): Map<string, ViroDetectedObject> {
   const best = new Map<string, ViroDetectedObject>();
   for (const d of event.detections) {
     const species = speciesIdForClass(d.label);
-    if (!species) continue;
+    if (!species || !keep(species, d)) continue;
     const prev = best.get(species);
     if (!prev || d.confidence > prev.confidence) best.set(species, d);
   }
   return best;
 }
 
-/** Debounces detections: a species gets one marker once seen in 3 of the last 5 events. */
+/** Whether a detection may count toward a "!" (`MARKER_CANDIDATES`): at or above its species' floor, and centred in the band. */
+function isCandidate(species: string, d: ViroDetectedObject): boolean {
+  const floor = MARKER_CANDIDATES.floors[species];
+  if (floor === undefined || d.confidence < floor) return false;
+  const [min, max] = MARKER_CANDIDATES.band;
+  const centre = d.boundingBox.x + d.boundingBox.width / 2;
+  return centre >= min && centre <= max;
+}
+
+/** The most confident "!" candidate of each species in one event: the only detections the tracker counts and the placement queue hit-tests. */
+export function candidatesBySpecies(event: ViroDetectionEvent): Map<string, ViroDetectedObject> {
+  return bestBySpecies(event, isCandidate);
+}
+
+/** Debounces detections: a species gets one marker once it's a candidate in 3 of the last 5 events. */
 export function createMarkerTracker(): MarkerTracker {
   const recent: Set<string>[] = [];
   const marked = new Set<string>();
   return {
     push(event) {
-      const best = bestBySpecies(event);
+      const best = candidatesBySpecies(event);
       recent.push(new Set(best.keys()));
       if (recent.length > WINDOW) recent.shift();
       const created: DetectedMarker[] = [];
