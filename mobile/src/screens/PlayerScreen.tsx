@@ -15,7 +15,8 @@ import { Paper } from "../ui/Paper";
 import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { Figures, UiText } from "../ui/Text";
-import { color, layout, size, space } from "../ui/theme";
+import { color, layout, radius, size, space } from "../ui/theme";
+import { TIER_BORDER_WIDTH, tierLook } from "../ui/tier";
 
 /** `playerId` is the opaque public id from the leaderboard: the only thing the request sends (P1). */
 type Props = { navigate: Navigate; playerId: string };
@@ -103,7 +104,9 @@ function Profile({ player }: { player: PlayerView }) {
             <>
               <View style={styles.local}>
                 <UiText variant="bodyStrong">{local.name}</UiText>
-                <UiText variant="label">{local.tierName}</UiText>
+                <View style={[styles.tier, { borderColor: tierLook(local.tier).border }]}>
+                  <UiText variant="tag">{local.tierName}</UiText>
+                </View>
               </View>
               <UiText variant="caption" style={styles.measure}>
                 {local.timesMet}
@@ -155,7 +158,8 @@ const styles = StyleSheet.create({
   level: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl },
   sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   measure: { marginLeft: "auto" },
-  local: { gap: 2 },
+  local: { gap: space.xs, alignItems: "flex-start" },
+  tier: { paddingHorizontal: space.sm, paddingVertical: 2, borderWidth: TIER_BORDER_WIDTH, borderRadius: radius.pill },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: size.touchMin, paddingVertical: space.md },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
 });
