@@ -1987,3 +1987,51 @@ describe("creature rigs and animation (#118)", () => {
     SLOW,
   );
 });
+
+// ---- Smooth 2D frames and the AR look (#241) ------------------------------------------------------------------
+
+describe("smooth 2D frames and the AR look (#241)", () => {
+  it(
+    "smooth sprites: with style.sprites.smooth, frames are antialiased at their edges and carry no ink rim",
+    () => {
+      const root = workspace({ hopper: HOPPER }, { ...STYLE, sprites: { smooth: true } });
+      const run = npmRun(root, "creatures:sprites", "hopper");
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      const sheet = decodePng(new Uint8Array(readFileSync(out(root, "hopper-sprites.png"))));
+      const meta: SpriteSheet = JSON.parse(readFileSync(out(root, "hopper-sprites.json"), "utf8"));
+      const frame = crop(sheet, meta.clips.bob.frames[0][0]);
+      const { width, height, rgb, alpha } = frame;
+      const clear = (x: number, y: number) => x < 0 || y < 0 || x >= width || y >= height || !alpha[y * width + x];
+      const edge: number[] = [];
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (alpha[y * width + x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => clear(x + dx, y + dy))) edge.push(y * width + x);
+        }
+      }
+      expect(edge.length).toBeGreaterThan(0);
+      expect(edge.some((at) => alpha[at] < 255)).toBe(true);
+      expect(edge.filter((at) => [0, 1, 2].every((c) => rgb[at * 3 + c] === INK[c]))).toEqual([]);
+    },
+    SLOW,
+  );
+
+  it(
+    "AR look: with style.material.unlit, every material, the outline hull's ink included, is KHR_materials_unlit (used, not required), and the viro and validator checks pass",
+    async () => {
+      const style = { ...OUTLINE_STYLE, material: { ...STYLE.material, unlit: true } };
+      const root = workspace({ "good-blob": GOOD_BLOB }, style);
+      const built = npmRun(root, "creatures:build");
+      expect(rows(built.stdout)["good-blob"]?.result, built.stdout).toBe("PASS");
+      const { json } = await new NodeIO().binaryToJSON(new Uint8Array(readFileSync(out(root, "good-blob.glb"))));
+      expect(json.extensionsUsed).toEqual(["KHR_materials_unlit"]);
+      expect(json.extensionsRequired ?? []).toEqual([]);
+      expect(json.nodes?.some((node) => node.name === "outline")).toBe(true);
+      expect(json.materials?.length).toBeGreaterThan(0);
+      for (const material of json.materials ?? []) expect(material.extensions?.KHR_materials_unlit, material.name).toBeDefined();
+      npmRun(root, "creatures:check");
+      const checks = entry(root, "good-blob").checks as (Check & { message: string })[];
+      for (const name of ["viro", "validator"]) expect(checks.find((c) => c.name === name), name).toMatchObject({ pass: true });
+    },
+    SLOW,
+  );
+});

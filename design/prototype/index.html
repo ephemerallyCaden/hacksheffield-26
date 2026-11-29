@@ -90,12 +90,12 @@
       let current = null, timer = 0, hotspots = false;
       const history = [];
 
-      function fit() {
+      function scaleToWindow() {
         const k = Math.min(1, (innerHeight - 90) / 915, (innerWidth - 48) / 412);
         document.documentElement.style.setProperty("--k", k.toFixed(4));
       }
-      addEventListener("resize", fit);
-      fit();
+      addEventListener("resize", scaleToWindow);
+      scaleToWindow();
 
       function list(el, items, offset) {
         items.forEach((s, i) => {

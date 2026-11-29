@@ -6,10 +6,10 @@ import type { ProfileError, ProfileFetch } from "../api/me";
 /** One met Local as the collection lists it. */
 export type LocalRow = { key: string; name: string; family: string; stamp: string };
 
-/** One badge or item, with how many times it dropped. */
+/** One badge, with how many times it dropped. */
 export type LootRow = { key: string; name: string; count: number };
 
-export type CollectionView = { locals: LocalRow[]; badges: LootRow[]; items: LootRow[] };
+export type CollectionView = { locals: LocalRow[]; badges: LootRow[] };
 
 /** What the collection screen shows. */
 export type CollectionState =
@@ -46,10 +46,9 @@ function displayDate(isoDate: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
-function lootRows(loot: Loot[], kind: Loot["kind"]): LootRow[] {
+function lootRows(loot: Loot[]): LootRow[] {
   const rows = new Map<string, LootRow>();
   for (const drop of loot) {
-    if (drop.kind !== kind) continue;
     const row = rows.get(drop.id);
     if (row) row.count += 1;
     else rows.set(drop.id, { key: drop.id, name: drop.name, count: 1 });
@@ -66,8 +65,7 @@ export function collectionView(profile: PlayerProfile): CollectionView {
       family: FAMILY_NAMES.get(local.family) ?? local.family,
       stamp: `${displayDate(local.stamp.date)} · ${local.stamp.gridRef}`,
     })),
-    badges: lootRows(profile.loot, "badge"),
-    items: lootRows(profile.loot, "item"),
+    badges: lootRows(profile.loot),
   };
 }
 

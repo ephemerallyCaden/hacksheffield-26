@@ -63,7 +63,6 @@ export function CollectionScreen({ navigate }: Props) {
           <SectionHead title="Locals" measure={state.view.locals.length} />
           <Tiles locals={state.view.locals} />
           <LootSection title="Badges" rows={state.view.badges} />
-          <LootSection title="Items" rows={state.view.items} />
         </ScrollView>
       )}
 

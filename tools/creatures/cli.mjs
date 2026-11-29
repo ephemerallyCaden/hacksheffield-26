@@ -156,7 +156,7 @@ async function build(ids, style) {
     try {
       const creature = await runModule(id, style);
       const { meta, object, kit } = creature;
-      const glb = await toGlb(object, meta, { outline: outlineOf(style, kit), clips: glbClips(creature) });
+      const glb = await toGlb(object, meta, { outline: outlineOf(style, kit), clips: glbClips(creature), unlit: style.material.unlit });
       writeFileSync(builtGlb(id), glb);
       const result = await inspectGlb(glb, id, style);
       if (result.model) {
