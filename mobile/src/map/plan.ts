@@ -155,13 +155,20 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
   const style = hex.kind === "sparse" ? "scatter" : hex.kind === "square" ? "court" : hex.kind === "dense" || hex.kind === "street" ? "rows" : ["rows", "rows", "scatter", "court"][Math.floor(random() * 4)];
   const gap = style === "rows" ? 0.06 : 0.08;
   const spots: { at: Point; turn: number }[] = [];
+  // A couple of houses near the hex's edges first, so the town runs on into the next hex.
+  for (let i = 0; hex.houses >= 3 && i < 2; i++) {
+    const k = Math.floor(random() * 6);
+    const [normal, tangent] = [out(SIDES[k]), [Math.cos((k * Math.PI) / 3), Math.sin((k * Math.PI) / 3)]];
+    const [depth, along] = [apothem - 0.045 - random() * 0.025, jitter(0.2)];
+    spots.push({ at: [normal[0] * depth + tangent[0] * along, normal[1] * depth + tangent[1] * along], turn: 0.05 + random() * 0.4 });
+  }
   for (const { points, width } of style === "scatter" ? [] : paths) {
     for (let k = 0; k + 1 < points.length; k++) {
       const [a, b] = [points[k], points[k + 1]];
       const length = distance(a, b);
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
       const across: Point = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
-      for (let t = k === 0 ? 0.03 : gap / 2; t < length; t += gap) {
+      for (let t = k === 0 ? 0.05 : gap / 2; t < length; t += gap) {
         for (const hand of [1, -1]) {
           const reach = width / 2 + 0.042 + random() * 0.012;
           const at: Point = [a[0] + ((b[0] - a[0]) * t) / length + hand * across[0] * reach, a[1] + ((b[1] - a[1]) * t) / length + hand * across[1] * reach];
