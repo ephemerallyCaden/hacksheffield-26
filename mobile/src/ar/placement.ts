@@ -129,6 +129,18 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   return selectMarker(inView, screen)?.marker ?? null;
 }
 
+/** A Local's size in metres: its height, and how far across it stands on the floor (front to back and side to side). */
+export type LocalSize = { height: number; footprint: number };
+
+/**
+ * Where a Local popping out of the object at `anchor` stands: on the anchor's floor height, pushed away from the
+ * `camera` along the floor until its front is clear of the lens and it fits the view's height, then slid sideways until
+ * it's a footprint from each Local already `standing`. It never rescales the Local to fit.
+ */
+export function popoutSpot(anchor: Anchor, camera: Anchor, standing: readonly Anchor[], size: LocalSize): Anchor {
+  throw new Error("not implemented");
+}
+
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */
 export function isTap(start: TouchPoint, end: TouchPoint): boolean {
   return Math.hypot(end.x - start.x, end.y - start.y) <= TAP_SLOP && end.time - start.time <= TAP_MAX_MS;

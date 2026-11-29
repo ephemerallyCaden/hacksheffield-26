@@ -1,8 +1,9 @@
 import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
 import { describe, expect, it } from "vitest";
 import { Marker } from "../../../contracts/marker";
+import { POPOUT_REST } from "../find/popout";
 import { createMarkerTracker, MARKER_CANDIDATES } from "./markers";
-import { addMarker, anchorFromHitTest, createPlacementQueue, isTap, markerAtTap, markerPosition, tappedMarker } from "./placement";
+import { addMarker, anchorFromHitTest, createPlacementQueue, isTap, markerAtTap, markerPosition, popoutSpot, tappedMarker } from "./placement";
 
 function detection(label: string, box: { x: number; y: number; width: number; height: number }, confidence = 0.8): ViroDetectedObject {
   return {
@@ -127,5 +128,34 @@ describe("placing '!' markers in AR (#19)", () => {
     expect(isTap(start, { x: 104, y: 103, time: 150 })).toBe(true);
     expect(isTap(start, { x: 160, y: 100, time: 150 })).toBe(false);
     expect(isTap(start, { x: 100, y: 100, time: 1200 })).toBe(false);
+  });
+});
+
+describe("where a Local stands when it pops out (#20)", () => {
+  const camera: [number, number, number] = [0, 0, 0];
+  const size = { height: 0.5, footprint: 0.35 };
+  /** A lower bound on how far the resting Local's front is from the camera: it rests `POPOUT_REST`'s step in front of its spot. */
+  const front = (spot: [number, number, number]) => Math.hypot(...spot.map((v, i) => v - camera[i])) - POPOUT_REST.position[2] - size.footprint / 2;
+  const across = (a: [number, number, number], b: [number, number, number]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+  it("pushes a Local away from the camera along the floor until its front is at least 0.6 m from the lens, never closer", () => {
+    const spot = popoutSpot([0, -0.1, -0.3], camera, [], size);
+    expect(spot[1], "on the anchor's floor height").toBe(-0.1);
+    expect(spot[0], "straight on, away from the camera").toBeCloseTo(0, 10);
+    expect(spot[2]).toBeLessThan(-0.3);
+    expect(front(spot)).toBeGreaterThanOrEqual(0.6);
+
+    expect(popoutSpot([0.2, -0.4, -1.5], camera, [], size), "an anchor already far enough away").toEqual([0.2, -0.4, -1.5]);
+  });
+
+  it("keeps a new Local at least 0.35 m across the floor from a Local already standing", () => {
+    const first = popoutSpot([0, -0.1, -0.3], camera, [], size);
+    const beside = popoutSpot([first[0] + 0.1, first[1], first[2]], camera, [first], size);
+    const behind = popoutSpot([first[0], first[1], first[2] - 0.1], camera, [first], size);
+    for (const spot of [beside, behind]) {
+      expect(across(spot, first)).toBeGreaterThanOrEqual(0.35);
+      expect(spot[1]).toBe(first[1]);
+      expect(front(spot)).toBeGreaterThanOrEqual(0.6);
+    }
   });
 });
