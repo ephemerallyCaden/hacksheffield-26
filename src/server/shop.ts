@@ -7,6 +7,7 @@ import { Cosmetic, CosmeticSlot } from "../../contracts/cosmetic";
 import { District } from "../../contracts/district";
 import { H3Cell } from "../../contracts/h3-cell";
 import { PurchaseRequest, type PurchaseResult } from "../../contracts/purchase";
+import { Shop } from "../../contracts/shop";
 import { getOrCreatePlayer, type Db } from "@/server/db";
 import type { EnvSource } from "@/server/env";
 import { requirePlayer } from "@/server/player";
@@ -15,12 +16,6 @@ import { requirePlayer } from "@/server/player";
 export type ShopContent = {
   districts: District[];
   cosmetics: Cosmetic[];
-};
-
-/** A district's shop as GET /api/shop returns it: the district, and its cosmetics with whether the player owns each. */
-export type ShopView = {
-  district: District;
-  cosmetics: (Cosmetic & { owned: boolean })[];
 };
 
 export type ShopDeps = {
@@ -91,12 +86,12 @@ export async function handleGetShop(req: Request, deps: ShopDeps): Promise<Respo
 
   const player = await getOrCreatePlayer(deps.db, caller.deviceId);
   const owned = new Set(await ownedCosmetics(deps.db, player.id));
-  const view: ShopView = {
+  const view = Shop.parse({
     district,
     cosmetics: deps.shops.cosmetics
       .filter((cosmetic) => cosmetic.district === district.h3)
       .map((cosmetic) => ({ ...cosmetic, owned: owned.has(cosmetic.id) })),
-  };
+  });
   return Response.json(view, { headers: { "Cache-Control": "no-store" } });
 }
 
