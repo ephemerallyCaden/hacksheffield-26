@@ -581,6 +581,104 @@ describe("A retried find never overwrites its first result (#175)", () => {
   });
 });
 
+describe("A find's stored result is real JSON, not a JSON string inside JSON (#391)", () => {
+  const NOW = new Date("2026-11-28T14:10:00Z");
+
+  /**
+   * The PGlite database, with parameters bound the way postgres.js binds them on real Postgres: a parameter cast
+   * to json or jsonb is always JSON-encoded, even when it is already a string (PGlite passes strings through).
+   */
+  function postgresJsBinding(inner: Db): Db {
+    const encode = (sql: string, params: unknown[] = []): unknown[] => {
+      const jsonParams = new Set([...sql.matchAll(/\$(\d+)\s*::\s*jsonb?\b/gi)].map((match) => Number(match[1]) - 1));
+      return params.map((param, i) => (jsonParams.has(i) ? JSON.stringify(param) : param));
+    };
+    return {
+      query: <T,>(sql: string, params?: unknown[]) => inner.query<T>(sql, encode(sql, params)),
+      exec: (sql: string) => inner.exec(sql),
+      transaction: <T,>(fn: (tx: Db) => Promise<T>) => inner.transaction((tx) => fn(postgresJsBinding(tx))),
+      close: () => inner.close(),
+    };
+  }
+
+  function findRequest(deviceId: string, body: Fields): Request {
+    const form = new FormData();
+    form.set("clientId", body.clientId);
+    form.set("h3", body.h3);
+    form.set("takenAt", body.takenAt);
+    form.set("simulated", String(body.simulated));
+    form.set("marker", body.marker);
+    form.set("snapshot", new Blob([SNAPSHOT], { type: "image/jpeg" }), "snapshot.jpg");
+    return new Request(URL_FINDS, { method: "POST", headers: { "X-Device-Id": deviceId, "X-App-Secret": SECRET }, body: form });
+  }
+
+  async function storedOf(clientId: string) {
+    const [row] = await db.query<{ type: string | null; result: unknown }>(
+      "select jsonb_typeof(result) as type, result from finds where client_id = $1",
+      [clientId],
+    );
+    return row;
+  }
+
+  test("POST /api/finds stores finds.result as a JSON object (jsonb_typeof(result) = 'object'), tested on PGlite through the route", async () => {
+    const body = fields();
+    const res = await handlePostFind(findRequest(uuid(), body), {
+      db: postgresJsBinding(db),
+      catalogue: await loadCatalogue(),
+      now: () => NOW,
+    });
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+
+    const stored = await storedOf(body.clientId);
+    expect(stored?.type).toBe("object");
+    expect(stored?.result).toEqual(result);
+  });
+
+  test("Rows already stored as JSON strings still read back correctly through GET /api/me and a find retry (the existing code paths keep accepting both shapes)", async () => {
+    const deviceId = uuid();
+    const body = fields();
+    const stored = {
+      status: "local",
+      local: {
+        localId: "traffic-cone",
+        kind: "species",
+        name: "Conekin",
+        tier: "common",
+        stamp: { date: "2026-11-28", gridRef: "SK 35 87" },
+        loot: [{ kind: "badge", id: "badge-traffic-cone", name: "Cone Badge", tier: "common" }],
+        placeLore: "A cone has guarded this corner since the roadworks.",
+      },
+    } as const;
+    const player = await getOrCreatePlayer(db, deviceId);
+    await db.query(
+      `insert into finds (player_id, client_id, h3, local_id, marker, simulated, taken_at, created_at, result)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, to_jsonb($9::text))`,
+      [
+        player.id,
+        body.clientId,
+        body.h3,
+        "traffic-cone",
+        body.marker,
+        body.simulated,
+        body.takenAt,
+        new Date(NOW.getTime() - 60_000).toISOString(),
+        JSON.stringify(stored),
+      ],
+    );
+    expect((await storedOf(body.clientId))?.type).toBe("string");
+
+    const res = await postFind(deviceId, body);
+    expect(res.status).toBe(200);
+    expect(FindResult.parse(await res.json())).toEqual(stored);
+
+    const profile = await profileOf(deviceId);
+    expect(profile.locals.map((local) => local.localId)).toEqual(["traffic-cone"]);
+    expect(profile.locals[0]?.placeLore).toBe(stored.local.placeLore);
+  });
+});
+
 describe("Meet a Local again: a repeat find pops out and counts (#308)", () => {
   const SAMPLE = HexInfoSample.parse(
     JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/rarity/sample.v1.json"), "utf8")),

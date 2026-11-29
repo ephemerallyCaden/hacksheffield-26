@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Easing, Image, StyleSheet, Text, View, type FilterFunction } from "react-native";
 import type { EventSubscription } from "expo";
 import { Accelerometer } from "expo-sensors";
+import type { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
 import { feel } from "../feel/device";
 import { answer, DEVELOP_START, isDeveloped, progress, READING_MS, sense, type Develop } from "./shake";
+import { glowBleed, tierHint, type TierHint } from "./tier-hint";
 
 type Props = {
   /** The resized snapshot. */
@@ -12,6 +14,8 @@ type Props = {
   caption: string;
   /** The find developed into a Local: once the print is shaken full, or has filled by itself, it runs up to colour and calls `onResolved`. */
   resolved: boolean;
+  /** The Local's tier, from the server's answer (none in phase 1: common). The develop hints at it (#290). */
+  tier?: Tier;
   onResolved: () => void;
 };
 
@@ -47,18 +51,25 @@ const easeInOut = Easing.inOut(Easing.quad);
 /**
  * The develop (motion.md §2): the grabbed AR view on a paper print, coming up out of the paper while the find develops.
  * Each shake of the phone (#289) brings it further up with a haptic tick; the breathing rides on top of that progress.
+ * Once the server has answered, the print hints at the tier (#290): its glow bleeds into the silver, the resolve pulses
+ * once per tier step, and a legendary holds a little longer before it resolves.
  */
-export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
+export function DevelopPrint({ uri, caption, resolved, tier, onResolved }: Props) {
   const [p, setP] = useState(0);
+  const [bleed, setBleed] = useState(0);
   const [done, setDone] = useState(false);
   const current = useRef(0);
   const develop = useRef<Develop>(DEVELOP_START);
   /** When the print started its run up to colour, and from where. */
   const finish = useRef<{ at: number; from: number } | null>(null);
+  /** The find's tier hint, set once the server has answered. */
+  const hint = useRef<TierHint>(tierHint());
 
   useEffect(() => {
-    if (resolved) develop.current = answer(develop.current, Date.now());
-  }, [resolved]);
+    if (!resolved) return;
+    hint.current = tierHint(tier);
+    develop.current = answer(develop.current, Date.now(), hint.current.holdMs);
+  }, [resolved, tier]);
 
   useEffect(() => {
     let mounted = true;
@@ -98,26 +109,31 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
     let frame = requestAnimationFrame(function tick() {
       const now = Date.now();
       const d = develop.current;
+      const sinceAnswer = d.answeredAt === undefined ? undefined : now - d.answeredAt;
       if (!finish.current && isDeveloped(d, now)) {
         finish.current = { at: now, from: current.current };
-        feel.play("resolve");
+        feel.resolve(hint.current.pulses);
         setDone(true);
-        console.log(`AR-FIND develop done ${now - d.answeredAt!} ms after the answer, ${Math.round(d.shaken * 100)}% by shaking`);
+        console.log(
+          `AR-FIND develop done ${sinceAnswer} ms after the answer, ${Math.round(d.shaken * 100)}% by shaking, ${hint.current.pulses} pulse(s)`,
+        );
       }
+      /** How far the run up to colour has gone, eased: 0 until the print finishes. */
+      let reveal = 0;
       if (finish.current) {
         const { at, from } = finish.current;
-        const k = Math.min(1, (now - at) / RESOLVE_MS);
-        current.current = from + (1 - from) * easeInOut(k);
-        setP(current.current);
-        if (k === 1) {
-          onResolved();
-          return;
-        }
+        reveal = easeInOut(Math.min(1, (now - at) / RESOLVE_MS));
+        current.current = from + (1 - from) * reveal;
       } else {
         shown += (progress(d, now) - shown) * Math.min(1, (now - last) / FOLLOW_MS);
         const phase = ((now - start) % (2 * BREATH_MS)) / BREATH_MS;
         current.current = shown + (1 - shown) * BREATH_TOP * easeInOut(phase <= 1 ? phase : 2 - phase);
-        setP(current.current);
+      }
+      setP(current.current);
+      setBleed(glowBleed(current.current, sinceAnswer, reveal));
+      if (reveal === 1) {
+        onResolved();
+        return;
       }
       last = now;
       frame = requestAnimationFrame(tick);
@@ -128,8 +144,11 @@ export function DevelopPrint({ uri, caption, resolved, onResolved }: Props) {
   return (
     <View style={styles.scrim} pointerEvents="none">
       <View style={styles.print}>
-        <View style={[styles.well, { filter: look(p) }]}>
-          <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+        <View>
+          <View style={[styles.well, { filter: look(p) }]}>
+            <Image source={{ uri }} style={styles.image} resizeMode="cover" />
+          </View>
+          {bleed > 0 && <View style={[styles.glow, { backgroundColor: tierHint(tier).glow, opacity: bleed }]} />}
         </View>
       </View>
       <View style={styles.caption}>
@@ -148,6 +167,8 @@ const styles = StyleSheet.create({
   print: { padding: 12, backgroundColor: paper, borderWidth: 1.5, borderColor: ink },
   well: { width: 220, height: 293, backgroundColor: paper, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
+  /** Over the well but outside its filter, which would grey it too: `color` keeps the print's lights and darks in the glow's hue. */
+  glow: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, mixBlendMode: "color" },
   caption: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 8 },
   captionText: { fontSize: 18, color: paper },
   hint: { marginTop: 8, fontSize: 16, color: paper },
