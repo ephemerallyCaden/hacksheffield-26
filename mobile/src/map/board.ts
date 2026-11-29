@@ -1,7 +1,7 @@
 // The demo map pack's shapes (`npm run map:demo`, tools/map/demo.mjs), and where a position lies on the board.
 // tools/map/demo.mjs imports the board's layout and drawing modules through Node's type stripping, which can't resolve
 // extensionless relative imports, so they import this module for types only.
-import { latLngToCell } from "h3-js";
+import { cellToLatLng, latLngToCell } from "h3-js";
 import type { GrassClump } from "./grass";
 import { HEX_RESOLUTION } from "./reveal";
 
@@ -15,8 +15,17 @@ export type Bounds = [west: number, south: number, east: number, north: number];
 export const DEMO_BOUNDS: Bounds = [-1.5112, 53.3676, -1.4486, 53.3993];
 
 /** The box `GET /api/map` is asked about for `board`: every hex centre inside, padded (#397). */
-export function boardBounds(_board: Board): Bounds {
-  throw new Error("not implemented");
+export function boardBounds(board: Board): Bounds {
+  const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const hex of board.hexes) {
+    const [lat, lng] = cellToLatLng(hex.h3);
+    bounds[0] = Math.min(bounds[0], lng);
+    bounds[1] = Math.min(bounds[1], lat);
+    bounds[2] = Math.max(bounds[2], lng);
+    bounds[3] = Math.max(bounds[3], lat);
+  }
+  const pad = 0.0005;
+  return [bounds[0] - pad, bounds[1] - pad, bounds[2] + pad, bounds[3] + pad];
 }
 
 /** A flat-top hex's sides, clockwise from north, as in the atlas (design/map/README.md → The atlas). */
