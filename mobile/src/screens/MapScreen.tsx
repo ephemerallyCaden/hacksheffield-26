@@ -10,6 +10,7 @@ import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
 import { mapSession as session } from "../map/current";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { clearOfPlayer } from "../map/labels";
@@ -40,7 +41,10 @@ const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
 const SHEET_HEX = 128;
 /** About this many hex columns across the screen. */
 const COLUMNS = 5;
-/** How long the adventurer takes to run to the walk's next position: the track's step. */
+/**
+ * How long the adventurer takes to run to the walk's next position, at most: the track's step. A faster stretch (the run
+ * to the first new hex, #291) runs in the time between its positions.
+ */
 const STEP_MS = 2000;
 
 /** The board's res-9 cells: what a district's completion counts, and what "Reveal the board" reveals. */
@@ -64,6 +68,8 @@ const BUBBLE_TAIL = 6;
 
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
+/** When each hint's speech bubble appeared, so a remount (back from AR) doesn't show the bubbles again (#62). */
+let bubbleTimes: BubbleTimes = new Map();
 
 /** The adventurer gliding from one position to the next. */
 type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
@@ -98,7 +104,8 @@ export function MapScreen({ navigate }: Props) {
   const [layers, setLayers] = useState(lastHints);
   const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
   // A speech bubble over each hint and dead-zone hex (MAP-STYLE rule 7), at the top of the hex, drawn crisp over the
-  // post-processed world.
+  // post-processed world. Each shows briefly when its hint first appears on the map, then fades, leaving the hex's wash
+  // over the art (#62).
   const bubbles = useMemo(
     () =>
       board.hexes.flatMap((hex) => {
@@ -126,6 +133,26 @@ export function MapScreen({ navigate }: Props) {
     void loadHints(API, DEMO_BOUNDS).then(show);
   }, []);
 
+  // Once the board is drawn, a hint seen for the first time gets its bubble; each frame while any bubble shows, redraw
+  // only when one of them fades further or goes.
+  const [bubbleOpacity, setBubbleOpacity] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const drawn = Boolean(tiles && figure) && viewport.width > 0;
+  useEffect(() => {
+    if (!drawn) return;
+    bubbleTimes = showBubbles(bubbleTimes, bubbles.map(({ h3 }) => h3), Date.now());
+    let lastKey: string | null = null;
+    let frame = requestAnimationFrame(function tick() {
+      const visible = visibleBubbles(bubbleTimes, Date.now());
+      const key = [...visible].join();
+      if (key !== lastKey) {
+        lastKey = key;
+        setBubbleOpacity((current) => (current.size === 0 && visible.size === 0 ? current : visible));
+      }
+      if (visible.size > 0) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [drawn, bubbles]);
+
   // During a walk the adventurer runs from where it stands to each new position; any other move (a reset) is instant.
   useEffect(() => {
     const time = Date.now();
@@ -137,7 +164,8 @@ export function MapScreen({ navigate }: Props) {
     }
     const { position } = positionAt(current, time);
     const [a, b] = [locate(board, position), locate(board, walker)];
-    glide.current = { from: position, to: walker, start: time, ms: STEP_MS, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
+    const ms = Math.min(STEP_MS, Math.max(1, time - current.start));
+    glide.current = { from: position, to: walker, start: time, ms, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
   }, [walker, walking]);
 
   // Each frame, redraw only when the adventurer has moved or turned to its next frame.
@@ -265,11 +293,18 @@ export function MapScreen({ navigate }: Props) {
               </View>
               );
             })}
-            {bubbles.map(({ h3, label, x, y }) => (
+            {bubbles.filter(({ h3 }) => bubbleOpacity.has(h3)).map(({ h3, label, x, y }) => (
               <View
                 key={h3}
                 pointerEvents="none"
-                style={[styles.bubbleAt, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL }]}
+                style={[
+                  styles.bubbleAt,
+                  {
+                    opacity: bubbleOpacity.get(h3),
+                    left: offset.x + x * zoom - LABEL_WIDTH / 2,
+                    bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL,
+                  },
+                ]}
               >
                 <View style={styles.bubble}>
                   <Text style={styles.bubbleText}>{label}</Text>
