@@ -314,8 +314,12 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         titleChanged: title !== titleFor(before.roleCounts),
       },
     };
+  }
+
+  const loot = result.status === "local" ? (result.local?.loot ?? []) : [];
+  await db.transaction(async (tx) => {
     for (const item of loot) {
-      await db.query("insert into loot (player_id, find_id, kind, loot_id, name, tier) values ($1, $2, $3, $4, $5, $6)", [
+      await tx.query("insert into loot (player_id, find_id, kind, loot_id, name, tier) values ($1, $2, $3, $4, $5, $6)", [
         player.id,
         findId,
         item.kind,
@@ -324,16 +328,15 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
         item.tier,
       ]);
     }
-  }
-
-  await db.query(
-    `with paid as (
-       update finds set local_id = $1, tier = $2, xp = $3, waypoints = $4, result = $5::jsonb
-        where id = $6 and result is null
-        returning player_id, waypoints
-     )
-     update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
-    [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
-  );
+    await tx.query(
+      `with paid as (
+         update finds set local_id = $1, tier = $2, xp = $3, waypoints = $4, result = $5::jsonb
+          where id = $6 and result is null
+          returning player_id, waypoints
+       )
+       update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
+      [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
+    );
+  });
   return Response.json(result);
 }
