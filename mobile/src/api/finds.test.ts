@@ -48,7 +48,7 @@ const LOG_METHODS = ["log", "info", "warn", "error", "debug"] as const;
 let spies: ReturnType<typeof vi.spyOn>[] = [];
 
 function logged(): string {
-  return spies.flatMap((spy) => spy.mock.calls.map((args) => args.map(String).join(" "))).join("\n");
+  return spies.flatMap((spy) => spy.mock.calls.map((args: unknown[]) => args.map(String).join(" "))).join("\n");
 }
 
 beforeEach(() => {
@@ -65,7 +65,9 @@ afterEach(() => {
 async function sentForm(fetch: ReturnType<typeof vi.fn>, call: number) {
   const [url, init] = fetch.mock.calls[call] as [RequestInfo | URL, RequestInit];
   const request = new Request(url, init);
-  return { url: String(url), request, form: await request.formData() };
+  // The mobile tsconfig types FormData as React Native's, which has no `get`; Vitest runs on Node's.
+  const form = (await request.formData()) as unknown as { get(name: string): unknown };
+  return { url: String(url), request, form };
 }
 
 describe("submitFind", () => {
