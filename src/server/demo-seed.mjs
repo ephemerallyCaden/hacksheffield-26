@@ -18,12 +18,12 @@ const AREA_RESOLUTION = 7;
 /** A device id as contracts/device-id.ts `isDeviceId` accepts it: the phone's `X-Device-Id`, a UUID. */
 const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const ENDCLIFFE_PARK = "8919427658fffff";
-const BOTANICAL_GARDENS = "89194276597ffff";
+const ENDCLIFFE_PARK = "89194276513ffff";
+const MEERSBROOK_PARK = "89194239293ffff";
 const CROOKES = "89194276487ffff";
 const HILLSBOROUGH_PARK = "8919420c84fffff";
-const NEEPSEND = "8919420c827ffff";
-const NORFOLK_PARK = "89194239443ffff";
+const ATTERCLIFFE = "8919423b2c7ffff";
+const NORFOLK_PARK = "89194239447ffff";
 const MANOR_LODGE = "8919423948bffff";
 const GRAVES_PARK = "891942393c7ffff";
 const FIRTH_PARK = "8919420cd93ffff";
@@ -31,13 +31,13 @@ const FIRTH_PARK = "8919420cd93ffff";
 /** The demo device's finds, oldest first: the Local met, its tier, the res-9 hex it was met in, and when. */
 const HISTORY = [
   ["tree", "common", ENDCLIFFE_PARK, "2026-11-14T10:20:00Z"],
-  ["wildlife", "uncommon", BOTANICAL_GARDENS, "2026-11-14T11:05:00Z"],
-  ["heritage-building", "uncommon", BOTANICAL_GARDENS, "2026-11-15T13:40:00Z"],
+  ["wildlife", "uncommon", MEERSBROOK_PARK, "2026-11-14T11:05:00Z"],
+  ["heritage-building", "uncommon", MEERSBROOK_PARK, "2026-11-15T13:40:00Z"],
   ["independent-shopfront", "common", CROOKES, "2026-11-16T15:10:00Z"],
   ["hidden-path", "rare", CROOKES, "2026-11-17T12:30:00Z"],
   ["cat", "uncommon", HILLSBOROUGH_PARK, "2026-11-18T16:00:00Z"],
-  ["industrial-relic", "rare", NEEPSEND, "2026-11-19T11:15:00Z"],
-  ["street-art-mural", "uncommon", NEEPSEND, "2026-11-20T14:25:00Z"],
+  ["industrial-relic", "rare", ATTERCLIFFE, "2026-11-19T11:15:00Z"],
+  ["street-art-mural", "uncommon", ATTERCLIFFE, "2026-11-20T14:25:00Z"],
   ["viewpoint", "uncommon", NORFOLK_PARK, "2026-11-21T15:45:00Z"],
   ["plaque", "common", MANOR_LODGE, "2026-11-22T10:50:00Z"],
   ["tree", "common", ENDCLIFFE_PARK, "2026-11-23T09:35:00Z"],
