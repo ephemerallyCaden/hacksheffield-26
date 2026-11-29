@@ -132,12 +132,14 @@ describe("AR creatures play their happy animation at random (#496)", () => {
 describe("every AR creature (#496)", () => {
   it("faces the camera and plays its clips wherever it's mounted: PopoutNode mounts every Viro3DObject in mobile/src, and wires both", () => {
     const srcDir = fileURLToPath(new URL("..", import.meta.url));
+    // The code alone: a doc comment that names `<Viro3DObject />` (models.ts has one) mounts nothing.
+    const code = (file: string) => readFileSync(path.join(srcDir, file), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
     const mounts = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-      .filter((file) => readFileSync(path.join(srcDir, file), "utf8").includes("<Viro3DObject"));
+      .filter((file) => code(file).includes("<Viro3DObject"));
     expect(mounts).toEqual([path.join("ar", "PopoutNode.tsx")]);
 
-    const popout = readFileSync(path.join(srcDir, "ar", "PopoutNode.tsx"), "utf8");
+    const popout = code(path.join("ar", "PopoutNode.tsx"));
     expect(popout, "it turns to face the camera").toContain("createFacing(");
     expect(popout, "it plays idle and happy").toContain("createLocalClips(");
   });
