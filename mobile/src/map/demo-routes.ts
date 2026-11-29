@@ -1,3 +1,5 @@
+import cathedralWalk from "../../../fixtures/tracks/cathedral-walk.json";
+import riverWalk from "../../../fixtures/tracks/river-walk.json";
 import type { WalkPosition } from "./walk";
 
 /**
@@ -13,5 +15,11 @@ export interface DemoRoute {
   track: readonly WalkPosition[];
 }
 
-/** The demo routes, Debug's choices besides the default walk (design/map/DEMO-AREA.md → Demo routes). */
-export const DEMO_ROUTES: readonly DemoRoute[] = [];
+/**
+ * The demo routes, Debug's choices besides the default walk (design/map/DEMO-AREA.md → Demo routes). A new one is a
+ * track under `fixtures/tracks/` and an entry here.
+ */
+export const DEMO_ROUTES: readonly DemoRoute[] = [
+  { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk },
+  { id: "river", name: "the river", destination: "8919420c903ffff", track: riverWalk },
+];

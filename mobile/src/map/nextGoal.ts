@@ -7,7 +7,7 @@ import { facing, type Direction } from "./player";
 export interface GoalState {
   /** The res-9 hex the adventurer stands in. */
   cell: string;
-  /** The map session's stirring hex: the newest never-entered one, until the player opens AR from it. */
+  /** The map session's stirring hex (`MapState.stirring`), until the player opens AR from it. */
   stirring: string | null;
   revealed: ReadonlySet<string>;
   /** The hint hexes (#62). */

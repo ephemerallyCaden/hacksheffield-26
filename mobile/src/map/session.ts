@@ -8,7 +8,10 @@ import { type Clock, simulateWalk as walkTrack, type WalkPosition } from "./walk
 export interface MapState {
   player: LatLng;
   revealed: ReadonlySet<string>;
-  /** The newest never-entered hex walked into ("Something stirs here"), until the player opens AR from it. */
+  /**
+   * The newest never-entered hex walked into ("Something stirs here"), or a demo route's destination just arrived in
+   * (#435), until the player opens AR from it.
+   */
   stirring: string | null;
   walking: boolean;
   /** "Use real location" (#326): the player follows the phone's location, not the demo track. Off by default. */
@@ -91,13 +94,18 @@ const REAL_LOCATION_KEY = "map.realLocation";
 const REFUSED =
   "Location access was refused, so the map keeps the simulated walk. Allow location for this app in Android's settings to use real location.";
 
+const positionOf = ({ lat, lng }: LatLng): LatLng => ({ lat, lng });
+const startOf = (track: readonly WalkPosition[]) => positionOf(track[0]);
+const cellOf = ({ lat, lng }: LatLng) => latLngToCell(lat, lng, HEX_RESOLUTION);
+
 /** A store that fails to load or save leaves the reveal in memory only, with a warning in the log (C2). */
-export function createMapSession({ store, clock, track, location, seed }: MapSessionOptions): MapSession {
-  const start: LatLng = { lat: track[0].lat, lng: track[0].lng };
+export function createMapSession({ store, clock, track, location, seed, routes = [] }: MapSessionOptions): MapSession {
+  /** The demo routes' destinations: arriving in one always stirs, revealed or not (#435). */
+  const destinations = new Set(routes.map((route) => route.destination));
   const listeners = new Set<() => void>();
   let revealer = createRevealer();
   let state: MapState = {
-    player: start,
+    player: startOf(track),
     revealed: new Set(),
     stirring: null,
     walking: false,
@@ -106,6 +114,8 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
     demoRoute: null,
   };
   let loading: Promise<void> | undefined;
+  /** The track "Simulate walk" follows: the default walk, or the chosen demo route's. */
+  let walk = track;
   /** The track position the walk goes to next. */
   let next = 0;
   /** Stops the phone's location fixes, while real location is on. */
@@ -153,16 +163,24 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
     return loading;
   }
 
-  /** Moves the player, from the walk or a location fix. A never-entered hex is revealed, and stirs if `stir`; true then. */
+  /**
+   * Moves the player, from the walk or a location fix. A never-entered hex is revealed, and stirs if `stir`; so does
+   * arriving from another hex in a demo route's destination, even a revealed one (#435). True if it revealed or stirred.
+   */
   function enter(player: LatLng, stir: boolean): boolean {
     const cell = revealer.enter(player);
-    if (cell === null) {
-      update({ player });
-      return false;
+    if (cell !== null) {
+      const revealed = new Set(revealer.revealed());
+      update(stir ? { player, revealed, stirring: cell } : { player, revealed });
+      return true;
     }
-    const revealed = new Set(revealer.revealed());
-    update(stir ? { player, revealed, stirring: cell } : { player, revealed });
-    return true;
+    const here = cellOf(player);
+    if (stir && destinations.has(here) && here !== cellOf(state.player)) {
+      update({ player, stirring: here });
+      return true;
+    }
+    update({ player });
+    return false;
   }
 
   /** Real location could not start: it turns back off, saved, and the Debug panel says why (C2). */
@@ -196,13 +214,19 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
     stopFixes = undefined;
   }
 
-  /** The track from `next` on, timed from now: from the start, sped up (the walk pauses at its first stir). */
-  function leg(): readonly WalkPosition[] {
-    const [from, speed] = next === 0 ? [0, SET_OFF_SPEED] : [track[next - 1].offsetMs, 1];
-    return track.slice(next).map((position) => ({ ...position, offsetMs: (position.offsetMs - from) / speed }));
+  function routeOf(id: string): DemoRoute | undefined {
+    const route = routes.find((candidate) => candidate.id === id);
+    if (!route) console.warn(`map: there is no demo route "${id}"`);
+    return route;
   }
 
-  return {
+  /** The track from `next` on, timed from now: from the start, sped up (the walk pauses at its first stir). */
+  function leg(): readonly WalkPosition[] {
+    const [from, speed] = next === 0 ? [0, SET_OFF_SPEED] : [walk[next - 1].offsetMs, 1];
+    return walk.slice(next).map((position) => ({ ...position, offsetMs: (position.offsetMs - from) / speed }));
+  }
+
+  const session: MapSession = {
     state: () => state,
     subscribe(listener) {
       listeners.add(listener);
@@ -216,7 +240,7 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
       update({ walking: true });
       try {
         await load();
-        if (next === track.length) next = 0;
+        if (next === walk.length) next = 0;
         for await (const { lat, lng } of walkTrack(leg(), clock)) {
           if (state.realLocation) break;
           const settingOff = next === 0;
@@ -237,7 +261,7 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
       await load();
       revealer = createRevealer();
       next = 0;
-      update({ player: state.realLocation ? state.player : start, revealed: new Set(), stirring: null });
+      update({ player: state.realLocation ? state.player : startOf(walk), revealed: new Set(), stirring: null });
       await save();
     },
     async revealBoard(cells) {
@@ -257,18 +281,31 @@ export function createMapSession({ store, clock, track, location, seed }: MapSes
         return;
       }
       unfollow();
-      const { lat, lng } = track[Math.max(0, next - 1)];
-      update({ player: { lat, lng } });
+      update({ player: positionOf(walk[Math.max(0, next - 1)]) });
     },
     place() {
       const { player, realLocation } = state;
-      return { h3: latLngToCell(player.lat, player.lng, HEX_RESOLUTION), simulated: !realLocation };
+      return { h3: cellOf(player), simulated: !realLocation };
     },
-    async chooseRoute() {
-      throw new Error("not implemented");
+    async chooseRoute(id) {
+      if (state.walking) return;
+      const route = id === null ? null : routeOf(id);
+      if (route === undefined) return;
+      await load();
+      walk = route?.track ?? track;
+      next = 0;
+      update(state.realLocation ? { demoRoute: id } : { demoRoute: id, player: startOf(walk), stirring: null });
     },
-    async goTo() {
-      throw new Error("not implemented");
+    async goTo(id) {
+      const route = routeOf(id);
+      if (!route || state.walking) return;
+      await session.setRealLocation(false);
+      walk = route.track;
+      next = walk.length;
+      if (enter(positionOf(walk[walk.length - 1]), false)) await save();
+      update({ demoRoute: id, stirring: null });
+      console.log(`map: simulated position at ${route.name}, in ${route.destination}`);
     },
   };
+  return session;
 }
