@@ -31,7 +31,8 @@ export function facing(dx: number, dy: number, previous: Direction): Direction {
 export function pose(sheet: PlayerSheet, { moving, direction, elapsedMs }: { moving: boolean; direction: Direction; elapsedMs: number }): { rect: Rect; anchor: number[]; pixelsPerMetre?: number } {
   const clip = sheet.clips[moving ? "run" : "idle"];
   const frames = clip.frames[Math.max(0, sheet.directions.indexOf(direction))];
-  const frame = Math.floor((elapsedMs * clip.fps) / 1000);
+  // A time before the clip starts (a render before the next animation tick) shows its first frame.
+  const frame = Math.max(0, Math.floor((elapsedMs * clip.fps) / 1000));
   const rect = frames[clip.loop ? frame % frames.length : Math.min(frame, frames.length - 1)];
   const anchor = clip.anchor ?? sheet.anchor ?? [sheet.size[0] / 2, sheet.size[1]];
   return { rect, anchor, pixelsPerMetre: clip.pixelsPerMetre ?? sheet.pixelsPerMetre };

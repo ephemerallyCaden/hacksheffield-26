@@ -799,5 +799,9 @@
   },
   "ids": {
     "image": "tiles-ids.png"
+  },
+  "streets": {
+    "image": "streets.png",
+    "scale": 2
   }
 }
