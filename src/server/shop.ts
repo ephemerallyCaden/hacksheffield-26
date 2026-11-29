@@ -1,5 +1,5 @@
 import "server-only";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { cellToParent } from "h3-js";
 import { z } from "zod";
@@ -11,11 +11,9 @@ import { getOrCreatePlayer, type Db } from "@/server/db";
 import type { EnvSource } from "@/server/env";
 import { requirePlayer } from "@/server/player";
 
+const ShopContent = z.strictObject({ districts: z.array(District), cosmetics: z.array(Cosmetic) });
 /** Every district that has a shop, and every cosmetic those shops sell. */
-export type ShopContent = {
-  districts: District[];
-  cosmetics: Cosmetic[];
-};
+export type ShopContent = z.infer<typeof ShopContent>;
 
 /** A district's shop as GET /api/shop returns it: the district, and its cosmetics with whether the player owns each. */
 export type ShopView = {
@@ -31,7 +29,7 @@ export type ShopDeps = {
 };
 
 const DISTRICT_RESOLUTION = 7;
-const FIXTURES_DIR = path.join(process.cwd(), "fixtures");
+const SHOP_FILE = path.join(process.cwd(), "catalogue", "economy.v1.json");
 
 const ShopCell = H3Cell(9);
 const EquipRequest = z.strictObject({ slot: CosmeticSlot, cosmeticId: z.string().min(1) });
@@ -40,18 +38,9 @@ function problem(status: number, error: string): Response {
   return Response.json({ error }, { status });
 }
 
-async function readAll<T>(dir: string, schema: z.ZodType<T>): Promise<T[]> {
-  const names = (await readdir(path.join(FIXTURES_DIR, dir))).filter((name) => name.endsWith(".json")).sort();
-  return Promise.all(
-    names.map(async (name) => schema.parse(JSON.parse(await readFile(path.join(FIXTURES_DIR, dir, name), "utf8")))),
-  );
-}
-
-/** Loads the shop content: the district and cosmetic contract fixtures, until the real content lands (#232). */
+/** Loads and validates the shipped shop content, `catalogue/economy.v1.json` (#232). */
 export async function loadShops(): Promise<ShopContent> {
-  const [districts, cosmetics] = await Promise.all([readAll("district", District), readAll("cosmetic", Cosmetic)]);
-  console.info("[shop] using fixture data: fixtures/district, fixtures/cosmetic");
-  return { districts, cosmetics };
+  return ShopContent.parse(JSON.parse(await readFile(SHOP_FILE, "utf8")));
 }
 
 /** The ids of the cosmetics the player owns, oldest first. */
