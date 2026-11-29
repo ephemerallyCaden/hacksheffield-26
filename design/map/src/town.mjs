@@ -1,6 +1,7 @@
-// Town: a British village on cobbles. Three house types (a gritstone cottage, a Sheffield stone terrace and a
-// rendered village house) and a little stone church with a spire, all low-poly with modelled roofs, chimneys,
-// windows, doors and steps. Every building faces south (+Z), towards the camera, and rises above the tile.
+// Town: a storybook village. Tall, narrow houses with cream walls and big overhanging hat roofs stand in clusters of
+// three to six, with round bushes and orange shrubs between them; one variant has a church with a tower and spire.
+// The houses are background props, so they are a few large shapes each, with small dark window and door slots. Every
+// building faces south (+Z), towards the camera, and rises above the tile.
 export const meta = { id: "town", name: "Town", variants: 4 };
 
 /** A mesh from `triangles` (arrays of three [x, y, z] corners) of a convex solid, each wound to face outwards. */
@@ -18,17 +19,24 @@ function convex(THREE, kit, triangles, colour) {
   return kit.mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3)), colour);
 }
 
-/** A convex `profile` ([z, y] points in order) swept `length` along X, centred on x = 0, with both ends capped. */
-function prism(THREE, kit, profile, length, colour) {
-  const [left, right] = [-length / 2, length / 2];
-  const triangles = [];
-  for (let i = 1; i + 1 < profile.length; i++) {
-    for (const x of [left, right]) triangles.push([profile[0], profile[i], profile[i + 1]].map(([z, y]) => [x, y, z]));
-  }
-  profile.forEach(([z0, y0], i) => {
-    const [z1, y1] = profile[(i + 1) % profile.length];
-    triangles.push([[left, y0, z0], [right, y0, z0], [right, y1, z1]], [[left, y0, z0], [right, y1, z1], [left, y1, z1]]);
+/**
+ * A convex solid stacked from `rings`, bottom to top: each an octagon (a rectangle with its corners cut by `chamfer`
+ * of its shorter half) of half-sizes `x` and `z` at height `y`, with both ends capped. A ring of size 0 is a point.
+ */
+function stack(THREE, kit, rings, colour, chamfer = 0.35) {
+  const loops = rings.map(({ y, x, z }) => {
+    const c = chamfer * Math.min(x, z);
+    const corners = [[x, z - c], [x - c, z], [c - x, z], [-x, z - c], [-x, c - z], [c - x, -z], [x - c, -z], [x, c - z]];
+    return corners.map(([px, pz]) => [px, y, pz]);
   });
+  const triangles = [];
+  for (let r = 0; r + 1 < loops.length; r++) {
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8;
+      triangles.push([loops[r][i], loops[r][j], loops[r + 1][j]], [loops[r][i], loops[r + 1][j], loops[r + 1][i]]);
+    }
+  }
+  for (const loop of [loops[0], loops.at(-1)]) for (let i = 1; i + 1 < 8; i++) triangles.push([loop[0], loop[i], loop[i + 1]]);
   return convex(THREE, kit, triangles, colour);
 }
 
@@ -38,204 +46,189 @@ const place = (object, x, y, z) => {
 };
 
 /**
- * Walls with gable ends, `width` along X, `depth` along Z and `height` to the eaves, the gables rising `rise` more to
- * the ridge, which runs along X. Stone walls get bold courses.
+ * A hat roof over walls `width` × `depth` and `height` tall: a thick brim overhanging the walls by `overhang` all
+ * round, rising in a rounded, flared cap `rise` above the eaves.
  */
-function body(THREE, kit, { width, depth, height, rise, walls }) {
-  const [front, back] = [depth / 2, -depth / 2];
-  const mesh = prism(THREE, kit, [[front, 0], [front, height], [0, height + rise], [back, height], [back, 0]], width, walls);
-  if (walls === "stone") kit.texture(mesh, "stripes", { colour: "stone-light", size: 0.014, density: 0.32, strength: 0.55 });
-  return mesh;
+function hat(THREE, kit, { width, depth, height, roofing, overhang = 0.019, rise = 0.032 }) {
+  const [x, z] = [width / 2 + overhang, depth / 2 + overhang];
+  const roof = stack(THREE, kit, [
+    { y: height - 0.006, x, z },
+    { y: height + 0.003, x, z },
+    { y: height + rise * 0.55, x: x * 0.64, z: z * 0.64 },
+    { y: height + rise, x: x * 0.24, z: z * 0.24 },
+  ], roofing);
+  roof.name = "roof";
+  return roof;
 }
 
-/** A pitched roof on `body`'s walls: two slabs with eaves and verges overhanging by `overhang`, and a ridge cap. */
-function roof(THREE, kit, { width, depth, height, rise, roofing, overhang = 0.01 }) {
+/** A small dark slot (a window or a door) `w` × `h`, centred at `y` on the wall at `wall` along `axis`, almost flush. */
+function slot(THREE, kit, { w, h, y, along, wall, axis = "z" }) {
+  const pane = axis === "z" ? kit.box(w, h, 0.002, "window") : kit.box(0.002, h, w, "window");
+  pane.name = "window";
+  return axis === "z" ? place(pane, along, y, wall) : place(pane, wall, y, along);
+}
+
+const STOREY = 0.04;
+
+/**
+ * A tall, narrow house of `storeys` (2 or 3): cream walls, a big hat roof in `roofing`, a door slot and small window
+ * slots on the front, one window a storey up the shaded west side, and maybe a chimney. `hand` (±1) mirrors the door.
+ */
+function house(THREE, kit, { width = 0.054, depth = 0.05, storeys = 2, roofing = "town-roof", chimney = false, hand = 1 }) {
   const group = new THREE.Group();
-  group.name = "roof";
-  const thickness = 0.009;
-  const angle = Math.atan2(rise, depth / 2);
-  const run = depth / 2 + overhang;
-  const lift = thickness / 2 / Math.cos(angle);
-  for (const side of [-1, 1]) {
-    const slab = kit.box(width + 2 * overhang, thickness, run / Math.cos(angle), roofing);
-    slab.rotation.x = side * angle;
-    group.add(place(slab, 0, height + rise - (run / 2) * Math.tan(angle) + lift, (side * run) / 2));
+  const height = 0.012 + storeys * STOREY;
+  group.add(place(kit.box(width, height, depth, "render"), 0, height / 2, 0));
+  group.add(hat(THREE, kit, { width, depth, height, roofing }));
+  const front = depth / 2 + 0.0005;
+  group.add(slot(THREE, kit, { w: 0.012, h: 0.021, y: 0.0105, along: hand * width * 0.2, wall: front }));
+  if (width >= 0.05) group.add(slot(THREE, kit, { w: 0.008, h: 0.012, y: 0.02, along: -hand * width * 0.24, wall: front }));
+  for (let storey = 1; storey < storeys; storey++) {
+    const y = 0.012 + storey * STOREY + 0.004;
+    for (const along of width >= 0.05 ? [-0.24, 0.24] : [0]) group.add(slot(THREE, kit, { w: 0.008, h: 0.012, y, along: along * width, wall: front }));
+    group.add(slot(THREE, kit, { w: 0.008, h: 0.012, y, along: 0, wall: -width / 2 - 0.0005, axis: "x" }));
   }
-  group.add(place(kit.box(width + 2 * overhang + 0.002, 0.008, 0.012, roofing), 0, height + rise + lift + 0.002, 0));
+  if (chimney) {
+    const flue = kit.box(0.014, 0.034, 0.014, "terracotta");
+    group.add(place(flue, -hand * width * 0.3, height + 0.026, -depth * 0.15));
+  }
   return group;
 }
 
-/** A chimney stack standing on the ridge at `x`, with a cap and `pots` terracotta pots. */
-function chimney(THREE, kit, { x, ridge, walls, pots = 2, tall = 0.034 }) {
-  const group = new THREE.Group();
-  const [w, d] = [0.016 + pots * 0.008, 0.02];
-  group.add(place(kit.box(w, tall + 0.02, d, walls), x, ridge + tall / 2 - 0.01, 0));
-  group.add(place(kit.box(w + 0.006, 0.006, d + 0.006, walls), x, ridge + tall, 0));
-  for (let p = 0; p < pots; p++) {
-    const pot = kit.cylinder(0.006, 0.007, 0.018, "town-roof", { segments: 6 });
-    group.add(place(pot, x + (p - (pots - 1) / 2) * 0.012, ridge + tall + 0.012, 0));
-  }
-  return group;
+/** A small round bush in `colour` (`woodland-canopy` green or `shrub` orange), sitting on the ground. */
+function bush(THREE, kit, colour, size) {
+  const ball = kit.sphere(size, colour);
+  ball.scale.y = 0.8;
+  return place(ball, 0, size * 0.7, 0);
 }
 
 /**
- * A window on the front wall (at z = `wall`): a glass pane in a painted frame over a sill that stands proud of the
- * wall, and a glazing bar down the middle of a wide one.
+ * The landmark church: a cream nave under a terracotta hat roof with tall window slots, and a chunky west tower with
+ * a terracotta band, belfry slots, a cornice and a tall, flared terracotta spire.
  */
-function window(THREE, kit, { x, y, w = 0.026, h = 0.024, wall, frame = "render", surround = "stone-light" }) {
-  const group = new THREE.Group();
-  group.add(place(kit.box(w + 0.006, h + 0.006, 0.004, frame), x, y, wall + 0.002));
-  group.add(place(kit.box(w, h, 0.004, "window"), x, y, wall + 0.0035));
-  if (w >= 0.018) group.add(place(kit.box(0.0035, h, 0.005, frame), x, y, wall + 0.004));
-  group.add(place(kit.box(w + 0.012, 0.006, 0.009, surround), x, y - h / 2 - 0.005, wall + 0.0045));
-  return group;
-}
-
-/** A front door at `x` on the wall at z = `wall`: a painted door under a lintel, with a stone step before it. */
-function door(THREE, kit, { x, wall, paint, w = 0.024, h = 0.044 }) {
-  const group = new THREE.Group();
-  group.add(place(kit.box(w + 0.004, h + 0.002, 0.003, "stone-shade"), x, h / 2, wall + 0.0015));
-  group.add(place(kit.box(w, h, 0.004, paint), x, h / 2, wall + 0.002));
-  group.add(place(kit.box(w + 0.01, 0.007, 0.006, "stone-light"), x, h + 0.005, wall + 0.003));
-  group.add(place(kit.box(w + 0.012, 0.008, 0.016, "stone-light"), x, 0.004, wall + 0.008));
-  return group;
-}
-
-/** Big quoin stones up the two front corners of a stone house, alternately long and short. */
-function quoins(THREE, kit, { width, depth, height }) {
-  const group = new THREE.Group();
-  const rows = Math.floor(height / 0.018);
-  for (const side of [-1, 1]) {
-    for (let row = 0; row < rows; row++) {
-      const long = row % 2 === 0;
-      const stone = kit.box(long ? 0.026 : 0.016, 0.014, long ? 0.016 : 0.026, "stone-light");
-      const x = side * (width / 2 - (long ? 0.013 : 0.008) + 0.002);
-      group.add(place(stone, x, 0.008 + row * 0.018, depth / 2 - (long ? 0.008 : 0.013) + 0.002));
-    }
-  }
-  return group;
-}
-
-const DOORS = ["door", "town-roof", "slate"];
-const paint = (kit) => DOORS[Math.floor(kit.random() * DOORS.length)];
-
-/** A gritstone cottage: chunky stone walls and quoins, a slate roof, a chimney at one end, two windows and a door. */
-function cottage(THREE, kit) {
-  const size = { width: 0.18, depth: 0.07, height: 0.076, rise: 0.034, walls: "stone", roofing: "slate" };
-  const wall = size.depth / 2;
-  const group = new THREE.Group().add(body(THREE, kit, size), roof(THREE, kit, size), quoins(THREE, kit, size));
-  const end = kit.random() < 0.5 ? -1 : 1;
-  const pots = 1 + Math.floor(kit.random() * 2);
-  group.add(chimney(THREE, kit, { x: end * (size.width / 2 - 0.02), ridge: size.height + size.rise, walls: "stone", pots }));
-  group.add(door(THREE, kit, { x: 0, wall, paint: paint(kit) }));
-  for (const x of [-0.048, 0.048]) group.add(window(THREE, kit, { x, y: 0.036, wall }));
-  return group;
-}
-
-/** A row of Sheffield stone terraces: two storeys, a door and a window below and a window above each, shared stacks. */
-function terrace(THREE, kit, houses = 3) {
-  const unit = 0.078;
-  const size = { width: unit * houses, depth: 0.07, height: 0.104, rise: 0.03, walls: "stone", roofing: "slate", overhang: 0.008 };
-  const wall = size.depth / 2;
-  const group = new THREE.Group().add(body(THREE, kit, size), roof(THREE, kit, size));
-  for (let h = 0; h < houses; h++) {
-    const centre = (h - (houses - 1) / 2) * unit;
-    const hand = h % 2 === 0 ? -1 : 1;
-    group.add(door(THREE, kit, { x: centre + hand * 0.019, wall, paint: DOORS[(h + Math.floor(kit.random() * 3)) % DOORS.length] }));
-    group.add(window(THREE, kit, { x: centre - hand * 0.015, y: 0.03, wall }));
-    group.add(window(THREE, kit, { x: centre, y: 0.08, h: 0.022, wall }));
-  }
-  for (let h = 0; h <= houses; h++) {
-    const inset = h === 0 ? 0.016 : h === houses ? -0.016 : 0;
-    const pots = h === 0 || h === houses ? 1 : 2;
-    group.add(chimney(THREE, kit, { x: (h - houses / 2) * unit + inset, ridge: size.height + size.rise, walls: "stone", pots }));
-  }
-  return group;
-}
-
-/** A rendered village house: cream walls, a red-tile roof, framed windows on two floors and a porch over the door. */
-function villageHouse(THREE, kit) {
-  const size = { width: 0.15, depth: 0.07, height: 0.1, rise: 0.04, walls: "render", roofing: "town-roof" };
-  const wall = size.depth / 2;
-  const group = new THREE.Group().add(body(THREE, kit, size), roof(THREE, kit, size));
-  const end = kit.random() < 0.5 ? -1 : 1;
-  group.add(chimney(THREE, kit, { x: end * (size.width / 2 - 0.018), ridge: size.height + size.rise, walls: "render", pots: 2 }));
-  group.add(door(THREE, kit, { x: 0, wall, paint: paint(kit) }));
-  const porch = { width: 0.042, depth: 0.024, height: 0.052, rise: 0.014, roofing: "town-roof", overhang: 0.004 };
-  group.add(place(roof(THREE, kit, porch), 0, 0, wall + 0.014));
-  const framed = { wall, frame: "slate", surround: "render" };
-  for (const x of [-0.045, 0.045]) {
-    group.add(window(THREE, kit, { x, y: 0.032, ...framed }));
-    group.add(window(THREE, kit, { x, y: 0.078, h: 0.022, ...framed }));
-  }
-  group.add(window(THREE, kit, { x: 0, y: 0.08, w: 0.016, h: 0.02, ...framed }));
-  return group;
-}
-
-/** A little stone church: a slate-roofed nave with tall windows, and a west tower with a belfry and a spire. */
 function church(THREE, kit) {
-  const nave = { width: 0.18, depth: 0.075, height: 0.084, rise: 0.042, walls: "stone", roofing: "slate" };
-  const wall = nave.depth / 2;
   const group = new THREE.Group();
-  const hall = new THREE.Group().add(body(THREE, kit, nave), roof(THREE, kit, nave));
-  for (const x of [-0.05, 0, 0.05]) hall.add(window(THREE, kit, { x, y: 0.046, w: 0.016, h: 0.04, wall, frame: "stone-light" }));
-  group.add(place(hall, 0.04, 0, 0));
-  const [side, tall, x, z] = [0.07, 0.17, -0.085, 0.004];
-  const front = z + side / 2;
-  const tower = new THREE.Group().add(place(kit.box(side, tall, side, "stone"), x, tall / 2, z));
-  kit.texture(tower, "stripes", { colour: "stone-light", size: 0.014, density: 0.32, strength: 0.55 });
-  tower.add(quoins(THREE, kit, { width: side, depth: side, height: tall }).translateX(x).translateZ(z));
-  group.add(tower, place(kit.box(side + 0.01, 0.01, side + 0.01, "stone-light"), x, tall, z));
-  group.add(place(kit.box(0.02, 0.028, 0.004, "slate"), x, tall - 0.03, front + 0.002));
-  group.add(door(THREE, kit, { x, wall: front, paint: "door", w: 0.026, h: 0.048 }));
-  group.add(window(THREE, kit, { x, y: 0.088, w: 0.014, h: 0.03, wall: front, frame: "stone-light" }));
-  const spire = kit.cone(0.05, 0.12, "slate", { segments: 4 });
-  spire.rotation.y = Math.PI / 4;
-  group.add(place(spire, x, tall + 0.005 + 0.06, z));
+  const nave = { width: 0.1, depth: 0.06, height: 0.08 };
+  const hall = new THREE.Group().add(place(kit.box(nave.width, nave.height, nave.depth, "render"), 0, nave.height / 2, 0));
+  hall.add(hat(THREE, kit, { ...nave, roofing: "terracotta", overhang: 0.012, rise: 0.034 }));
+  for (const x of [-0.022, 0.022]) hall.add(slot(THREE, kit, { w: 0.009, h: 0.026, y: 0.034, along: x, wall: nave.depth / 2 + 0.0005 }));
+  group.add(place(hall, 0.035, 0, -0.012));
+
+  const [side, tall, tx, tz] = [0.05, 0.16, -0.05, 0.004];
+  const tower = new THREE.Group();
+  tower.add(place(kit.box(side, tall, side, "render"), tx, tall / 2, tz));
+  tower.add(place(kit.box(side + 0.012, 0.01, side + 0.012, "terracotta"), tx, tall + 0.005, tz));
+  tower.add(place(kit.box(side + 0.006, 0.007, side + 0.006, "terracotta"), tx, 0.098, tz));
+  const spire = stack(THREE, kit, [
+    { y: tall + 0.01, x: side / 2 + 0.008, z: side / 2 + 0.008 },
+    { y: tall + 0.04, x: side * 0.27, z: side * 0.27 },
+    { y: tall + 0.12, x: 0, z: 0 },
+  ], "terracotta");
+  spire.name = "roof";
+  tower.add(place(spire, tx, 0, tz));
+  const face = tz + side / 2 + 0.0005;
+  tower.add(slot(THREE, kit, { w: 0.014, h: 0.026, y: 0.013, along: tx, wall: face }));
+  tower.add(slot(THREE, kit, { w: 0.008, h: 0.014, y: 0.07, along: tx, wall: face }));
+  for (const along of [-0.009, 0.009]) tower.add(slot(THREE, kit, { w: 0.007, h: 0.022, y: tall - 0.024, along: tx + along, wall: face }));
+  tower.add(slot(THREE, kit, { w: 0.007, h: 0.022, y: tall - 0.024, along: tz, wall: tx - side / 2 - 0.0005, axis: "x" }));
+  group.add(tower);
   return group;
 }
 
-/** A round garden tree: a trunk under two crowns. */
-function tree(THREE, kit) {
-  const group = new THREE.Group();
-  group.add(place(kit.cylinder(0.012, 0.016, 0.06, "cliff", { segments: 5 }), 0, 0.03, 0));
-  group.add(place(kit.sphere(0.05, "woodland-canopy"), 0, 0.08, 0), place(kit.sphere(0.036, "woodland-canopy"), 0.03, 0.115, -0.01));
-  return group;
-}
+const GREEN = "woodland-canopy";
+const ORANGE = "shrub";
 
-/** Per variant: what stands where ([x, z]), turned by `turn` radians about the vertical. */
+// Walls: the front, towards the key light, takes the light tone, the east side the base and the west side the pale
+// blue shade. Roofs: the slopes facing the light take the light tone, the far and west ones the shade.
+const WALL_TONE = { light: 0.45, shade: 0 };
+const ROOF_TONE = { light: 0.9, shade: 0.5 };
+// Window and door slots stay one flat colour (a cosine is never above 1 or below -1).
+const SLOT_TONE = { light: 1.01, shade: -1.01 };
+
+/**
+ * Per variant: what stands where, at [x, z]. Houses ({ at, turn, ...house options }), bushes ({ bush: colour, size,
+ * at }), the church ({ make, at, turn }), and a path ({ path: { at, along, length } }). A building turns by `turn`
+ * radians, or by a seeded 0.35-0.55 if not given, so its pale blue west side shows. Every centre stays within half the
+ * apothem of the middle, clear of any bank.
+ */
 const LAYOUTS = [
+  // A cottage cluster.
   [
-    { make: cottage, at: [-0.07, -0.085], turn: 0.28 },
-    { make: villageHouse, at: [0.075, 0.07], turn: -0.22 },
-    { make: tree, at: [-0.175, 0.05], turn: 0 },
+    { at: [-0.062, -0.07], storeys: 3, width: 0.052, chimney: true },
+    { at: [0.04, -0.085], storeys: 2, width: 0.06, hand: -1 },
+    { at: [-0.018, 0.03], storeys: 2, width: 0.056, roofing: "terracotta" },
+    { at: [0.088, 0.012], storeys: 2, width: 0.046, hand: -1, chimney: true },
+    { bush: GREEN, size: 0.022, at: [0.045, 0.075] },
+    { bush: ORANGE, size: 0.018, at: [-0.098, 0.03] },
+    { bush: ORANGE, size: 0.016, at: [0.11, -0.045] },
+    { bush: GREEN, size: 0.018, at: [-0.118, -0.03] },
+    { bush: ORANGE, size: 0.014, at: [0.028, -0.018] },
   ],
-  [{ make: terrace, at: [0, -0.02], turn: 0.1 }],
+  // A hill cluster: packed tight, the tallest at the back, stepping down to the smallest in front.
   [
-    { make: church, at: [0.01, -0.035], turn: 0.26 },
-    { make: tree, at: [0.17, -0.06], turn: 0 },
+    { at: [-0.075, -0.1], storeys: 3, width: 0.05, chimney: true },
+    { at: [0.012, -0.112], storeys: 3, width: 0.054, roofing: "terracotta", hand: -1 },
+    { at: [0.088, -0.085], storeys: 3, width: 0.048 },
+    { at: [-0.04, -0.012], storeys: 2, width: 0.056, hand: -1 },
+    { at: [0.058, -0.008], storeys: 2, width: 0.05, chimney: true },
+    { at: [0.004, 0.068], storeys: 2, width: 0.046, roofing: "terracotta" },
+    { bush: ORANGE, size: 0.017, at: [-0.105, 0.03] },
+    { bush: GREEN, size: 0.02, at: [0.1, 0.05] },
+    { bush: ORANGE, size: 0.015, at: [0.01, -0.035] },
+    { bush: GREEN, size: 0.016, at: [-0.068, 0.07] },
   ],
+  // A row along a path from the west to the south-east.
   [
-    { make: villageHouse, at: [-0.085, -0.09], turn: -0.22 },
-    { make: cottage, at: [0.08, 0.075], turn: 0.28 },
+    { path: { at: [-0.025, 0.05], along: [1, 0.452], length: 0.24 } },
+    { at: [-0.105, -0.05], storeys: 3, width: 0.05 },
+    { at: [-0.035, -0.02], storeys: 2, width: 0.054, chimney: true, hand: -1 },
+    { at: [0.035, 0.012], storeys: 3, width: 0.05, roofing: "terracotta" },
+    { at: [0.105, 0.045], storeys: 2, width: 0.048, hand: -1 },
+    { bush: ORANGE, size: 0.017, at: [0.02, 0.118] },
+    { bush: GREEN, size: 0.02, at: [-0.085, 0.075] },
+    { bush: ORANGE, size: 0.017, at: [-0.07, -0.105] },
+    { bush: GREEN, size: 0.018, at: [0.075, -0.06] },
+  ],
+  // The landmark: the church, with two houses to the east and bushes in front.
+  [
+    { make: church, at: [-0.03, -0.035], turn: 0.3 },
+    { at: [0.088, -0.075], storeys: 3, width: 0.048, chimney: true },
+    { at: [0.1, 0.035], storeys: 2, width: 0.048, hand: -1, roofing: "terracotta" },
+    { bush: GREEN, size: 0.02, at: [-0.1, 0.05] },
+    { bush: ORANGE, size: 0.016, at: [-0.058, 0.078] },
+    { bush: GREEN, size: 0.018, at: [0.03, 0.07] },
+    { bush: ORANGE, size: 0.017, at: [-0.112, -0.03] },
   ],
 ];
 
-// Roofs keep their base tone on the slope facing the camera and take the shade on the far one.
-const ROOF_TONE = { light: 0.99, shade: 0.5 };
+/**
+ * A path `length` long through `at`, running `along` [x, z]: a broad strip of path earth just above the bumps of the
+ * ground, laid on the ground layer, so it takes no ink.
+ */
+function path(THREE, kit, { at: [x, z], along: [ax, az], length }) {
+  const strip = kit.mesh(new THREE.PlaneGeometry(0.07, length).rotateX(-Math.PI / 2), "path-light");
+  strip.rotation.y = Math.atan2(ax, az);
+  const ground = new THREE.Group().add(strip);
+  ground.name = "ground";
+  return place(ground, x, 0.0055, z);
+}
 
 export default function build({ THREE, kit, tile }) {
   const root = new THREE.Group();
   const ground = tile.ground("town", { relief: 0.004 });
-  kit.texture(ground, "patches", { colour: "town-light", size: 0.07, density: 0.2 });
+  kit.texture(ground, "patches", { colour: "grass", size: 0.08, density: 0.35 });
   root.add(ground);
-  for (const { make, at: [x, z], turn } of LAYOUTS[tile.variant]) {
-    const building = make(THREE, kit);
-    building.position.set(x, 0, z);
-    building.rotation.y = turn;
-    kit.tone(building);
-    building.traverse((node) => node.name === "roof" && kit.tone(node, ROOF_TONE));
-    root.add(building);
+  for (const { make, bush: colour, size, path: laid, at = [0, 0], turn, ...options } of LAYOUTS[tile.variant]) {
+    if (laid) {
+      root.add(path(THREE, kit, laid));
+      continue;
+    }
+    const piece = colour ? bush(THREE, kit, colour, size) : make ? make(THREE, kit) : house(THREE, kit, options);
+    const holder = place(new THREE.Group().add(piece), at[0], 0, at[1]);
+    if (!colour) holder.rotation.y = turn ?? 0.35 + kit.random() * 0.2;
+    kit.tone(holder, colour ? undefined : WALL_TONE);
+    holder.traverse((node) => node.name === "roof" && kit.tone(node, ROOF_TONE));
+    holder.traverse((node) => node.name === "window" && kit.tone(node, SLOT_TONE));
+    root.add(holder);
   }
   return root;
 }
