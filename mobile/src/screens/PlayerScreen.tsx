@@ -1,0 +1,161 @@
+import Storage from "expo-sqlite/kv-store";
+import React, { useEffect, useReducer, type ReactNode } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import type { ApiClient } from "../api/client";
+import { fetchPlayer } from "../api/social";
+import type { Navigate } from "../route";
+import { ExploredMap } from "../social/ExploredMap";
+import { initialPlayer, playerReducer, type PlayerView } from "../social/player";
+import { StatusStamp } from "../social/StatusStamp";
+import { AppBar } from "../ui/AppBar";
+import { Rule } from "../ui/Ink";
+import { useInsets } from "../ui/insets";
+import { Loading } from "../ui/Loading";
+import { Paper } from "../ui/Paper";
+import { Sheet } from "../ui/Sheet";
+import { Snackbar } from "../ui/Snackbar";
+import { Figures, UiText } from "../ui/Text";
+import { color, layout, size, space } from "../ui/theme";
+
+/** `playerId` is the opaque public id from the leaderboard: the only thing the request sends (P1). */
+type Props = { navigate: Navigate; playerId: string };
+
+const client: ApiClient = {
+  baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000",
+  fetch: fetch.bind(globalThis),
+  store: Storage,
+};
+
+/** A player's public profile (#371): level, title, XP, local status, the areas of Sheffield they've explored, their Locals and badges. */
+export function PlayerScreen({ navigate, playerId }: Props) {
+  const [state, dispatch] = useReducer(playerReducer, initialPlayer);
+  const backToLeaderboard = () => navigate({ type: "backToLeaderboard" });
+  const { bottom } = useInsets();
+
+  useEffect(() => {
+    if (state.status !== "loading") return;
+    let active = true;
+    void fetchPlayer(client, playerId).then((player) => {
+      if (active) dispatch({ type: "loaded", player });
+    });
+    return () => {
+      active = false;
+    };
+  }, [state.status, playerId]);
+
+  const player = state.status === "ready" ? state.player : null;
+
+  return (
+    <Paper ground="gridQuiet" style={styles.screen}>
+      <AppBar title={player?.displayName ?? "Player"} onBack={backToLeaderboard} backLabel="Back to the leaderboard" />
+
+      {state.status === "loading" && <Loading label="Opening their profile…" />}
+
+      {player && (
+        <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
+          <Profile player={player} />
+        </ScrollView>
+      )}
+
+      {state.status === "missing" && (
+        <Sheet title="Not on the leaderboard" body={state.message} primary={{ label: "Back to the leaderboard", onPress: backToLeaderboard }} />
+      )}
+
+      {state.status === "error" && (
+        <View style={styles.error}>
+          <Snackbar title={state.message} action={{ label: "Try again", onPress: () => dispatch({ type: "retry" }) }} />
+        </View>
+      )}
+    </Paper>
+  );
+}
+
+function Profile({ player }: { player: PlayerView }) {
+  const named = player.areas.flatMap((area) => (area.name ? [area.name] : []));
+  const mapLabel = `Map of Sheffield: ${player.explored}${named.length > 0 ? `, including ${named.join(" and ")}` : ""}`;
+  return (
+    <>
+      <View style={styles.head}>
+        <UiText variant="headline">{player.title}</UiText>
+        <StatusStamp label={player.localStatus} standing={player.standing} />
+      </View>
+
+      <View style={styles.level} accessible accessibilityRole="text" accessibilityLabel={`Level ${player.level}, ${player.xp}`}>
+        <Figures variant="title">{`Level ${player.level}`}</Figures>
+        <Figures variant="figure" style={styles.measure}>
+          {player.xp}
+        </Figures>
+      </View>
+
+      <SectionHead title="Explored" measure={player.explored} />
+      {player.areas.length === 0 ? (
+        <UiText variant="caption">No areas yet.</UiText>
+      ) : (
+        <ExploredMap areas={player.areas} label={mapLabel} />
+      )}
+
+      <Rows
+        title="Locals met"
+        rows={player.locals.map((local) => ({
+          key: local.speciesId,
+          label: `${local.name}, ${local.tierName}, ${local.timesMet}`,
+          content: (
+            <>
+              <View style={styles.local}>
+                <UiText variant="bodyStrong">{local.name}</UiText>
+                <UiText variant="label">{local.tierName}</UiText>
+              </View>
+              <UiText variant="caption" style={styles.measure}>
+                {local.timesMet}
+              </UiText>
+            </>
+          ),
+        }))}
+      />
+
+      <Rows
+        title="Badges"
+        rows={player.badges.map((badge) => ({ key: badge.id, label: badge.name, content: <UiText variant="body">{badge.name}</UiText> }))}
+      />
+    </>
+  );
+}
+
+function SectionHead({ title, measure }: { title: string; measure: string }) {
+  return (
+    <View style={styles.sectionHead} accessible accessibilityRole="header" accessibilityLabel={`${title}, ${measure}`}>
+      <UiText variant="title">{title}</UiText>
+      <Figures variant="figure" style={styles.measure}>
+        {measure}
+      </Figures>
+    </View>
+  );
+}
+
+/** A counted section of hand-ruled rows, or "None yet.". */
+function Rows({ title, rows }: { title: string; rows: { key: string; label: string; content: ReactNode }[] }) {
+  return (
+    <>
+      <SectionHead title={title} measure={`${rows.length}`} />
+      {rows.length === 0 && <UiText variant="caption">None yet.</UiText>}
+      {rows.map((row, i) => (
+        <View key={row.key} style={styles.row} accessible accessibilityRole="text" accessibilityLabel={row.label}>
+          {row.content}
+          {i < rows.length - 1 && <Rule color={color.line} seed={row.key} />}
+        </View>
+      ))}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  page: { paddingHorizontal: layout.margin },
+  head: { gap: space.md, marginTop: space.md, alignItems: "flex-start" },
+  level: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl },
+  sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
+  measure: { marginLeft: "auto" },
+  local: { gap: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: size.touchMin, paddingVertical: space.md },
+  error: { paddingHorizontal: space.md, paddingTop: space.lg },
+});

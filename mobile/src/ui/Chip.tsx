@@ -6,6 +6,8 @@ import { color, elevation, radius, space } from "./theme";
 
 /** Chips, tags and the queue dot are outlined at the print's 1.5 dp (DESIGN.md → Shapes). */
 const CHIP_LINE = elevation.print.outline;
+/** A chip's height, for placing things under it. */
+export const CHIP_HEIGHT = 32;
 
 type ChipProps = {
   label: string;
@@ -46,7 +48,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs + 2,
-    height: 32,
+    height: CHIP_HEIGHT,
     paddingLeft: space.sm,
     paddingRight: space.md,
     borderRadius: radius.chip,

@@ -38,6 +38,11 @@ export function routeReducer(route: Route, action: RouteAction): Route {
       return { screen: "credits" };
     case "openShop":
       return { screen: "shop", h3: action.h3 };
+    case "openLeaderboard":
+    case "backToLeaderboard":
+      return { screen: "leaderboard" };
+    case "openPlayer":
+      return { screen: "player", playerId: action.playerId };
     case "backToMap":
       return { screen: "map" };
     default:
