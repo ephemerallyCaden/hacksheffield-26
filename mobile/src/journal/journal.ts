@@ -70,6 +70,7 @@ export function buildJournal(catalogue: LocalCatalogue, profile: JournalProfile)
       stamp: [displayDate(date), gridRef, place].filter(Boolean).join(" · "),
       tier: local.tier,
       placeLore: local.placeLore,
+      count: local.timesMet > 1 ? `×${local.timesMet}` : undefined,
     });
   }
 
