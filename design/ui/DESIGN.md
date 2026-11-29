@@ -217,7 +217,7 @@ A warm paper-and-silver-ink chrome with a single safelight amber; the only satur
 - **Silver Ink** (`ink`): all text, every outline, the primary pill and disc, the snackbar, the focus ring. 14.7:1 on paper.
 - **Pencil** (`ink-soft`): disabled labels and dashed "not yet" outlines only.
 - **Ruled Line** (`line`): ruled rows and table rules only.
-- **Scrims** (`scrim`, `scrim-light`): ink at 55% behind the develop print; paper at 92% under chips, AR hints and floating keys so they read over any feed.
+- **Scrims** (`scrim`, `scrim-light`): ink at 55% behind the develop print; paper at 94% under chips, AR hints and floating keys so they read over any feed.
 - **Grid Ink** (`grid-ink-cyan`, `grid-ink-teal`): the faint graph-paper lines baked into the grid tiles. It is paper, not an accent, and never colours a control or text.
 
 ### World colour (tier)
@@ -270,7 +270,7 @@ Nothing is blurred anywhere. Depth is paper laid on paper and drawn with ink.
 - **Sheet:** a 2 dp inked top edge on a 28 dp-radius cut-out, no shadow.
 - **Print and card:** a 1.5 dp inked outline and a cross-hatched band offset 8 dp down and right (4 dp on the small print), at 85% opacity.
 - **Pressed:** the hatch tile fills the pressed key, quiet pill, text button or journal tile, with a 0.94 to 0.97 scale.
-- **Over the world:** chips, hints and floating keys sit on the 92% paper scrim; the develop print sits over the feed dimmed by the 55% ink scrim.
+- **Over the world:** chips, hints and floating keys sit on the 94% paper scrim; the develop print sits over the feed dimmed by the 55% ink scrim.
 - **Tier glow (world):** hard rings, 3 dp solid then 9 dp at 35%, never bloom.
 
 ### Named Rules
@@ -332,7 +332,7 @@ A 72 dp print-white disc with a 2 dp ink ring holding a 48 dp pixel icon, name a
 Monoline on a 24 dp grid, 2 dp round stroke, `currentColor`, drawn with the fine ink waver (18 and 28 dp variants). The set: journal, look, walk, close, back, next, profile, info, offlineReady, noSignal, develop, retry, hex, check, eyeUp, tell, map, clock. In the app they are react-native-svg components with the same paths.
 
 ### The Develop (signature)
-Latent (grayscale, contrast 0.35, brightness 1.55, opacity 0.35) to silver over the first 60% of 1200 ms, then colour floods outward from the subject, on the one ease-out. It applies to snapshots, newly entered hexes, new journal entries and the level number. On the map the developing edge breaks into a dither of board pixels, never a soft fade. While waiting for the server, the print breathes between latent and a lighter silver over 2400 ms.
+Latent (grayscale, contrast 0.35, brightness 1.55, opacity 0.35) to silver over the first 60% of 1200 ms, then colour floods outward from the subject, on the one ease-out. It applies to snapshots, newly entered hexes, new journal entries and the level number. On the map the developing edge breaks into a dither of board pixels, never a soft fade. While waiting for the server, the print breathes between latent and a lighter silver over 2400 ms. **Two layers (#241):** the world layer (map, player, Locals' 2D frames, loot art) gets the app's live pixel-and-ink post-process and the chrome never does, so the develop runs on the world's source colour before that pass, and its ink lines stay full strength from latent on. Timings in `design/motion.md`.
 
 ### Motion
 One grammar: 200 ms quick (presses, swaps), 400 ms base (rise, settle), 1200 ms develop, all on `cubic-bezier(0.2, 0.8, 0.2, 1)` (an ease-in only for leaving). Chrome never bounces; only the Locals do (their popout, idle and happy clips). Reduce motion: loops stop on their first frame, one-shots jump to their end state, and the pop-out becomes a 200 ms scale from 0.9 to 1.
@@ -360,7 +360,7 @@ One grammar: 200 ms quick (presses, swaps), 400 ms base (rise, settle), 1200 ms 
 - **Don't** box what space can divide.
 
 ## Known issues and follow-ups
-- **motion.md conflict.** `design/motion.md` (#40) gives the find flow's timings, which stand, but its look predates this system: the pixel-dissolve veil, plum and magic colours, leather photo corners, yellow "action" names and v1 kit asset names. Where it conflicts, this file wins. Follow-up: rewrite motion.md's look in this system's terms (the develop, amber, hatching).
+- **motion.md** (#40) is rewritten in this system's terms: the develop, the dithered edge, the two layers (#241), the pop-out and the loot reveal. Its four flags for the AR owner (#20) are listed at its end.
 - **Finish review.** The finish reviewer ran 3 rounds (recapture, fix, fix). After the last verdict the map's speech-bubble placement was fixed but not re-reviewed.
 - **Map extent.** The bare graph paper beyond the demo board is the board's real extent, kept on purpose.
 - **Open, not mocked:** the product name (the splash title is live text) and the night scheme (tokens only).
