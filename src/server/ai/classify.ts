@@ -4,6 +4,7 @@ import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions";
 import { GeminiInteraction, GroqChatCompletion, ModelClassification } from "../../../contracts/ai-response";
 import type { ClassifyResult } from "../../../contracts/classify-result";
+import type { PlaceFact } from "../../../contracts/hex-info";
 import { ItemCategory } from "../../../contracts/item-category";
 import type { LocalCatalogue } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
@@ -28,6 +29,8 @@ export type ClassifyOptions = {
   providers?: Providers;
   /** Per provider; 8 s by default. */
   timeoutMs?: number;
+  /** The hex's sourced facts (#73); the model writes `placeLore` from these only. */
+  placeFacts?: PlaceFact[];
 };
 
 /** A classification, or "developing" when both providers failed or timed out: never a guess. */
