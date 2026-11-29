@@ -24,6 +24,8 @@ export const FindResult = z
         tier: Tier.optional(),
         stamp: Stamp,
         loot: z.array(Loot),
+        /** Phase 3: the Waypoints this find earned. */
+        waypoints: z.number().int().min(0).optional(),
         /** Phase 3: the Local's line about the real place. */
         placeLore: z.string().min(1).optional(),
         xpGained: z.number().int().min(0).optional(),

@@ -12,10 +12,6 @@ function atMostWords(max: number) {
     .refine((text) => text.trim().split(/\s+/).length <= max, `at most ${max} words`);
 }
 
-/** One entry of a family's loot list. */
-export const LootItem = z.strictObject({ id: z.string().min(1), name: z.string().min(1), icon: z.string().min(1) });
-export type LootItem = z.infer<typeof LootItem>;
-
 const entryFields = {
   id: z.string().min(1),
   name: z.string().min(1),
@@ -28,7 +24,7 @@ const entryFields = {
 
 /** A catalogue entry. Strict, so no location field can slip in: where a Unique lives is server-only. */
 export const CatalogueEntry = z.discriminatedUnion("kind", [
-  z.strictObject({ ...entryFields, kind: z.literal("family"), loot: z.array(LootItem).min(1) }),
+  z.strictObject({ ...entryFields, kind: z.literal("family") }),
   z.strictObject({ ...entryFields, kind: z.literal("species") }),
   z.strictObject({ ...entryFields, kind: z.literal("unique") }),
 ]);
