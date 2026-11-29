@@ -55,6 +55,8 @@ const DISTRICT_LABELS = DEMO_DISTRICTS.flatMap((district) => {
 });
 /** A district label's box, centred on its point; a longer name wraps. */
 const LABEL_WIDTH = 200;
+/** How far a hint's speech bubble stands above its hex, its tail included. */
+const BUBBLE_TAIL = 6;
 
 /** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
 const session = createMapSession({
@@ -97,6 +99,16 @@ export function MapScreen({ navigate }: Props) {
   );
   const [layers, setLayers] = useState(lastHints);
   const hinted = useMemo(() => ({ hints: new Set(layers.hints), deadZones: new Set(layers.deadZones) }), [layers]);
+  // A speech bubble over each hint and dead-zone hex (MAP-STYLE rule 7), at the top of the hex, drawn crisp over the
+  // post-processed world.
+  const bubbles = useMemo(
+    () =>
+      board.hexes.flatMap((hex) => {
+        const label = hinted.hints.has(hex.h3) ? "✦ Uncharted?" : hinted.deadZones.has(hex.h3) ? "No signal" : null;
+        return label ? [{ h3: hex.h3, label, x: hex.x, y: hex.y - atlas.board.row / 2 }] : [];
+      }),
+    [hinted],
+  );
   const [failed, setFailed] = useState(false);
   const tiles = useImage(require("../../assets/map/tiles.png"), () => setFailed(true));
   const figure = useImage(require("../../assets/sprites/player-sprites.png"), () => setFailed(true));
@@ -235,6 +247,18 @@ export function MapScreen({ navigate }: Props) {
                 </View>
               </View>
             ))}
+            {bubbles.map(({ h3, label, x, y }) => (
+              <View
+                key={h3}
+                pointerEvents="none"
+                style={[styles.bubbleAt, { left: offset.x + x * zoom - LABEL_WIDTH / 2, bottom: viewport.height - (offset.y + y * zoom) + BUBBLE_TAIL }]}
+              >
+                <View style={styles.bubble}>
+                  <Text style={styles.bubbleText}>{label}</Text>
+                </View>
+                <View style={styles.bubbleTail} />
+              </View>
+            ))}
           </>
         ) : (
           <Text style={styles.status} accessibilityLiveRegion="polite">
@@ -301,6 +325,19 @@ const styles = StyleSheet.create({
   },
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
+  bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
+  bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
+  bubbleText: { fontSize: 13, fontWeight: "600", color: ink },
+  bubbleTail: {
+    width: 10,
+    height: 10,
+    marginTop: -6,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: ink,
+    backgroundColor: ramps.render.light,
+    transform: [{ rotate: "45deg" }],
+  },
   debug: {
     position: "absolute",
     top: 48,

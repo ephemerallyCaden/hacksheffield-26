@@ -34,6 +34,10 @@ const DEMO = {
 // In pixels of a 128 px hex, scaled with the hex: the fog's hatched edge, strokes BAND deep, one in every HATCH; the
 // highlight's bright rim; and the hex grid's dashes, DASH on and GAP off, WEIGHT wide.
 const [BAND, HATCH, RIM, DASH, GAP, WEIGHT] = [6, 4, 3, 3, 2, 1];
+// A hint's dashed rim, MARK_RIM wide from MARK_INSET inside its hex, MARK_DASH on and MARK_GAP off; a dead zone's
+// hatching, HATCH_WIDTH wide every HATCH_EVERY, at HATCH_ALPHA. In pixels of a 128 px hex, scaled with the hex.
+const [MARK_INSET, MARK_RIM, MARK_DASH, MARK_GAP] = [1.5, 2.5, 7, 4];
+const [HATCH_EVERY, HATCH_WIDTH, HATCH_ALPHA] = [6, 1.5, 150];
 // Tall grass grows on these terrains, from these prop modules (design/map/props).
 const GRASSY = ["grass", "moor"];
 const PROPS = "design/map/props";
@@ -103,7 +107,8 @@ function drawGrid({ json, frames }, map, pieces, variants) {
  *   hex. Both reach a pixel past the hex, so fogged neighbours meet without a seam;
  * - `fog-edge`: one per side, diagonal ink hatching just inside it, where the fog meets revealed land;
  * - `highlight`: the player's hex, a warm yellow glow at the ramp's opacity with a bright rim;
- * - `hint` and `deadzone`: a hint hex and a dead-zone hex, washed over faintly.
+ * - `hint`: a hint hex, a bold dashed ink rim just inside it; `deadzone`: a dead-zone hex, faint hatching. Both lie on
+ *   the ground under the props, and the app's speech bubbles ("Uncharted?", "No signal") say what they are.
  */
 function renderOverlays(json, map) {
   const { fog, highlight } = map.ramps;
@@ -129,24 +134,24 @@ function renderOverlays(json, map) {
     if (inside < 0) return null;
     return inside < RIM * k ? opaque(highlight.light, 230) : opaque(highlight.base, Math.round((highlight.alpha ?? 1) * 255));
   });
-  // Hints and dead zones (#62): a faint wash at the ramp's opacity, with what tells them apart opaque on top, as the
-  // palette notes ask (a violet or indigo wash alone goes grey over olive): a hint's rim and sparkles, a dead zone's
-  // hatching. Each covers the whole hex, never a point (MAP-STYLE rule 7).
-  const { hint, deadzone } = map.ramps;
-  const wash = (ramp) => opaque(ramp.base, Math.round((ramp.alpha ?? 1) * 255));
-  const sparkles = [[-0.35, -0.1], [0.3, -0.2], [0.05, 0.3]].map(([u, v]) => [u * hex.radius, v * hex.radius * 0.8]);
-  const hintFrame = frame(hex, (d, u, v) => {
+  // Hints and dead zones (#62), as the approved mockups have them (design/screens/map-rest.png, map-offline.png): no
+  // fill, so the one accent stays the player's hex. A hint is a bold dashed ink rim just inside its hex, a dead zone
+  // faint hatching in its ramp's shade. Each marks the whole hex, never a point (MAP-STYLE rule 7).
+  const { deadzone } = map.ramps;
+  const dashed = frame(hex, (d, u, v) => {
     const inside = Math.min(...d);
-    if (inside < 0) return null;
-    if (inside < 2 * k) return opaque(hint.light);
-    const star = sparkles.some(([su, sv]) => (Math.abs(u - su) < k && Math.abs(v - sv) < 6 * k) || (Math.abs(v - sv) < 1.5 * k && Math.abs(u - su) < 4 * k));
-    return star ? opaque(hint.light) : wash(hint);
+    if (inside < MARK_INSET * k || inside >= (MARK_INSET + MARK_RIM) * k) return null;
+    const side = d.indexOf(inside);
+    const along = u * Math.cos((side * Math.PI) / 3) + v * Math.sin((side * Math.PI) / 3);
+    const period = (MARK_DASH + MARK_GAP) * k;
+    return (((along % period) + period) % period) < MARK_DASH * k ? opaque(map.ink) : null;
   });
-  const deadFrame = frame(hex, (d, u, v) => {
+  const hatched = frame(hex, (d, u, v) => {
     if (Math.min(...d) < 0) return null;
-    return Math.floor((u - v) / k) % 7 === 0 ? opaque(deadzone.shade) : wash(deadzone);
+    const period = HATCH_EVERY * k;
+    return ((((u - v) % period) + period) % period) < HATCH_WIDTH * k ? opaque(deadzone.shade, HATCH_ALPHA) : null;
   });
-  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], hint: [hintFrame], deadzone: [deadFrame] };
+  return { fog: [fogFrame(true), fogFrame(false)], "fog-edge": edges, highlight: [glow], hint: [dashed], deadzone: [hatched] };
 }
 
 /**

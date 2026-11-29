@@ -53,7 +53,8 @@ All three are deterministic: the same modules and palette give the same bytes. N
   shallows fall back to `water-foam`);
 - roof colours: town houses take `town-roof` (brown), `terracotta`, `slate` or `moss`; town streets are `cobble`
   and squares `plaza`;
-- overlays (`fog`, `highlight`, `hint`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it;
+- overlays (`fog`, `highlight`, `hint`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it.
+  A hint's rim is drawn in `ink` and a dead zone's hatching in its `shade`, with no fill (`MAP-STYLE.md` rule 7);
 - any prop colours.
 
 A name can't end in `-light`, `-shade` or `-glow`, the kit's own suffixes.
@@ -172,7 +173,10 @@ The app's `tiles.json` (`map:demo`) also has the map's `background` and `overlay
 - `fog-edge[side]`: diagonal hatching in the fog's shade just inside a fogged hex's side, where it meets a revealed
   hex (no ink: the app's post-process inks it);
 - `highlight[0]`: the player's hex, `highlight` at its `alpha` with a bright rim, drawn over the hex's ground and
-  under its props.
+  under its props;
+- `hint[0]`: a hint hex, a bold dashed ink rim just inside it; `deadzone[0]`: a dead-zone hex, faint hatching. The
+  board draws each on its hex's ground (or its fog), under every prop and the player, and the map screen puts an
+  "Uncharted?" or "No signal" speech bubble over it.
 
 **Edge pieces** go over a tile, along one side:
 - `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower land. Never at water.
@@ -221,7 +225,7 @@ The app draws the ID layer as it draws the board, with the same sprites, order a
 - a single object (a tall-grass clump, the player) comes from its own image tinted idColour(p × 256 + 1) with
   `dstIn` (the sprite is the source and the colour the destination, `SkCanvas::drawAtlas`), its alpha snapped;
 - the fog comes from its own image drawn `dstOut`, clearing the IDs under it, so props hidden in the fog never ink
-  through it; grounds and washes are left out.
+  through it; grounds, the glow and the hint and dead-zone markings are left out.
 
 p counts from 1 in draw order (behind, the grass behind, the player, the grass in front, front), and a run of edge
 pieces (one hex's cliff sides and the steps stacked under them) shares one p, so a cliff inks only round its outline.
