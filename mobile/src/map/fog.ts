@@ -220,8 +220,9 @@ export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<str
  * nearest it, and `lift` board px more there: the stretches and hexes `hexPaths` gives each tile, so a street lines up
  * when its hex is revealed, across a terrace step too. Stretches off the board are left out.
  */
-export function streetMask(board: Board, shape: HexShape, ways: readonly StreetWay[], scale = 2, lift: (hex: BoardHex) => number = () => 0): Mask {
+export function streetMask(board: Board, shape: HexShape, ways: readonly StreetWay[], scale = 2, lift: (hex: BoardHex) => number = () => 0, artPixel = 2): Mask {
   const mask = emptyMask(board, scale);
+  if (artPixel !== 2) throw new Error(`not implemented: streets at ${artPixel} board px an art pixel`);
   const cover = new Float32Array(mask.width * mask.height);
   for (const { kind, points } of ways) {
     const half = (STREET_WIDTH[kind] ?? 0) / 2;

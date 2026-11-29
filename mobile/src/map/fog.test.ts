@@ -45,4 +45,14 @@ describe("the fog of war's masks (#312)", () => {
     const across = (y: number) => Array.from({ length: 20 }, (_, k) => at(mask, 100, y - 10 + k)).filter((v) => v > 0).length;
     expect(across(100)).toBeGreaterThan(across(100 + ROW - 2 * RISE));
   });
+
+  it("draws a street the same number of art pixels wide at any art density (#369): half the board px at 1× as at 2×", () => {
+    const road = { kind: "residential", points: [[-0.1, 0.05], [-0.1, 0.15]] as [number, number][] };
+    const wide = (artPixel: number) => {
+      const mask = streetMask(BOARD, SHAPE, [road], 1, () => 0, artPixel);
+      return Array.from({ length: 40 }, (_, k) => at(mask, 100, 80 + k)).filter((v) => v >= 128).length;
+    };
+    expect(wide(2)).toBeGreaterThanOrEqual(5);
+    expect(Math.abs(wide(1) * 2 - wide(2))).toBeLessThanOrEqual(1);
+  });
 });
