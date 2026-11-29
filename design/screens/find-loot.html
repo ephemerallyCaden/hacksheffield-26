@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Find · loot</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone on-dark" data-time="23:59" data-tone="light">
+    <div class="feed" style="--pan-x: 121px; --pan-y: -150px"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(rgba(30,27,23,0.5), rgba(30,27,23,0.2) 30%, rgba(30,27,23,0.5) 56%, rgba(30,27,23,0.94) 70%)"></div>
+    <p class="t-label rise" style="position: absolute; left: var(--margin); top: 44px; display: flex; align-items: center; gap: 8px"><i class="icon icon--s" data-icon="hex"></i>Sheaf Sq<span class="t-figure-s soft">S1 · 29.11.26 · 23:59</span></p>
+    <span class="glow glow--uncommon" style="left: 206px; top: 486px"></span>
+    <div class="sprite sprite--cone-idle sprite--2x" style="position: absolute; left: 78px; top: 290px" role="img" aria-label="Conekin"></div>
+    <span class="sparkle sparkle--l twinkle" style="position: absolute; left: 92px; top: 300px; color: var(--paper)"></span>
+    <span class="sparkle twinkle" style="position: absolute; left: 306px; top: 332px; color: var(--paper); animation-delay: 0.6s"></span>
+
+    <section style="position: absolute; left: var(--margin); right: var(--margin); bottom: 40px" aria-labelledby="loot-name">
+      <p class="tier rise" style="color: var(--paper); animation-delay: 200ms">Uncommon<span class="tier__marks"><i class="on"></i><i class="on"></i><i></i><i></i></span></p>
+      <h1 id="loot-name" class="t-display rise" style="margin-top: 6px; animation-delay: 260ms">Conekin</h1>
+      <p class="t-body soft rise" style="animation-delay: 320ms">No. 001 · Street furniture · Engineer</p>
+      <div style="display: flex; justify-content: space-between; margin: 24px 4px 26px">
+        <div class="token"><span class="token__disc"><img class="develop" style="--develop: 400ms; animation-delay: 600ms" src="assets/icons/street-furniture-badge.png" alt="" /><span class="tag rise" style="animation-delay: 800ms">New</span></span><span class="token__name">Street furniture</span><span class="token__kind">Family badge</span></div>
+        <div class="token"><span class="token__disc"><img class="develop" style="--develop: 400ms; animation-delay: 1000ms" src="assets/icons/hi-vis-sash.png" alt="" /></span><span class="token__name">Hi-vis sash</span><span class="token__kind">Item</span></div>
+        <div class="token"><span class="token__disc"><img class="develop" style="--develop: 400ms; animation-delay: 1150ms" src="assets/icons/bollard-cap.png" alt="" /></span><span class="token__name">Bollard cap</span><span class="token__kind">Item</span></div>
+      </div>
+      <div class="sheet__actions rise" style="margin-top: 0; animation-delay: 1500ms">
+        <button class="btn-text" data-go="journal-grid">Journal</button>
+        <button class="pill pill--paper" data-go="progress-levelup">Got it</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Find · pop-out</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+    <style>
+      /* The pop-out (motion.md §3), a full-bleed moment over the AR view: the Local's own popout clip at the cone,
+         then idle. The chrome steps aside; the loot follows by itself (a tap skips ahead). The frame-by-frame
+         storyboard is find-popout-storyboard.html. */
+      .local-out { position: absolute; left: 78px; top: 290px; }
+      .sprite--cone-popout { background-image: url("assets/sprites/traffic-cone-popout-s.png"); }
+      .sprite--cone-idle { background-image: url("assets/sprites/traffic-cone-idle-s.png"); animation: sprite2 2.6s steps(78) 1.5s infinite; }
+      .sprite--cone-popout { animation: sprite2 1.2s steps(36) 0.3s 1 both; }
+      .then { animation: show 1ms 1.5s both; }
+      .first { animation: hide 1ms 1.5s both; }
+      .glow { opacity: 0; animation: show 1ms 0.97s both; }
+      .burst { position: absolute; color: var(--paper); opacity: 0; animation: burst 0.6s var(--out) both; }
+      .name { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; opacity: 0; animation: rise var(--base) var(--out) 1.6s both; }
+      .then { opacity: 0; }
+      @keyframes show { to { opacity: 1; } }
+      @keyframes hide { to { opacity: 0; } }
+      @keyframes burst { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(0.8) translateY(-14px); } }
+      @media (prefers-reduced-motion: reduce) {
+        .first { display: none; }
+        .then, .glow, .name { opacity: 1 !important; animation: none !important; }
+        .burst { display: none; }
+      }
+    </style>
+  </head>
+  <body class="phone on-dark" data-time="23:59" data-tone="light" data-go="find-loot">
+    <div class="feed" style="--pan-x: 121px; --pan-y: -150px"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(rgba(30,27,23,0.4), rgba(30,27,23,0.1) 30%, rgba(30,27,23,0.1) 60%, rgba(30,27,23,0.6))"></div>
+    <span class="glow glow--uncommon" style="left: 206px; top: 486px"></span>
+    <div class="first"><div class="local-out sprite sprite--cone-popout sprite--2x" role="img" aria-label="Conekin pops out of the cone"></div></div>
+    <div class="then"><div class="local-out sprite sprite--cone-idle sprite--2x" aria-hidden="true"></div></div>
+    <span class="burst sparkle sparkle--l" style="left: 96px; top: 330px; animation-delay: 0.77s"></span>
+    <span class="burst sparkle" style="left: 300px; top: 300px; animation-delay: 0.8s"></span>
+    <span class="burst sparkle sparkle--l" style="left: 290px; top: 410px; animation-delay: 0.85s"></span>
+    <span class="burst sparkle" style="left: 120px; top: 440px; animation-delay: 0.9s"></span>
+    <p class="name t-headline" aria-live="polite">Conekin</p>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>AR · camera permission needed</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="23:58">
+    <div class="feed is-latent" style="--pan-y: -20px; opacity: 0.22"></div>
+    <button class="key key--bare key--float ar-close" data-go="map-stirs" aria-label="Close AR"><span class="key__ring"><i class="icon" data-icon="close"></i></span></button>
+    <section class="sheet rise" aria-labelledby="cam-title" style="padding-top: 28px">
+      <i class="icon icon--l" data-icon="look" style="margin-bottom: 14px"></i>
+      <h1 id="cam-title" class="t-headline">Let AR see the table</h1>
+      <p class="t-body soft" style="margin-top: 8px">AR needs the camera: the “!” markers float in the live view. Nothing leaves your phone until you press Interact.</p>
+      <div class="sheet__actions">
+        <button class="btn-text" data-go="map-rest">Not now</button>
+        <button class="pill pill--primary" data-go="ar-scan">Allow</button>
+      </div>
+    </section>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

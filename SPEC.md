@@ -18,11 +18,11 @@ Each phase ends **feature complete**: its demo runs end to end on the demo phone
 | Phase | Target | The judge sees (on Caden's Android phone) | Adds |
 |---|---|---|---|
 | **0: Setup** | now | (nothing yet) | Server scaffold, app scaffold and AR spike, phase-1 contracts, the first creatures, fixtures |
-| **1: The loop** | 23:00 | 1. A pixel map; tap "Simulate walk" and the character walks into a new hex. 2. "Something stirs here" → AR mode: "!" marks float over the traffic cone, the duck and the plant on the table. 3. Point at the cone and press **Interact**: the snapshot develops, the creature pops out of the cone with a bouncy animation, and loot drops (a badge and an item). 4. The collection shows it. | Walk, new-place AR, "!" markers, Interact → develop → pop-out, loot, a collection. No login (a device id), no XP, no rarity, no offline. |
+| **1: The loop** | 23:00 | 1. A pixel map; tap "Simulate walk" and the character walks into a new hex. 2. "Something stirs here" → AR mode: "!" marks float over the traffic cone, the duck and the plant on the table. 3. Point at the cone and press **Interact**: the snapshot develops, the creature pops out of the cone with a bouncy animation, and loot drops (its family badge). 4. The collection shows it. | Walk, new-place AR, "!" markers, Interact → develop → pop-out, loot, a collection. No login (a device id), no XP, no rarity, no offline. |
 | **2: Off the Grid** | 04:00 | As phase 1, then: the map hints at a hidden gem; the judge switches on **airplane mode** there and interacts with the duck (the snapshot saves undeveloped); signal back on → it develops into a **rarer** Local with a glow. | Rarity from how undocumented the hex is, tiers, hidden-gem and dead-zone hints, offline capture and develop-on-return, the release APK, credits and safety, deploy. |
-| **3: The RPG** | 08:00 | As phase 2, then: XP fills, a level-up fires, "+1 Engineer", the title changes; the Local says a line about the real place ("Nobody has written about this place yet"); the field journal shows silhouettes still to find. | XP, levels, classes, titles, place lore, Uniques, the pixel pass in AR, the field journal, the full catalogue. |
+| **3: The RPG** | 08:00 | As phase 2, then: XP fills, a level-up fires, "+1 Engineer", the title changes; the Local says a line about the real place ("Nobody has written about this place yet"); the field journal shows silhouettes still to find. | XP, levels, classes, titles, place lore, Uniques, the pixel pass in AR, the field journal, the full catalogue. Waypoints (the earned currency), district shops, cosmetics on your character, district completion. |
 | **4: Together** | if time | As phase 3, then: the find appears on the live web map on the judge's own phone. | Auth0 login, the live feed and `/live`, popular paths, shared snapshots. |
-| **5: Stretch** | — | — | Finishes, quests and regional sets, first-finder marks, lonely-neighbour hints, items as avatar gear, full Sheffield tiles, non-Sheffield hexes. |
+| **5: Stretch** | — | — | Finishes, quests and regional sets, first-finder marks, lonely-neighbour hints, achievements for sets and distance, full Sheffield tiles, non-Sheffield hexes. |
 
 **How work is split:** the gate can't see native breakage (AR, camera, map, login). App issues (`mobile/`) are done **interactively by a human with Claude and the phone** (`/tdd`). The factory takes the server issues. After every merge that touches `mobile/`, the Android build owner builds the APK and runs the current phase's demo.
 
@@ -35,8 +35,8 @@ Each phase ends **feature complete**: its demo runs end to end on the demo phone
   - **AI error or timeout:** the snapshot stays "Still developing…" and retries. It never gives a wrong creature.
   - The same species in the same hex again: "You've already met this one here", with no loot.
 - **The pop-out** (P1): the creature pops out at the object's "!" spot: it scales up with an overshoot, squashes and stretches, bobs, and turns to face the camera. Models are static, and all the animation is in code.
-- **Loot** (P1): each new Local drops 1–3 pieces. A **family badge** for your first of each family, **1–2 items** from the family's loot list (the traffic cone's family might give a "Hi-Vis Sash"), and from P2 a **place badge** for the first Local in a named place.
-- **Rarity** (P2): tiers are rolled on the server, with odds set mostly by how undocumented the hex is and nudged by how uncommon the category is (a ghost sign beats a bench). Any interaction made offline gets +1 tier, capped at legendary. Creatures and loot items both have tiers.
+- **Rewards** (P1 badges, P3 Waypoints): each new Local drops a **family badge** for your first of each family and, from P2, a **place badge** for the first Local in a named place. From P3 it also pays **Waypoints**, the currency (working name; the art owner names it), scaled by the Local's tier and doubled for an Off the Grid find. A repeat meeting ("You've already met this one here") pays nothing. There are **no loot items**: what you collect is Locals, badges and Waypoints, and you spend Waypoints in district shops (below). *Decided 2026-11-29 (art owner): items removed in favour of the currency and shops.*
+- **Rarity** (P2): tiers are rolled on the server, with odds set mostly by how undocumented the hex is and nudged by how uncommon the category is (a ghost sign beats a bench). Any interaction made offline gets +1 tier, capped at legendary. Locals have tiers; badges don't.
   - Every roll uses an injected seed (T2), and the demo seed is fixed. The odds are shown in Credits.
   - Tiers: common = white/grey, uncommon = blue, rare = purple, legendary = orange/yellow. Shown by the border colour plus effects that grow with rarity (the glow in AR).
 - **Off the Grid** (P2): a snapshot taken with no signal saves **undeveloped**. When signal returns it develops and its Local pops out (in AR on the nearest surface, or the flat pop-out).
@@ -44,7 +44,12 @@ Each phase ends **feature complete**: its demo runs end to end on the demo phone
 - **XP, levels, classes** (P3): XP scales with tier. The same species in a new hex earns less each time, and new families and areas earn the most. 5 explorer roles: Architect, Artist, Naturalist, Engineer, Wanderer. A Local's role comes from its family, and your title combines your two strongest roles (e.g. "Naturalist-Architect").
 - **Place lore** (P3): the pipeline gives each hex up to 3 short documented facts (Wikipedia, Geograph captions, OSM names). The AI writes the Local's line about the place from those facts only. A hex with no facts gets a line saying nobody has written its story yet.
 - **Uniques** (P3): a one-of-a-kind Local tied to one landmark or hidden gem, matched only in its own hex or a neighbouring one, with lore hand-written from real history. They're **unique but not rare**: the tier still comes from documentation, so a famous landmark gives a "common Unique" and the legendary ones live at hidden gems.
-- **Field journal** (P3): the whole catalogue, with silhouettes for Locals not yet met, plus your badges and items. (P1 has a plain collection list.)
+- **Field journal** (P3): the whole catalogue, with silhouettes for Locals not yet met, plus your badges. (P1 has a plain collection list.)
+- **Economy** (P3; decided 2026-11-29 by the art owner):
+  - **Waypoints** are only earned by playing (no real money, ever): by new Locals, more for rarer tiers (from less documented hexes) and double for Off the Grid finds. The amounts live in `Progression`, so the odds page in Credits can show them.
+  - **District shops:** the demo area has two districts, the H3 res-7 cells that already serve as the public "area" (P1): `8719420cbffffff` (Weston Park and the Diamond) and `8719420c9ffffff` (the Cathedral). Each has one shop selling 3–5 cosmetics themed to its district. A shop only opens while you are in its district: the phone sends the current res-9 cell with a purchase and the server checks its res-7 parent (only H3 cells, P1). Purchases are idempotent on a client id, like finds.
+  - **Cosmetics** have a slot (hat, outfit, accessory), a price and a sprite. Your character wears the equipped ones on the map (and, in P4, next to your finds on the live map). They never change gameplay.
+  - **District completion:** the share of a district's res-9 cells you have revealed, computed on the phone from your revealed hexes (they never leave it, P1). A district at 100% shows as **charted** on the map.
 - **Social** (P4):
   - A live map, in the app and on the web. Other players see each find's Local, tier, finder and the **res-7 area** (~1.2 km), never the exact hex.
   - Popular paths come from footfall.
@@ -65,7 +70,7 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 ### Local catalogue (creature design: Caden; catalogue data: Rand)
 | Kind | Phase 1 (the demo) | Phase 3 target | Lore |
 |---|---|---|---|
-| Family | street furniture, oddity, flower/plant | all 22 | one line per family, plus its loot list |
+| Family | street furniture, oddity, flower/plant | all 22 | one line per family |
 | Species | traffic cone, rubber duck, potted plant | about 10 more: post box, bench, lamp post, pigeon, phone box, bollard, bin, bike, drain cover, a Henderson's Relish bottle | fixed species lore (plus a line about the place from P3) |
 | Unique | — | 5–8: Sheffield landmarks (candidates: the Cutting Edge sculpture at Sheaf Square, the Winter Garden, Park Hill, the Cathedral, the Botanical Gardens pavilions) and hidden gems | hand-written from real history, with sources in `ATTRIBUTION.md` |
 
@@ -90,7 +95,8 @@ Each category is a Local family with one fallback model (P1) and a role (P3).
 - **AR mode** (P1): the live AR view with "!" markers and the **Interact** button (no camera app, no shutter).
 - **Develop / pop-out** (P1): the develop animation, the pop-out, the loot reveal. From P2: undeveloped cards and "Develop now". From P3: XP, level-up and class progress.
 - **Collection** (P1) → **Field journal** (P3).
-- **Profile header** (P3): level, XP bar, dual title.
+- **Profile header** (P3): level, XP bar, dual title, Waypoints balance.
+- **Shop** (P3): the district's shop while you are in it: its cosmetics, prices, buy, equip.
 - **Credits** (P2): attribution for every data source and the tier odds.
 - **Login** (P4): Auth0 (Google; email one-time code as backup). Before that, the app uses a device id.
 - **Live web map** (P4, `/live`, read-only, no login): everyone's finds, for the judges' own phones and the projector.
@@ -174,15 +180,18 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 | 1 | `ItemCategory` | the 22 categories above (enum); from P3 also the map from each category to its `Role` | #4, #7, #8, #24 |
 | 1 | `LocalCatalogue` (ships in the app) | `{id, name, kind: family \| species \| unique, family: ItemCategory, model, sprite, lore (≤ 40 words), matchHint (≤ 12 words, for the AI)}[]`, plus each family's `loot: {id, name, icon}[]`. Exactly one `family` entry per category; **no locations**. | #4, #7–#9, #11–#13, #28 |
 | 1 | `Marker` (app-only) | `label` (a species id), `confidence`, the screen bounding box (dp) as the detector emits it, `anchor` (the world position from the hit test), `source: detected \| tapped` | #5, #11, #12 |
-| 1 | `Loot` | `{kind: badge \| item, id, name}`; P2 adds `tier` | #8, #9, #12, #13 |
+| 1 | `Loot` | `{kind: badge, id, name}` (P3 drops the `item` kind: no loot items) | #8, #9, #12, #13 |
 | 1 | `FindRequest` | `clientId` (uuid), `h3`, `takenAt` (ISO), `simulated: boolean`, `marker` (label), `snapshot` (multipart JPEG ≤ 1 MB, the AR-view grab); P2 adds `offline: boolean` | #9, #12, #19 |
-| 1 | `FindResult` | `status: local \| miss \| developing \| duplicate`, `local?: {localId, kind, name, stamp: {date, gridRef}, loot: Loot[]}`; P2 adds `tier` and `stamp.place`; P3 adds `placeLore`, `xpGained`, `totalXp`, `level`, `levelUp`, `role`, `roleCount`, `title`, `titleChanged` | #9, #12, #18, #26 |
+| 1 | `FindResult` | `status: local \| miss \| developing \| duplicate`, `local?: {localId, kind, name, stamp: {date, gridRef}, loot: Loot[]}`; P2 adds `tier` and `stamp.place`; P3 adds `waypoints` (earned by this find), `placeLore`, `xpGained`, `totalXp`, `level`, `levelUp`, `role`, `roleCount`, `title`, `titleChanged` | #9, #12, #18, #26 |
 | 1 | `ClassifyResult` (server-only) | `object` (≤ 4 words), `speciesId: <candidate> \| "none"`, `family: ItemCategory \| "none"`, `confidence` (UX only, never a gate), `evidence` (short), `provider: gemini \| groq`, `isScreen`, `contentFlag: ok \| people \| unsafe`; P3 adds `uniqueId`, `placeLore` (≤ 20 words, from the given facts only) | #5, #7, #9, #25 |
-| 1 | `PlayerProfile` | `id`, `displayName`, `locals[]`, `loot[]`; P3 adds `xp`, `level`, `title`, `roleCounts` | #13, #26, #29 |
+| 1 | `PlayerProfile` | `id`, `displayName`, `locals[]` (each with the `tier` it was first met at and, from P3, its `placeLore`), `loot[]`; P3 adds `xp`, `level`, `title`, `roleCounts`, `waypoints` (balance), `cosmetics` (owned ids), `equipped` (slot → id) | #13, #26, #29 |
 | 2 | `Tier` | `common \| uncommon \| rare \| legendary`, plus its border colour | #16, #18, #26 |
 | 2 | `HexInfo` (server-only) | `h3`, `rarity` (0–100), `tier`, `items: ItemCategory[]` (2–6), `placeName`, `gem: boolean`, `deadZoneHint: boolean`; P3 adds `placeFacts: {text, source}[]` (0–3) and `uniques: LocalId[]` | #15–#17, #25 |
 | 2 | `MapLayers` | `hints: string[]` (h3), `deadZones: string[]`; P4 adds `popular: {h3, players}[]` (players ≥ 3) | #17, #18, #31 |
-| 2 | `Progression` | tier odds by rarity band, the category nudge (−1, 0 or +1), offline +1; P3 adds XP per tier, repeat decay and level thresholds | #16, #24 |
+| 2 | `Progression` | tier odds by rarity band, the category nudge (−1, 0 or +1), offline +1; P3 adds XP per tier, repeat decay, level thresholds and Waypoints per tier (plus the Off the Grid multiplier) | #16, #24 |
+| 3 | `District` | `{h3: res-7 cell, name, shopId}` | economy |
+| 3 | `Cosmetic` | `{id, name, slot: hat \| outfit \| accessory, district: res-7 cell, price, sprite}` | economy |
+| 3 | `PurchaseRequest` / `PurchaseResult` | request `{clientId, cosmeticId, h3}` (res-9; no lat/lng); result `status: bought \| owned \| too-poor \| wrong-district`, `waypoints` (new balance), `cosmetics` | economy |
 | 4 | `LiveFind` | `finderName`, `localId`, `tier`, `area` (the res-7 parent hex), `at` (never the snapshot) | #30 |
 | 4 | `HexSnapshots` | `{findId, finderName, takenAt, url}[]`, where `url` is a short-lived link; never includes snapshots kept private | #32 |
 
@@ -202,7 +211,7 @@ Zod schemas in `contracts/`, each with a test that validates its fixtures (C3). 
 - **P2, Interact, never the camera app:** a find grabs the AR view in place with `takeScreenshot`. No code opens the system camera app, an image picker or a camera screen, and `mobile/` doesn't depend on `expo-camera`, `expo-image-picker` or `react-native-vision-camera`. *Checked by:* reviewer, and a follow-up `no-restricted-imports` lint rule in `mobile/` (V5).
 
 ## Out of scope
-Battles, evolution, trading, and throwing anything to catch a creature (Locals live in real objects you interact with in AR, which keeps us clear of Pokémon's mechanics and patents); opening the system camera app, an image picker or a separate camera screen (Interact grabs the AR view in place, P2); creature art or animation clips generated at runtime (models are static and animated in code); items dropping when you enter a hex (loot comes with Locals); an iOS app or app-store publishing (Android only, sideloaded); playing in a web browser (the web shows only the live map); a currency, shop or paid pulls; voice; Solana; a global leaderboard; any data source that needs scraping (Strava, Google Popular Times); Ofcom coverage data.
+Battles, evolution, trading, and throwing anything to catch a creature (Locals live in real objects you interact with in AR, which keeps us clear of Pokémon's mechanics and patents); opening the system camera app, an image picker or a separate camera screen (Interact grabs the AR view in place, P2); creature art or animation clips generated at runtime (models are static and animated in code); items dropping when you enter a hex (loot comes with Locals); an iOS app or app-store publishing (Android only, sideloaded); playing in a web browser (the web shows only the live map); real-money purchases or paid pulls (the Waypoints currency is only earned by playing); voice; Solana; a global leaderboard; any data source that needs scraping (Strava, Google Popular Times); Ofcom coverage data.
 
 ## Issue list
 Each issue is a vertical slice of ≤ 45 agent-minutes, except the interactive setup issues. **Mode:** `factory` = a headless worker; `interactive` = a human with Claude and the phone; `human` = content or accounts. App paths are inside `mobile/`.

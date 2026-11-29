@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Profile · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone is-reading" data-time="23:59">
+    <header class="appbar"><button class="key key--bare" data-go="map-rest" aria-label="Back"><span class="key__ring"><i class="icon" data-icon="back"></i></span></button><h1 class="appbar__title">Profile</h1></header>
+    <main class="page__body">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <img class="local" src="assets/locals/player.png" alt="Your explorer" style="margin: -14px -10px -10px -18px" />
+        <div style="flex: 1">
+          <p class="t-headline">Naturalist-Architect</p>
+          <p class="t-caption soft" style="margin-top: 2px">Demo Walker · since 28.11.26</p>
+        </div>
+      </div>
+      <div style="display: flex; align-items: baseline; margin-top: 10px"><span class="t-title">Level 7</span><span class="row__end"><b class="t-figure">224 / 350</b> XP</span></div>
+      <div class="xp" style="--xp: 64%; margin-top: 8px"><span class="xp__fill"></span></div>
+      <ul class="rows" style="margin-top: 14px">
+        <li class="row" data-go="journal-grid"><span class="row__label">Locals met</span><span class="row__measure">10 / 15</span></li>
+        <li class="row"><span class="row__label">Hexes walked</span><span class="row__measure">42</span></li>
+        <li class="row"><span class="row__label">Finds</span><span class="row__measure">17</span></li>
+        <li class="row"><span class="row__label">Off the Grid finds</span><span class="row__measure">3</span></li>
+      </ul>
+      <div class="section-head" style="margin-top: 22px; margin-bottom: 0"><h2 class="t-title">Roles</h2><span class="t-caption soft">Your top two make your title</span></div>
+      <ul class="rows">
+        <li class="row"><span class="row__label" style="width: 112px">Naturalist</span><span class="xp" style="flex: 1; align-self: center; --xp: 100%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">6</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Architect</span><span class="xp" style="flex: 1; align-self: center; --xp: 83%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">5</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Engineer</span><span class="xp" style="flex: 1; align-self: center; --xp: 67%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">4</span></li>
+        <li class="row"><span class="row__label" style="width: 112px">Wanderer</span><span class="xp" style="flex: 1; align-self: center; --xp: 33%"><span class="xp__fill"></span></span><span class="row__measure" style="margin-left: 4px; min-width: 24px; text-align: right">2</span></li>
+        <li class="row"><span class="row__label soft" style="width: 112px">Artist</span><span class="t-caption soft" style="flex: 1">Try a mural</span><span class="row__measure" style="min-width: 24px; text-align: right">0</span></li>
+      </ul>
+    </main>
+    <footer class="page__foot">
+      <span class="t-label">Badges <b class="t-figure">6 / 22</b></span>
+      <button class="btn-text" data-go="progress-credits"><i class="icon" data-icon="info"></i>Credits</button>
+    </footer>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

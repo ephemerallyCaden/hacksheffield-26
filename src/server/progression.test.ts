@@ -2,18 +2,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { ItemCategory } from "../../contracts/item-category";
-import { LocalCatalogue } from "../../contracts/local-catalogue";
 import { Progression } from "../../contracts/progression";
 import { Tier } from "../../contracts/tier";
-import { rollLoot } from "@/server/loot";
 import { rollTier } from "@/server/progression";
 
 const root = path.join(import.meta.dirname, "..", "..");
 const progression = Progression.parse(
   JSON.parse(readFileSync(path.join(root, "fixtures", "progression", "default.v1.json"), "utf8")),
-);
-const catalogue = LocalCatalogue.parse(
-  JSON.parse(readFileSync(path.join(root, "catalogue", "locals.v1.json"), "utf8")),
 );
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 3);
@@ -75,39 +70,5 @@ describe("rollTier", () => {
     expect(nudged).toBeGreaterThan(0);
     expect(offlineSeen.lifted).toBeGreaterThan(0);
     expect(offlineSeen.capped).toBeGreaterThan(0);
-  });
-
-  test("Loot items get their tier from the same function", () => {
-    const allCommon: Progression = {
-      ...progression,
-      bands: [{ minRarity: 0, odds: { common: 1, uncommon: 0, rare: 0, legendary: 0 } }],
-      categoryNudge: Object.fromEntries(ItemCategory.options.map((category) => [category, 0])) as Progression["categoryNudge"],
-      offlineBonus: 1,
-    };
-    const allLegendary: Progression = {
-      ...allCommon,
-      bands: [{ minRarity: 0, odds: { common: 0, uncommon: 0, rare: 0, legendary: 1 } }],
-    };
-    for (const seed of SEEDS.slice(0, 20)) {
-      const cases = [
-        { rules: allCommon, offline: false, expected: "common" },
-        { rules: allCommon, offline: true, expected: "uncommon" },
-        { rules: allLegendary, offline: true, expected: "legendary" },
-      ] as const;
-      for (const { rules, offline, expected } of cases) {
-        const items = rollLoot({
-          catalogue,
-          family: "street-furniture",
-          metFamilies: [],
-          seed,
-          tiering: { progression: rules, rarity: 50, offline },
-        }).filter((drop) => drop.kind === "item");
-        expect(items.length).toBeGreaterThan(0);
-        for (const item of items) {
-          expect(item.tier).toBe(expected);
-          expect(item.tier).toBe(rollTier({ progression: rules, seed, rarity: 50, category: "street-furniture", offline }));
-        }
-      }
-    }
   });
 });

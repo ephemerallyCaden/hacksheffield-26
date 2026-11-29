@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Map at rest · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="10:42">
+    <div class="map" data-focus="cbab" data-x="230" data-y="400" data-scale="1.6" data-here="cbab" data-player="idle"
+      data-revealed="cbab,cb17,cb33,cb07,cb8f,cb87"
+      data-hints="gem:cbb3"
+      data-after-focus="cbb7" data-after-here="cbb7" data-after-y="400" data-after-x="190" data-after-revealed="cbab,cb17,cb33,cb07,cb8f,cb87,cbbb,cba3,cbb7">
+      <span class="bubble" data-pin="cbb3" style="margin-top: -18px"><i class="icon" data-icon="develop"></i>Uncharted?</span>
+    </div>
+
+    <button class="hud" data-go="progress-profile" aria-label="Level 7, Naturalist-Architect, 224 of 350 XP. Open profile">
+      <span class="hud__row"><span class="hud__lv">7</span><span class="hud__title">Naturalist-Architect</span><span class="hud__xp"><b>224 / 350</b> XP</span></span>
+      <span class="xp" style="--xp: 64%"><span class="xp__fill"></span></span>
+    </button>
+    <span class="chip" role="status" style="position: absolute; right: 20px; top: 128px; z-index: 9"><i class="icon" data-icon="offlineReady"></i>Off-grid ready</span>
+
+    <section class="sheet" aria-label="Actions">
+      <p class="sheet__prompt t-body">Walk somewhere you’ve never been.</p>
+      <div class="sheet__keys">
+        <button class="key" data-go="journal-grid"><span class="key__ring"><i class="icon" data-icon="journal"></i></span>Journal</button>
+        <button class="disc" data-go="map-walk"><i class="icon icon--l" data-icon="walk"></i>Walk</button>
+        <button class="key" data-go="ar-scan"><span class="key__ring"><i class="icon" data-icon="look"></i></span>AR</button>
+      </div>
+    </section>
+
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

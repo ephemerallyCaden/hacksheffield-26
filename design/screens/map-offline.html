@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Can\'t reach the server · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="10:51" data-signal="none">
+    <div class="map" data-focus="cbab" data-x="230" data-y="390" data-scale="1.6" data-here="cbab" data-player="idle" data-revealed="cbab,cb17,cb33,cb07,cb8f,cb87" data-hints="dead:cbb3">
+      <span class="bubble" data-pin="cbb3" style="margin-top: -14px"><i class="icon" data-icon="noSignal"></i>No signal</span>
+    </div>
+    <button class="hud" data-go="progress-profile" aria-label="Level 7, Naturalist-Architect, 224 of 350 XP. Open profile">
+      <span class="hud__row"><span class="hud__lv">7</span><span class="hud__title">Naturalist-Architect</span><span class="hud__xp"><b>224 / 350</b> XP</span></span>
+      <span class="xp" style="--xp: 64%"><span class="xp__fill"></span></span>
+    </button>
+    <span class="chip chip--queue" role="status" style="position: absolute; right: 20px; top: 128px; z-index: 9"><b>2</b> to develop</span>
+
+    <div class="snack" role="status" style="position: absolute; left: 12px; right: 12px; bottom: 330px; z-index: 11">
+      <div class="snack__text"><b>Can’t reach the server</b>Finds are saved · retrying<div class="progress" style="color: var(--paper); width: 120px"></div></div>
+      <button class="snack__action" data-go="map-rest">Try again</button>
+    </div>
+
+    <section class="sheet" aria-label="Actions">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px">
+        <div style="display: flex; flex: none">
+          <div class="print print--s" style="transform: rotate(-3deg)"><div class="print__well" style="width: 44px; height: 44px"><div class="feed-thumb is-latent"></div></div></div>
+          <div class="print print--s" style="margin-left: -18px; transform: rotate(4deg)"><div class="print__well" style="width: 44px; height: 44px"><div class="feed-thumb feed-thumb--duck is-latent"></div></div></div>
+        </div>
+        <p class="t-caption" style="flex: 1"><b class="t-strong" style="font-size: 16px">2 saved off the grid.</b><br />They develop when the server is back, with a bonus.</p>
+        <button class="btn-text" disabled aria-disabled="true" style="padding: 0 8px">Develop</button>
+      </div>
+      <div class="sheet__keys">
+        <button class="key" data-go="journal-grid"><span class="key__ring"><i class="icon" data-icon="journal"></i></span>Journal</button>
+        <button class="disc" data-go="map-walk"><i class="icon icon--l" data-icon="walk"></i>Walk</button>
+        <button class="key" data-go="ar-scan"><span class="key__ring"><i class="icon" data-icon="look"></i></span>AR</button>
+      </div>
+    </section>
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
 import { FindResult } from "../../../../contracts/find-result";
 import { PlayerProfile } from "../../../../contracts/player-profile";
 import * as finds from "@/app/api/finds/route";
@@ -179,12 +179,8 @@ describe("POST /api/finds", () => {
     expect(profile.loot).toHaveLength(first.local?.loot.length ?? -1);
   });
 
-  test("When identify returns a developing signal it returns developing; when nothing matches it returns miss", async () => {
+  test("When nothing matches it returns miss", async () => {
     const deviceId = uuid();
-
-    const developing = await postFind(deviceId, fields({ marker: "no-fixture-for-this-marker" }));
-    expect(developing.status).toBe(200);
-    expect(FindResult.parse(await developing.json())).toEqual({ status: "developing" });
 
     const miss = await postFind(deviceId, fields({ marker: "blank-wall" }));
     expect(miss.status).toBe(200);
@@ -202,6 +198,37 @@ describe("POST /api/finds", () => {
     const profile = await profileOf(deviceId);
     expect(profile.locals.map((local) => local.localId)).toContain("traffic-cone");
     expect(profile.loot.map((item) => item.id).sort()).toEqual((result.local?.loot ?? []).map((item) => item.id).sort());
+  });
+});
+
+describe("Under DEMO_MODE, a find for an unknown marker is a miss (#178)", () => {
+  function loggedLines(spies: Pick<MockInstance, "mock">[]): string[] {
+    return spies.flatMap((spy) => spy.mock.calls.map((args) => args.map(String).join(" ")));
+  }
+
+  test('Given DEMO_MODE=fixtures and marker: "unknown" (or any id with no fixture), when POST /api/finds runs, then it returns status: "miss" and logs one line saying no fixture matched', async () => {
+    for (const marker of ["unknown", "no-fixture-for-this-marker"]) {
+      const spies = [vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+      try {
+        const res = await postFind(uuid(), fields({ marker }));
+        expect(res.status).toBe(200);
+        expect(FindResult.parse(await res.json())).toEqual({ status: "miss" });
+
+        const fixtureLines = loggedLines(spies).filter((line) => /fixture/i.test(line) && line.includes(marker));
+        expect(fixtureLines).toHaveLength(1);
+        expect(fixtureLines[0]).toMatch(/\bno\b/i);
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+    }
+  });
+
+  test('Given DEMO_MODE=fixtures and marker: "traffic-cone", it still returns the cone\'s Local', async () => {
+    const res = await postFind(uuid(), fields({ marker: "traffic-cone" }));
+    expect(res.status).toBe(200);
+    const result = FindResult.parse(await res.json());
+    expect(result.status).toBe("local");
+    expect(result.local).toMatchObject({ localId: "traffic-cone", name: "Conekin" });
   });
 });
 
@@ -301,5 +328,34 @@ describe("A retried find never overwrites its first result (#175)", () => {
     expect(res.status).toBe(200);
     expect(FindResult.parse(await res.json())).toEqual(first);
     expect(await rowsOf(body.clientId)).toEqual(before);
+  });
+
+  describe("Re-classifying a stale unfinished find never adds loot rows a second time (#198)", () => {
+    test("Given a find row older than 30 s with no result but with loot rows already stored, when its clientId is posted again and classifies as local, then the loot rows for that find equal the returned local.loot, with no duplicates", async () => {
+      const deviceId = uuid();
+      const body = fields();
+
+      const first = FindResult.parse(await (await retry(deviceId, body)).json());
+      expect(first.status).toBe("local");
+      expect(first.local?.loot.length).toBeGreaterThan(0);
+      await db.query(
+        "update finds set local_id = null, tier = null, xp = 0, result = null, created_at = $1 where client_id = $2",
+        [new Date(NOW.getTime() - 60_000).toISOString(), body.clientId],
+      );
+      expect((await rowsOf(body.clientId)).lootRows).toHaveLength(first.local?.loot.length ?? -1);
+
+      const res = await retry(deviceId, body);
+      expect(res.status).toBe(200);
+      const result = FindResult.parse(await res.json());
+      expect(result.status).toBe("local");
+
+      const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+      const { lootRows } = await rowsOf(body.clientId);
+      const stored = (lootRows as { kind: string; loot_id: string; name: string; tier: string }[])
+        .map((row) => ({ kind: row.kind, id: row.loot_id, name: row.name, tier: row.tier }))
+        .sort(byId);
+      const returned = (result.local?.loot ?? []).map(({ kind, id, name, tier }) => ({ kind, id, name, tier })).sort(byId);
+      expect(stored).toEqual(returned);
+    });
   });
 });

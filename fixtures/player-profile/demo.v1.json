@@ -7,11 +7,13 @@
       "kind": "species",
       "name": "Conekin",
       "family": "street-furniture",
-      "stamp": { "date": "2026-11-28", "gridRef": "SK 35 87" }
+      "tier": "uncommon",
+      "stamp": { "date": "2026-11-28", "gridRef": "SK 35 87" },
+      "placeLore": "The Diamond stands on Leavygreave Road, between the Jessop Wing and St George's Church."
     }
   ],
-  "loot": [
-    { "kind": "badge", "id": "street-furniture-badge", "name": "Kerbkin Badge" },
-    { "kind": "item", "id": "hi-vis-sash", "name": "Hi-Vis Sash" }
-  ]
+  "loot": [{ "kind": "badge", "id": "street-furniture-badge", "name": "Kerbkin Badge" }],
+  "waypoints": 15,
+  "cosmetics": ["weston-park-bobble-hat"],
+  "equipped": { "hat": "weston-park-bobble-hat" }
 }

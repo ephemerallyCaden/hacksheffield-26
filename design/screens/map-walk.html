@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Simulating a walk · Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="10:43">
+    <div class="map is-walking" data-focus="cba3" data-x="120" data-y="430" data-revealed="cbab,cb17,cb33,cb07,cb8f,cb87,cbbb,cba3" data-route="cbab,cbbb,cba3"
+      data-at="507,258" data-player="run" data-target="cbb7" data-developing="cbb7" data-held="1">
+    </div>
+    <button class="hud" data-go="progress-profile" aria-label="Level 7, Naturalist-Architect, 224 of 350 XP. Open profile">
+      <span class="hud__row"><span class="hud__lv">7</span><span class="hud__title">Naturalist-Architect</span><span class="hud__xp"><b>224 / 350</b> XP</span></span>
+      <span class="xp" style="--xp: 64%"><span class="xp__fill"></span></span>
+    </button>
+    <span class="chip" role="status" style="position: absolute; right: 20px; top: 128px; z-index: 9"><i class="icon" data-icon="offlineReady"></i>Off-grid ready</span>
+
+    <section class="sheet" aria-label="Actions">
+      <p class="sheet__prompt t-body" aria-live="polite">Walking to a new hex…</p>
+      <div class="sheet__keys">
+        <button class="key" data-go="journal-grid"><span class="key__ring"><i class="icon" data-icon="journal"></i></span>Journal</button>
+        <button class="disc is-busy" data-go="map-stirs" aria-label="Walking. Tap to stop"><i class="icon icon--l" data-icon="walk"></i>Walking</button>
+        <button class="key" data-go="ar-scan"><span class="key__ring"><i class="icon" data-icon="look"></i></span>AR</button>
+      </div>
+    </section>
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

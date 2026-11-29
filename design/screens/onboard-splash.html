@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=412" />
+    <title>Off the Grid</title>
+    <link rel="stylesheet" href="../ui/kit/ui.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body class="phone" data-time="10:39">
+    <div class="map" data-focus="cbab" data-y="520" data-scale="1.3" data-here="cbab" data-player="idle" data-at="340,292" data-revealed="cbab" data-developing="cbab">
+      <img class="local" data-pin="cbab" src="assets/locals/traffic-cone.png" alt="Conekin, the traffic cone's Local" style="position: absolute; margin: -112px 0 0 18px" />
+      <span class="marker is-ready" data-pin="cbab" style="margin: -96px 0 0 82px"><svg viewBox="0 0 52 62"><path class="marker__shape" d="M26 2a24 24 0 0 1 9 46.3L26 60l-9-11.7A24 24 0 0 1 26 2z"/><rect class="marker__glyph" x="22.5" y="11" width="7" height="20" rx="3.5"/><circle class="marker__glyph" cx="26" cy="38.5" r="4"/></svg></span>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 300px; background: linear-gradient(var(--paper) 72%, rgba(242,237,228,0))"></div>
+
+    <header style="position: absolute; left: var(--margin); right: var(--margin); top: 96px; text-align: center">
+      <h1 class="splash-title" style="font-weight: 800; font-size: 60px; line-height: 58px; letter-spacing: -0.03em">Off the Grid</h1>
+      <p class="t-body soft" style="margin-top: 14px">A map of the paths less trodden.</p>
+    </header>
+
+    <footer style="position: absolute; left: var(--margin); right: var(--margin); bottom: 44px; text-align: center">
+      <button class="pill pill--primary pill--large pill--wide" data-go="onboard-safety"><span class="sparkle"></span>Start exploring<span class="sparkle"></span></button>
+      <div style="display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 12px">
+        <button class="btn-text" data-go="progress-credits">Credits</button>
+        <span class="t-caption">· HackSheffield 11</span>
+      </div>
+    </footer>
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
+  </body>
+</html>

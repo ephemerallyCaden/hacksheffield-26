@@ -1,4 +1,5 @@
 import { Accessor, Document, NodeIO, TextureInfo } from "@gltf-transform/core";
+import { KHRMaterialsUnlit } from "@gltf-transform/extensions";
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { rig, span } from "./animate.mjs";
@@ -10,13 +11,14 @@ import { paintTextures } from "./texture.mjs";
  * baseColorFactor, plus the core emissiveFactor for glowing parts, or, for parts kit.texture painted, a white
  * baseColorFactor and one embedded PNG baseColorTexture over TEXCOORD_0, its layers (pattern, colour, size) in the
  * material's extras
- * (no vertex colours, no extensions). An "outline" node holds `kit.outline`'s meshes and, with `outline`
+ * (no vertex colours, and no extensions but, with `unlit`, KHR_materials_unlit on every material, the outline's
+ * ink too, which Viro renders with Constant lighting). An "outline" node holds `kit.outline`'s meshes and, with `outline`
  * ({ thickness, material }), an inverted-hull ink rim round the body.
  * One root node named `id` with a "body" child and, when the creature has one, a "face" child; each holds one mesh
  * with a primitive per material. The root node's extras carry `meta` (name, object, family, notes), so everything
  * downstream reads the GLB alone.
  */
-export async function toGlb(root, meta, { outline, clips } = {}) {
+export async function toGlb(root, meta, { outline, clips, unlit = false } = {}) {
   root.updateWorldMatrix(true, true);
   const found = rigParts(root);
   const rigged = isRigged(found);
@@ -26,6 +28,7 @@ export async function toGlb(root, meta, { outline, clips } = {}) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const materials = new Map();
+  const flat = unlit ? doc.createExtension(KHRMaterialsUnlit).createUnlit() : null;
 
   /** The glTF material for a part: shared per three.js material, or the part's own when it is textured. */
   function material(part) {
@@ -42,6 +45,7 @@ export async function toGlb(root, meta, { outline, clips } = {}) {
         .setMetallicFactor(source.metalness ?? 0)
         .setRoughnessFactor(source.roughness ?? 1)
         .setDoubleSided(source.side === THREE.DoubleSide);
+      if (flat) created.setExtension(KHRMaterialsUnlit.EXTENSION_NAME, flat);
       if (image) {
         created.setBaseColorTexture(doc.createTexture(name).setImage(image.png).setMimeType("image/png"));
         created
@@ -90,7 +94,7 @@ export async function toGlb(root, meta, { outline, clips } = {}) {
   }
   if (rigged && clips) animate(doc, buffer, root, clips, parts, nodes);
   doc.getRoot().setDefaultScene(doc.createScene(id).addChild(top));
-  return new NodeIO().writeBinary(doc);
+  return new NodeIO().registerExtensions([KHRMaterialsUnlit]).writeBinary(doc);
 }
 
 const ONE = new THREE.Vector3(1, 1, 1);
