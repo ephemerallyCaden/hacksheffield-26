@@ -3,10 +3,10 @@ import { Viro3DObject, ViroAnimations, ViroBox, ViroMaterials, ViroNode, ViroSph
 import type { Marker } from "../../../contracts/marker";
 import mapPalette from "../../../design/map/map-style.json";
 import { PopoutSounds } from "../feel/PopoutSounds";
-import { LOCAL_HEIGHT, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
+import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 
 type Props = {
-  /** The selected marker's anchor: the Local pops out of the object there. */
+  /** Where the Local pops out and stands: `popoutSpot`, on the selected marker's floor, clear of the camera. */
   anchor: Marker["anchor"];
   /** The Local's bundled GLB (#37), or `undefined` for the stand-in shape. */
   model: number | undefined;
@@ -26,9 +26,10 @@ ViroMaterials.createMaterials({
 type Phase = "loading" | "popping" | "idle";
 
 /**
- * A Local popping out of its object (motion.md §3), mounted as a direct child of `ViroARScene` at the marker's anchor.
- * The outer node turns about y to face the camera, so its `z` points from the anchor to the camera; the inner node plays
- * the pop-out keyframes, then the bob. Until the GLB has loaded the Local stays hidden at scale 0.
+ * A Local popping out of its object (motion.md §3), mounted as a direct child of `ViroARScene` at its `anchor`.
+ * The outer node scales it to `LOCAL_SCALE` and turns about y to face the camera, so its `z` points from the anchor to the
+ * camera; the inner node plays the pop-out keyframes, then the bob. Until the GLB has loaded the Local stays hidden at
+ * scale 0.
  */
 export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
   const [failed, setFailed] = useState(false);
@@ -37,7 +38,7 @@ export function PopoutNode({ anchor, model, localId, onSettled }: Props) {
   const pose = phase === "idle" ? POPOUT_REST : POPOUT_START;
 
   return (
-    <ViroNode position={anchor} transformBehaviors={["billboardY"]}>
+    <ViroNode position={anchor} scale={[LOCAL_SCALE, LOCAL_SCALE, LOCAL_SCALE]} transformBehaviors={["billboardY"]}>
       <ViroNode
         position={pose.position}
         scale={pose.scale}
