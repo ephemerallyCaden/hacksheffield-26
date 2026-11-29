@@ -14,95 +14,73 @@
 
 ---
 
-## 1. Pitch (3 minutes)
+## 1. Pitch (2 minutes)
+#51 asks for a 2-minute script. This one runs 2:00 at no more than 2.5 spoken words a second, with each beat's words counted. It leaves out the cut beats: "Met ×N", the shop, the profile tap and the sponsor moment. They're in the [3-minute appendix](#if-you-have-3-minutes) below, with where each one goes.
 
 ### Stage setup (before the clock starts)
 1. **Phone:** a release APK built from `main` and pointed at Vercel (`docs/demo.md` §1), with the phone pass (#411) run on it. Vercel runs current `main`: `GET /api/leaderboard` answered 401 without device headers at 07:00, so the route is live. Tiger has been seeded with `npm run db:seed-demo` (#370; PR #408 says so).
-2. **The stage player needs Waypoints set up in advance.** The cheapest cosmetic costs 15 Waypoints (`catalogue/economy.v1.json`). A common find pays 5, and a repeat pays nothing (`fixtures/progression/default.v1.json`, `src/server/finds.ts`). A fresh player who meets the cone and the plant on stage will usually end up with 10, which is too few to buy anything. So prepare a player that:
-   - **has met Pottle (the plant) but not Conekin (the cone).** The plant is then the "Met ×N" beat, and the cone is the new find.
-   - **has at least 10 Waypoints before the cone** (the cone adds at least 5). Meeting Gargle and Grindylow from a Cathedral photo and a river photo on a laptop screen earns more, if the detector picks them up (#411 step 21).
-   - **Steps:** Clear storage. OK "Before you set off". Tap **Walk** until the walk ends at the Diamond, so "Careful: a hidden gem nearby" has already been seen and dismissed. Open AR with the cone out of view and Interact on the plant (plus the photos). Check the Waypoints in the HUD. Then long-press **Walk** → Debug → **Forget revealed hexes**, and force-stop and relaunch (`docs/demo.md`, #365).
-   - If the balance is short on the day, show the shop without buying.
-3. **Interact at the first stir, not at the Diamond.** About 4 s in, the walk pauses in the Bartolomé House hex (PR #318; the cell order of `fixtures/tracks/demo-walk.json`). Its rarity is 76 of 100 (`fixtures/rarity/sample.v1.json`). After the street-furniture −1 nudge, the cone rolls common 50%, uncommon 40% and rare 10% there. At the Diamond (rarity 31), it rolls 95% common (`rollTier` in `src/server/progression.ts`). A tier above common makes the colour bleed and the halo visible. The cone's place line there is "Bartolomé House opened in 1881 as the Winter Street Hospital for Infectious Diseases."
+2. **The stage player is a new player with the notices already dismissed.** Clear storage, then OK "Before you set off". Tap **Walk** until the walk ends at the Diamond, so "Careful: a hidden gem nearby" has been seen and dismissed and won't interrupt the walk on stage (#64). Then long-press **Walk** → Debug → **Forget revealed hexes**, and force-stop and relaunch (`docs/demo.md`, #365). Meet nothing in setup. The 3-minute version needs more setup (see the appendix).
+3. **Interact at the first stir, not at the Diamond.** About 4 s in, the walk pauses in the Bartolomé House hex (PR #318; the cell order of `fixtures/tracks/demo-walk.json`), and a find is posted with the player's current cell (`mapSession.place()` in `mobile/src/map/session.ts`). The hex's rarity is 76 of 100 (`fixtures/rarity/sample.v1.json`). After the street-furniture −1 nudge, the cone rolls common 50%, uncommon 40% and rare 10% there. At the Diamond (rarity 31), it rolls 95% common (`rollTier` in `src/server/progression.ts`). A tier above common makes the colour bleed and the halo visible. The cone's place line there is "Bartolomé House opened in 1881 as the Winter Street Hospital for Infectious Diseases."
 
-### Opening (0:00–0:20)
-**Say** (~45 words): "Most of us walk the same few streets, and the places nobody photographs or writes about are the ones we never see. Off the Grid is an Android game that sends you there: off your own grid, off the popular grid, and off the network."
+### Opening (0:00–0:15)
+**Say** (36 words): "Most of us walk the same few streets, and never see the places nobody photographs or writes about. Off the Grid sends you there: off your own grid, off the popular grid, and off the network."
 
 Hold up the phone on the map.
 
-### Core demo (0:20–2:30)
+### Core demo (0:15–1:35)
 
-**0:20–0:40 · The map**
-- **Do:** tap **Walk**.
+**0:15–0:30 · The map**
+- **Do:** tap **Walk**, and when it stops, **Open AR**.
 - **The judges see:** the pixel hex board of the streets around Weston Park and the Diamond, drifting gently (#386). The adventurer sets off, and about 4 s later it stops in a hex it has never entered: "Something stirs here". The one-line chip above the buttons shows a single next goal, such as "Something rare sleeps somewhere quiet" with an arrow towards the nearest hint hex.
-- **Say:** "This is the real map around the Diamond, a hex at a time. On stage the walk is simulated. Only a hex you've never entered wakes up, so the walk stops there. And the chip always gives you one next thing to do." Then tap **Open AR**.
+- **Say** (35 words): "This is the real map around the Diamond. On stage the walk is simulated. Only a hex you've never entered wakes up, so the walk stops there, and the chip always shows one next goal."
 - *Source:* PR #205, #222 (the map); PR #318 (#291: first stir in 4 s, pauses at each stir); PR #315 (#292, `mobile/src/map/nextGoal.ts`).
 
-**0:40–0:55 · AR**
+**0:30–0:40 · AR**
 - **Do:** point the phone at the table.
 - **The judges see:** within a second or two, a "!" floats over the cone and a thin box hugs it. Then the plant gets its own "!" and box.
-- **Say:** "That '!' comes from an object detector running on the phone, which we taught our props with a few photos. It needs no signal. Only what it sees gets a '!'."
+- **Say** (22 words): "That '!' comes from a detector running on the phone, taught with a few photos of our props. It needs no signal."
 - *Source:* PR #210 (#19), PR #351 (#306), PR #377 (#310), PR #356 (#19: only the detector places a "!").
 
-**0:55–1:15 · Interact, then shake to develop**
+**0:40–0:55 · Interact, then shake to develop**
 - **Do:** centre the cone in the brackets (they turn amber) and press **Interact**, then shake the phone.
 - **The judges see:** the "!" and the box vanish for a moment, and a print of the AR view appears with "Shake to develop". Each shake moves it on with a tick. Once the server answers, the tier's colour bleeds into the silver, and the print resolves with one pulse per tier step: 1 for common up to 4 for legendary. A legendary also holds 400 ms longer.
-- **Say:** "Interact never opens the camera. It grabs the AR view you're looking at. Shake it to develop it. The colour bleeding in and the number of pulses tell you how rare it is before you see it."
+- **Say** (33 words): "Interact never opens the camera: it grabs the AR view. Shake to develop it. The colour bleeding in and the number of pulses tell you how rare it is before you see it."
 - *Source:* PR #345 (#20, the grab), AGENTS.md P2, PR #388 (#289), PR #400 (#290, `mobile/src/find/tier-hint.ts`).
 
-**1:15–1:35 · The pop-out**
+**0:55–1:10 · The pop-out**
 - **The judges see:** Conekin pops out where the "!" was, about 25 cm tall. It overshoots, squashes, bobs, then turns to face you, with a squeak at the overshoot, a bump on landing and a buzz. Its card has a border in its tier's colour; in AR an uncommon Local has a faint rim, and a rare or legendary one a glow. The card drops "Kerbkin Badge" (its family's badge) and "+N Waypoints".
-- **Say:** "Conekin lives in the cone. The phone already knew it was a cone, so the server just looks up its Local and rolls the tier from how undocumented this hex is. A first meeting drops a family badge and Waypoints, our currency."
+- **Say** (34 words): "Conekin lives in the cone. The phone already knew it was a cone, so the server just rolls its tier from how undocumented this hex is. A first meeting drops a badge and Waypoints."
 - *Source:* PR #345, PR #353 (25 cm, at least 0.4 m from the lens), PR #352 (#288), PR #384 (#63), PR #321 (#307), `src/server/loot.ts` (badge names).
 
-**1:35–1:45 · A repeat: "Met ×N"**
-- **Do:** tap the plant's "!".
-- **The judges see:** Pottle pops out beside Conekin. Its card says "Met ×N" and nothing else.
-- **Say:** "Meet one again and it still comes out, but it only counts. No badge and no Waypoints, so nobody can farm a cone."
-- *Source:* PR #339 (#308), PR #367 (#305, `mobile/src/find/drop.ts`).
-
-**1:45–2:00 · The journal and badges**
+**1:10–1:25 · The journal and badges**
 - **Do:** close AR (✕), tap **Journal** and scroll to Conekin. Then tap a "Not yet" badge.
 - **The judges see:** the "Field journal". Conekin's page has a tier-coloured border, its lore, the place line in quotes, and a stamp with the date, the OS grid reference and the place. Unmet Locals are "???" silhouettes. The badge sheet says "Meet any … They live in …" and "0 of 1 … met".
-- **Say:** "Every Local is stamped with where you met it, down to the grid reference, with one true fact about that place, sourced from Wikipedia. And empty badges tell you what to look for next."
+- **Say** (30 words): "Every Local is stamped with where you met it, down to the grid reference, with one sourced fact about the place. Empty badges tell you what to look for next."
 - *Source:* PR #297 (#70), PR #373 (#362, `mobile/src/journal/badges.ts`), PR #406 (#395), PR #150 (#114, the OS grid reference), `pipeline/place-facts.json`.
 
-**2:00–2:15 · The shop**
-- **Do:** back on the map, tap **Shop**, which only shows in a district with a shop. Buy the Weston Park Bobble Hat (15), then tap **Wear**.
-- **The judges see:** the district name, the Waypoints balance and its 4 cosmetics, drawn as placeholder swatches until #237's art. The balance drops by 15, and the hat says "Wearing".
-- **Say:** "Waypoints only come from playing, never money. Each district has its own shop, and it only opens while you're standing in that district."
-- **Don't say** that the character wears it on the map: that's #235, which isn't built.
-- *Source:* PR #302 (#233), PR #358 (#234), PR #363 (#232), SPEC.md → Economy.
+**1:25–1:35 · The leaderboard**
+- **Do:** go back to the map and tap **Leaderboard**.
+- **The judges see:** about 30 players ranked by XP, each with a level, a title and a local-status stamp ("Sheffield Local" in ink outline, "Sheffield Legend" in solid ink), with the stage player boxed.
+- **Say** (24 words): "Find Locals in five parts of Sheffield and you're a Sheffield Local; twelve makes you a Legend. These players are seeded for the demo."
+- *Source:* PR #392 (#370: `localStatus` 0 / 5 / 12 res-7 areas in `fixtures/progression/default.v1.json`; 30 seeded players), PR #408 (#371).
 
-**2:15–2:30 · The leaderboard and explored areas**
-- **Do:** go back, tap **Leaderboard**, then tap a "Sheffield Legend".
-- **The judges see:** about 30 players ranked by XP, each with a level, a title and a local-status stamp, with the stage player boxed. The profile shows a small map of the res-7 areas the player has met Locals in, each shaded and labelled with its find count.
-- **Say:** "Players rank by XP. Find Locals in five parts of Sheffield and you're a Sheffield Local; twelve makes you a Legend. These players are seeded for the demo, and their maps only show areas a few kilometres across."
-- *Source:* PR #392 (#370: `localStatus` 0 / 5 / 12 res-7 areas in `fixtures/progression/default.v1.json`; 30 seeded players), PR #408 (#371). An H3 res-7 cell averages about 5 km² (h3-js `getHexagonAreaAvg(7)`).
-
-### Off the Grid (2:30–2:45)
-**Default, while #60 isn't merged.** Say (~38 words): "The third way is no signal. The map and the detector already run without it, and the server pays an offline find one tier rarer and double Waypoints. Holding that find on the phone until signal returns is our next merge."
+### Off the Grid (1:35–1:48)
+**Default, while #60 isn't merged.** Say (31 words): "Third, no signal. The map and detector already run without it. The server pays offline finds a tier rarer and double Waypoints; holding them on the phone is our next merge."
 - *True today:* the server's +1 tier and ×2 Waypoints for `offline: true` (`src/server/finds.ts`, `fixtures/progression/default.v1.json`); the phone's upload queue (PR #214, #59); "!" markers in airplane mode (#411 step 22, pending). *Not wired yet:* Interact doesn't go through the queue (`ArScreen.tsx` calls `submitFind` directly), so no find from the app is ever sent as offline (#60).
 
-**Only if #60 merges and passes on the phone before 09:00:** do the cone's Interact at 0:55 in airplane mode. The card waits undeveloped, then develops when airplane mode goes off, one tier rarer with double Waypoints (#60's criteria). Say: "We made that find with no signal. It waited, and it came back one tier rarer, with double Waypoints." Give this beat the shop's 15 s.
+**Only if #60 merges and passes on the phone before 09:00:** do the cone's Interact at 0:40 in airplane mode. The card waits undeveloped, then develops when airplane mode goes off, one tier rarer with double Waypoints (#60's criteria). Say (18 words): "We made that find with no signal. It waited, and came back a tier rarer with double Waypoints." The airplane-mode toggle costs time, so take the leaderboard's 10 s.
 
-### Close (2:45–3:00)
-**Say** (~35 words): "Expo and ARCore with an on-device YOLOE detector, a Next.js server and open data. Four of us, plus Claude Code agents that wrote the tests first, behind a gate and a fresh reviewer, traced in Entire. Thank you."
+### Close (1:48–2:00)
+**Say** (30 words): "Expo and ARCore, an on-device YOLOE detector, a Next.js server and open data. Four of us, plus Claude Code agents that wrote the tests first, traced in Entire. Thank you."
 
-### Sponsor moment
-The `/submit` template has 30 s for it. It isn't in the timing above, so take it from the shop and the leaderboard if a prize needs it. What's true for each track we might enter:
-- **Gemini:** we built and tested a Gemini identify (`gemini-3.5-flash-lite`, structured output, Groq on a 429; `src/server/ai/classify.ts`) and recorded real responses (`fixtures/ai/gemini/`). Then we took it off the find path, because the on-device detector was faster and works offline (#307, #19, #347). Since 07:02 nothing calls it. #51's note says the Gemini prize needs the Gemini path in the pitch; that claim is now weak, so it's your call.
-- **Entire:** session capture, Graph and the judge path (section 3, How we built it; `README.md` → Judging our Entire trace).
-- **Tiger Cloud:** the deployed server's Postgres (`docs/deploy.md`).
-
-### If you run long (cut in this order)
-1. The shop (–15 s). 2. The profile tap on the leaderboard (–5 s). 3. "Met ×N" (–10 s). Never cut Interact → shake → pop-out.
+### If you still run long
+Cut the leaderboard (–10 s), then the badge tap in the journal (–5 s). Never cut Interact → shake → pop-out.
 
 ### Pre-demo checklist
 - [ ] Phone pass (#411) done on the stage APK; failed beats cut from the script
 - [ ] `curl -s https://off-the-grid-xi.vercel.app/api/ping` prints `{"ok":"pong"}`; Vercel runs current `main` (`docs/deploy.md` → Redeploy main)
 - [ ] Tiger seeded (`npm run db:seed-demo`, #370): the leaderboard shows about 30 players
-- [ ] Stage player set up as above: Pottle met, Conekin not, at least 10 Waypoints in the HUD
+- [ ] Stage player set up as above: a new player who has met nothing, with both notices dismissed. For 3 minutes, as in the appendix
 - [ ] Debug → Forget revealed hexes, then force-stop and relaunch (`adb shell am force-stop com.locals.mobile`; #365)
 - [ ] Sound on (silent mode mutes the sounds; the haptics still play, PR #352), vibration on, no `adb`/`uiautomator` polling
 - [ ] The plush cone and the plant on the table, well lit, about an arm's length away
@@ -112,13 +90,45 @@ The `/submit` template has 30 s for it. It isn't in the timing above, so take it
 
 ### Known fragile points
 - **Unchecked on the phone:** see #411. Its table also lists what can't be shown: "Still developing…" can't be triggered at the table, and the server has no dead-zone hexes.
-- **The shop needs Waypoints:** see Stage setup. With fewer than 15, **Buy** says the player has too few Waypoints.
 - **AR closes by itself on the S24:** a native out-of-memory abort in ARCore (#365). AR now runs without depth, and a fresh process before the demo guards the rest. If AR closes, relaunch.
-- **No surface:** with depth off, ARCore finds no surface more often (PR #380). Then the Local's flat card picture pops out instead of a 3D model (#20 criterion 4, #349). Carry on.
+- **No surface:** with depth off, ARCore finds no surface more often (PR #380). Then the Local's flat card picture pops out instead of a 3D model, with the same tier halo (#20 criterion 4, #349, #413). Carry on.
 - **The detector:** it needs light. A "!" disappears after about 2 s unseen (#310), orange things near the edge of the frame are ignored on purpose (PR #299), and 7 of 22 hard-negative photos still get a false cone "!" (PR #377).
 - **The tier is random on Vercel:** a common Local has no halo. `DEMO_FORCE_TIER` works only under `DEMO_MODE` on the laptop; Vercel refuses `DEMO_MODE` (#329, `docs/deploy.md`).
 - **First-time sheets:** "Before you set off" and "Careful: a hidden gem nearby" each show once (#64). Clear both during setup.
+- **The shop needs Waypoints (3-minute version only):** see the appendix. With fewer than 15, **Buy** says the player has too few Waypoints.
 - **On the laptop fallback without `DATABASE_URL`**, the leaderboard serves an 8-player fixture, not the 30 seeded players (PR #392).
+
+### If you have 3 minutes
+These are the beats cut from the 2-minute script, in the order they were cut, with where each one goes. All four together come to 3:00: 2:00 + 15 s (shop) + 5 s (profile) + 10 s (Met ×N) + 30 s (sponsor moment). Moving them in pushes the later timings back by the same amount.
+
+**Extra stage setup for "Met ×N" and the shop.** A repeat pays nothing, a common find pays 5 Waypoints, and the cheapest cosmetic costs 15 (`fixtures/progression/default.v1.json`, `catalogue/economy.v1.json`, `src/server/finds.ts`). A new player who meets the cone and the plant on stage usually ends up with 10, too few to buy anything. So, after step 2 of Stage setup and before **Forget revealed hexes**, prepare the player:
+- **It has met Pottle (the plant) but not Conekin (the cone).** The plant is then the "Met ×N" beat, and the cone is still the new find. Open AR with the cone out of view and Interact on the plant.
+- **It has at least 10 Waypoints before the cone** (the cone adds at least 5). Meeting Gargle and Grindylow from a Cathedral photo and a river photo on a laptop screen earns more, if the detector picks them up (#411 step 21). Check the Waypoints in the HUD.
+- If the balance is short on the day, show the shop without buying.
+
+**+0:15 · The shop** (goes after the journal)
+- **Do:** back on the map, tap **Shop**, which only shows in a district with a shop. Buy the Weston Park Bobble Hat (15), then tap **Wear**.
+- **The judges see:** the district name, the Waypoints balance and its 4 cosmetics, drawn as placeholder swatches until #237's art. The balance drops by 15, and the hat says "Wearing".
+- **Say** (23 words): "Waypoints only come from playing, never money. Each district has its own shop, and it only opens while you're standing in that district."
+- **Don't say** that the character wears it on the map: that's #235, which isn't built.
+- *Source:* PR #302 (#233), PR #358 (#234), PR #363 (#232), SPEC.md → Economy.
+
+**+0:05 · A player's explored areas** (goes at the end of the leaderboard)
+- **Do:** tap a "Sheffield Legend".
+- **The judges see:** their profile, with a small map of the res-7 areas they've met Locals in, each shaded and labelled with its find count.
+- **Say** (10 words): "Their map only ever shows areas a few kilometres across."
+- *Source:* PR #408 (#371), AGENTS.md P1. An H3 res-7 cell averages about 5 km² (h3-js `getHexagonAreaAvg(7)`).
+
+**+0:10 · A repeat: "Met ×N"** (goes after the pop-out)
+- **Do:** tap the plant's "!".
+- **The judges see:** Pottle pops out beside Conekin. Its card says "Met ×N" and nothing else.
+- **Say** (23 words): "Meet one again and it still comes out, but it only counts. No badge and no Waypoints, so nobody can farm a cone."
+- *Source:* PR #339 (#308), PR #367 (#305, `mobile/src/find/drop.ts`).
+
+**+0:30 · Sponsor moment** (the `/submit` template's slot; goes before the close). What's true for each track we might enter:
+- **Gemini:** we built and tested a Gemini identify (`gemini-3.5-flash-lite`, structured output, Groq on a 429; `src/server/ai/classify.ts`) and recorded real responses (`fixtures/ai/gemini/`). Then we took it off the find path, because the on-device detector was faster and works offline (#307, #19, #347). Since 07:02 nothing calls it. #51's note says the Gemini prize needs the Gemini path in the pitch; that claim is now weak, so it's your call.
+- **Entire:** session capture, Graph and the judge path (section 3, How we built it; `README.md` → Judging our Entire trace).
+- **Tiger Cloud:** the deployed server's Postgres (`docs/deploy.md`).
 
 ---
 
@@ -127,7 +137,7 @@ The `/submit` template has 30 s for it. It isn't in the timing above, so take it
 
 | DEMO.md says | True on `main` | Suggested wording |
 |---|---|---|
-| "Pitch (2 minutes)" | #51 asks for 2 minutes; this draft is 3 | Pick one and time it |
+| "Pitch (2 minutes)" | #51 asks for 2 minutes; the script in section 1 fits 2:00, with the cut beats in a 3-minute appendix | Keep 2 minutes, and time it in rehearsal |
 | Step 1: "Tap **Simulate walk**", "walks … into a new hex at the Diamond" | The button is **Walk** (`mobile/src/ui/states.tsx`). The walk pauses at its first stir about 4 s in, at Bartolomé House (PR #318) | "Tap **Walk**: about 4 s later the adventurer stops in a hex it has never entered" |
 | Step 3: "**Gemini identifies the object against our catalogue of 22 families**" | **False.** The detector's "!" names the Local, and the server looks it up without an AI (#307, #310, #19, #347) | "This isn't a photo. It grabs the AR view, and the detector on the phone already knows it's a cone, so the server looks up its Local and rolls the tier." |
 | Step 4: the Local's line, "written from sourced Wikipedia facts only" | The line is the hex's **first** fact as we wrote it, with no AI, and it's in the journal, not on the pop-out. The quoted Diamond line is that hex's third fact; its first is "The Diamond was completed in September 2015 for £81 million, the University of Sheffield's largest ever capital investment." | Read the line in the journal: "Every Local tells you one true thing about where you met it, from facts we wrote from Wikipedia and sourced." |
@@ -235,7 +245,7 @@ The map, the walk, your revealed hexes and the cached hint washes. AR, too, with
 **6. Was everything we saw real?**
 - **Live:** the phone, against the deployed server.
 - **Simulated:** the walk, along a recorded route. Real location is a Debug toggle (#326).
-- **Prepared:** the stage player was set up beforehand with some Waypoints and one Local already met.
+- **Prepared:** the stage player is a new player with the first-run notices already dismissed. In the 3-minute version, it also has some Waypoints and one Local already met.
 - **Seeded:** the leaderboard's 30 players. Each is marked `demo` and can't be signed into, and `npm run db:seed-demo -- --remove` deletes exactly their rows (#370).
 - **Staged:** the video's legendary Grindylow, with a demo-only tier override that only works in local demo mode, logs every forced roll, and that the deployed server refuses (#329).
 
