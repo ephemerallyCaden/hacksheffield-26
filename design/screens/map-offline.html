@@ -2,71 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=412, initial-scale=1" />
-    <title>Can't reach the server · Off the Grid</title>
+    <meta name="viewport" content="width=412" />
+    <title>Can\'t reach the server · Off the Grid</title>
     <link rel="stylesheet" href="../ui/kit/ui.css" />
-    <link rel="stylesheet" href="map-screens.css" />
-    <style>
-      .tray { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
-      .tray__snaps { display: flex; gap: 10px; }
-      .tray .snap { width: 64px; padding: 4px 4px 6px; gap: 4px; }
-      .tray .snap__img { height: 56px; }
-      .tray .snap__veil img.px { width: 32px; height: 32px; }
-    </style>
+    <link rel="stylesheet" href="screens.css" />
   </head>
-  <body class="phone">
-    <!-- No server: the map, AR and finds keep working; two finds wait undeveloped; a dead zone lies to the north. -->
-    <main class="world" style="--cx: 715; --cy: 370.5; --sx: 206; --sy: 420" aria-label="Map">
-      <img class="board" src="map-assets/board.png" alt="" />
-      <img class="layer" src="map-assets/fog-arrived.png" alt="" />
-      <img class="layer" src="map-assets/hint-gem.png" alt="" />
-      <img class="layer pulse" src="map-assets/hint-dead.png" alt="A dead zone to the north" />
-      <img class="here" src="map-assets/here.png" style="--hx: 715; --hy: 370.5" alt="" />
-      <img class="who" src="map-assets/player-idle-s.png" style="--hx: 715; --hy: 370.5" alt="You" />
-      <span class="tag tagged" style="left: 700px; top: 302px; --t-l: #8e9fbe">No signal</span>
-    </main>
+  <body class="phone" data-time="10:51" data-signal="none">
+    <div class="map" data-focus="cbab" data-x="230" data-y="390" data-scale="1.6" data-here="cbab" data-player="idle" data-revealed="cbab,cb17,cb33,cb07,cb8f,cb87" data-hints="dead:cbb3">
+      <span class="bubble" data-pin="cbb3" style="margin-top: -14px"><i class="icon" data-icon="noSignal"></i>No signal</span>
+    </div>
+    <button class="hud" data-go="progress-profile" aria-label="Level 7, Naturalist-Architect, 224 of 350 XP. Open profile">
+      <span class="hud__row"><span class="hud__lv">7</span><span class="hud__title">Naturalist-Architect</span><span class="hud__xp"><b>224 / 350</b> XP</span></span>
+      <span class="xp" style="--xp: 64%"><span class="xp__fill"></span></span>
+    </button>
+    <span class="chip chip--queue" role="status" style="position: absolute; right: 20px; top: 128px; z-index: 9"><b>2</b> to develop</span>
 
-    <div class="status"><span class="t-tag">10:51</span><span class="t-tag">Sheffield · S1</span></div>
-    <header class="profile">
-      <div class="level" aria-label="Level 7"><span class="level__n">7</span></div>
-      <div class="banner"><span class="banner__band">Naturalist-Architect</span></div>
-      <div class="xp"><div class="xp__track" style="--xp: 66%"><div class="xp__fill"></div></div></div>
-    </header>
+    <div class="snack" role="status" style="position: absolute; left: 12px; right: 12px; bottom: 330px; z-index: 11">
+      <div class="snack__text"><b>Can’t reach the server</b>Finds are saved · retrying<div class="progress" style="color: var(--paper); width: 120px"></div></div>
+      <button class="snack__action" data-go="map-rest">Try again</button>
+    </div>
 
-    <div class="stage-toast" role="status">
-      <div class="toast toast--miss">
-        <span class="toast__icon" style="background: var(--offline); box-shadow: var(--rim), inset 0 var(--u) 0 0 var(--offline-l), inset 0 calc(-1 * var(--u)) 0 0 var(--offline-s)"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></span>
-        <span class="toast__text"><span class="t-heading">Can't reach the server</span><span class="t-tag t-soft">Finds are saved · retrying</span></span>
-        <span class="trail" style="margin-left: auto; transform: scale(0.5); transform-origin: 100% 50%; width: 52px" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <section class="sheet" aria-label="Actions">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px">
+        <div style="display: flex; flex: none">
+          <div class="print print--s" style="transform: rotate(-3deg)"><div class="print__well" style="width: 44px; height: 44px"><div class="feed-thumb is-latent"></div></div></div>
+          <div class="print print--s" style="margin-left: -18px; transform: rotate(4deg)"><div class="print__well" style="width: 44px; height: 44px"><div class="feed-thumb feed-thumb--duck is-latent"></div></div></div>
+        </div>
+        <p class="t-caption" style="flex: 1"><b class="t-strong" style="font-size: 16px">2 saved off the grid.</b><br />They develop when the server is back, with a bonus.</p>
+        <button class="btn-text" disabled aria-disabled="true" style="padding: 0 8px">Develop</button>
       </div>
-    </div>
-
-    <div class="chips" style="top: 226px">
-      <span class="chip"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" />Off-grid ready</span>
-      <span class="chip chip--queue"><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" />2 to develop</span>
-    </div>
-
-    <section class="dock" aria-label="Waiting to develop">
-      <div class="panel">
-        <div class="panel__tab"><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" style="width: 32px" /><span class="t-label">2 to develop</span></div>
-        <div class="tray">
-          <div class="tray__snaps">
-            <div class="snap" data-state="undeveloped"><div class="snap__img"><div class="snap__veil"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></div></div></div>
-            <div class="snap" data-state="undeveloped"><div class="snap__img"><div class="snap__veil"><img class="px" src="../ui/kit/assets/icon-offline.png" alt="" /></div></div></div>
-          </div>
-          <p class="t-body t-soft">Saved off the grid. They develop when the server is back, with a bonus.</p>
-        </div>
-        <div class="panel__actions">
-          <button class="btn btn--secondary">Try again</button>
-          <button class="btn btn--go" disabled><img class="px" src="../ui/kit/assets/icon-develop.png" alt="" />Develop</button>
-        </div>
+      <div class="sheet__keys">
+        <button class="key" data-go="journal-grid"><span class="key__ring"><i class="icon" data-icon="journal"></i></span>Journal</button>
+        <button class="disc" data-go="map-walk"><i class="icon icon--l" data-icon="walk"></i>Walk</button>
+        <button class="key" data-go="ar-scan"><span class="key__ring"><i class="icon" data-icon="look"></i></span>AR</button>
       </div>
     </section>
-
-    <nav class="hud">
-      <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-journal.png" alt="" /></button><span class="t-tag">Journal</span></div>
-      <div class="hud__center"><button class="tile-btn tile-btn--sm"><span class="tile-btn__label"><img class="px" src="../ui/kit/assets/icon-binoculars.png" alt="" />AR</span></button></div>
-      <div class="hud__key"><button class="btn btn--icon"><img class="px" src="../ui/kit/assets/icon-walk.png" alt="" /></button><span class="t-tag">Walk</span></div>
-    </nav>
+    <script src="assets/board.js"></script>
+    <script src="assets/map.js"></script>
+    <script src="../ui/kit/icons.js"></script>
+    <script src="../ui/kit/phone.js"></script>
   </body>
 </html>

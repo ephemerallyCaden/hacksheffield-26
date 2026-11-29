@@ -6,6 +6,9 @@ export const meta = {
   notes: "Cheerful and bright: a big six-petal daffodil head of fat pale-yellow petals around a forward-facing orange trumpet with a frilly rim, beaming out of the trumpet with its chin up, on a short thick green stem that splits into two leaf feet, one leaf arm waving hello.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const HEAD = { y: 0.325, z: 0.04, tilt: 0.12, roll: 0.07 };
 const PETAL = { base: 0.03, length: 0.124, width: 0.12, curl: -0.18 };
 /** The corona as one lathe, [radius, z] in head space: up the cup from inside the receptacle, round the rolled lip and down into the face recess. */

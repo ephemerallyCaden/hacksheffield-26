@@ -6,6 +6,9 @@ export const meta = {
   notes: "Gentle, slow and protective: a walking piece of gothic cathedral wall, stacked stone courses with toothed, crumbling edges and two pinnacles on top, one big pointed-arch window with stone tracery and a glint for its single friendly eye, a carved smile below, block arms and feet, moss and a little rubble at its base.",
 };
 
+/** Its 2D sheet is for the screen mockups and prototype only (#241): the app plays the GLB in AR and shows the card. */
+export const sprites = { clips: ["idle", "popout"] };
+
 const WALL = { half: 0.18, depth: 0.12, core: 0.03, joint: 0.004 };
 /** Stone courses, bottom to top: where each starts and how far its ends stick out (+) or crumble back (-). */
 const COURSES = [

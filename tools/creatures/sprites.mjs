@@ -75,7 +75,8 @@ function framing({ min, max }, { width, height, elevation, outline }, fill = 1) 
 
 /**
  * The sprite sheet of `creature` ({ meta, object, clips }) in `style.sprites`: one row per clip and direction, one
- * column per frame. Returns { png, json }: an RGBA PNG (clear background, nearest pixels, ink outline) and a JSON
+ * column per frame. Returns { png, json }: an RGBA PNG (clear background; nearest pixels and an ink outline, or with
+ * `style.sprites.smooth` box-filtered edges and no ink, for the app's post-process) and a JSON
  * of the frame size, the pixel density (pixels per metre, which the map's tiles match), direction names, the
  * origin's pixel in a frame (where the creature stands) and, per clip, its fps, whether it loops, its own scale and
  * anchor, and each frame's rect, by direction then frame. With `style.sprites.framing: "clip"`, each clip is framed on
@@ -83,7 +84,8 @@ function framing({ min, max }, { width, height, elevation, outline }, fill = 1) 
  * headroom); the sheet-wide scale and anchor are then left out.
  */
 export async function spriteSheet({ meta, object, clips }, style) {
-  const settings = style.sprites;
+  // Smooth frames carry no ink, so they need no room for it.
+  const settings = style.sprites.smooth ? { ...style.sprites, outline: 0 } : style.sprites;
   const { directions, width, height } = settings;
   const { frames, apply } = rig(object, clips);
   const world = new THREE.Group();
