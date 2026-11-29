@@ -1,5 +1,5 @@
 import type { AudioMode } from "expo-audio";
-import { BEATS, POPOUT_CUES, type Beat, type Sfx } from "./beats";
+import { BEATS, POPOUT_CUES, shakeTick, type Beat, type Sfx } from "./beats";
 
 /** What the phone does for a beat: React Native's `Vibration` and expo-audio, bound in `device.ts`. */
 export type FeelPlatform = {
@@ -29,16 +29,19 @@ export const AUDIO_MODE: Partial<AudioMode> = { playsInSilentMode: false, interr
  */
 export function createFeel(platform: FeelPlatform): Feel {
   let heard = false;
-  const fail = (beat: Beat, what: string, error: unknown) => platform.log(`FEEL ${beat} ${what} failed: ${String(error)}`);
+  const fail = (what: string, error: unknown) => platform.log(`FEEL ${what} failed: ${String(error)}`);
+  const buzz = (what: string, pattern: readonly number[]) => {
+    try {
+      platform.vibrate(pattern);
+    } catch (error) {
+      fail(what, error);
+    }
+  };
 
   return {
     play(beat, scene) {
       const { haptic, sound } = BEATS[beat];
-      try {
-        platform.vibrate(haptic);
-      } catch (error) {
-        fail(beat, "haptic", error);
-      }
+      buzz(`${beat} haptic`, haptic);
       if (scene && heard) {
         scene(sound);
         return;
@@ -49,15 +52,14 @@ export function createFeel(platform: FeelPlatform): Feel {
           (wasHeard) => {
             heard = wasHeard;
           },
-          (error: unknown) => fail(beat, "sound", error),
+          (error: unknown) => fail(`${beat} sound`, error),
         );
       } catch (error) {
-        fail(beat, "sound", error);
+        fail(`${beat} sound`, error);
       }
     },
     tick(progress) {
-      void progress;
-      throw new Error("not implemented");
+      buzz("shake tick", shakeTick(progress));
     },
   };
 }
