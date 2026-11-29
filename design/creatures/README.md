@@ -35,9 +35,18 @@ ambient (0.75) and a soft key light (0.35) from `kit.tone`'s upper front-right, 
 The darkest face is three quarters as bright as a lit one, so the painted tones read as paint and nothing goes
 near-black.
 
-With `style.outline.enabled` (default off), creatures get an ink outline, in `style.outline.color`:
+With `style.material.unlit` (default off; on in the house style, #241), every GLB material is `KHR_materials_unlit`,
+the outline's ink included. ViroReact draws those with Constant lighting, so in AR the baked tones show flat, as
+painted, whatever light ARCore estimates. The hero, the sheet and the gallery (three.js) draw them the same way, at
+their base colour with no light and no emissive, as Viro's Constant shader does too: a glowing part shows its own
+colour, untoned and with no hull round it. The map's sprite frames and the card sprites stay lit, as above, and
+uninked (`design/creatures/STYLE.md` rule 13).
+
+With `style.outline.enabled` (default off; on in the house style, for AR), creatures get an ink outline, in
+`style.outline.color`:
 - The GLB gets an `outline` node: an inverted hull `style.outline.thickness` metres out round every mesh except the
-  face and glowing parts. Each hull is made from its whole mesh, so it stays closed across tone and texture seams.
+  face and glowing parts. Each hull is made from its whole mesh, so it stays closed across tone and texture seams, and
+  is stored welded, each corner once.
 - The hero and the sheet get an edge pass `style.outline.pixels` wide (default 2):
   - the silhouette;
   - wherever one part passes in front of another;
@@ -50,7 +59,7 @@ The checks are:
 | Check | Passes when |
 |---|---|
 | `validator` | glTF-Validator reports no errors |
-| `viro` | there is one root node, named after the id, with no vertex colours or extensions, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0`. No skins or morph targets; animations are named `idle`, `popout`, `happy` or `react` (the ones the app plays) and move rig parts by translation, rotation and scale only |
+| `viro` | there is one root node, named after the id, with no vertex colours and no extension but `KHR_materials_unlit`, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0`. No skins or morph targets; animations are named `idle`, `popout`, `happy` or `react` (the ones the app plays) and move rig parts by translation, rotation and scale only |
 | `palette` | the art follows AGENTS.md P3, with colours measured in OKLCH. Every ramp the body uses has a `-shade` that isn't grey (chroma ≥ 0.03), isn't near-black (lightness ≥ 0.25), and turns at least 8° in hue from its base (unless the base is itself near-neutral, like `white`). No texture layer is `grime`, `scuffs` or `grain`, has a feature `size` under 0.012 m, or uses ink or a grey (white and cream are fine). Ink (the face and outline colour) appears only in the face and the outline. Each failure names the entry. |
 | `motion` | in every animation, the lowest point stays within `baseTolerance` m of where it rests (the feet stay planted), except during the animation's `jumps`; and squash and stretch keep each part's volume within 10% (a scale whose axes differ by more than 2% must multiply to 1 ± 0.1). The face is exempt, so it can blink. Each failure names the clip. |
 | `triangles` | the triangle count, outline aside, is within `budgets.triangles`; the outline's triangles are reported apart |
@@ -98,7 +107,7 @@ Every shape helper takes `{ glow: true }` among its options for the colour's glo
 | `kit.tube(points, radius, colour, { segments, glow })` | a tube of `radius` through `points` (at least 2, as `[x, y, z]` arrays or `THREE.Vector3`s), `segments` facets round (default `style.segments.radial`), with flat ends. It doesn't twist along the path and starts with a flat facet towards +Z (+Y if the path starts along Z). It doesn't smooth the path either: for a curve, pass more points, e.g. `new THREE.CatmullRomCurve3(points).getPoints(12)`. |
 | `kit.mesh(geometry, colour, { glow })` | any three.js geometry with a palette material |
 | `kit.mat(colour)` | the shared flat-shaded `MeshStandardMaterial` for a palette colour |
-| `kit.glow(colour)` | the shared glow material for a palette colour, named `<colour>-glow`: lit like `kit.mat(colour)` and emitting the same colour, stored as core glTF `emissiveFactor` with no extension. It counts as a material like any other. The PNGs draw glowing faces at full brightness whichever way they face. |
+| `kit.glow(colour)` | the shared glow material for a palette colour, named `<colour>-glow`: lit like `kit.mat(colour)` and emitting the same colour, stored as core glTF `emissiveFactor` (unlit, with `style.material.unlit`, like every material, so AR shows its base colour). It counts as a material like any other. The PNGs draw glowing faces at full brightness whichever way they face. |
 | `kit.tone(object, { key, light, shade })` | `object`, with every mesh in it painted face by face in three tones of its colour `<hue>`: a face turned towards the key light (the cosine between its normal and `key` is at least `light`, default `0.45`) gets `<hue>-light`, one turned away (at most `shade`, default `-0.45`) gets `<hue>-shade`, and the rest keep `<hue>`. `key` defaults to `[0.35, 0.8, 0.5]`, from the upper front-right near the hero camera, so on a box the top and front are light, the bottom and back shaded and the sides plain. Faces are sorted when the creature is baked, by where they face in the finished creature, so a part can be toned before or after it is posed, jittered or deformed. It leaves a face, an outline, glowing parts and parts already in a `-light` or `-shade` colour alone, and throws an error naming the missing entry when the palette lacks `<hue>-light` or `<hue>-shade`. A toned colour uses up to 3 materials. |
 | `kit.texture(object, pattern, { density, size, colour, strength })` | `object`, with a seeded procedural texture layer added to every mesh in it (see the patterns below), painted when the creature is exported. `size` is the feature size in metres, `density` the share of the surface it covers (0–1), `strength` its opacity (0–1) and `colour` a palette colour (default `style.face.color`). Calling it again stacks another layer on top, in call order. Like `kit.tone`, it works on the finished creature, so it can come before or after posing, jitter, deform and tone. It leaves a face, an outline and glowing parts alone. |
 | `kit.jitter(object, amount)` | `object`, with every vertex moved by up to `amount` m in `object`'s space (default `style.jitter`; 0 in voxel mode). It is seeded and crack-free across the meshes in `object`, and leaves any face alone. |
@@ -262,8 +271,11 @@ Tones and texture UVs are worked out again for each pose and direction, so the p
 
 The GLBs are glTF 2.0 with PBR metallic-roughness materials. Colour comes from each material's `baseColorFactor`,
 plus the core `emissiveFactor` for glow materials and one embedded PNG `baseColorTexture` for textured ones, with no
-vertex colours, other textures or extensions.
-Normals are per face, which gives the flat-shaded low-poly look. Whether Viro shows `emissiveFactor` on Android still
-needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child, a `face` child
-and, with `style.outline.enabled`, an `outline` child. A rigged creature's GLB has its rig parts as nodes instead,
-and its clips as TRS animations (see [The clip library](#the-clip-library)).
+vertex colours or other textures. The one extension is `KHR_materials_unlit` (used, not required), with
+`style.material.unlit`: Viro's glTF loader gives those materials Constant lighting, which shows the base colour alone,
+with no emissive term. Materials are single-sided, which Viro culls at the back, so the inverted hull shows only as a
+rim. Normals are per face, which gives the flat-shaded low-poly look when a material is lit; whether a lit glow's
+`emissiveFactor` shows on Android still needs a check on the device (#37). Each GLB has one root node named after
+the id, with a `body` child, a `face` child and, with `style.outline.enabled`, an `outline` child. A rigged
+creature's GLB has its rig parts as nodes instead, and its clips as TRS animations (see
+[The clip library](#the-clip-library)).

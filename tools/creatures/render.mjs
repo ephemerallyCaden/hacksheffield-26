@@ -63,8 +63,11 @@ function rasterize(model, camera, width, height, background) {
       normal.negate();
     }
     normal.toArray(normals, t * 3);
-    const light = LIGHTING.ambient + LIGHTING.key.strength * Math.max(0, normal.dot(KEY));
-    const shade = (c, texel = 1) => toSrgb(Math.max(model.colours[t * 3 + c] * texel * light, model.emissive[t * 3 + c] * GLOW));
+    // An unlit material (KHR_materials_unlit) shows its base colour as it is, with no light and, as three.js's
+    // GLTFLoader draws it, no emissive.
+    const unshaded = model.unlit?.[t];
+    const light = unshaded ? 1 : LIGHTING.ambient + LIGHTING.key.strength * Math.max(0, normal.dot(KEY));
+    const shade = (c, texel = 1) => toSrgb(Math.max(model.colours[t * 3 + c] * texel * light, unshaded ? 0 : model.emissive[t * 3 + c] * GLOW));
     const flat = [shade(0), shade(1), shade(2)];
     const image = model.textureOf[t];
     // Perspective-correct UVs and depth: interpolate u / depth, v / depth and 1 / depth across the triangle, then divide.

@@ -4,7 +4,8 @@ import { renderHero } from "../creatures/render.mjs";
 
 // A card sprite is the creature's hero shot (the same camera and lighting as `creatures:build`), cut out onto a
 // clear background, cropped to the creature and scaled to fit the card, smooth and with no ink: the app pixelates and
-// inks it live, in its post-process (#241).
+// inks it live, in its post-process (#241). The GLB's AR look stays out of it (STYLE.md rule 13): its unlit materials
+// are lit like the map's sprite frames, and `style.outline` draws no ink edge.
 
 const HERO = 1024; // rendered at twice the hero size, then scaled down, for clean edges
 
@@ -69,8 +70,8 @@ function shrink(src, stride, x0, y0, w, h, scale) {
  * side, centred across, standing `base` of the card above the bottom edge, its edges antialiased.
  */
 export async function cardSprite(glb, style, { size = 256, fill = 0.86, base = 0.06 } = {}) {
-  const model = await readModel(glb);
-  const hero = cutOut(model, style);
+  const model = { ...(await readModel(glb)), unlit: [] };
+  const hero = cutOut(model, { ...style, outline: { ...style.outline, enabled: false } });
   const b = opaqueBounds(hero, HERO, HERO);
   const [w, h] = [b.x1 - b.x0, b.y1 - b.y0];
   const scale = (size * fill) / Math.max(w, h);
