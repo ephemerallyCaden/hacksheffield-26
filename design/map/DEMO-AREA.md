@@ -20,13 +20,15 @@ The bounds of the three places (the park polygon including the museum, the Diamo
 |---|---|---|---|
 | 53.37967 | -1.49498 | 53.38516 | -1.46667 |
 
+It's about 1.88 km × 0.61 km, or 1.15 km².
+
 **The bigger board (#399):** that area reaching out to the city centre and Kelham Island, 150 cells (overlapping the bbox, and the ring round them). Its heart, the cells of the first bbox, keeps pieces of its own (real streets, swaying trees); the rest is drawn from the shared tile variants, its real streets in the fog. Run the pipeline with it: `python pipeline/terrain.py --bbox 53.3725,-1.504,53.3945,-1.456`, then `pipeline/rarity.py` with the same `--bbox`, then `node pipeline/map-cover.mjs <cache>` and `node pipeline/map-streets.mjs`.
 
 | South | West | North | East |
 |---|---|---|---|
 | 53.3725 | -1.504 | 53.3945 | -1.456 |
 
-It's about 1.88 km × 0.61 km, or 1.15 km².
+It's about 3.2 km × 2.4 km.
 
 ## H3 res-9 cells
 A res-9 hex averages 0.105 km², with an edge of about 200 m and about 350 m between centres (`h3` 4.5.1).
