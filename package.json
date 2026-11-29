@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "db:migrate": "node --conditions=react-server --env-file-if-exists=.env tools/db/migrate.mjs",
     "db:seed-demo": "npm run db:migrate && node --conditions=react-server --env-file-if-exists=.env tools/db/seed-demo.mjs",
+    "demo:reset": "npm run db:migrate && node --conditions=react-server --env-file-if-exists=.env tools/db/demo-reset.mjs",
     "creatures:build": "node tools/creatures/cli.mjs build",
     "creatures:check": "node tools/creatures/cli.mjs check",
     "creatures:gallery": "node tools/creatures/cli.mjs gallery",

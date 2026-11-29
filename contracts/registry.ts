@@ -3,6 +3,7 @@ import { City } from "./city";
 import { Cosmetic } from "./cosmetic";
 import { CoverPack } from "./cover";
 import { StreetPack } from "./streets";
+import { DemoReset } from "./demo-reset";
 import { DetectionRecording } from "./detection";
 import { District } from "./district";
 import { FindRequest } from "./find-request";
@@ -54,4 +55,5 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "tracks", schema: DemoTrack },
   { dir: "leaderboard", schema: Leaderboard },
   { dir: "public-profile", schema: PublicProfile },
+  { dir: "demo-reset", schema: DemoReset },
 ];

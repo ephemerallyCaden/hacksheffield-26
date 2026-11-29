@@ -16,7 +16,7 @@ const EDGE = elevation.sheet.line;
 /** The edge's band reaches down the corners to the sides. */
 const EDGE_DEPTH = radius.sheet + EDGE;
 
-type Action = { label: string; onPress?: () => void; accessibilityHint?: string };
+type Action = { label: string; onPress?: () => void; accessibilityHint?: string; disabled?: boolean };
 
 type Props = {
   title?: string;

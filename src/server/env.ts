@@ -8,6 +8,11 @@ const EnvSchema = z.object({
   DEMO_MODE: z.enum(["fixtures"]).optional(),
   DEMO_FORCE_TIER: optional,
   DEMO_DEVICE_ID: z.string().trim().refine(isDeviceId, "must be a UUID").optional(),
+  DEMO_RESET_ENABLED: optional,
+  DEMO_RESET_DEVICES: z
+    .string()
+    .transform((list) => list.split(",").map((entry) => entry.trim().toLowerCase()).filter((entry) => entry !== ""))
+    .optional(),
   AUTH0_DOMAIN: optional,
   AUTH0_CLIENT_ID: optional,
   AUTH0_CLIENT_SECRET: optional,
