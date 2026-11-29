@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import type { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
+import { HALO_TEXTURE } from "../ar/halo";
 import { feel } from "../feel/device";
 import { cuePopout } from "../feel/feel";
+import { flatHalo } from "../ui/tier";
 import { BOB_HEIGHT, BOB_MS, keyMs, LOCAL_HEIGHT, POPOUT_KEYS, type PopoutKey } from "./popout";
 
 type Props = {
   /** The Local's bundled card sprite, or `undefined` for a plain stand-in block. */
   sprite: ImageSourcePropType | undefined;
+  /** The Local's tier, for its halo; `undefined` (phase 1) is common. */
+  tier: Tier | undefined;
   /** Where the object is on screen, in dp: the Local stands on this point. */
   at: { x: number; y: number };
   onSettled: () => void;
@@ -25,8 +30,9 @@ const EASINGS: Record<PopoutKey["easing"], (t: number) => number> = {
 /**
  * The flat pop-out (C2: no ARCore, no camera, or no surface): the Local's 2D sprite plays the same keys as the AR
  * pop-out (motion.md §3) at the object's screen position, then bobs. `lift` is in Local heights, so it scales with SIZE.
+ * Its tier's halo stands flat behind it and pops, squashes and bobs with it, as in AR (#413).
  */
-export function FlatPopout({ sprite, at, onSettled }: Props) {
+export function FlatPopout({ sprite, tier, at, onSettled }: Props) {
   const first = POPOUT_KEYS[0];
   const [scaleX] = useState(() => new Animated.Value(first.scaleXZ));
   const [scaleY] = useState(() => new Animated.Value(first.scaleY));
@@ -61,19 +67,17 @@ export function FlatPopout({ sprite, at, onSettled }: Props) {
   }, [lift, onSettled, scaleX, scaleY]);
 
   const transform = [{ translateY: lift }, { scaleX }, { scaleY }];
+  const halo = flatHalo(tier, SIZE);
   return (
-    <View pointerEvents="none" style={[styles.stand, { left: at.x - SIZE / 2, top: at.y - SIZE }]}>
-      {sprite ? (
-        <Animated.Image source={sprite} resizeMode="contain" style={[styles.local, { transform }]} />
-      ) : (
-        <Animated.View style={[styles.local, styles.standIn, { transform }]} />
-      )}
-    </View>
+    <Animated.View pointerEvents="none" style={[styles.stand, { left: at.x - SIZE / 2, top: at.y - SIZE, transform }]}>
+      {halo && <Image source={HALO_TEXTURE} style={halo} />}
+      {sprite ? <Image source={sprite} resizeMode="contain" style={styles.local} /> : <View style={[styles.local, styles.standIn]} />}
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  stand: { position: "absolute", width: SIZE, height: SIZE },
-  local: { width: SIZE, height: SIZE, transformOrigin: "50% 100%" },
+  stand: { position: "absolute", width: SIZE, height: SIZE, transformOrigin: "50% 100%" },
+  local: { width: SIZE, height: SIZE },
   standIn: { backgroundColor: mapPalette.ramps.highlight.shade, borderRadius: 24 },
 });

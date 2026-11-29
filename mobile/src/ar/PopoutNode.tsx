@@ -6,6 +6,7 @@ import mapPalette from "../../../design/map/map-style.json";
 import { PopoutSounds } from "../feel/PopoutSounds";
 import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST, POPOUT_START, popoutAnimations } from "../find/popout";
 import { tierLook } from "../ui/tier";
+import { HALO_TEXTURE } from "./halo";
 
 type Props = {
   /** Where the Local pops out and stands: `popoutSpot`, on the selected marker's floor, clear of the camera. */
@@ -22,8 +23,6 @@ type Props = {
 
 ViroAnimations.registerAnimations(popoutAnimations());
 
-/** The halo's shape in white (a 22% fill, a solid ring, a 35% band), tinted per tier by its material's `diffuseColor`. */
-const HALO_TEXTURE = require("../../assets/ar/halo.png");
 /** The halo stands centred on the Local's middle, a third of a Local height behind it, clear of its back. */
 const HALO_AT: [number, number, number] = [0, LOCAL_HEIGHT / 2, -LOCAL_HEIGHT / 3];
 

@@ -2,10 +2,8 @@ import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useReducer } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
-import { cachedProfile } from "../api/profile-cache";
-import { fetchLeaderboard } from "../api/social";
 import type { Navigate } from "../route";
-import { initialLeaderboard, leaderboardReducer, type LeaderboardRow } from "../social/leaderboard";
+import { leaderboardCache, leaderboardReducer, openLeaderboard, refreshLeaderboard, type LeaderboardRow } from "../social/leaderboard";
 import { StatusStamp } from "../social/StatusStamp";
 import { AppBar } from "../ui/AppBar";
 import { Rule } from "../ui/Ink";
@@ -31,23 +29,24 @@ const RADIUS = 12;
 
 /**
  * Everyone's XP, ranked (#371): each player's rank, name, level, title, XP and local status, with the phone's own player
- * picked out. Tapping a player opens their profile.
+ * picked out. Tapping a player opens their profile. Coming back, the list from the last visit shows at once while a
+ * fresh one loads (#413).
  */
 export function LeaderboardScreen({ navigate }: Props) {
-  const [state, dispatch] = useReducer(leaderboardReducer, initialLeaderboard);
+  const [state, dispatch] = useReducer(leaderboardReducer, leaderboardCache, openLeaderboard);
   const { bottom } = useInsets();
+  const fetching = state.status === "loading" || (state.status === "ready" && state.refreshing);
 
-  // The phone's player is the profile the map saved from `GET /api/me`; without one, no row is "you".
   useEffect(() => {
-    if (state.status !== "loading") return;
+    if (!fetching) return;
     let active = true;
-    void Promise.all([fetchLeaderboard(client), cachedProfile(client.store)]).then(([board, me]) => {
-      if (active) dispatch({ type: "loaded", board, me: me?.id ?? null });
+    void refreshLeaderboard(leaderboardCache, client).then((action) => {
+      if (active) dispatch(action);
     });
     return () => {
       active = false;
     };
-  }, [state.status]);
+  }, [fetching]);
 
   const rows = state.status === "ready" ? state.rows : null;
 
