@@ -139,9 +139,11 @@ function Entry({ entry }: { entry: JournalEntry }) {
   const label = `${entry.name}${entry.count ? `, met ${entry.count}` : ""}, ${tierName}. ${entry.lore} Met ${entry.stamp}`;
   return (
     <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={label}>
-      <Print size={WELL} sky={sky}>
-        <Portrait sprite={entry.sprite} />
-      </Print>
+      <View style={styles.printAt}>
+        <Print size={WELL} sky={sky}>
+          <Portrait sprite={entry.sprite} />
+        </Print>
+      </View>
       <View style={styles.entryText}>
         <View style={styles.entryHead}>
           <UiText variant="title">{entry.name}</UiText>
@@ -261,6 +263,7 @@ const styles = StyleSheet.create({
   entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
   entryText: { flex: 1, gap: space.xs },
   entryHead: { flexDirection: "row", alignItems: "baseline", gap: space.md },
+  printAt: { alignSelf: "flex-start" },
   silhouette: { width: WELL + 2 * space.md, height: WELL, alignItems: "center", justifyContent: "flex-end" },
   local: { width: WELL, height: WELL },
   placeholder: { borderRadius: WELL / 2, backgroundColor: color.paperDim },
