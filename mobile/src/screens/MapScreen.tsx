@@ -15,9 +15,10 @@ import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
-import { defaultZoom, pinchZoom } from "../map/camera";
+import { defaultZoom, pinchZoom, zoomAbout } from "../map/camera";
 import { mapSession as session } from "../map/current";
 import { declutter, type Placeable } from "../map/declutter";
+import { followStep, followTarget, type Follow, type Manual, type Point } from "../map/follow";
 import { DEMO_DISTRICTS, districtCentre, districtCompletion } from "../map/districts";
 import { hintBubbles } from "../map/hint-bubbles";
 import { clearOfPlayer, type ScreenBox } from "../map/labels";
@@ -37,6 +38,7 @@ import { CHIP_HEIGHT, Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
 import { useInsets } from "../ui/insets";
+import { useMotion } from "../ui/useMotion";
 import { Loading } from "../ui/Loading";
 import { mapChrome } from "../ui/map-chrome";
 import { Paper } from "../ui/Paper";
@@ -147,7 +149,14 @@ export function MapScreen({ navigate }: Props) {
   useReleaseOnUnmount(tiles, figure);
   const [now, setNow] = useState(() => Date.now());
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const [drag, setDrag] = useState({ x: 0, y: 0 });
+  // The camera eases after the adventurer (#386); a drag or pinch holds it where the player put it for a few seconds,
+  // and a finger on the board or reduce motion moves it without easing.
+  const manual = useRef<Manual | null>(null);
+  const touching = useRef(false);
+  const follow = useRef<Follow | null>(null);
+  const [view, setView] = useState<Point | null>(null);
+  const cutCamera = useRef(false);
+  cutCamera.current = !useMotion().loops;
   // The zoom a pinch has chosen; until then, about six hexes across, centred on the player (#344).
   const [pinched, setPinched] = useState<number | null>(null);
   // Where the chrome sits, so labels on the map keep clear of it (#344).
@@ -206,16 +215,23 @@ export function MapScreen({ navigate }: Props) {
     glide.current = { from: position, to: walker, start: time, ms, direction: facing(b.x - a.x, b.y - a.y, current.direction) };
   }, [walker, walking, realLocation]);
 
-  // Each frame, redraw only when the adventurer has moved or turned to its next frame.
+  // Each frame, ease the camera, and redraw only when the adventurer or the camera has moved, or the adventurer turned
+  // to its next frame.
   useEffect(() => {
     let shown = "";
+    let last = Date.now();
     let frame = requestAnimationFrame(function tick() {
       const time = Date.now();
       const { position, frame: sprite } = poseAt(glide.current, time);
-      const seen = `${position.lat},${position.lng},${sprite.rect.x},${sprite.rect.y}`;
+      const target = followTarget(locate(board, position), manual.current, time);
+      const eased = followStep(follow.current, target, (time - last) / 1000, touching.current || cutCamera.current);
+      follow.current = eased;
+      last = time;
+      const seen = `${position.lat},${position.lng},${sprite.rect.x},${sprite.rect.y},${Math.round(eased.x * 2)},${Math.round(eased.y * 2)}`;
       if (seen !== shown) {
         shown = seen;
         setNow(time);
+        setView({ x: eased.x, y: eased.y });
       }
       frame = requestAnimationFrame(tick);
     });
@@ -280,7 +296,8 @@ export function MapScreen({ navigate }: Props) {
   // The camera follows the adventurer, plus however far the board has been dragged, kept over the board, in whole
   // art pixels.
   const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));
-  const camera = { x: clamp(at.x + drag.x, board.size[0]), y: clamp(at.y + drag.y, board.size[1]) };
+  const looking = view ?? at;
+  const camera = { x: clamp(looking.x, board.size[0]), y: clamp(looking.y, board.size[1]) };
   const offset = {
     x: snapToArtPixel(viewport.width / 2 - camera.x * zoom, pixelSize, ratio),
     y: snapToArtPixel(viewport.height / 2 - camera.y * zoom, pixelSize, ratio),
@@ -294,29 +311,47 @@ export function MapScreen({ navigate }: Props) {
     bottom: offset.y + (player.y + frame.rect.h * scale) * zoom,
   };
 
-  // One finger drags the board; two pinch its zoom. A pinch's last finger doesn't drag, so the board doesn't jump.
-  const live = useRef({ drag, zoom, width: viewport.width });
-  live.current = { drag, zoom, width: viewport.width };
+  // One finger drags the board; two pinch its zoom about their midpoint. A pinch's last finger doesn't drag, so the
+  // board doesn't jump. Either holds the camera there for a few seconds (#386).
+  const live = useRef({ camera, zoom, width: viewport.width, height: viewport.height });
+  live.current = { camera, zoom, width: viewport.width, height: viewport.height };
   const pan = useMemo(() => {
     let start = { x: 0, y: 0 };
-    let pinch: { spread: number; zoom: number } | null = null;
+    let pinch: { spread: number; zoom: number; camera: Point; mid: Point } | null = null;
     const spread = (touches: readonly { pageX: number; pageY: number }[]) =>
       Math.hypot(touches[0]!.pageX - touches[1]!.pageX, touches[0]!.pageY - touches[1]!.pageY);
+    const hold = (at: Point) => {
+      manual.current = { at, since: Date.now() };
+    };
+    const letGo = () => {
+      touching.current = false;
+      if (manual.current) hold(manual.current.at);
+    };
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, { dx, dy, numberActiveTouches }) => numberActiveTouches === 2 || Math.hypot(dx, dy) > 4,
       onPanResponderGrant: () => {
-        start = live.current.drag;
+        start = live.current.camera;
         pinch = null;
+        touching.current = true;
       },
       onPanResponderMove: ({ nativeEvent: { touches } }, { dx, dy }) => {
-        const { zoom: now, width } = live.current;
+        const { zoom: now, width, height, camera: looking } = live.current;
         if (touches.length >= 2) {
-          if (!pinch) pinch = { spread: spread(touches), zoom: now };
-          else setPinched(pinchZoom(pinch.zoom, pinch.spread, spread(touches), width, atlas.board));
+          const [a, b] = [touches[0]!, touches[1]!];
+          if (!pinch) {
+            const mid = { x: (a.pageX + b.pageX) / 2 - width / 2, y: (a.pageY + b.pageY) / 2 - height / 2 };
+            pinch = { spread: spread(touches), zoom: now, camera: looking, mid };
+            return;
+          }
+          const zoomed = pinchZoom(pinch.zoom, pinch.spread, spread(touches), width, atlas.board);
+          setPinched(zoomed);
+          hold(zoomAbout(pinch.camera, pinch.mid, pinch.zoom, zoomed));
           return;
         }
-        if (!pinch) setDrag({ x: start.x - dx / now, y: start.y - dy / now });
+        if (!pinch) hold({ x: start.x - dx / now, y: start.y - dy / now });
       },
+      onPanResponderRelease: letGo,
+      onPanResponderTerminate: letGo,
     });
   }, []);
 
@@ -325,7 +360,7 @@ export function MapScreen({ navigate }: Props) {
   }
 
   function walk() {
-    setDrag({ x: 0, y: 0 });
+    manual.current = null;
     void session.simulateWalk();
   }
 
