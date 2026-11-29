@@ -1,7 +1,7 @@
 // `npm run db:seed-demo` (#370): adds about 30 demo players around Sheffield to the database at DATABASE_URL (read from
 // .env if present), so the leaderboard and public profiles have people on them. `npm run db:seed-demo -- --remove`
-// deletes exactly those rows again. Both apply any pending migrations first, as `npm run db:migrate` does (the demo
-// marker is migrations/007_social.sql). Types in seed-demo.d.mts.
+// deletes exactly those rows again. The npm script runs `npm run db:migrate` first (the demo marker is
+// migrations/007_social.sql). Types in seed-demo.d.mts.
 //
 // Every demo player is marked `players.demo`, and every other row the seed writes (finds, badges) belongs to one, so
 // removing the demo players' rows removes everything it wrote. A demo device id isn't a UUID, so no phone can sign in
@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { cellToChildren, cellToLatLng, greatCircleDistance, gridDisk, latLngToCell } from "h3-js";
-import { migrate, postgresDb } from "../../src/server/db/migrations.mjs";
+import { postgresDb } from "../../src/server/db/migrations.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 
 /** Sheffield city centre, and how far from it the demo players' areas reach. */
@@ -120,8 +120,9 @@ function historyOf(level, { catalogue, progression, areas }, random) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const species = catalogue.filter((entry) => entry.kind === "species");
   const families = catalogue.filter((entry) => entry.kind === "family");
+  const locals = [...species, ...families];
   const favourite = pick(families).family;
-  const favourites = [...species, ...families].filter((entry) => entry.family === favourite);
+  const favourites = locals.filter((entry) => entry.family === favourite);
   const reach = Math.min(areas.length, Math.max(1, Math.round(level * 1.3 + random() * 3 - 1)));
   const home = shuffled(areas, random).slice(0, reach);
   const floor = progression.levelThresholds[level - 1];
@@ -132,7 +133,7 @@ function historyOf(level, { catalogue, progression, areas }, random) {
   for (let attempt = 0; attempt < 4000 && finds.length < MAX_FINDS; attempt++) {
     if (xp >= floor && finds.length >= home.length) break;
     const area = finds.length < home.length ? home[finds.length] : pick(home);
-    const unmet = [...species, ...families].filter((entry) => !finds.some((find) => find.local.id === entry.id));
+    const unmet = locals.filter((entry) => !finds.some((find) => find.local.id === entry.id));
     const roll = random();
     const local =
       roll < 0.3 ? pick(favourites) : roll < 0.65 && unmet.length > 0 ? pick(unmet) : pick(random() < 0.6 ? species : families);
@@ -269,8 +270,6 @@ async function main(args) {
   }
   const db = postgresDb(url);
   try {
-    const applied = await migrate(db);
-    if (applied.length > 0) console.log(`applied ${applied.join(", ")}`);
     if (args.includes("--remove")) {
       const { players } = await removeDemo(db);
       console.log(`removed ${players} demo players, with their finds and badges`);
