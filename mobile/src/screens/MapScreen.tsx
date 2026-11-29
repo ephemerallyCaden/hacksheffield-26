@@ -34,7 +34,7 @@ import { artPixelSize, snapToArtPixel } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
 import { useShopHere } from "../shop/useShopHere";
-import { Chip } from "../ui/Chip";
+import { CHIP_HEIGHT, Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
 import { useInsets } from "../ui/insets";
@@ -506,6 +506,9 @@ export function MapScreen({ navigate }: Props) {
           <Chip label="Off-grid ready" icon="offlineReady" />
         </View>
       )}
+      <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl + (chrome.offGrid ? CHIP_HEIGHT + space.sm : 0) }]}>
+        <Pill variant="paper" label="Leaderboard" onPress={() => navigate({ type: "openLeaderboard" })} />
+      </View>
       {shopHere && (
         <View style={[styles.shop, { top: insets.top + layout.hudHeight + space.xxl }]}>
           <Pill variant="paper" label="Shop" onPress={() => navigate({ type: "openShop", h3: at.cell })} />
