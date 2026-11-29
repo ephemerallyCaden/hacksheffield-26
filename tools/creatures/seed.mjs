@@ -11,6 +11,17 @@ export function seededRandom(seed) {
   };
 }
 
+/** Runs `build` (sync or async) with `Math.random` replaced by `random`, so even code that calls it is seeded. */
+export async function withSeededRandom(random, build) {
+  const unseeded = Math.random;
+  Math.random = random;
+  try {
+    return await build();
+  } finally {
+    Math.random = unseeded;
+  }
+}
+
 /** FNV-1a over a string: the per-creature seed is `hashString(`${style.seed}:${id}`)`. */
 export function hashString(text) {
   let h = 0x811c9dc5;

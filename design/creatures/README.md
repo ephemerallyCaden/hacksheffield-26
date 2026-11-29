@@ -198,6 +198,7 @@ orthographic camera.
 
 The JSON gives:
 - `size`: [w, h];
+- `pixelsPerMetre`: the sprite's pixel density, which the map's tiles match (`design/map/README.md`);
 - `directions`: their names;
 - `anchor`: the pixel in each frame where the creature's origin (its feet) stands;
 - per clip: `fps`, `loop`, and `frames[direction][frame]` as `{ x, y, w, h }` rects in the sheet.

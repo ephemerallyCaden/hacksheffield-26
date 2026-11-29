@@ -38,7 +38,7 @@ function oklch(hex) {
  * single-pixel noise (no grain, nothing under 0.012 m) in a palette colour that is neither ink nor grey; and ink, the
  * face and outline colour, appears only in the face and outline.
  */
-function paletteProblems(model, style) {
+export function paletteProblems(model, style) {
   const { palette } = style;
   const inks = new Set([style.face.color, style.outline.color]);
   const nameOf = (hex) => Object.keys(palette).find((name) => palette[name].toLowerCase() === hex.toLowerCase()) ?? hex;
