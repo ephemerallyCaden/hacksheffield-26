@@ -92,7 +92,8 @@
   "sprites": {
     "width": 128,
     "height": 128,
-    "outline": 2,
+    "supersample": 4,
+    "smooth": true,
     "framing": "clip",
     "fill": 0.75
   }
