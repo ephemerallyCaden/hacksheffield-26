@@ -23,9 +23,14 @@ export interface DemoRoute {
  * Go to brings the player back there after a relaunch (#466). The Winter Garden is where the demo video finds a flower
  * Local (#493).
  */
+const CATHEDRAL: DemoRoute = { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk };
+
 export const DEMO_ROUTES: readonly DemoRoute[] = [
   { id: "bartolome", name: "Bartolomé House", destination: "8919420cbbbffff", track: bartolomeWalk },
-  { id: "cathedral", name: "the Cathedral", destination: "8919420c973ffff", track: cathedralWalk },
+  CATHEDRAL,
   { id: "river", name: "the river", destination: "8919420c903ffff", track: riverWalk },
   { id: "winter-garden", name: "the Winter Garden", destination: "8919420c977ffff", track: winterGardenWalk },
 ];
+
+/** The walk "Simulate walk" follows until Debug picks a demo route (#492): the Cathedral route, from the Diamond. */
+export const DEFAULT_WALK: DemoRoute = CATHEDRAL;

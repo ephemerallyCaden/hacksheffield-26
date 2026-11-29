@@ -32,7 +32,7 @@ const PLACES = [
 ];
 const FILES = {
   city: "fixtures/city/sheffield.v1.json",
-  walk: "fixtures/tracks/demo-walk.json",
+  walk: "fixtures/tracks/cathedral-walk.json",
   board: "mobile/assets/map/demo-board.json",
   out: "mobile/assets/map/explored-seed.json",
 };
@@ -55,7 +55,8 @@ const { HEX_RESOLUTION } = await import(pathToFileURL(path.resolve("mobile/src/m
 const sheffield = readJson(FILES.city);
 const city = new Set(uncompactCells(sheffield.cells, HEX_RESOLUTION));
 const board = readJson(FILES.board).hexes.map((hex) => hex.h3);
-const walk = readJson(FILES.walk).map(({ lat, lng }) => latLngToCell(lat, lng, HEX_RESOLUTION));
+/** The walk's hexes after the Diamond, where it starts (#492): left fogged, so the walk reveals them. */
+const walk = [...new Set(readJson(FILES.walk).map(({ lat, lng }) => latLngToCell(lat, lng, HEX_RESOLUTION)))].slice(1);
 
 const request = new Request(`http://127.0.0.1:3000/api/map?bbox=${DEMO_BOUNDS.join(",")}`);
 const env = { DEMO_MODE: "fixtures", __NEXT_PRIVATE_ORIGIN: "http://127.0.0.1:3000" };

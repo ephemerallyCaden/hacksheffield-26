@@ -129,9 +129,10 @@ const poseAt = (glide: Glide, now: number) => glidePose(sheet, glide, now);
 
 /**
  * The demo-area map (#16): the hand-drawn hex board, its unrevealed hexes in fog, the hint and dead-zone hexes washed
- * over it, and the adventurer on the glowing hex it stands in. The player pans the board; "Simulate walk" walks the
- * demo track, and a hex entered for the first time is revealed and stirs ("Something stirs here", then AR). Each
- * district is labelled on the board with how much of it is explored, and a flag once it is charted (#236).
+ * over it, and the adventurer on the glowing hex it stands in. The player pans the board; the sheet's round disc opens
+ * AR. In the demo controls (the corner's info key, #486), "Simulate walk" walks the demo track, and a hex entered for the
+ * first time is revealed and stirs ("Something stirs here", then AR). Each district is labelled on the board with how
+ * much of it is explored, and a flag once it is charted (#236).
  */
 export function MapScreen({ navigate }: Props) {
   const { player: walker, revealed, stirring, walking, realLocation, locationError, demoRoute } = useSyncExternalStore(
@@ -535,6 +536,13 @@ export function MapScreen({ navigate }: Props) {
             onPress={() => navigate(key.id === "shop" ? { type: "openShop", h3: at.cell } : { type: "openLeaderboard" })}
           />
         ))}
+        <Key
+          icon="info"
+          float
+          accessibilityLabel="Demo controls"
+          accessibilityHint="Simulate walk, real location, Go to and the other demo tools"
+          onPress={() => setDebug(true)}
+        />
       </View>
 
       {chrome.sheet === "stirs" ? (
@@ -548,10 +556,8 @@ export function MapScreen({ navigate }: Props) {
       ) : (
         <MapSheet
           onJournal={openJournal}
-          onWalk={walk}
           onAr={() => navigate({ type: "openAr" })}
           walking={chrome.sheet === "walking"}
-          onDebug={() => setDebug(true)}
           caption={`${SHEFFIELD.name} · ${city.label} explored`}
           progress={city.share}
           notice={above}
@@ -562,6 +568,16 @@ export function MapScreen({ navigate }: Props) {
       {debug && (
         <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
           <ScrollView contentContainerStyle={styles.debugContent}>
+            <Pill
+              wide
+              label={walking ? "Walking…" : "Simulate walk"}
+              disabled={walking}
+              accessibilityHint="Walks the demo track; the panel closes so you can watch"
+              onPress={() => {
+                walk();
+                setDebug(false);
+              }}
+            />
             <DebugPanel
               store={API.store}
               realLocation={realLocation}
@@ -572,11 +588,12 @@ export function MapScreen({ navigate }: Props) {
               onGoTo={(id) => void session.goTo(id).then(() => navigate({ type: "openAr" }))}
               walking={walking}
             />
+            <Pill variant="secondary" wide label="Reset the walk" onPress={() => void session.resetWalk()} disabled={walking} />
             <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
             <Pill variant="secondary" wide label="Clear saved prints" onPress={() => void clearPrints()} />
             <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
             <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
-            <Pill wide label="Close debug" onPress={() => setDebug(false)} />
+            <Pill variant="secondary" wide label="Close demo controls" onPress={() => setDebug(false)} />
           </ScrollView>
         </Paper>
       )}
