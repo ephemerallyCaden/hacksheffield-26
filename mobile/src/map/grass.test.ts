@@ -7,7 +7,7 @@ import terrainJson from "../../../fixtures/terrain/sample.v1.json";
 import walkJson from "../../../fixtures/tracks/demo-walk.json";
 import type { Atlas } from "./board";
 import { drawIds } from "./draw";
-import { grassField, leanTarget, MAX_LEAN, springStep, type Spring } from "./grass";
+import { grassField, leanMoved, leanTarget, MAX_LEAN, springStep, type GrassClump, type Spring } from "./grass";
 import { layoutBoard } from "./layout";
 import { pathPlan, streetSides } from "./plan";
 
@@ -99,5 +99,14 @@ describe("tall grass that parts round the player (#241)", () => {
     expect(colours).toEqual([...colours].sort((a, b) => a - b));
     expect(Math.min(...colours)).toBeGreaterThan(0);
     expect(Math.max(...colours)).toBeLessThan(2 ** 24);
+  });
+
+  it("says the grass has moved for the ID layer only once a clump has turned further than the tolerance (#241)", () => {
+    const [a, b] = demo().grass;
+    const before = new Map<GrassClump, number>([[a, 0.1], [b, -0.2]]);
+    expect(leanMoved(before, new Map([[a, 0.11], [b, -0.21]]), 0.02)).toBe(false);
+    expect(leanMoved(before, new Map([[a, 0.1], [b, -0.25]]), 0.02)).toBe(true);
+    // A clump that had no angle before stood upright.
+    expect(leanMoved(new Map([[a, 0.1]]), new Map([[a, 0.1], [b, 0.05]]), 0.02)).toBe(true);
   });
 });

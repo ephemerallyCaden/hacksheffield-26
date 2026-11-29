@@ -119,3 +119,8 @@ export function springStep({ angle, velocity }: Spring, target: number, dt: numb
 export function sway({ phase }: { phase: number }, time: number): number {
   return SWAY * Math.sin((2 * Math.PI * time) / SWAY_MS + phase);
 }
+
+/** Whether any clump's angle in `after` is more than `tolerance` radians from `before` (upright where it had none). */
+export function leanMoved(before: ReadonlyMap<GrassClump, number>, after: ReadonlyMap<GrassClump, number>, tolerance: number): boolean {
+  throw new Error(`not implemented: leanMoved over ${before.size} and ${after.size} clumps, within ${tolerance}`);
+}
