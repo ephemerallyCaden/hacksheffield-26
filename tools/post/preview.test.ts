@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { idColour } from "../../mobile/src/render/post";
 
 // Runs the real npm script (`npm run post:preview -- <in.png> <out.png> …`) the way `npm run` does, on tiny synthetic
 // images: the app's SkSL, through CanvasKit.
@@ -94,17 +95,32 @@ const FACETS = [
 ];
 const GROUND = [0xef, 0xe6, 0xcf];
 
-function scene(ground: number[] | null): Image {
+const inSquare = (x: number, y: number) => x >= SQUARE_FROM && x < SQUARE_TO && y >= SQUARE_FROM && y < SQUARE_TO;
+
+/** The square on `ground`, its left of `STEP_AT` in `facets[0]` and its right in `facets[1]`. */
+function scene(ground: number[] | null, facets = FACETS): Image {
   const rgba = new Uint8Array(SIZE * SIZE * 4);
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
-      const inside = x >= SQUARE_FROM && x < SQUARE_TO && y >= SQUARE_FROM && y < SQUARE_TO;
-      const colour = inside ? FACETS[x < STEP_AT ? 0 : 1] : ground;
+      const colour = inSquare(x, y) ? facets[x < STEP_AT ? 0 : 1] : ground;
       if (colour) rgba.set([...colour, 255], (y * SIZE + x) * 4);
     }
   }
   return { width: SIZE, height: SIZE, rgba };
 }
+
+/** The ID layer for the square: object `left` left of `STEP_AT` and `right` right of it, the ground 0 (see-through). */
+function idLayer(left: number, right: number): Image {
+  const rgba = new Uint8Array(SIZE * SIZE * 4);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) if (inSquare(x, y)) rgba.set([...idColour(x < STEP_AT ? left : right), 255], (y * SIZE + x) * 4);
+  }
+  return { width: SIZE, height: SIZE, rgba };
+}
+
+// A tonal step the colour fallback inks (about 0.66 apart in RGB), and the square in one colour.
+const STRONG = [FACETS[0], [0xd8, 0xe0, 0x8a]];
+const SAME = [FACETS[0], FACETS[0]];
 
 const pixelAt = (image: Image, x: number, y: number) => Array.from(image.rgba.subarray((y * image.width + x) * 4, (y * image.width + x) * 4 + 4));
 const block = (image: Image, bx: number, by: number) => pixelAt(image, bx * PIXEL + 1, by * PIXEL + 1);
@@ -116,8 +132,23 @@ const isInk = (image: Image, bx: number, by: number) => {
 // The square's blocks after pixelating: those whose centre pixel (3k + 1) falls inside it, 2 to 7.
 const [FIRST, LAST] = [Math.ceil((SQUARE_FROM - 1) / PIXEL), Math.floor((SQUARE_TO - 2) / PIXEL)];
 
+// The square's blocks either side of `STEP_AT`.
+const [STEP_LEFT, STEP_RIGHT] = [Math.ceil((STEP_AT - 1) / PIXEL) - 1, Math.ceil((STEP_AT - 1) / PIXEL)];
+
 const outputs: Record<string, Image> = {};
+const withIds: Record<string, Image> = {};
+let strongWithoutIds: Image;
 let dir = "";
+
+/** `image`, with its ID layer if given, through `npm run post:preview` at 3 pixels an art pixel. */
+function postProcess(name: string, image: Image, ids?: Image): Image {
+  const [input, output, idsInput] = [path.join(dir, `${name}.png`), path.join(dir, `${name}-post.png`), path.join(dir, `${name}-ids.png`)];
+  writeFileSync(input, encodePng(image));
+  if (ids) writeFileSync(idsInput, encodePng(ids));
+  const run = npmRun("post:preview", input, output, "--pixel", String(PIXEL), ...(ids ? ["--ids", idsInput] : []));
+  expect(run.code, run.output).toBe(0);
+  return decodePng(readFileSync(output));
+}
 
 beforeAll(() => {
   dir = mkdtempSync(path.join(tmpdir(), "post-"));
@@ -131,6 +162,9 @@ beforeAll(() => {
     expect(run.code, run.output).toBe(0);
     outputs[name] = decodePng(readFileSync(output));
   }
+  withIds.twins = postProcess("twins", scene(GROUND, SAME), idLayer(1, 2));
+  withIds.strong = postProcess("strong", scene(GROUND, STRONG), idLayer(1, 1));
+  strongWithoutIds = postProcess("strong-without-ids", scene(GROUND, STRONG));
 }, 120_000);
 
 afterAll(() => {
@@ -177,5 +211,36 @@ describe("post:preview, the world layer's post-process through CanvasKit (#241)"
       expect(facet(FIRST + 1)).toEqual(FACETS[0]);
       expect(facet(LAST - 1)).toEqual(FACETS[1]);
     }
+  });
+});
+
+describe("post:preview with an ID layer (--ids): one flat colour per object, 24-bit RGB = ID, ground 0 (#241)", () => {
+  it("inks two touching objects of the same colour from the ID layer, on the front object's side", () => {
+    const image = withIds.twins;
+    for (let by = FIRST + 1; by < LAST; by++) {
+      expect(isInk(image, STEP_RIGHT, by), `the front object (ID 2) at block ${STEP_RIGHT},${by}`).toBe(true);
+      expect(isInk(image, STEP_LEFT, by), `the object behind (ID 1) at block ${STEP_LEFT},${by}`).toBe(false);
+    }
+    for (let k = FIRST; k <= LAST; k++) {
+      for (const [inside, outside] of [
+        [[FIRST, k], [FIRST - 1, k]],
+        [[LAST, k], [LAST + 1, k]],
+        [[k, FIRST], [k, FIRST - 1]],
+        [[k, LAST], [k, LAST + 1]],
+      ]) {
+        expect(isInk(image, inside[0], inside[1]), `the silhouette inside, at block ${inside}`).toBe(true);
+        expect(isInk(image, outside[0], outside[1]), `the ground outside, at block ${outside}`).toBe(false);
+      }
+    }
+  });
+
+  it("doesn't ink a tonal step inside one ID, even one the colour fallback inks", () => {
+    expect([STEP_LEFT, STEP_RIGHT].some((bx) => isInk(strongWithoutIds, bx, FIRST + 2)), "without the ID layer").toBe(true);
+    const image = withIds.strong;
+    for (let by = FIRST + 1; by < LAST; by++) {
+      for (let bx = FIRST + 1; bx < LAST; bx++) expect(isInk(image, bx, by), `block ${bx},${by}`).toBe(false);
+    }
+    expect(block(image, STEP_LEFT, FIRST + 1).slice(0, 3)).toEqual(STRONG[0]);
+    expect(block(image, STEP_RIGHT, FIRST + 1).slice(0, 3)).toEqual(STRONG[1]);
   });
 });

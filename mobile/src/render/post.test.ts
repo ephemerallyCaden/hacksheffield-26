@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artPixelSize, gridOrigin, POST_DEFAULTS, snapToArtPixel } from "./post";
+import { artPixelSize, colourId, gridOrigin, idColour, POST_DEFAULTS, snapToArtPixel } from "./post";
 
 // A Galaxy S24: 360 dp across at 3 device pixels per dp, where the map draws a board pixel 2 device pixels wide and
 // a hex is 128 board pixels across (MAP-STYLE.md rule 9).
@@ -39,5 +39,12 @@ describe("post-process parameters (#241)", () => {
       expect(Math.abs(snapped - value)).toBeLessThanOrEqual(pixel / 2 + 1e-9);
       expect(gridOrigin({ x: snapped, y: snapped }, pixel, RATIO)).toEqual([0, 0]);
     }
+  });
+
+  it("packs an object's ID as its 24-bit RGB colour in the ID layer and back, the ground as 0", () => {
+    expect(idColour(0)).toEqual([0, 0, 0]);
+    expect(idColour(0x123456)).toEqual([0x12, 0x34, 0x56]);
+    for (const id of [0, 1, 255, 256, 65_535, 0xabcdef, 0xffffff]) expect(colourId(idColour(id))).toBe(id);
+    expect(() => idColour(0x1000000)).toThrow();
   });
 });

@@ -44,3 +44,13 @@ export function gridOrigin(anchor: Point, pixelSize: number, ratio: number): [nu
 export function postUniforms(size: { width: number; height: number }, anchor: Point, params: PostParams, ratio: number): Record<string, number[]> {
   throw new Error("not implemented");
 }
+
+/** An object's colour in the ID layer: its ID as 24-bit RGB, [r, g, b] each 0 to 255. The ground is 0. */
+export function idColour(id: number): [number, number, number] {
+  throw new Error("not implemented");
+}
+
+/** The ID an ID-layer colour stands for: `idColour` the other way. */
+export function colourId(colour: readonly [number, number, number]): number {
+  throw new Error("not implemented");
+}
