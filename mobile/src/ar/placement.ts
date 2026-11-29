@@ -143,6 +143,22 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   return selectMarker(inView, screen)?.marker ?? null;
 }
 
+/**
+ * What a press of Interact or a tap on the hint acts on now: the "!" that projects nearest the screen centre, else
+ * (with no surface found) the flat pop-out, else nothing. A "!" off screen is never chosen: its first-detection box
+ * says nothing about where the phone points now, so the grab would show the wrong view.
+ */
+export function interactTarget<M extends Pick<Marker, "confidence">>(
+  projected: { marker: M; projection: unknown }[],
+  screen: ScreenSize,
+  pixelRatio: number,
+  noSurface: boolean,
+): { marker: M } | "flat" | null {
+  const marker = interactMarker(projected, screen, pixelRatio);
+  if (marker) return { marker };
+  return noSurface ? "flat" : null;
+}
+
 /** Where a `project()` result (px) lands on the screen (dp), or `null` when it's off the screen or didn't project. */
 export function screenPoint(projection: unknown, screen: ScreenSize, pixelRatio: number): Point | null {
   const parsed = Projection.safeParse(projection);

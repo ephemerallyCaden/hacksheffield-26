@@ -16,6 +16,8 @@ export const MetLocal = z.strictObject({
   /** The tier it was first met at. */
   tier: Tier,
   stamp: Stamp,
+  /** How many times the player has met this Local. */
+  timesMet: z.number().int().min(1),
   /** The Local's line about the real place, from the find that first met it. */
   placeLore: z.string().min(1).optional(),
 });

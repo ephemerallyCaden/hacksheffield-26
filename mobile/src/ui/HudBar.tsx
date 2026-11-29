@@ -51,10 +51,12 @@ type XpBarProps = {
   /** What this find just added, 0 to 1, in amber after the ink. */
   gain?: number;
   large?: boolean;
+  /** What the rule measures, for accessibility. */
+  label?: string;
 };
 
 /** The XP rule: a 4 dp track (8 dp large). Ink is earned; amber is what this find just added. */
-export function XpBar({ fill, gain = 0, large = false }: XpBarProps) {
+export function XpBar({ fill, gain = 0, large = false, label = "XP" }: XpBarProps) {
   const height = large ? line.xp * 2 : line.xp;
   const earned = clamp01(fill);
   const added = clamp01(gain);
@@ -62,7 +64,7 @@ export function XpBar({ fill, gain = 0, large = false }: XpBarProps) {
     <View
       style={[styles.track, { height, borderRadius: height / 2 }]}
       accessibilityRole="progressbar"
-      accessibilityLabel="XP"
+      accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round((earned + added) * 100) }}
     >
       <View style={[styles.earned, { width: `${earned * 100}%`, borderRadius: height / 2 }]} />
