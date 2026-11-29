@@ -1,5 +1,5 @@
 import "server-only";
-import type { Env } from "@/server/env";
+import { loadEnv, type Env } from "@/server/env";
 import { migrate, postgresDb, type Db } from "./migrations.mjs";
 
 export { migrate, type Db };
@@ -40,6 +40,17 @@ export async function openDatabase({ env, log = console.info }: OpenDatabaseOpti
   await migrate(db);
   log("using in-memory database");
   return db;
+}
+
+const shared = globalThis as typeof globalThis & { __serverDb?: Promise<Db> };
+
+/**
+ * The one server database every route uses, opened on first use from `process.env`. It lives on `globalThis`
+ * so that route modules (and Next.js dev reloads) share it: an in-memory PGlite is otherwise one per module.
+ */
+export function serverDb(): Promise<Db> {
+  shared.__serverDb ??= openDatabase({ env: loadEnv() });
+  return shared.__serverDb;
 }
 
 /** Returns the player for a device id, creating it on first sight. */

@@ -4,7 +4,7 @@ import { z } from "zod";
 /** A ramp step's suffix: "<hue>-light" and "<hue>-shade" are the light and shade tones of "<hue>". */
 export const RAMP_STEP = /-(light|shade)$/;
 
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected a #rrggbb colour");
+export const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected a #rrggbb colour");
 const metres = z.number().positive();
 
 /** The shape of `design/creatures/style.json`: the house style every creature is built and checked against. */
@@ -46,6 +46,9 @@ const Style = z
         elevation: z.number().min(0).max(90).default(35),
         supersample: z.number().int().min(1).max(8).default(4),
         outline: z.number().int().min(0).max(4).default(1),
+        // "sheet": one scale for the whole sheet; "clip": each clip framed on its own to fill `fill` of the frame.
+        framing: z.enum(["sheet", "clip"]).default("sheet"),
+        fill: z.number().min(0.25).max(1).default(0.75),
       })
       .prefault({}),
   })
@@ -65,13 +68,21 @@ function deepFreeze(value) {
 
 /** Reads and validates style.json, frozen so no creature module can change it for the next; throws with every problem. */
 export function loadStyle(file) {
-  let raw;
+  return parseStyle(readJson(file), file);
+}
+
+/** A JSON file's contents; throws, naming the file, when it can't be read or parsed. */
+export function readJson(file) {
   try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
+    return JSON.parse(readFileSync(file, "utf8"));
   } catch (error) {
     throw new Error(`can't read ${file}: ${error.message}`);
   }
+}
+
+/** Validates a style object (`source` names it in errors), with defaults filled in, frozen; throws with every problem. */
+export function parseStyle(raw, source) {
   const parsed = Style.safeParse(raw);
-  if (!parsed.success) throw new Error(`${file} is invalid:\n${z.prettifyError(parsed.error)}`);
+  if (!parsed.success) throw new Error(`${source} is invalid:\n${z.prettifyError(parsed.error)}`);
   return deepFreeze(parsed.data);
 }

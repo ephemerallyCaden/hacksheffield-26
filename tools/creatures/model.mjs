@@ -50,6 +50,9 @@ function textureProblems(root) {
  * - The root node's meta.
  * - Each primitive's material and part (body, face or outline), for the palette check.
  * - The facts the Viro check needs.
+ * - The node tree for the motion check (`nodes`: name, parent index, rest TRS, part, and its mesh's vertices in its
+ *   own space, outline aside) and the `animations` that move it: name, extras, and channels (node index, path,
+ *   times, values).
  */
 export async function readModel(bytes) {
   const io = new NodeIO();
@@ -89,7 +92,14 @@ export async function readModel(bytes) {
     return images.get(texture);
   };
 
-  const visit = (node, part) => {
+  const nodes = [];
+  const indexOf = new Map();
+  const visit = (node, part, parent = null) => {
+    const index = nodes.length;
+    indexOf.set(node, index);
+    const rest = { name: node.getName(), parent, translation: node.getTranslation(), rotation: node.getRotation(), scale: node.getScale(), part };
+    nodes.push(rest);
+    const vertices = [];
     for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
       if (primitive.getMode() !== Primitive.Mode.TRIANGLES) {
         otherModes = true;
@@ -114,6 +124,7 @@ export async function readModel(bytes) {
         outlineTriangles += Math.floor(count / 3);
         continue;
       }
+      for (let i = 0; i < position.getCount(); i++) vertices.push(...position.getElement(i, element));
       for (let i = 0; i + 2 < count; i += 3) {
         for (let k = 0; k < 3; k++) {
           const at = indices ? indices.getScalar(i + k) : i + k;
@@ -131,9 +142,22 @@ export async function readModel(bytes) {
         doubleSided.push(sided);
       }
     }
-    for (const child of node.listChildren()) visit(child, partOf(child, part));
+    rest.vertices = new Float32Array(vertices);
+    for (const child of node.listChildren()) visit(child, partOf(child, part), index);
   };
   roots.forEach((node) => visit(node, partOf(node)));
+
+  const accessorValues = (accessor) => Array.from({ length: accessor?.getCount() ?? 0 }, (_, i) => accessor.getElement(i, []));
+  const animations = root.listAnimations().map((animation) => ({
+    name: animation.getName(),
+    extras: animation.getExtras(),
+    channels: animation.listChannels().map((channel) => ({
+      node: indexOf.get(channel.getTargetNode()) ?? -1,
+      path: channel.getTargetPath(),
+      times: accessorValues(channel.getSampler()?.getInput()).map(([t]) => t),
+      values: accessorValues(channel.getSampler()?.getOutput()),
+    })),
+  }));
 
   return {
     roots: roots.map((node) => node.getName()),
@@ -154,5 +178,9 @@ export async function readModel(bytes) {
     vertexColours,
     otherModes,
     extensions,
+    nodes,
+    animations,
+    skins: root.listSkins().length,
+    morphs: root.listMeshes().some((mesh) => mesh.listPrimitives().some((primitive) => primitive.listTargets().length)),
   };
 }

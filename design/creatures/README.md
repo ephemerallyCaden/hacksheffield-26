@@ -25,9 +25,9 @@ Run these from the repo root.
 |---|---|
 | `npm run creatures:build -- <id> …` | `src/<id>.mjs` → `out/<id>.glb`, the 3/4 hero render `out/<id>.png` and the turnaround sheet `out/<id>-sheet.png` (front, side, back, top). With no ids it builds every module. Prints one row per creature: id, triangles, materials, KB, height in metres, PASS/FAIL, and why each failure failed. |
 | `npm run creatures:check` | Checks every `out/*.glb` against `style.json`, writes `out/report.json` (per creature: meta, triangles, outline triangles, materials, KB, height and every check with its message), and exits non-zero if any GLB fails. |
-| `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. Works offline. |
+| `npm run creatures:gallery` | Writes `gallery/index.html` and serves it at `http://127.0.0.1:4646/gallery/index.html` (loopback only; set `CREATURES_PORT` to change the port). Each creature gets a card with an orbitable 3D view, and the hero PNG shows when WebGL is unavailable. Click a card (or press Enter on its name) to open it full-screen: it turns slowly, a drag orbits it, and Esc or a click outside the model closes it. A rigged creature plays its idle there, with a button per clip in its GLB (played with three.js `AnimationMixer`: loops repeat, one-shots play once). Works offline. |
 | `npm run creatures:publish -- <id> …` | Copies passing GLBs to `mobile/assets/models/<id>.glb` and refuses failing ones. With no ids it publishes every passing GLB. |
-| `npm run creatures:sprites -- <id> …` | Renders every clip of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. With no ids it does every module with clips. The same input gives the same bytes. |
+| `npm run creatures:sprites -- <id> …` | Renders every clip of `src/<id>.mjs` (see [Animation](#animation)) as pixel-art sprites for the 2D map: `out/<id>-sprites.png` and `out/<id>-sprites.json`. With no ids it does every module with clips or a rig; a rigged module without clips gets the [clip library](#the-clip-library)'s. The same input gives the same bytes. |
 
 The PNGs come from a small built-in software renderer, so no GPU or browser is needed. It samples textures too. Their
 size and background are set by `style.render`. The lighting is for painted art, and the gallery uses the same: a high
@@ -50,8 +50,9 @@ The checks are:
 | Check | Passes when |
 |---|---|
 | `validator` | glTF-Validator reports no errors |
-| `viro` | there is one root node, named after the id, with no vertex colours or extensions, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0` |
+| `viro` | there is one root node, named after the id, with no vertex colours or extensions, and no textures except at most one embedded PNG `baseColorTexture` per material, on `TEXCOORD_0`. No skins or morph targets; animations are named `idle`, `popout`, `happy` or `react` (the ones the app plays) and move rig parts by translation, rotation and scale only |
 | `palette` | the art follows AGENTS.md P3, with colours measured in OKLCH. Every ramp the body uses has a `-shade` that isn't grey (chroma ≥ 0.03), isn't near-black (lightness ≥ 0.25), and turns at least 8° in hue from its base (unless the base is itself near-neutral, like `white`). No texture layer is `grime`, `scuffs` or `grain`, has a feature `size` under 0.012 m, or uses ink or a grey (white and cream are fine). Ink (the face and outline colour) appears only in the face and the outline. Each failure names the entry. |
+| `motion` | in every animation, the lowest point stays within `baseTolerance` m of where it rests (the feet stay planted), except during the animation's `jumps`; and squash and stretch keep each part's volume within 10% (a scale whose axes differ by more than 2% must multiply to 1 ± 0.1). The face is exempt, so it can blink. Each failure names the clip. |
 | `triangles` | the triangle count, outline aside, is within `budgets.triangles`; the outline's triangles are reported apart |
 | `materials` | the material count is within `budgets.materials` |
 | `kb` | the file size is within `budgets.kb` |
@@ -137,13 +138,20 @@ are exported exactly as before.
 
 ## Animation
 
-A module can export clips that keyframe its rig: rigid named parts, each a group pivoting at its joint, named by the
-convention in `design/ANIMATION.md`:
-- `body`, `head` and `face`;
+A creature is rigged when it has rigid named parts, each a group pivoting at its joint, named by the convention in
+`design/ANIMATION.md`:
+- `body` (pivot at the base centre, on the ground), `head` and `face`;
 - `ear-l`, `ear-r`, `arm-l`, `arm-r`, `leg-l` and `leg-r`;
+- the joints `forearm-l` and `forearm-r`, inside `arm-*` and pivoting at the elbow, and `shin-l` and `shin-r`, inside
+  `leg-*` and pivoting at the knee (a joint anywhere else is an error);
 - `extra-<name>`.
 
-Any other track name is an error.
+A part name is used once. Any other track name is an error. A module whose only part is the face (made by `kit.face`)
+isn't rigged, and builds exactly as before.
+
+A rigged creature's GLB keeps each part as its own node, under its parent part, at its pivot, with its meshes merged
+by material within the part and an `outline` child of its own. Meshes outside every part go into the `body`. The GLB
+carries the four [library clips](#the-clip-library). A module can also export clips of its own:
 
 ```js
 export const clips = {
@@ -158,20 +166,23 @@ export const clips = {
 ```
 
 **Clips:**
-- `fps` (1–60, default 30, as `design/ANIMATION.md` asks) and `frames` (1–64) set the length.
+- `fps` (1–60, default 30, as `design/ANIMATION.md` asks) and `frames` (1–240) set the length.
+- `jumps`: the clip-time ranges `[from, to]` when the feet may leave the ground (see the `motion` check).
 - A `loop` clip (the default) samples clip time `t = frame / frames`, so it never repeats its first frame at the end.
 - A one-shot (`loop: false`) samples `t = frame / (frames - 1)`, so it runs from its first key to its last.
 
 **Tracks:**
-- A track is a list of keys, or `{ offset, keys }`.
+- A track is a list of keys, or `{ offset, arc, keys }`.
 - Each key has an `at` time (0–1, ascending) and any of three channels, all relative to the part's rest pose:
   - `position`: a [x, y, z] offset in metres;
   - `rotation`: [x, y, z] radians, added to the rest rotation;
   - `scale`: a number or [x, y, z], multiplied;
-  - or `squash: s`, which is volume-preserving: y scales by s, x and z by 1/√s.
+  - `squash: s`, which is volume-preserving: y scales by s, x and z by 1/√s. It interpolates as s, so the volume
+    stays exact between keys too.
 - Each channel interpolates between the keys that set it, and holds before the first and after the last.
 - A key's `ease` (`linear`, `in`, `out` or the default `inOut`) shapes the segment to the next key.
-- Positions follow a Catmull-Rom curve through their keys.
+- Positions follow a Catmull-Rom curve through their keys, unless the track sets `arc: false`. Use that for hops: the
+  curve overshoots, which would sink a landing into the ground.
 
 **The 12 principles:**
 - Squash and stretch: scale the part, with its pivot (the group's origin) at the feet so it stays grounded.
@@ -183,6 +194,38 @@ export const clips = {
 Posing is a pure function of the clip and the frame, so playback is deterministic. Each frame comes out as every
 animated part's local translation, rotation (a quaternion) and scale: the TRS keyframes a glTF animation channel holds.
 
+### The clip library
+
+Every rigged creature gets `idle`, `popout`, `happy` and `react` (`tools/creatures/clips.mjs`), built for whichever
+parts it has, in the motion language of `design/ANIMATION.md`:
+- `idle` (loop, 2.5 s): a 1.04 breath, a head sway and a blink.
+- `popout` (one-shot, 1.2 s): it grows in from nothing, squashes to 0.7, stretches to 1.3 on the way up, lands at 0.8,
+  bounces twice and settles, turning to the camera as it lands.
+- `happy` (one-shot, 0.8 s): two hops, the second smaller.
+- `react` (one-shot, 0.4 s): a flinch and a recovery.
+
+Squash and stretch go through `squash`, so they keep the volume. Ears, arms and extras lag the body by 3 frames
+(2 in `react`), forearms trail their arms by 2 more, and knees flex on each landing. Wobble and sway go on the head,
+so the feet stay planted.
+
+A module tunes them with `export const motion`:
+
+```js
+export const motion = { amplitude: 1.2, tempo: 0.9, wobble: 0.5, weight: 1.5 };
+```
+
+- `amplitude` (0.5–1.5, default 1): how far every move goes.
+- `tempo` (0.7–1.3, default 1): how fast; below 1 is slower.
+- `wobble` (0–1, default 0): clumsy sway on the head.
+- `weight` (0.5–2, default 1): heavier is slower, hops lower and squashes less.
+
+A module clip with one of the four names replaces the library's. Its other clips go to the sprite sheets only.
+
+In the GLB, each clip is a glTF animation with a channel per moved part for translation, rotation and scale. The
+channels hold the part's pose relative to its parent part, sampled at 30 fps and interpolated linearly. Each
+animation's extras give `loop` and `jumps` (in seconds). There are no skins or morph targets, so the clips play in
+ViroReact as they are.
+
 ### Sprite sheets
 
 `creatures:sprites` renders each clip in `style.sprites.directions` directions (default 8), from a top-down 3/4
@@ -192,15 +235,22 @@ orthographic camera.
   `nw`, `n`, `ne`, `e`, `se`. The light stays put.
 - **Frames:** each frame is `width` × `height` px (default 32 × 32), rendered `supersample` times larger (default 4)
   and scaled down nearest. The ink edge pass, `outline` px (default 1), runs at the final size.
-- **Framing:** one camera scale frames every frame and direction, so the creature never changes size between frames.
+- **Framing:** `framing` (default `"sheet"`) sets how shots are scaled:
+  - `"sheet"`: one camera scale frames every clip, frame and direction, so the creature is the same size throughout.
+  - `"clip"`: each clip is framed on its own, at one scale for all its frames and directions, so it fills `fill` of
+    the frame (default 0.75, outline included). A clip that jumps keeps its headroom at a smaller scale, and the
+    others stay large.
 - **Sheet layout:** one row per clip and direction (clips in export order, then directions), one column per frame. The
   background is clear.
 
 The JSON gives:
 - `size`: [w, h];
+- `pixelsPerMetre`: the sprite's pixel density, which the map's tiles match (`design/map/README.md`), with
+  `"sheet"` framing;
 - `directions`: their names;
-- `anchor`: the pixel in each frame where the creature's origin (its feet) stands;
-- per clip: `fps`, `loop`, and `frames[direction][frame]` as `{ x, y, w, h }` rects in the sheet.
+- `anchor`: the pixel in each frame where the creature's origin (its feet) stands, with `"sheet"` framing;
+- per clip: `fps`, `loop`, its own `pixelsPerMetre` and `anchor`, and `frames[direction][frame]` as `{ x, y, w, h }`
+  rects in the sheet.
 
 Tones and texture UVs are worked out again for each pose and direction, so the paint follows the fixed light.
 
@@ -211,4 +261,5 @@ plus the core `emissiveFactor` for glow materials and one embedded PNG `baseColo
 vertex colours, other textures or extensions.
 Normals are per face, which gives the flat-shaded low-poly look. Whether Viro shows `emissiveFactor` on Android still
 needs a check on the device (#37). Each GLB has one root node named after the id, with a `body` child, a `face` child
-and, with `style.outline.enabled`, an `outline` child.
+and, with `style.outline.enabled`, an `outline` child. A rigged creature's GLB has its rig parts as nodes instead,
+and its clips as TRS animations (see [The clip library](#the-clip-library)).

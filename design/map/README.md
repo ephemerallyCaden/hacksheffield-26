@@ -1,0 +1,142 @@
+# Map tiles
+
+The hand-drawn hex map (`MAP-STYLE.md`) is built from tile modules like the creatures: each terrain type is a small
+three.js module built with the creature kit, rendered as pixel art by the creature pipeline's renderer. That means
+the same top-down 3/4 camera as the sprites, the same ink edge pass, and the same pixel density as the player sprite
+(#99).
+
+## Layout
+
+```
+design/map/
+  MAP-STYLE.md     the style, decided with the art owner
+  map-style.json   the map palette and render settings (see below)
+  src/<tile>.mjs   one module per tile type (starters: grass, field, woodland, moor, water, path, town)
+  out/             build output, not committed: tiles.png, tiles.json, preview.png, preview.json
+```
+
+## Commands
+
+Run these from the repo root.
+
+| Command | What it does |
+|---|---|
+| `npm run map:tiles` | Renders every tile type and variant in `src/`, and every edge piece, into one atlas, `out/tiles.png`, plus `out/tiles.json`. Fails, naming the tile, if any tile breaks the `palette` check (AGENTS.md P3). |
+| `npm run map:preview` | Writes the atlas too, and renders a 7×7 sample board of mixed terrain to `out/preview.png` for art review: a seeded mix of the land tiles, a lake (if there's a `water` tile) with shorelines, and a raised plateau with height edges. `out/preview.json` lists each hex's tile, variant and height, and each edge piece laid over it. |
+
+Both are deterministic: the same modules and palette give the same bytes. Nothing goes over the network.
+
+## map-style.json
+
+```json
+{
+  "name": "Map v1",
+  "seed": 99,
+  "ink": "#2a1f3d",
+  "ramps": {
+    "grass": { "light": "#…", "base": "#…", "shade": "#…" },
+    "cliff": { "light": "#…", "base": "#…", "shade": "#…" }
+  },
+  "render": { "hexWidth": 80, "pixelsPerMetre": 144, "elevation": 35, "outline": 2, "supersample": 4, "step": 0.08, "background": "#efe6cf" }
+}
+```
+
+**`ramps`** holds every map colour, by name, as lower-case words joined by hyphens:
+- the terrains;
+- sub-parts such as `woodland-canopy`, `water-shallow` and `town-roof`;
+- the edge pieces' `cliff` and `water-foam` (both required), and optionally `log` (log edges fall back to `cliff`);
+- overlays (`fog`, `highlight`, `hint`, `deadzone`), whose optional `alpha` is their fill opacity; toning ignores it;
+- any prop colours.
+
+A name can't end in `-light`, `-shade` or `-glow`, the kit's own suffixes.
+- Each ramp becomes the kit's palette colours `<name>`, `<name>-light` and `<name>-shade`, so `kit.tone`, `kit.texture`
+  and the `palette` check work as they do for creatures.
+- `ink` is the outline colour.
+- Map ramps are muted cousins of the creature ramps, and their shades still turn in hue (P3).
+
+**`render`** is optional. Each setting has a default:
+- `hexWidth`: a hex's width in pixels, corner to corner (80).
+- `pixelsPerMetre`: the density (144). Set it to the player sprite's `pixelsPerMetre` (in its `-sprites.json`) so the
+  two match. Together they fix the hex's size: its circumradius is `hexWidth / 2 / pixelsPerMetre` metres.
+- `elevation`: the camera angle in degrees (35, as the sprites).
+- `outline`: the ink in pixels (2).
+- `supersample`: rendered this many times larger, then scaled down nearest (4).
+- `step`: one height step in metres (0.08).
+- `background`: the preview board's background.
+
+## A tile module
+
+```js
+export const meta = { id: "grass", name: "Grass", variants: 3, edge: "log" };
+
+export default function build({ THREE, kit, tile }) {
+  const root = new THREE.Group();
+  const ground = tile.ground("grass");
+  kit.texture(ground, "patches", { colour: "grass-light" });
+  root.add(ground);
+  for (const [x, z] of tile.spots(1 + Math.floor(kit.random() * 4))) {
+    const tuft = kit.cone(0.03, 0.06, "grass", { segments: 5 });
+    tuft.position.set(x, 0.03, z);
+    root.add(kit.tone(tuft));
+  }
+  return root;
+}
+```
+
+**The module:**
+- **`meta`:** `id` (the file name, and not an edge style's name), `name`, `variants` (1–16, default 1), and `edge`:
+  the height edge this terrain uses where it drops to a lower hex, `cliff` (the default) or `log`.
+- **Seeding:** each variant builds with a kit seeded from `seed`, the id and the variant, so a hex always looks the
+  same. `Math.random` is seeded too, while the module loads and while it builds.
+- **Coordinates:** the hex centre is at the origin, its top at y = 0, north towards −Z and south (towards the camera)
+  towards +Z.
+
+**`tile` helpers:**
+- `tile.ground(colour, { relief })`: a flat-top hex ground in a ramp colour.
+  - It is subdivided and bumped by up to `relief` metres (default 0.012; its edges stay flat so neighbours meet).
+  - It is toned so its fill paints in light, base and shade.
+  - Texture it with `kit.texture`. Use large shapes only, such as `patches` or bold `stripes`: the `palette` check
+    rejects grain, specks under 0.012 m, grime and scuffs.
+- `tile.spots(count, { inset })`: up to `count` seeded `[x, z]` spots inside the hex, kept `inset` (a share of the
+  apothem, default 0.3) off its edges and apart, for decor (MAP-STYLE rule 6: 0–4 props). Props are never clipped to
+  the hex: a low inset (the woodland starter uses 0.1) lets canopies and roofs overhang the neighbours.
+- `tile.ground` names its mesh `ground`. The atlas renders that mesh as the ground layer and everything else as props.
+- `tile.radius` and `tile.variant`.
+
+## The atlas
+
+Every piece shares one frame, `frame` [w, h], with the hex centre at pixel `anchor`. To lay a hex out, draw its frame
+with `anchor` on the hex's screen position. `board` in `tiles.json` gives the pitches in pixels. A flat-top hex at
+column `q`, row `r` (odd columns shifted half a row south), `height` steps up, sits at:
+- x = `q · board.column`;
+- y = `(r + (q odd ? ½ : 0)) · board.row − height · board.rise`.
+
+Props stick out beyond the hex, as on the reference map: tree canopies, buildings and roofs, rocks and the cliff and
+log edges are taller than the hex and overhang its neighbours. So the frame is bigger than the hex on every side the
+props reach, and every tile comes in two layers as well as whole:
+- **`layers.ground`**: the hex ground with its dashed border.
+- **`layers.props`**: everything on it, with solid rims, unclipped.
+
+Draw the board in two passes, back to front (north rows first, then by column):
+1. every hex's ground layer;
+2. for each hex in turn, its edge pieces, then its props layer.
+
+A canopy then spills over the ground of the hex in front, and the props of that hex still stand in front of it.
+`tiles[type][variant]` is the whole tile, for anywhere one tile is shown on its own. That's what `map:preview` does,
+from `tiles.json` alone.
+
+`tiles.json` holds:
+- the frame and anchor, `pixelsPerMetre`;
+- `hex` (`width`, `radius`, `step`) and `board` (`column`, `row`, `rise`);
+- `sides`: `n`, `ne`, `se`, `s`, `sw`, `nw`, clockwise from north;
+- `{ x, y, w, h }` rects in the atlas for `tiles[type][variant]`, `layers.ground[type][variant]`,
+  `layers.props[type][variant]` and `edges[style][side]`.
+
+**Edge pieces** go over a tile, along one side:
+- `cliff` and `log` hang from the rim of a raised hex where its neighbour on that side is lower.
+- `shore`, painted in `water-foam`, lies along a water hex's side where its neighbour is land.
+
+**Rendering:**
+- Every 3D object gets the ink rim, `render.outline` px.
+- The ground layer's rim, which is the hex border, is 1 px dashed (3 on, 2 off), as `MAP-STYLE.md` rule 1 and the
+  palette notes ask.
