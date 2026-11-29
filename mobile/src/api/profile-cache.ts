@@ -1,12 +1,21 @@
-import type { PlayerProfile } from "../../../contracts/player-profile";
+import { PlayerProfile } from "../../../contracts/player-profile";
 import type { KeyValueStore } from "../identity";
 import type { ApiClient } from "./client";
-import type { ProfileError } from "./me";
+import { fetchProfile, type ProfileError } from "./me";
+
+/** The store key the last good `PlayerProfile` lives under. */
+const PROFILE_KEY = "me.profile";
 
 /** The last good profile from `store`; a missing, unreadable or invalid cache is null. */
 export async function cachedProfile(store: KeyValueStore): Promise<PlayerProfile | null> {
-  void store;
-  throw new Error("not implemented");
+  try {
+    const raw = await store.getItem(PROFILE_KEY);
+    if (raw === null) return null;
+    const parsed = PlayerProfile.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -14,6 +23,17 @@ export async function cachedProfile(store: KeyValueStore): Promise<PlayerProfile
  * the saved profile with a log line (C2), so the HUD still shows with no signal; `error` only when nothing is saved.
  */
 export async function loadProfile(client: ApiClient): Promise<{ profile: PlayerProfile } | { error: ProfileError }> {
-  void client;
-  throw new Error("not implemented");
+  const result = await fetchProfile(client);
+  if (result.kind !== "profile") {
+    const saved = await cachedProfile(client.store);
+    if (!saved) return { error: result };
+    console.warn(`profile: GET /api/me failed (${result.kind}); using the saved profile`);
+    return { profile: saved };
+  }
+  try {
+    await client.store.setItem(PROFILE_KEY, JSON.stringify(result.profile));
+  } catch (error) {
+    console.warn(`profile: could not save the profile: ${String(error)}`);
+  }
+  return { profile: result.profile };
 }
