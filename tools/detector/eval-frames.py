@@ -6,9 +6,10 @@
 GT.json (e.g. tools/detector/run2-gt.json): {"objects": {class name: {frame number: [x1, y1, x2, y2]}}}, model-input
 px; a class absent from "objects" is absent from every frame (its every row is a false positive). FRAMES_DIR holds
 the probe build's dumps (probe-frame-N.rgb, 640x640 RGB = exactly the model input).
-Per object class: "on" = its best row with IoU >= 0.3 to the object, per frame; "anchor" = whether the class's TOP row
-in the frame has its bottom-centre (the app's hit-test point) inside the object box; "off" = its best row lying
-mostly off the object (intersection / row area < 0.5), e.g. an orange chair scored as a cone.
+Per object class (every model class with the same kebab-cased name, as the app's `speciesIdForClass` maps it, so the
+cone's visual and text prompts both count): "on" = its best row with IoU >= 0.3 to the object, per frame; "anchor" =
+whether the class's TOP row in the frame has its bottom-centre (the app's hit-test point) inside the object box; "off" =
+its best row lying mostly off the object (intersection / row area < 0.5), e.g. an orange chair scored as a cone.
 Then every other class's best score anywhere (false positives: nothing else is marked in GT).
 --holdout: only these frames count (e.g. the frames NOT used as visual-prompt references).
 --native-nms: first do what react-viro-onnx's core does on the phone before the app sees anything: greedy NMS at
@@ -21,11 +22,16 @@ above F would put its marker: "ok" (IoU >= 0.3 with the object, or 60% of the ro
 import ast
 import json
 import os
+import re
 import sys
 
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageDraw
+
+
+def species(name):
+    return re.sub(r"^-+|-+$", "", re.sub(r"[^a-z0-9]+", "-", name.strip().lower()))
 
 
 def iou(a, b):
@@ -81,7 +87,10 @@ def main():
     for model in models:
         s = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
         names = ast.literal_eval(s.get_modelmeta().custom_metadata_map["names"])
-        by_name = {n.lower(): i for i, n in names.items()}
+        ids_by_species = {}
+        for i, n in names.items():
+            ids_by_species.setdefault(species(n), set()).add(i)
+        targets = {species(name) for name in objects}
         print(f"\n### {os.path.basename(model)} ({len(names)} classes), {len(frames)} frames {frames if holdout else ''}"
               f"{' [native NMS]' if agnostic else ''}{f' [band {band}]' if band else ''}")
         fp = {}
@@ -103,9 +112,9 @@ def main():
                 cx = (out[:, 0] + out[:, 2]) / 2 / 640
                 out = out[(cx >= band) & (cx <= 1 - band)]
             for name, boxes in objects.items():
-                cid = by_name.get(name.lower())
+                cids = sorted(ids_by_species.get(species(name), ()))
                 gt = boxes.get(n)
-                rows = out[out[:, 5].astype(int) == cid] if cid is not None else out[:0]
+                rows = out[np.isin(out[:, 5].astype(int), cids)]
                 on = [float(r[4]) for r in rows if gt and iou(r[:4], gt) >= 0.3]
                 off = [float(r[4]) for r in rows if not gt or ioa(r[:4], gt) < 0.5]
                 stats[name]["on"].append(max(on, default=0.0))
@@ -123,7 +132,7 @@ def main():
                         stats[name]["decision"].append(f"{'ok' if ok else 'WRONG'}:{top[4]:.2f}")
             for r in out:
                 n_ = names[int(r[5])]
-                if n_.lower() not in {k.lower() for k in objects}:
+                if species(n_) not in targets:
                     fp[n_] = max(fp.get(n_, 0.0), float(r[4]))
             if draw:
                 im = Image.fromarray(hwc)
