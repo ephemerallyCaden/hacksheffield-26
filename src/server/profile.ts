@@ -46,7 +46,7 @@ export type Progress = {
   met: { localId: string; h3: string }[];
 };
 
-/** Sums the XP and role counts of every Local the player has met (duplicates and misses don't count). */
+/** Sums the XP and role counts of every Local the player has met (every meeting counts; misses don't). */
 export async function getProgress(db: Db, catalogue: LocalCatalogue, playerId: string): Promise<Progress> {
   const rows = await db.query<{ local_id: string; h3: string; xp: number | string }>(
     "select local_id, h3, xp from finds where player_id = $1 and local_id is not null",
@@ -76,6 +76,9 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
     [playerId],
   );
 
+  const timesMet = new Map<string, number>();
+  for (const find of finds) timesMet.set(find.local_id, (timesMet.get(find.local_id) ?? 0) + 1);
+
   const locals: MetLocal[] = [];
   const seen = new Set<string>();
   let untiered = 0;
@@ -93,6 +96,7 @@ export async function getPlayerProfile(db: Db, catalogue: LocalCatalogue, player
       family: entry.family,
       tier: find.tier ?? UNTIERED,
       stamp: { date: isoDate(find.met_at), gridRef: osGridRefOfCell(find.h3) },
+      timesMet: timesMet.get(entry.id) ?? 1,
       ...(placeLore ? { placeLore } : {}),
     });
   }

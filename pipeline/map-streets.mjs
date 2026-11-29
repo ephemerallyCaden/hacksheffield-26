@@ -43,15 +43,16 @@ out geom;`;
 const { elements } = await overpass();
 const ways = [];
 for (const { tags = {}, geometry } of elements) {
+  const named = Boolean(tags.name);
   if (!geometry || !KINDS.includes(tags.highway) || tags.area === "yes" || ["sidewalk", "crossing"].includes(tags.footway)) continue;
   // Each run of the way through the board's cells, with one point either side so it runs on to the edge.
   const on = geometry.map(({ lat, lon }) => cells.has(latLngToCell(lat, lon, 9)));
   let run = [];
   geometry.forEach(({ lat, lon }, i) => {
     if (on[i] || on[i - 1] || on[i + 1]) run.push([round(lat), round(lon)]);
-    else if (run.length) (run.length > 1 && ways.push({ kind: tags.highway, points: run }), (run = []));
+    else if (run.length) (run.length > 1 && ways.push({ kind: tags.highway, named, points: run }), (run = []));
   });
-  if (run.length > 1) ways.push({ kind: tags.highway, points: run });
+  if (run.length > 1) ways.push({ kind: tags.highway, named, points: run });
 }
 const queried = existsSync(CACHE) ? new Date(JSON.parse(readFileSync(CACHE, "utf8")).osm3s?.timestamp_osm_base ?? Date.now()).toISOString().slice(0, 10) : "";
 mkdirSync(path.dirname(OUT), { recursive: true });

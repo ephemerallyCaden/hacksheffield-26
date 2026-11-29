@@ -1,7 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
-import { candidatesBySpecies, detectionAtTap, screenBox, type DetectedMarker, type Point } from "./markers";
+import { candidatesBySpecies, detectionAtTap, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
 type Anchor = Marker["anchor"];
@@ -107,6 +107,42 @@ export function markerAtTap<M>(tap: Point, projected: { marker: M; projection: u
     }
   }
   return best;
+}
+
+/**
+ * The marker Interact acts on: of the markers whose "!" projects onto the screen now (`project()` results, px),
+ * the one `selectMarker` picks as nearest the screen centre (dp), or `null` when none is in view.
+ */
+export function interactMarker<M extends Pick<Marker, "confidence">>(
+  projected: { marker: M; projection: unknown }[],
+  screen: ScreenSize,
+  pixelRatio: number,
+): M | null {
+  const inView: { marker: M; confidence: number; box: Marker["box"] }[] = [];
+  for (const { marker, projection } of projected) {
+    const parsed = Projection.safeParse(projection);
+    if (!parsed.success) continue;
+    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
+    if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
+    inView.push({ marker, confidence: marker.confidence, box: { x, y, width: 0, height: 0 } });
+  }
+  return selectMarker(inView, screen)?.marker ?? null;
+}
+
+/**
+ * What a press of Interact or a tap on the hint acts on now: the "!" that projects nearest the screen centre, else
+ * (with no surface found) the flat pop-out, else nothing. A "!" off screen is never chosen: its first-detection box
+ * says nothing about where the phone points now, so the grab would show the wrong view.
+ */
+export function interactTarget<M extends Pick<Marker, "confidence">>(
+  projected: { marker: M; projection: unknown }[],
+  screen: ScreenSize,
+  pixelRatio: number,
+  noSurface: boolean,
+): { marker: M } | "flat" | null {
+  const marker = interactMarker(projected, screen, pixelRatio);
+  if (marker) return { marker };
+  return noSurface ? "flat" : null;
 }
 
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */
