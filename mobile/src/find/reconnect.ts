@@ -29,14 +29,100 @@ export type Reconnect = {
   done(): void;
 };
 
+const NONE: ReconnectView = { show: "none" };
+
 /** Whether a card is a print ready to develop: answered by the server, and its Local not yet revealed. */
 export function isReady(card: Card): card is ReadyPrint {
-  void card;
-  throw new Error("not implemented");
+  return card.state === "developed" && !card.poppedOut;
 }
 
-/** The saved prints' develop flow over the queue's cards (#443). */
+const sheetTitle = (n: number) => `${n} ${n === 1 ? "print" : "prints"} ready to develop`;
+
+/**
+ * The saved prints' develop flow over the queue's cards (#443). Once the queue's flush brings back a print's answer,
+ * the sheet comes up wherever the player is, except while AR mode runs a find. Develop opens one print's develop step;
+ * its reveal is marked on the card (`poppedOut`), so it happens once, across restarts too. Later hides the sheet until
+ * another print comes back; the journal's Develop now still opens each one.
+ */
 export function createReconnect(store: Pick<CardStore, "watch" | "save">): Reconnect {
-  void store;
-  throw new Error("not implemented");
+  let cards: Card[] = [];
+  let busy = false;
+  let dismissed = new Set<string>();
+  let developing: ReadyPrint | undefined;
+  /** Revealed this session, before (or even if never) the card's save lands. */
+  const revealed = new Set<string>();
+  let current: ReconnectView = NONE;
+  const listeners = new Set<() => void>();
+
+  const ready = () => cards.filter((card): card is ReadyPrint => isReady(card) && !revealed.has(card.clientId));
+
+  function compute(): ReconnectView {
+    if (developing) return current.show === "develop" && current.print === developing ? current : { show: "develop", print: developing };
+    const prints = ready();
+    if (busy || !prints.some((card) => !dismissed.has(card.clientId))) return NONE;
+    const title = sheetTitle(prints.length);
+    const same = current.show === "sheet" && current.title === title && current.prints.every((card, i) => card === prints[i]);
+    return same ? current : { show: "sheet", title, prints };
+  }
+
+  function update() {
+    const next = compute();
+    if (next === current) return;
+    if (next.show === "sheet" && current.show !== "sheet") console.log(`reconnect: ${next.title}; showing the sheet`);
+    current = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  store.watch((list) => {
+    cards = list;
+    update();
+  });
+
+  return {
+    view: () => current,
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+
+    setBusy(next) {
+      busy = next;
+      update();
+    },
+
+    dismiss() {
+      dismissed = new Set(ready().map((card) => card.clientId));
+      update();
+    },
+
+    develop(clientId) {
+      if (developing) return;
+      const prints = ready();
+      const print = clientId === undefined ? prints[0] : prints.find((card) => card.clientId === clientId);
+      if (!print) {
+        console.warn(`reconnect: no print ${clientId ?? ""} ready to develop`);
+        return;
+      }
+      developing = print;
+      update();
+    },
+
+    async reveal() {
+      const print = developing;
+      if (!print || revealed.has(print.clientId)) return false;
+      revealed.add(print.clientId);
+      try {
+        await store.save({ ...print, poppedOut: true });
+      } catch (error) {
+        console.warn(`reconnect: could not mark ${print.clientId} revealed (${String(error)}); it may come up again after a restart`);
+      }
+      return true;
+    },
+
+    done() {
+      developing = undefined;
+      update();
+    },
+  };
 }

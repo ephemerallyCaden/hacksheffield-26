@@ -3,6 +3,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
 import { AppState } from "react-native";
 import type { ApiClient } from "../api/client";
+import { createReconnect } from "../find/reconnect";
 import { createQueue, scheduleFlush, type Clock, type QueuedSnapshot, type SnapshotQueue } from "./queue";
 import { createCardStore } from "./store";
 import { flushTriggers, type NetState } from "./triggers";
@@ -51,8 +52,8 @@ const clock: Clock = {
 
 /**
  * The offline queue (#60), once for the app: its cards live in expo-sqlite's kv-store and its snapshots in the document
- * directory, so a snapshot saved with no signal survives a restart. Module scope, like `mapSession`: AR mode and the
- * journal both read it. Saving a snapshot flushes at once, which starts the 3 s retries while it waits; one whose file
+ * directory, so a snapshot saved with no signal survives a restart. Module scope, like `mapSession`: AR mode, the
+ * journal and the reconnect sheet all read it. Saving a snapshot flushes at once, which starts the 3 s retries while it waits; one whose file
  * is gone is marked failed.
  */
 export const savedCards = createCardStore(Storage);
@@ -71,6 +72,9 @@ export const offlineQueue: SnapshotQueue = {
     triggers.developNow();
   },
 };
+
+/** The saved prints that come back with signal, to develop wherever the player is (#443): the app shell, AR mode and the journal share it. */
+export const reconnect = createReconnect(savedCards);
 
 /** NetInfo's connectivity state now. */
 export const netState = (): Promise<NetState> => NetInfo.fetch();

@@ -7,7 +7,7 @@ import { collectionCards, type SavedPrint } from "../collection/cards";
 import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
 import type { BadgeCard } from "../journal/badges";
 import type { Journal, JournalEntry } from "../journal/journal";
-import { flushNow, savedCards } from "../queue/current";
+import { flushNow, reconnect, savedCards } from "../queue/current";
 import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
@@ -111,7 +111,7 @@ export function CollectionScreen({ navigate }: Props) {
 
       {(opened || saved.length > 0) && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={flushNow} />}
+          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={developNow} />}
           {opened && <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />}
         </ScrollView>
       )}
@@ -226,8 +226,11 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
 
-/** Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now to upload it at once. */
-function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: () => void }) {
+/** Develop now: a ready print opens its develop step (#443); one still waiting for the server uploads the queue at once (#60). */
+const developNow = (print: SavedPrint) => (print.ready ? reconnect.develop(print.clientId) : flushNow());
+
+/** Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now. */
+function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: (print: SavedPrint) => void }) {
   return (
     <>
       <SectionHead title="Saved off the grid" measure={`${waiting} to develop`} label={`${waiting} to develop`} />
@@ -245,7 +248,11 @@ function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; 
             <UiText variant="body">{print.line}</UiText>
             {print.developNow && (
               <View style={styles.developNow}>
-                <TextButton label="Develop now" onPress={onDevelopNow} accessibilityHint="Uploads your saved snapshots now" />
+                <TextButton
+                  label="Develop now"
+                  onPress={() => onDevelopNow(print)}
+                  accessibilityHint={print.ready ? "Develops this print" : "Uploads your saved snapshots now"}
+                />
               </View>
             )}
           </View>

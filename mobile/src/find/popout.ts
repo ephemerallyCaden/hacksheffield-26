@@ -28,6 +28,9 @@ const TURN_FROM = 60;
 export const BOB_HEIGHT = 0.0275;
 export const BOB_MS = 1_200;
 
+/** How long after the settle the loot drops in by itself (motion.md §3, "Name"). */
+export const LOOT_DELAY_MS = 1_400;
+
 const FPS = 30;
 
 /** motion.md §3: hide, anticipation, burst, overshoot, land, two decaying hops, settle. */
