@@ -346,16 +346,20 @@ function MarkerAr({ navigate }: Props) {
   /** Where each Local popped out in this session stands, so the next one keeps its distance. */
   const standing = useRef<Marker["anchor"][]>([]);
 
+  /** Where the settled Local stands on screen, for its rewards to burst out of (#409). */
+  const [restAt, setRestAt] = useState<Point | null>(null);
   /** Logs whether a settled Local's resting middle projects onto the screen. */
   const logRest = useCallback(async (localId: string, rest: Marker["anchor"]) => {
     const projection = await navigatorRef.current?.arSceneNavigator.project(rest).catch(() => null);
     const at = screenPoint(projection, screenRef.current, PixelRatio.get());
+    setRestAt(at);
     const where = at ? `on screen at ${Math.round(at.x)},${Math.round(at.y)} dp` : `off screen (${JSON.stringify(projection ?? null)} px)`;
     console.log(`AR-FIND popout ${localId} settled: its middle ${metres(rest)} is ${where}`);
   }, []);
 
   /** The print has run up to colour: the Local pops out of its object (in AR at `popoutSpot`, near the anchor; else flat). */
   const popOut = useCallback(async () => {
+    setRestAt(null);
     const f = findRef.current;
     if (f.step !== "develop" || !f.local) return;
     const { id, target, local } = f;
@@ -570,7 +574,13 @@ function MarkerAr({ navigate }: Props) {
           <>
             {find.target.anchor === null && <FlatPopout sprite={spriteFor(find.local.localId)} tier={find.local.tier} at={find.target.at} onSettled={settle} />}
             {find.stage !== "popping" && (
-              <LootDrop local={find.local} open={find.stage === "open"} onDone={finish} onCollection={() => navigate({ type: "openCollection" })} />
+              <LootDrop
+                local={find.local}
+                open={find.stage === "open"}
+                onDone={finish}
+                onCollection={() => navigate({ type: "openCollection" })}
+                origin={find.target.anchor === null ? find.target.at : (restAt ?? undefined)}
+              />
             )}
           </>
         ) : (
