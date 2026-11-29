@@ -34,11 +34,11 @@ Run `npm ci` from `mobile/` first. Set `ANDROID_HOME` to your Android SDK direct
 EXPO_PUBLIC_SERVER_URL=http://127.0.0.1:3000 sh -c 'npx expo prebuild -p android --clean --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a'
 ```
 
-In Windows PowerShell:
+On Windows, install CMake 3.31.6 through the Android SDK tools. Use PowerShell with shorter CMake object paths to accommodate Skia's native build:
 
 ```powershell
 $env:EXPO_PUBLIC_SERVER_URL = 'http://127.0.0.1:3000'
-cmd.exe /d /c 'npx expo prebuild -p android --clean --no-install && cd android && gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a'
+cmd.exe /d /c 'npx expo prebuild -p android --clean --no-install && cd android && gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a -Pandroid.cmakeVersion=3.31.6 -Pexpo.android.cmakeObjectPathMax=200'
 ```
 
 Use the deployed HTTPS URL instead for a build that talks to the hosted server. For a local fixture server, set `EXPO_PUBLIC_APP_SECRET` before building to the same value as the server's `APP_SHARED_SECRET`. Both `EXPO_PUBLIC_` values are embedded in the APK.
