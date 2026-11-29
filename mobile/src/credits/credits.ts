@@ -77,17 +77,14 @@ export function parseAttribution(markdown: string): CreditSection[] {
   return sections;
 }
 
-/** The Waypoints fields #230 adds to `Progression`. */
-type Economy = { waypointsPerTier?: Record<Tier, number>; offGridMultiplier?: number };
-
 /** The odds page of Credits, as the text it shows. */
 export type OddsView = {
   tiers: Tier[];
   /** Each rarity band's odds, one per tier in `tiers` order. */
   bands: { label: string; odds: string[] }[];
   rules: string[];
-  /** Waypoints per tier in `tiers` order, once `Progression` has them (#230). */
-  waypoints: { perTier: string[]; offGrid: string } | null;
+  /** Waypoints per tier in `tiers` order (#230). */
+  waypoints: { perTier: string[]; offGrid: string };
 };
 
 const percent = (p: number) => `${Number((p * 100).toFixed(1))}%`;
@@ -98,13 +95,13 @@ const kinds = (nudge: Record<ItemCategory, number>, by: number) =>
     .map(([category]) => category.replaceAll("-", " "))
     .join(", ");
 
-/** The tier odds by rarity band, the category nudge and the Off the Grid bonus from `Progression`, as Credits shows them. */
+/** The tier odds by rarity band, the tier nudges and the Waypoints from `Progression`, as Credits shows them. */
 export function oddsView({
   bands,
   categoryNudge,
   waypointsPerTier,
   offGridMultiplier,
-}: Pick<Progression, "bands" | "categoryNudge"> & Economy): OddsView {
+}: Pick<Progression, "bands" | "categoryNudge" | "waypointsPerTier" | "offGridMultiplier">): OddsView {
   const tiers = [...Tier.options];
   return {
     tiers,
@@ -122,12 +119,9 @@ export function oddsView({
       "One tier up for an Off the Grid find, made with no signal.",
       "No find goes above legendary.",
     ],
-    waypoints:
-      waypointsPerTier && offGridMultiplier
-        ? {
-            perTier: tiers.map((tier) => String(waypointsPerTier[tier])),
-            offGrid: `Off the Grid finds earn ${offGridMultiplier}× Waypoints.`,
-          }
-        : null,
+    waypoints: {
+      perTier: tiers.map((tier) => String(waypointsPerTier[tier])),
+      offGrid: `Off the Grid finds earn ${offGridMultiplier}× Waypoints.`,
+    },
   };
 }

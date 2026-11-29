@@ -14,7 +14,6 @@ const { ink, ramps } = mapPalette;
 const CREDITS = attribution as CreditSection[];
 /** The same rules the server rolls tiers with (`src/server/progression.ts`). */
 const ODDS = oddsView(Progression.parse(progressionJson));
-const { waypoints } = ODDS;
 
 function open(url: string) {
   Linking.openURL(url).catch((error: unknown) => console.warn(`credits: could not open ${url}: ${String(error)}`));
@@ -109,19 +108,17 @@ export function CreditsScreen({ navigate }: Props) {
           ))}
         </View>
 
-        {waypoints && (
-          <View style={styles.section}>
-            <Text style={styles.heading} accessibilityRole="header">
-              Waypoints per tier
-            </Text>
-            <View style={styles.card}>
-              {ODDS.tiers.map((tier, t) => (
-                <Row key={tier} cells={[tier, waypoints.perTier[t]]} />
-              ))}
-            </View>
-            <Text style={styles.body}>{waypoints.offGrid}</Text>
+        <View style={styles.section}>
+          <Text style={styles.heading} accessibilityRole="header">
+            Waypoints per tier
+          </Text>
+          <View style={styles.card}>
+            {ODDS.tiers.map((tier, t) => (
+              <Row key={tier} cells={[tier, ODDS.waypoints.perTier[t]]} />
+            ))}
           </View>
-        )}
+          <Text style={styles.body}>{ODDS.waypoints.offGrid}</Text>
+        </View>
       </ScrollView>
     </View>
   );

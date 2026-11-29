@@ -25,7 +25,7 @@ describe("Credits (#64)", () => {
     expect(urls(credits)).toEqual(linked);
   });
 
-  it("shows the tier odds of each rarity band from Progression, and Waypoints per tier only when Progression has them", () => {
+  it("shows the tier odds of each rarity band, the Waypoints per tier and the Off the Grid multiplier from Progression", () => {
     const view = oddsView(progression);
     expect(view.tiers).toEqual(["common", "uncommon", "rare", "legendary"]);
     expect(view.bands).toEqual([
@@ -39,9 +39,6 @@ describe("Credits (#64)", () => {
     const down = view.rules.find((rule) => rule.includes("street furniture"));
     for (const kind of ["buildings", "signposts", "tree", "flower plant"]) expect(down).toContain(kind);
     expect(view.rules.some((rule) => rule.includes("Off the Grid"))).toBe(true);
-    expect(view.waypoints).toBeNull();
-
-    const economy = { ...progression, waypointsPerTier: { common: 5, uncommon: 10, rare: 25, legendary: 60 }, offGridMultiplier: 2 };
-    expect(oddsView(economy).waypoints).toEqual({ perTier: ["5", "10", "25", "60"], offGrid: "Off the Grid finds earn 2× Waypoints." });
+    expect(view.waypoints).toEqual({ perTier: ["5", "10", "25", "60"], offGrid: "Off the Grid finds earn 2× Waypoints." });
   });
 });
