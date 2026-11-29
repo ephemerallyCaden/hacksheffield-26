@@ -6,34 +6,123 @@ export const meta = {
   notes: "Sleepy, gentle and content: a stubby terracotta pot with a dotted, rolled rim and a drowsy smile on its front, four fat leaves flopping on top of mossy soil like a messy hairdo, two leaf arms draped over the rim, dozing with a slight sideways lean on rounded clay pot feet.",
 };
 
-const LEG_TOP = 0.07;
+const LEG_TOP = 0.056;
 const LEAN = -0.09;
-const POT = { bottom: LEG_TOP, middle: 0.17, top: 0.245, rBottom: 0.112, rMiddle: 0.124, rTop: 0.13 };
-const RIM = { low: 0.24, high: 0.292, radius: 0.15, lip: 0.012 };
-const FACE = { y: 0.163, spacing: 0.074, size: 0.032, droop: 0.7, roll: -0.06 };
-/** The hairdo: [yaw, tilt from upright, length, width, curl] per leaf, sprouting from the soil. */
+const SEGMENTS = 16;
+/** The pot's turned profile, [radius, height above its base], split where the colour or the texture changes. */
+const POT = {
+  body: [[0, 0], [0.1, 0], [0.109, 0.003], [0.113, 0.01], [0.1195, 0.07], [0.126, 0.13], [0.13, 0.166], [0.136, 0.17], [0.144, 0.173]],
+  band: [[0.144, 0.173], [0.15, 0.214]],
+  lip: [[0.15, 0.214], [0.1555, 0.219], [0.158, 0.226], [0.1555, 0.232], [0.149, 0.235], [0.141, 0.235], [0.1365, 0.231], [0.135, 0.226]],
+  soil: [[0.135, 0.226], [0.11, 0.2255], [0.08, 0.2265], [0.05, 0.229]],
+  crown: [[0.05, 0.229], [0.04, 0.234], [0.025, 0.239], [0, 0.241]],
+};
+/** The straight clay wall between the base's rounded edge and the collar, [radius, height] at each end. */
+const WALL = { low: [0.113, 0.01], high: [0.13, 0.166] };
+/**
+ * Half the angle of the wall's one wide front facet, a flat panel for the face; the other facets share the rest. The
+ * collar, rim and soil above the wall are evenly faceted, and the twist between the two sits under the collar.
+ */
+const FRONT = 0.471;
+const FACE = { h: 0.093, spacing: 0.074, size: 0.032, droop: 0.7, roll: -0.06 };
+/** A fat leaf's outline: [distance along the blade, half-width as a fraction of the widest], base to blunt tip. */
+const BLADE = [[0, 0.3], [0.12, 0.68], [0.26, 0.95], [0.38, 1], [0.52, 0.92], [0.66, 0.76], [0.79, 0.56], [0.9, 0.34], [1, 0]];
+/** The hairdo: [yaw, tilt from upright, length, width, curl] per leaf, growing out of the crown. */
 const LEAVES = [
-  [-0.55, 0.6, 0.215, 0.13, 0.55],
-  [1.05, 0.7, 0.205, 0.125, 0.65],
-  [2.65, 0.5, 0.22, 0.13, 0.45],
-  [-2.2, 0.3, 0.235, 0.125, 0.35],
+  [-0.55, 0.6, 0.23, 0.13, 0.55],
+  [1.05, 0.7, 0.22, 0.125, 0.65],
+  [2.65, 0.5, 0.235, 0.13, 0.45],
+  [-2.2, 0.3, 0.25, 0.125, 0.35],
 ];
+const SPROUT = { h: 0.218, out: 0.03 };
+/** A leaf arm, from the soil over the lip and down the outside, as [x, h] on the +X side; its width runs round the pot. */
+const ARM = {
+  path: [[0.098, 0.214], [0.118, 0.234], [0.14, 0.248], [0.16, 0.2445], [0.1725, 0.227], [0.17, 0.2], [0.166, 0.17], [0.161, 0.14]],
+  z: 0.01,
+  width: 0.075,
+  yaw: 0.3,
+  rows: [[0, 0.3], [0.1, 0.5], [0.2, 0.72], [0.3, 0.9], [0.4, 1], [0.5, 0.98], [0.6, 0.9], [0.7, 0.76], [0.8, 0.56], [0.9, 0.34], [1, 0]],
+};
+/** A rounded clay bun with a flat sole, [radius, height]. */
+const FOOT = [[0, 0], [0.044, 0], [0.056, 0.01], [0.06, 0.026], [0.056, 0.042], [0.046, 0.055], [0.032, 0.064], [0.016, 0.069], [0, 0.071]];
 const FEET = [
   { side: -1, forward: 0.012, yaw: -0.2 },
   { side: 1, forward: -0.006, yaw: 0.25 },
 ];
 
-export default function build({ THREE, kit, style }) {
+/**
+ * A fat leaf blade swept through `centres` (Vector3s on a plane whose normal is `normal`): a hexagonal section
+ * `width × rows` across, thinning towards the edges of the outline, with its flat front facet facing `normal × tangent`.
+ */
+function blade(THREE, centres, rows, width, normal) {
+  const sides = 6;
+  const depth = width * 0.1;
+  const last = centres.length - 1;
+  const rings = centres.map((centre, i) => {
+    const tangent = centres[Math.min(last, i + 1)].clone().sub(centres[Math.max(0, i - 1)]).normalize();
+    const front = new THREE.Vector3().crossVectors(normal, tangent).normalize();
+    const across = new THREE.Vector3().crossVectors(front, tangent);
+    const share = rows[i][1];
+    const half = (width / 2) * share;
+    const thick = share === 0 ? 0 : (depth * (0.55 + 0.45 * share)) / Math.sin(Math.PI / 3);
+    return Array.from({ length: sides }, (_, j) => {
+      const angle = Math.PI / 2 + Math.PI / sides + (2 * Math.PI * j) / sides;
+      return centre.clone().addScaledVector(across, half * Math.cos(angle)).addScaledVector(front, thick * Math.sin(angle));
+    });
+  });
+  const positions = [];
+  const triangle = (...corners) => corners.forEach((c) => positions.push(c.x, c.y, c.z));
+  for (let i = 0; i < last; i++) {
+    for (let j = 0; j < sides; j++) {
+      const k = (j + 1) % sides;
+      triangle(rings[i][j], rings[i][k], rings[i + 1][k]);
+      triangle(rings[i][j], rings[i + 1][k], rings[i + 1][j]);
+    }
+  }
+  for (let j = 1; j + 1 < sides; j++) triangle(rings[0][0], rings[0][j + 1], rings[0][j]);
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+}
+
+/**
+ * A turned surface like THREE.LatheGeometry, with each profile point's ring of columns at `anglesFor(point)` (radians
+ * from +Z towards +X, ascending, one full turn without repeating the first, the same count on every ring), so the
+ * facets need not be equal.
+ */
+function turned(THREE, profile, anglesFor) {
+  const rings = profile.map((point) => anglesFor(point));
+  const count = rings[0].length;
+  const columns = Array.from({ length: count + 1 }, (_, i) =>
+    profile.map(([r, h], j) => {
+      const angle = rings[j][i % count] + (i === count ? 2 * Math.PI : 0);
+      return new THREE.Vector3(r * Math.sin(angle), h, r * Math.cos(angle));
+    }),
+  );
+  const positions = [];
+  const triangle = (...corners) => corners.forEach((c) => positions.push(c.x, c.y, c.z));
+  for (let i = 0; i < count; i++) {
+    for (let j = 0; j + 1 < profile.length; j++) {
+      const [a, b, c, d] = [columns[i][j], columns[i + 1][j], columns[i + 1][j + 1], columns[i][j + 1]];
+      triangle(a, b, d);
+      triangle(c, d, b);
+    }
+  }
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+}
+
+/** The pot wall's radius at height `h`. */
+const wallRadius = (h) => WALL.low[0] + ((h - WALL.low[1]) / (WALL.high[1] - WALL.low[1])) * (WALL.high[0] - WALL.low[0]);
+
+export default function build({ THREE, kit }) {
   const root = new THREE.Group();
+  const lathe = (profile, colour, segments = SEGMENTS) =>
+    kit.mesh(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), segments, Math.PI / segments), colour);
 
   for (const { side, forward, yaw } of FEET) {
     const foot = new THREE.Group();
-    const toe = kit.sphere(0.056, "terracotta");
-    toe.scale.set(1.05, 0.56, 1.28);
-    toe.position.set(0, 0.056 * 0.56, 0.018);
-    const shaft = kit.cylinder(0.03, 0.036, 0.05, "terracotta");
-    shaft.position.y = 0.058;
-    foot.add(toe, shaft);
+    const bun = lathe(FOOT, "terracotta", 14);
+    bun.scale.z = 1.2;
+    bun.position.z = 0.012;
+    foot.add(bun);
     foot.position.set(side * 0.07, 0, forward);
     foot.rotation.y = yaw;
     root.add(foot);
@@ -43,41 +132,40 @@ export default function build({ THREE, kit, style }) {
   lean.position.y = LEG_TOP;
   lean.rotation.z = LEAN;
   root.add(lean);
-  const at = (object, x, y, z = 0) => {
-    object.position.set(x, y - LEG_TOP, z);
-    return object;
-  };
 
+  const panel = Array.from({ length: SEGMENTS }, (_, i) => FRONT + (i * (2 * Math.PI - 2 * FRONT)) / (SEGMENTS - 1));
+  const even = Array.from({ length: SEGMENTS }, (_, i) => ((i + 0.5) * 2 * Math.PI) / SEGMENTS);
+  const part = (profile, colour) => kit.mesh(turned(THREE, profile, ([, h]) => (h <= WALL.high[1] ? panel : even)), colour);
+  const band = part(POT.band, "terracotta");
   const pot = new THREE.Group();
-  pot.add(at(kit.cylinder(POT.rMiddle, POT.rBottom, POT.middle - POT.bottom, "terracotta"), 0, (POT.bottom + POT.middle) / 2));
-  pot.add(at(kit.cylinder(POT.rTop, POT.rMiddle, POT.top - POT.middle, "terracotta"), 0, (POT.middle + POT.top) / 2));
-  const band = kit.cylinder(RIM.radius, RIM.radius - 0.006, RIM.high - RIM.low, "terracotta");
-  lean.add(kit.jitter(at(band, 0, (RIM.low + RIM.high) / 2)));
-  const lip = kit.torus(RIM.radius - 0.004, RIM.lip, "terracotta", { segments: 16, sides: 6 });
-  lip.rotation.x = Math.PI / 2;
-  pot.add(at(lip, 0, RIM.high));
-  lean.add(at(kit.cylinder(RIM.radius - 0.016, RIM.radius - 0.016, 0.014, "green-shade"), 0, RIM.high - 0.002));
-  lean.add(kit.jitter(pot));
+  pot.add(part(POT.body, "terracotta"), band, part(POT.lip, "terracotta"), part(POT.soil, "green-shade"), part(POT.crown, "green"));
+  lean.add(kit.jitter(pot, 0.0015));
 
   const plant = new THREE.Group();
   LEAVES.forEach(([yaw, tilt, length, width, curl], i) => {
+    const centres = BLADE.map(([t]) => {
+      const angle = curl * t;
+      return new THREE.Vector3(0, (length / curl) * Math.sin(angle), (length / curl) * (1 - Math.cos(angle)));
+    });
     const pivot = new THREE.Group();
     pivot.rotation.set(tilt, yaw, 0, "YXZ");
-    pivot.add(kit.leaf(length, width, "green", { curl }));
-    plant.add(at(pivot, Math.sin(yaw) * 0.03, RIM.high + 0.004, Math.cos(yaw) * 0.03 - (i === 3 ? 0.01 : 0)));
+    pivot.add(kit.mesh(blade(THREE, centres, BLADE, width, new THREE.Vector3(1, 0, 0)), "green"));
+    pivot.position.set(Math.sin(yaw) * SPROUT.out, SPROUT.h, Math.cos(yaw) * SPROUT.out - (i === 3 ? 0.01 : 0));
+    plant.add(pivot);
   });
   for (const side of [-1, 1]) {
-    const arm = kit.leaf(0.12, 0.072, "green", { curl: 0.45 });
-    arm.rotation.z = side * (Math.PI + 0.38);
-    plant.add(at(arm, side * (RIM.radius - 0.012), RIM.high - 0.004, 0.01));
+    const curve = new THREE.CatmullRomCurve3(ARM.path.map(([x, h]) => new THREE.Vector3(side * x, h, ARM.z)));
+    const centres = ARM.rows.map(([t]) => curve.getPointAt(t));
+    const arm = kit.mesh(blade(THREE, centres, ARM.rows, ARM.width, new THREE.Vector3(0, 0, side)), "green");
+    arm.rotation.y = -side * ARM.yaw;
+    plant.add(arm);
   }
   lean.add(plant);
 
-  const slope = Math.atan((POT.rMiddle - POT.rBottom) / (POT.middle - POT.bottom));
-  const radius = POT.rBottom + ((FACE.y - POT.bottom) / (POT.middle - POT.bottom)) * (POT.rMiddle - POT.rBottom);
+  const slope = Math.atan(Math.cos(FRONT) * ((WALL.high[0] - WALL.low[0]) / (WALL.high[1] - WALL.low[1])));
   const face = kit.face({
-    y: FACE.y - LEG_TOP,
-    z: radius * Math.cos(Math.PI / style.segments.radial) + 0.002,
+    y: FACE.h,
+    z: wallRadius(FACE.h) * Math.cos(FRONT) + 0.002,
     tilt: -slope,
     spacing: FACE.spacing,
     size: FACE.size,
