@@ -1,6 +1,6 @@
 # Off the Grid
 
-**A pixel-art AR game for the paths less trodden.** Walk somewhere you've never been and the place wakes up: hold your phone up and "!" marks float over real objects that have a **Local** living in them. Press **Interact** and the object develops into a creature that pops out with loot, stamped with the real place you met it. The rarest Locals hide where the internet barely documents a place.
+**A pixel-art AR game for the paths less trodden.** Walk somewhere you've never been and the place wakes up: hold your phone up and "!" marks float over real objects that have a **Local** living in them. Press **Interact** and the object develops into a creature that pops out, stamped with the real place you met it. The rarest Locals hide where the internet barely documents a place.
 
 Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the game takes three ways:
 
@@ -11,17 +11,17 @@ Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the
 ## How it plays
 - **Explore.** The map is a hand-drawn hex board of the real streets (H3 resolution 9, about 200 m a side). A hex you enter for the first time says "Something stirs here".
 - **Spot.** In AR mode, an on-device detector puts a "!" over each object it recognises. It works with no signal.
-- **Interact.** The app grabs the AR view in place (never the camera app). The server identifies the object as a **species** (a traffic cone becomes a Conekin) or as one of **22 families** (any tree is an Oakley, any old mill a Chimley).
+- **Interact.** The app grabs the AR view in place (never the camera app). The Local comes from what the phone's detector saw: a **species** (a traffic cone becomes a Conekin) or one of **22 families** (any tree is an Oakley, any old mill a Chimley). No cloud AI is involved, so a find works with no signal.
 - **Collect.** Each new Local pays Waypoints (double if you were offline) and drops a family badge for your first of each family and a place badge for your first Local in a named place. Its tier (common, uncommon, rare, legendary) is rolled from how undocumented the hex is, plus one tier if you were offline.
-- **Hear about the place.** The Local says one true thing about where it was found, written by the AI from sourced facts only. In a place nobody has written about, it says so: *"Nobody has written about this place yet."*
+- **Hear about the place.** The Local says one true thing about where it was found: a sourced fact from Wikipedia, quoted as written. In a place nobody has written about, it says so: *"Nobody has written about this place yet."*
 - **Level up.** XP, levels and an explorer title from your two strongest roles (Architect, Artist, Naturalist, Engineer, Wanderer).
 
 ## How it works
 | Part | What it does |
 |---|---|
 | **Android app** (`mobile/`) | Expo SDK 58 and ViroReact (ARCore). A YOLOE-26 detector exported to ONNX runs on the phone and puts the "!" markers on the demo objects. The hex map is drawn with Skia. Revealed hexes stay on the phone. |
-| **Server** (Next.js 16 route handlers, `src/`) | `POST /api/finds` takes the snapshot, identifies it, rolls the tier and loot and returns the Local. `GET /api/me` returns the collection and XP, and `GET /api/map` returns hidden-gem and dead-zone hints. Postgres stores players, finds and loot. |
-| **AI** | **Google Gemini** (`gemini-3.5-flash-lite`, structured JSON output) identifies the object against our catalogue and writes the Local's line about the place from the facts we give it. On a rate limit it falls back to Groq. A failure never guesses: the snapshot stays "still developing". |
+| **Server** (Next.js 16 route handlers, `src/`) | `POST /api/finds` takes the snapshot, resolves the Local the detector's "!" names, rolls its tier and rewards, and returns it. `GET /api/me` returns the collection and XP, and `GET /api/map` returns hidden-gem and dead-zone hints. Postgres stores players, finds and loot. |
+| **No cloud AI** | The object is identified on the phone, so a find works with no signal and no player's snapshot is sent to a third party. We started with a cloud model for this and cut it to keep the demo offline-proof and private. |
 | **Open data** (`pipeline/`) | Each demo hex is scored by how documented it is: Geograph photos (through their Wikimedia Commons copies), geotagged Wikipedia articles and named OpenStreetMap features. Terrain comes from ESA WorldCover, Copernicus DEM and Overture Maps. Place facts come from Wikipedia. Sources and licences are in [`ATTRIBUTION.md`](ATTRIBUTION.md). |
 | **Creatures** (`tools/creatures/`) | Low-poly Local models with outlines, rigs and animation clips, built in code and checked in a gallery. |
 
@@ -30,7 +30,7 @@ Built in 24 hours at HackSheffield11 for the theme **"Off the Grid"**, which the
 ## Run it
 You need Node 22.13 or later.
 
-**Server, with recorded AI answers (no AI keys, no network needed):** copy `.env.example` to `.env` and set `APP_SHARED_SECRET` (make one with `openssl rand -hex 32`); every write, including a find, is refused without it.
+**Server, with fixtures (no network needed):** copy `.env.example` to `.env` and set `APP_SHARED_SECRET` (make one with `openssl rand -hex 32`); every write, including a find, is refused without it.
 ```sh
 npm install
 DEMO_MODE=fixtures npm run dev        # http://127.0.0.1:3000, in-memory database
@@ -38,7 +38,7 @@ curl http://127.0.0.1:3000/api/ping
 ```
 With `DEMO_MODE=fixtures` and no `DATABASE_URL`, the server uses an in-memory database and recorded fixtures, so the cone and the plant work offline. The app must be built with the same value as `EXPO_PUBLIC_APP_SECRET` in `mobile/.env`; it's baked into the APK, so rebuild after a change ([`docs/demo.md`](docs/demo.md)).
 
-**Server with real AI and Postgres:** copy `.env.example` to `.env`, then fill in `DATABASE_URL`, `APP_SHARED_SECRET`, `GEMINI_API_KEY` and `GROQ_API_KEY`. Then run `npm run db:migrate` and `npm run dev`. The full walkthrough is [`docs/demo.md`](docs/demo.md), and deploying is [`docs/deploy.md`](docs/deploy.md).
+**Server with Postgres:** copy `.env.example` to `.env`, then fill in `DATABASE_URL` and `APP_SHARED_SECRET`. Then run `npm run db:migrate` and `npm run dev`. The full walkthrough is [`docs/demo.md`](docs/demo.md), and deploying is [`docs/deploy.md`](docs/deploy.md).
 
 **Android app:** see [`mobile/README.md`](mobile/README.md). It needs Java 17 and the Android SDK, and covers both the development client over USB and a release APK.
 
@@ -76,7 +76,7 @@ Every agent session behind this project was recorded with [Entire](https://githu
 | Caden ([@ephemerallyCaden](https://github.com/ephemerallyCaden)) | Ticket lead, front end, design and art: the creatures, the map tiles and the app screens |
 | Aweseome245 ([@Aweseome245](https://github.com/Aweseome245)) | AR and Android |
 | Haris ([@Haris-Sul](https://github.com/Haris-Sul)) | Server, database, deploy and the demo |
-| Rand ([@randodeh](https://github.com/randodeh)) | AI and data: identify, rarity, terrain, place lore, XP |
+| Rand ([@randodeh](https://github.com/randodeh)) | Data: rarity, terrain, place facts, the catalogue and XP |
 
 ## Licence
 [MIT](LICENSE). Map and open-data credits are in [`ATTRIBUTION.md`](ATTRIBUTION.md).
