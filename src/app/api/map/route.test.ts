@@ -64,7 +64,10 @@ describe("GET /api/map", () => {
     const layers = MapLayers.parse(JSON.parse(body));
     const hints = new Set(layers.hints);
     for (const gem of GEMS) {
-      expect(layers.hints.filter((hint) => gridDistance(hint, gem) <= 1)).toEqual([]);
+      const holeAtGem = gridDisk(gem, 1)
+        .filter((cell) => cell !== gem)
+        .filter((centre) => gridDisk(centre, 1).every((cell) => cell === gem || hints.has(cell)));
+      expect(holeAtGem, `a hint disk with a hole at ${gem}`).toEqual([]);
       const near = layers.hints.filter((hint) => gridDistance(hint, gem) <= 4);
       expect(near.length).toBeGreaterThan(0);
       for (const k of [1, 2, 3, 4]) {

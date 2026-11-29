@@ -45,13 +45,22 @@ function seededHash(text: string): number {
 }
 
 /**
- * An offset disk around a cell 2 rings from the gem, so the gem is never in it. It depends only on the gem,
- * never on the bbox it is read through.
+ * An offset disk around a cell 2 rings from the gem, so the gem is never in it, and holding no other gem either
+ * (a gem removed from a disk would leave a hole pointing at it). It depends only on the gem and the hexes around
+ * it, never on the bbox it is read through. Empty if every candidate disk holds a gem.
  */
-function hintDisk(gem: string): string[] {
+async function hintDisk(gem: string, options: HexInfoOptions): Promise<string[]> {
+  const around = await Promise.all(
+    gridDisk(gem, 2 * HINT_RADIUS + HINT_OFFSET).map((cell) => getHexInfo(cell, options)),
+  );
+  const gems = new Set(around.filter((hex) => hex.gem).map((hex) => hex.h3));
   const candidates = gridRing(gem, HINT_OFFSET).sort();
-  const centre = candidates[seededHash(gem) % candidates.length];
-  return gridDisk(centre, HINT_RADIUS);
+  const start = seededHash(gem) % candidates.length;
+  for (let i = 0; i < candidates.length; i++) {
+    const disk = gridDisk(candidates[(start + i) % candidates.length], HINT_RADIUS);
+    if (!disk.some((cell) => gems.has(cell))) return disk;
+  }
+  return [];
 }
 
 /**
@@ -76,10 +85,9 @@ export async function handleGetMap(request: Request, options: HexInfoOptions = {
   const nearby = await Promise.all([...reach].map((cell) => getHexInfo(cell, options)));
   const gems = new Set(nearby.filter((hex) => hex.gem).map((hex) => hex.h3));
   const hints = new Set<string>();
-  for (const gem of [...gems].sort()) {
-    for (const cell of hintDisk(gem)) {
-      if (!gems.has(cell) && inside(cell, bbox)) hints.add(cell);
-    }
+  const disks = await Promise.all([...gems].sort().map((gem) => hintDisk(gem, options)));
+  for (const cell of disks.flat()) {
+    if (inside(cell, bbox)) hints.add(cell);
   }
   const deadZones = hexes
     .filter((hex) => hex.deadZoneHint && !gems.has(hex.h3))
