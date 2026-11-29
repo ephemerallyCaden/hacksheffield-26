@@ -1,7 +1,8 @@
 import { keyMs, POPOUT_KEYS } from "../find/popout";
+import type { Sound } from "./sounds";
 
-/** A sound in `mobile/assets/sfx/`: ElevenLabs recordings (#479), replacing #288's synthesized drafts (`tools/sfx`). */
-export type Sfx = "tick.wav" | "click.wav" | "thump.wav" | "squeak.wav" | "bump.wav" | "plink.wav" | "collect.wav";
+/** A sound in `mobile/assets/sfx/`: ElevenLabs recordings (#479, #497), replacing #288's synthesized drafts (`tools/sfx`). */
+export type Sfx = Sound;
 
 /** One hit of feel: an Android vibration waveform (ms: wait, buzz, wait, buzz…) and a sound. */
 export type Hit = { haptic: readonly number[]; sound: Sfx };

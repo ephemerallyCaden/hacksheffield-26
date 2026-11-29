@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { feel } from "../feel/device";
 import { Tag } from "./Chip";
 import { clamp01, type Hud as HudModel } from "./hud";
 import { useInsets } from "./insets";
@@ -27,6 +28,7 @@ export function Hud({ hud, onPress, onLayout }: Props) {
   const { top } = useInsets();
   return (
     <Pressable
+      onPressIn={() => feel.press("key")}
       onPress={onPress}
       onLayout={onLayout}
       disabled={!onPress}

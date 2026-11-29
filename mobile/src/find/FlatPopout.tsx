@@ -3,6 +3,7 @@ import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } f
 import type { Tier } from "../../../contracts/tier";
 import mapPalette from "../../../design/map/map-style.json";
 import { HALO_TEXTURE } from "../ar/halo";
+import type { Sfx } from "../feel/beats";
 import { feel } from "../feel/device";
 import { cuePopout } from "../feel/feel";
 import { flatHalo } from "../ui/tier";
@@ -15,6 +16,8 @@ type Props = {
   tier: Tier | undefined;
   /** Where the object is on screen, in dp: the Local stands on this point. */
   at: { x: number; y: number };
+  /** The Local's voice as it lands (#497), or `null` for none. */
+  voice?: Sfx | null;
   onSettled: () => void;
 };
 
@@ -32,7 +35,7 @@ const EASINGS: Record<PopoutKey["easing"], (t: number) => number> = {
  * pop-out (motion.md §3) at the object's screen position, then bobs. `lift` is in Local heights, so it scales with SIZE.
  * Its tier's halo stands flat behind it and pops, squashes and bobs with it, as in AR (#413).
  */
-export function FlatPopout({ sprite, tier, at, onSettled }: Props) {
+export function FlatPopout({ sprite, tier, at, voice, onSettled }: Props) {
   const first = POPOUT_KEYS[0];
   const [scaleX] = useState(() => new Animated.Value(first.scaleXZ));
   const [scaleY] = useState(() => new Animated.Value(first.scaleY));
@@ -52,7 +55,7 @@ export function FlatPopout({ sprite, tier, at, onSettled }: Props) {
       ]),
     );
     console.log("AR-FIND flat popout");
-    const cancelBeats = cuePopout(feel);
+    const cancelBeats = cuePopout(feel, undefined, voice);
     Animated.sequence(steps).start(({ finished }) => {
       if (!finished) return;
       onSettled();
@@ -64,7 +67,7 @@ export function FlatPopout({ sprite, tier, at, onSettled }: Props) {
       scaleY.stopAnimation();
       lift.stopAnimation();
     };
-  }, [lift, onSettled, scaleX, scaleY]);
+  }, [lift, onSettled, scaleX, scaleY, voice]);
 
   const transform = [{ translateY: lift }, { scaleX }, { scaleY }];
   const halo = flatHalo(tier, SIZE);

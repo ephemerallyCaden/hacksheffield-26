@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer, useState, type ReactNode } from "react";
 import Storage from "expo-sqlite/kv-store";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { feel } from "../feel/device";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
 import { collectionCards, developNow, type DevelopNowNotice, type SavedPrint } from "../collection/cards";
@@ -313,6 +314,7 @@ function Badges({ badges, onBadge }: { badges: BadgeCard[]; onBadge: (badge: Bad
         return (
           <Pressable
             key={badge.id}
+            onPressIn={() => feel.press("key")}
             onPress={() => onBadge(badge)}
             accessibilityRole="button"
             accessibilityLabel={`${badge.name}, ${held ? "earned" : "not earned yet"}`}
