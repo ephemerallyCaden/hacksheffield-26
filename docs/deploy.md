@@ -45,7 +45,7 @@ curl -s -H "X-Device-Id: 00000000-0000-4000-8000-000000000000" https://<your-dom
 Both answer over HTTPS. A write without `X-App-Secret` must return 401.
 
 ## Point the release APK at it
-Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<your-domain>.tech` and the same `APP_SHARED_SECRET`. The phase-2 demo then runs on mobile data with Wi-Fi off.
+Build the release APK (#61) with `EXPO_PUBLIC_SERVER_URL=https://<your-domain>.tech` and `EXPO_PUBLIC_APP_SECRET` set to the same value as the VM's `APP_SHARED_SECRET` (both in `mobile/.env`, see `mobile/.env.example`). The phase-2 demo then runs on mobile data with Wi-Fi off.
 
 ## If something is off
 - `sudo journalctl -u off-the-grid -n 50`: the server's log. "Refusing to start: DEMO_MODE …" means `DEMO_MODE` is in the `.env`; remove it.

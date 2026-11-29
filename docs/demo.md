@@ -17,7 +17,7 @@ Brings up the server the demo phone talks to, with a real Postgres, from a fresh
 | Key | Needed for | Whose |
 |---|---|---|
 | `DATABASE_URL` | the real database | demo laptop only |
-| `APP_SHARED_SECRET` | every write; without it every find returns 401. Generate one: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | the same value goes into the app build (`mobile/README.md`); never in chat |
+| `APP_SHARED_SECRET` | every write; without it every find returns 401. Generate one: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | the same value goes in `mobile/.env` as `EXPO_PUBLIC_APP_SECRET` (see `mobile/.env.example`); never in chat |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | real AI identify (cloud, free tiers) | the account owner puts them in this `.env` themselves |
 | `SNAPSHOT_DIR` | where snapshots are stored (optional; default `data/snapshots/`) | |
 | `DEMO_MODE` | `fixtures` answers AI from recordings (see below) | |
