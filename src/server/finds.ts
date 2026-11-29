@@ -338,7 +338,7 @@ export async function handlePostFind(req: Request, deps: FindDeps): Promise<Resp
           returning player_id, waypoints
        )
        update players set waypoints = players.waypoints + paid.waypoints from paid where players.id = paid.player_id`,
-      [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, JSON.stringify(result), findId],
+      [result.status === "local" ? result.local?.localId : null, tier, xpGained, waypoints, result, findId],
     );
   });
   return Response.json(result);

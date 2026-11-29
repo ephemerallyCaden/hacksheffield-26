@@ -1,8 +1,11 @@
 /** One accelerometer reading in g, as expo-sensors' `Accelerometer` reports it (about 1 g at rest, from gravity). */
 export type Reading = { x: number; y: number; z: number };
 
-/** The develop's state: how far shaking has brought the print (0 to 1), the last counted shake and the server's answer, in ms. */
-export type Develop = { shaken: number; lastShakeAt?: number; answeredAt?: number };
+/**
+ * The develop's state: how far shaking has brought the print (0 to 1), the last counted shake and the server's answer,
+ * in ms, and how long the print holds once full before it finishes (#290).
+ */
+export type Develop = { shaken: number; lastShakeAt?: number; answeredAt?: number; holdMs?: number };
 
 export const DEVELOP_START: Develop = { shaken: 0 };
 
@@ -31,9 +34,12 @@ export function sense(d: Develop, { x, y, z }: Reading, now: number): Develop {
   return { ...d, shaken: Math.min(1, d.shaken + step), lastShakeAt: now };
 }
 
-/** The server answered at `now` with a Local: from here a few shakes finish the print, or it fills by itself. */
-export function answer(d: Develop, now: number): Develop {
-  return d.answeredAt === undefined ? { ...d, answeredAt: now } : d;
+/**
+ * The server answered at `now` with a Local: from here a few shakes finish the print, or it fills by itself. Once full,
+ * it holds `holdMs` longer before it finishes (a legendary's tier hint, #290).
+ */
+export function answer(d: Develop, now: number, holdMs = 0): Develop {
+  return d.answeredAt === undefined ? { ...d, answeredAt: now, holdMs } : d;
 }
 
 /**
@@ -46,7 +52,13 @@ export function progress(d: Develop, now: number): number {
   return 1 - (1 - d.shaken) * (1 - filled);
 }
 
-/** The print finishes once the server has answered and its progress is full. */
+/**
+ * The print finishes once the server has answered and its progress has been full for its hold. It was full from the
+ * shake that filled it (never before the answer) or from when it filled itself, whichever came first.
+ */
 export function isDeveloped(d: Develop, now: number): boolean {
-  return d.answeredAt !== undefined && progress(d, now) >= 1;
+  if (d.answeredAt === undefined) return false;
+  const filled = d.answeredAt + SELF_DEVELOP_MS;
+  const fullAt = d.shaken >= 1 ? Math.min(filled, Math.max(d.answeredAt, d.lastShakeAt ?? d.answeredAt)) : filled;
+  return now >= fullAt + (d.holdMs ?? 0);
 }
