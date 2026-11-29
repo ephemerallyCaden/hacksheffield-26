@@ -185,5 +185,8 @@ export function rigParts(root) {
   return found;
 }
 
-/** Whether a creature with these rig parts (from rigParts) is rigged: it has one besides the face every creature has. */
-export const isRigged = (parts) => parts.some((node) => node.name !== "face");
+/** The parts every creature has from kit.face: the face and the eyes inside it. */
+export const FACE_PARTS = new Set(["face", "eyes"]);
+
+/** Whether a creature with these rig parts (from rigParts) is rigged: it has one besides the face and its eyes. */
+export const isRigged = (parts) => parts.some((node) => !FACE_PARTS.has(node.name));

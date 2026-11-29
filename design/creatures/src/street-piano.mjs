@@ -236,7 +236,7 @@ function dips(times, steps) {
   for (const t of times) keys.push({ at: t, ...turn(0), ease: "in" }, { at: t + 2 / steps, ...turn(DIP) }, { at: t + 3 / steps, ...turn(DIP), ease: "out" }, { at: t + 6 / steps, ...turn(0) });
   return keys.filter((key, i) => i === 0 || key.at > 0);
 }
-/** The face squeezed shut for 2 frames from clip time `at`. */
+/** The eyes squeezed shut for 2 frames from clip time `at`, the mouth left still. */
 const blink = (at, steps) => [0, 1, 2, 3].map((f) => ({ at: at + f / steps, scale: [1, f === 1 || f === 2 ? 0.1 : 1, 1], ease: "linear" }));
 /** Lid keys, `at` clip times, tipping it by `angles` (negative lifts it). */
 const flaps = (times, angles) => times.map((at, i) => ({ at, ...turn(angles[i]) }));
@@ -263,7 +263,7 @@ export const clips = {
       ].sort((a, b) => a.at - b.at),
       "extra-lid": { offset: 3 / IDLE, keys: flaps([0, 0.1, 0.22, 0.35, 0.47, 0.6, 0.72, 0.85, 0.97], [0, -0.07, 0, -0.05, 0, -0.07, 0, -0.05, 0]) },
       ...keyTracks([[0.05, 0.55], [0.15, 0.68], [0.3, 0.8], [0.42]], IDLE),
-      face: blink(0.4, IDLE),
+      eyes: blink(0.4, IDLE),
     },
   },
   popout: {
@@ -289,7 +289,7 @@ export const clips = {
       },
       "extra-lid": { offset: 3 / (POPOUT - 1), keys: flaps([0, 0.25, 0.42, 0.6, 0.7, 0.8, 0.9], [0, 0, -0.45, -0.15, 0.06, -0.06, 0]) },
       ...keyTracks([[0.68], [0.72], [0.76], [0.8]], POPOUT - 1),
-      face: blink(0.86, POPOUT - 1),
+      eyes: blink(0.86, POPOUT - 1),
     },
   },
   happy: {
@@ -316,7 +316,7 @@ export const clips = {
       },
       "extra-lid": { offset: 2 / (HAPPY - 1), keys: flaps([0, 0.25, 0.38, 0.6, 0.72, 0.82, 0.9], [0, -0.4, 0.05, -0.35, 0.04, -0.03, 0]) },
       ...keyTracks([[0.12, 0.65], [0.17, 0.6], [0.22, 0.55], [0.27, 0.5]], HAPPY - 1),
-      face: [{ at: 0, scale: [1, 1, 1] }, { at: 0.2, scale: [1, 0.55, 1] }, { at: 0.4, scale: [1, 1, 1] }, { at: 0.55, scale: [1, 0.55, 1] }, { at: 0.75, scale: [1, 1, 1] }],
+      eyes: [{ at: 0, scale: [1, 1, 1] }, { at: 0.2, scale: [1, 0.55, 1] }, { at: 0.4, scale: [1, 1, 1] }, { at: 0.55, scale: [1, 0.55, 1] }, { at: 0.75, scale: [1, 1, 1] }],
     },
   },
   react: {
@@ -326,7 +326,7 @@ export const clips = {
       body: [{ at: 0, squash: 1 }, { at: 0.2, squash: 0.82 }, { at: 0.45, squash: 1.15 }, { at: 0.7, squash: 0.95 }, { at: 1, squash: 1 }],
       "extra-lid": { offset: 1 / (REACT - 1), keys: flaps([0, 0.4, 0.7, 0.9], [0, -0.3, 0.04, 0]) },
       "extra-key-3": dips([0.2], REACT - 1),
-      face: blink(0.45, REACT - 1),
+      eyes: blink(0.45, REACT - 1),
     },
   },
 };

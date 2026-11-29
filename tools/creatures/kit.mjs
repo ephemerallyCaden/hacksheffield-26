@@ -213,7 +213,8 @@ export function createKit(style, seed) {
   /**
    * Eyes and a mouth centred on (x, y, z), facing +Z, in the style's face type ("dots": round eyes, "pixel":
    * square ones). `tilt` leans the face back by that many radians, to sit flat on a sloped surface such as a cone.
-   * Returns a Group named "face": the pipeline keeps it as its own node and checks that it points at +Z.
+   * Returns a Group named "face": the pipeline keeps it as its own node and checks that it points at +Z. The eyes are
+   * in a child Group named "eyes", at the face's origin on the eye line, so a blink scales them and not the mouth.
    */
   function face({
     x = 0,
@@ -231,16 +232,19 @@ export function createKit(style, seed) {
     group.position.set(x, y, z);
     group.rotation.x = -tilt;
     const pixel = style.face.type === "pixel";
-    const add = (part, px, py) => {
+    const eyes = new THREE.Group();
+    eyes.name = "eyes";
+    group.add(eyes);
+    const add = (part, px, py, parent = group) => {
       part.position.set(px, py, 0);
-      group.add(part);
+      parent.add(part);
     };
     for (const side of [-1, 1]) {
       const eye = pixel
         ? mesh(new THREE.BoxGeometry(size, size, size * 0.5), colour)
         : mesh(new THREE.IcosahedronGeometry(size / 2, 0), colour);
       if (!pixel) eye.scale.z = 0.5;
-      add(eye, (side * spacing) / 2, 0);
+      add(eye, (side * spacing) / 2, 0, eyes);
     }
     const bit = (w, h, px, py) => add(mesh(new THREE.BoxGeometry(w, h, size * 0.4), colour), px, py);
     const mouthY = -spacing * 0.55;

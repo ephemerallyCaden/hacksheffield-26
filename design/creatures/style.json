@@ -48,7 +48,10 @@
     "ink": "#2a1f3d",
     "navy": "#2c4f9e",
     "navy-light": "#5a86d6",
-    "navy-shade": "#2a2f72"
+    "navy-shade": "#2a2f72",
+    "aqua": "#66d9ef",
+    "aqua-light": "#c8fbef",
+    "aqua-shade": "#5a92e8"
   },
   "material": {
     "roughness": 1,

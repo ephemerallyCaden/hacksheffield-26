@@ -6,9 +6,9 @@ import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
-import { streetMask } from "../../mobile/src/map/fog.ts";
+import { hexPaths, mainWays, streetCrossings, streetMask } from "../../mobile/src/map/fog.ts";
 import { grassField } from "../../mobile/src/map/grass.ts";
-import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
+import { houseCounts, pathPlan, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
 import { screenAxes } from "../creatures/sprites.mjs";
@@ -221,17 +221,20 @@ function drawPreview(board, { json, sheet }, view) {
 // Lays a board out for its tiles and neighbours only, before the atlas (and so its frame) exists.
 const LATTICE = { frame: [0, 0], anchor: [0, 0], board: { column: 1, row: 1, rise: 0 } };
 
+// Land tiles that lay their plan's paths (tile.paths), and how far above their ground they lay them (metres).
+const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, moor: 0.018 };
+
 /**
- * A piece of its own for each town hex, and for each other hex on the walk: its layout (plan.ts) from its kind, its
- * rank in building cover, the streets it shares with the town round it and the walk, and its green space. Returns the
- * pieces and every hex's street sides.
+ * A piece of its own for each town hex, and for each other land hex a real street runs through or the walk crosses:
+ * its layout (plan.ts) from its kind, its rank in building cover, its green space and its real streets (#332: the named
+ * ways and the long footpaths, `paths`, a map of each hex's in its own metres). A walk hex with none takes a path of
+ * its own. Returns the pieces.
  */
-function boardPieces(lattice, cover, route, town, radius, seed) {
+function boardPieces(lattice, cover, route, town, radius, seed, paths) {
   const hexes = lattice.hexes.filter((hex) => hex.terrain === "town");
   const townCells = new Set(hexes.map((hex) => hex.h3));
   const covers = new Map(cover.map((hex) => [hex.h3, hex]));
   const counts = houseCounts(hexes.map((hex) => covers.get(hex.h3).buildings));
-  const streets = streetSides(lattice.hexes, new Map(cover.map((hex) => [hex.h3, hex.streets])), seed, route);
   const planned = hexes.map((hex, n) => {
     const plan = townPlan(
       {
@@ -239,19 +242,20 @@ function boardPieces(lattice, cover, route, town, radius, seed) {
         kind: town.kinds?.[hex.variant],
         church: hex.variant === town.landmarks?.church,
         houses: counts[n],
-        streets: streets.get(hex.h3) ?? [],
+        streets: [],
         green: covers.get(hex.h3).green,
         town: Object.entries(hex.neighbours).filter(([, h3]) => townCells.has(h3)).map(([side]) => side),
+        paths: paths.get(hex.h3) ?? [],
       },
       radius,
       seed,
     );
-    return { h3: hex.h3, tile: "town", plan, streets: streets.get(hex.h3) ?? [] };
+    return { h3: hex.h3, tile: "town", plan, streets: [] };
   });
-  const walked = lattice.hexes
-    .filter((hex) => route.includes(hex.h3) && !townCells.has(hex.h3))
-    .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: pathPlan(hex.h3, streets.get(hex.h3) ?? [], radius, seed), streets: streets.get(hex.h3) ?? [] }));
-  return { pieces: [...planned, ...walked], streets };
+  const land = lattice.hexes
+    .filter((hex) => !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
+    .map((hex) => ({ h3: hex.h3, tile: hex.terrain, plan: paths.has(hex.h3) ? { paths: paths.get(hex.h3) } : pathPlan(hex.h3, [], radius, seed), streets: [] }));
+  return [...planned, ...land];
 }
 
 /**
@@ -272,7 +276,15 @@ export async function demoPack({ style, tiles }, root) {
   const { seed, render } = style.map;
   const options = { name: DEMO.name, tiles: info, terrace: DEMO.terrace, landmarks: DEMO.landmarks, seed, cover };
   const radius = render.hexWidth / 2 / render.pixelsPerMetre;
-  const { pieces, streets } = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed);
+  // The real streets, laid into each hex on a board with the atlas's pitches (they don't depend on the pieces).
+  const ways = JSON.parse(readFileSync(path.join(root, DEMO.streets), "utf8")).ways;
+  const { up } = screenAxes(render.elevation);
+  const ppm = render.pixelsPerMetre;
+  const pitches = { frame: [0, 0], anchor: [0, 0], board: { column: 1.5 * radius * ppm, row: Math.sqrt(3) * radius * ppm * -up.z, rise: render.step * up.y * ppm } };
+  const shape = { radius: render.hexWidth / 2, squash: -up.z };
+  const shown = mainWays(ways);
+  const draft = { board: layoutBoard(pack, pitches, options), shape, pixelsPerMetre: ppm };
+  const pieces = boardPieces(layoutBoard(pack, LATTICE, options), cover, route, info.town, radius, seed, hexPaths(draft, shown));
   const props = await loadTiles(path.join(root, PROPS), seed);
   const sprites = [];
   for (const prop of props) {
@@ -286,8 +298,8 @@ export async function demoPack({ style, tiles }, root) {
   drawGrid(rendered, style.map, pieces, variants);
   const next = { ...variants };
   const own = Object.fromEntries(pieces.map(({ h3, tile }) => [h3, next[tile]++]));
-  const sides = new Map([...streets].map(([h3, list]) => [h3, list.map(({ side }) => side)]));
-  const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: sides });
+  // Terrace steps wherever a shown street crosses a hex's side.
+  const board = layoutBoard(pack, rendered.json, { ...options, pieces: own, streets: streetCrossings(draft, shown) });
   board.grass = grassField(board, {
     radius,
     pixelsPerMetre: render.pixelsPerMetre,
@@ -299,8 +311,9 @@ export async function demoPack({ style, tiles }, root) {
   });
   const used = new Set(board.hexes.flatMap((hex) => [`${hex.terrain}:${hex.variant}`, ...hex.edges.map((edge) => edge.style)]));
   const packed = packAtlas(rendered, renderOverlays(rendered.json, style.map), render.background, used);
-  const ways = JSON.parse(readFileSync(path.join(root, DEMO.streets), "utf8")).ways;
-  const roads = streetMask(board, { radius: render.hexWidth / 2, squash: -screenAxes(render.elevation).up.z }, ways, FOG_SCALE);
+  // The fog shows every way, each raised as its hex's tile lays its paths, so a street lines up when the hex is revealed.
+  const pieced = new Set(pieces.map(({ h3 }) => h3));
+  const roads = streetMask(board, shape, ways, FOG_SCALE, (hex) => (pieced.has(hex.h3) ? (PATH_LIFT[hex.terrain] ?? 0) * up.y * ppm : 0));
   const streetPixels = new Uint8Array(roads.width * roads.height * 4);
   roads.data.forEach((cover, i) => (streetPixels[i * 4 + 3] = cover));
   packed.json.streets = { image: "streets.png", scale: FOG_SCALE };
