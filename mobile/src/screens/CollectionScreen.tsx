@@ -39,6 +39,8 @@ const WELL = size.localSmall;
 /** A silhouette's baseline is ink at 55% (ui.css `.tile__art::after`); an unmet Local is ink at 10%. */
 const BASELINE_OPACITY = 0.55;
 const UNMET_OPACITY = 0.1;
+/** A flush uploads its cards together; the profile reloads once this long after the last of them develops. */
+const RELOAD_MS = 500;
 
 const unsprited = [...new Set(catalogue.map((entry) => entry.sprite))].filter((sprite) => !localSprite(sprite));
 if (unsprited.length > 0) console.log(`field journal: no card sprite for ${unsprited.join(", ")}; drawing a placeholder`);
@@ -51,19 +53,32 @@ if (unsprited.length > 0) console.log(`field journal: no card sprite for ${unspr
 export function CollectionScreen({ navigate }: Props) {
   const [state, dispatch] = useReducer(collectionReducer, initialCollection);
   const [badge, setBadge] = useState<BadgeCard>();
-  const [cards, setCards] = useState<Card[]>();
+  const [cards, setCards] = useState<Card[]>([]);
   const backToMap = () => navigate({ type: "backToMap" });
   const { bottom } = useInsets();
 
-  // The saved snapshots; one that develops while the journal is open puts its Local on the pages, so the profile reloads.
+  // The saved snapshots. One that develops into a Local while the journal is open puts it on the pages, so the profile
+  // reloads once per flush; a reload that fails keeps the pages as they are.
   useEffect(() => {
-    let developed: number | undefined;
-    return savedCards.watch((list) => {
-      const now = list.filter((card) => card.state === "developed").length;
-      if (developed !== undefined && now > developed) void fetchProfile(client).then((result) => dispatch({ type: "settled", result }));
-      developed = now;
+    let locals: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () =>
+      void fetchProfile(client).then((result) => {
+        if (result.kind === "profile") dispatch({ type: "settled", result });
+      });
+    const stop = savedCards.watch((list) => {
+      const now = list.filter((card) => card.state === "developed" && card.result.local).length;
+      if (locals !== undefined && now > locals) {
+        clearTimeout(timer);
+        timer = setTimeout(reload, RELOAD_MS);
+      }
+      locals = now;
       setCards(list);
     });
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
   }, []);
 
   useEffect(() => {
@@ -78,7 +93,7 @@ export function CollectionScreen({ navigate }: Props) {
   }, [state.status]);
 
   const opened = state.status === "ready" || state.status === "empty" ? state : undefined;
-  const { saved, undevelopedCount } = collectionCards(cards ?? []);
+  const { saved, undevelopedCount } = collectionCards(cards);
   const journal = opened?.journal;
   const met = journal?.families.reduce((sum, family) => sum + family.met, 0) ?? 0;
   const total = journal?.families.reduce((sum, family) => sum + family.total, 0) ?? 0;

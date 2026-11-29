@@ -2,7 +2,7 @@ import type { ApiClient } from "../api/client";
 import { sendFind, type SnapshotFile } from "../api/finds";
 import type { Card, QueuedSnapshot, SnapshotQueue } from "../queue/queue";
 import { hasInternet, type NetState } from "../queue/triggers";
-import { developFind, type DevelopedScreen } from "./develop";
+import { developFind, type DevelopDeps, type DevelopedScreen } from "./develop";
 import type { PoppedLocal } from "./drop";
 
 /** The print saved undeveloped: it develops once the phone is back on the grid (`StillDeveloping`). */
@@ -10,7 +10,8 @@ export type Undeveloped = { screen: "undeveloped" };
 
 type DevelopedCard = Extract<Card, { state: "developed" }>;
 
-type SaveDeps = {
+/** `developFind`'s deps, with the upload going through `client`, plus what the offline branch needs. */
+type SaveDeps = Omit<DevelopDeps, "submit"> & {
   /** NetInfo's `fetch`: the connectivity state now. */
   netState: () => Promise<NetState>;
   /** The app's offline queue. */
@@ -18,10 +19,6 @@ type SaveDeps = {
   client: ApiClient;
   /** Opens the snapshot's URI as a file Expo's fetch can upload. */
   snapshotFile: (uri: string) => SnapshotFile;
-  wait: (ms: number) => Promise<void>;
-  onDeveloping?: () => void;
-  /** Aborted when the player leaves AR mode: no more retries. */
-  signal?: AbortSignal;
 };
 
 const UNDEVELOPED: Undeveloped = { screen: "undeveloped" };
@@ -43,7 +40,7 @@ export async function developOrSave(
   if (hasInternet(state)) {
     const developed = await developFind(
       { ...fields, snapshot: deps.snapshotFile(snapshotUri) },
-      { submit: (input) => sendFind(input, deps.client), wait: deps.wait, onDeveloping: deps.onDeveloping, signal: deps.signal },
+      { ...deps, submit: (input) => sendFind(input, deps.client) },
     );
     if (developed.screen !== "offline") return developed;
     console.warn(`offline: find ${snapshot.clientId} never reached the server; saving it undeveloped`);

@@ -11,12 +11,10 @@ import {
   type ViroTrackingState,
 } from "@reactvision/react-viro";
 import { randomUUID } from "expo-crypto";
-import Storage from "expo-sqlite/kv-store";
 import { Linking, PixelRatio, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import catalogue from "../../../catalogue/locals.v1.json";
 import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
-import type { ApiClient } from "../api/client";
 import type { FindScreen } from "../api/finds";
 import { MarkerBoxes, type MarkerBoxesHandle } from "../ar/MarkerBoxes";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
@@ -41,7 +39,6 @@ import {
 } from "../ar/placement";
 import { createSurfaceWatch } from "../ar/surface";
 import { createInteractWake } from "../ar/wake";
-import { collectionCards } from "../collection/cards";
 import { feel } from "../feel/device";
 import { DevelopPrint } from "../find/DevelopPrint";
 import { FindNotice } from "../find/FindNotice";
@@ -51,7 +48,7 @@ import { LootDrop } from "../find/LootDrop";
 import { developOrSave, nextPopout } from "../find/offline";
 import { mapSession } from "../map/current";
 import { modelSource } from "../models";
-import { flushNow, netState, offlineQueue, savedCards, snapshotFile } from "../queue/current";
+import { apiClient, netState, offlineQueue, savedCards, snapshotFile } from "../queue/current";
 import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { ArChrome, ArGate } from "../ui/ArChrome";
@@ -78,12 +75,6 @@ const MISS_MS = 2_500;
 const GRAB_DELAY_MS = 250;
 
 const GRAB_FAILED_TEXT = "Couldn't grab the view. Try again.";
-
-const API: ApiClient = {
-  baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000",
-  fetch: fetch.bind(globalThis),
-  store: Storage,
-};
 
 const CATALOGUE = catalogue as readonly CatalogueEntry[];
 
@@ -190,9 +181,9 @@ function MarkerAr({ navigate }: Props) {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [locals, setLocals] = useState<PoppedLocal[]>([]);
   const [find, setFind] = useState<Find>(IDLE);
-  /** The snapshots saved off the grid (#60): how many wait to develop, and which have developed since. */
-  const [saved, setSaved] = useState<Card[]>([]);
+  /** The snapshots saved off the grid (#60), for the ones that have developed since, and how many still wait. */
   const savedRef = useRef<Card[]>([]);
+  const [queued, setQueued] = useState(0);
   const [wake] = useState(createInteractWake);
   const [awake, setAwake] = useState(false);
   const [missed, setMissed] = useState(false);
@@ -220,6 +211,16 @@ function MarkerAr({ navigate }: Props) {
     screenRef.current = screen;
   }, [find, screen]);
 
+  /** Starts a find on `label`: AR is busy, and its "!" is kept from expiring until `finish`. */
+  const claim = useCallback(
+    (label: string) => {
+      busy.current = true;
+      held.current = label;
+      tracker.hold(label);
+    },
+    [tracker],
+  );
+
   /**
    * A snapshot saved off the grid that has developed since pops out on its "!" while AR is free (#60): its print
    * develops from the saved snapshot, then the Local pops out at the anchor with the tier it developed with. Checked
@@ -231,15 +232,13 @@ function MarkerAr({ navigate }: Props) {
     const marker = next && markersRef.current.find((m) => m.label === next.card.marker);
     if (!next || !marker) return;
     const { card, local } = next;
-    busy.current = true;
-    held.current = card.marker;
-    tracker.hold(card.marker);
+    claim(card.marker);
     console.log(`AR-FIND ${card.clientId} developed off the grid into ${local.localId} (${local.tier ?? "no tier"}): popping it out on its "!"`);
     savedCards
       .save({ ...card, poppedOut: true })
       .catch((error: unknown) => console.warn(`AR-FIND could not mark ${card.clientId} popped out: ${String(error)}`));
     setFind({ step: "develop", id: card.clientId, target: { label: marker.label, anchor: marker.anchor }, uri: card.snapshotUri, still: false, local });
-  }, [tracker]);
+  }, [claim]);
 
   /** Once a label has a "!", the queue stops hit-testing it. */
   const show = useCallback(
@@ -324,9 +323,7 @@ function MarkerAr({ navigate }: Props) {
   /** Hides the markers, grabs the AR view one rendered frame later, and develops it into a screen. */
   const interact = useCallback(async (target: Target) => {
     if (busy.current) return;
-    busy.current = true;
-    held.current = target.label;
-    tracker.hold(target.label);
+    claim(target.label);
     feel.play("interact");
     setMissed(false);
     const id = randomUUID();
@@ -352,7 +349,7 @@ function MarkerAr({ navigate }: Props) {
       {
         netState,
         queue: offlineQueue,
-        client: API,
+        client: apiClient,
         snapshotFile,
         wait,
         onDeveloping: () => setFind((f) => (f.step === "develop" ? { ...f, still: true } : f)),
@@ -368,11 +365,10 @@ function MarkerAr({ navigate }: Props) {
       finish();
     } else if (developed.screen === "undeveloped") {
       setFind({ step: "saved", uri });
-      flushNow();
     } else {
       setFind({ step: "notice", text: developed.text });
     }
-  }, [finish, tracker]);
+  }, [claim, finish]);
 
   const settle = useCallback(() => setFind((f) => (f.step === "popout" && f.stage === "popping" ? { ...f, stage: "settled" } : f)), []);
 
@@ -529,7 +525,7 @@ function MarkerAr({ navigate }: Props) {
     () =>
       savedCards.watch((cards) => {
         savedRef.current = cards;
-        setSaved(cards);
+        setQueued(cards.filter((card) => card.state === "undeveloped").length);
         popSaved();
       }),
     [popSaved],
@@ -612,7 +608,7 @@ function MarkerAr({ navigate }: Props) {
         ) : find.step === "saved" ? (
           <StillDeveloping
             snapshot={{ uri: find.uri }}
-            queued={collectionCards(saved).undevelopedCount}
+            queued={queued}
             onJournal={() => navigate({ type: "openCollection" })}
             onDone={finish}
           />

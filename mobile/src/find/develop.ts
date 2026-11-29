@@ -6,7 +6,7 @@ import type { FindInput, FindScreen } from "../api/finds";
  */
 export type DevelopedScreen = Exclude<FindScreen, { screen: "developing" } | { screen: "error" }> | { screen: "unreachable"; text: string };
 
-type DevelopDeps = {
+export type DevelopDeps = {
   /** `sendFind`, bound to the API client. */
   submit: (input: FindInput) => Promise<FindScreen>;
   /** Resolves after `ms`; injected so tests don't wait. */
