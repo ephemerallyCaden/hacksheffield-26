@@ -4,6 +4,7 @@
 # Uses only git, gh, jq, claude, perl and POSIX tools; BSD and GNU userland both work.
 
 FACTORY_SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)   # resources come from the runner's own checkout
+. "$FACTORY_SELF_DIR/redact.sh"
 FACTORY_SRC_ROOT=$(cd "$FACTORY_SELF_DIR/../.." && pwd -P)
 : "${FACTORY_SANDBOXES:=$FACTORY_MAIN/.sandboxes}"
 : "${FACTORY_BACKOFF_SECS:=300}"   # first usage-limit back-off; doubles per retry (3 retries)
@@ -38,17 +39,7 @@ factory_fill() { # template NAME value [NAME value]... → template with {{NAME}
   )
 }
 factory_redact() { # stdin → stdout: everything posted to GitHub passes here (docs/factory.md, AGENTS.md C7)
-  FR_HOME=$HOME FR_HOST=$(hostname 2>/dev/null) FR_SHORT=$(hostname -s 2>/dev/null) FR_USER=${USER:-$(id -un 2>/dev/null)} FR_ME=${FACTORY_ME:-} perl -pe '
-    BEGIN { $home = $ENV{FR_HOME}; @hosts = grep { length($_) >= 3 } ($ENV{FR_HOST}, $ENV{FR_SHORT});
-            $user = $ENV{FR_USER}; $user = "" if length($user) < 3 || $user eq $ENV{FR_ME}; }
-    s/\Q$home\E/~/g if length($home) > 1;
-    s#/(?:Users|home)/[^/\s\x27"`<>)\]]+#~#g;
-    for my $h (@hosts) { s/(?<![[:alnum:]_-])\Q$h\E(?![[:alnum:]_-])/<host>/gi }
-    s/\b\Q$user\E\b/<user>/g if $user ne "";
-    s/\barn:aws[a-zA-Z-]*:[^\s"\x27`<>)\]]+/<redacted>/g;
-    s/\b[0-9]{12}\b/<redacted>/g if /aws|account/i;
-    s/\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|A[KS]IA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35})/<redacted>/g;
-    s/-----BEGIN [A-Z ]*PRIVATE KEY-----/<redacted>/g;'
+  factory_redact_output "${FACTORY_ME:-}"
 }
 
 # ---------- identity and GitHub reads ----------

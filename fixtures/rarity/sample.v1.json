@@ -1,7 +1,184 @@
 [
  {
+  "h3": "8919420c823ffff",
+  "rarity": 88,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "buildings"
+  ],
+  "placeName": "Workshop Coffee",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c827ffff",
+  "rarity": 35,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree",
+   "bridge",
+   "statue-monument"
+  ],
+  "placeName": "Neepsend Lane Pitstop",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c82bffff",
+  "rarity": 57,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "church-chapel"
+  ],
+  "placeName": "Kingdom Hall",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c82fffff",
+  "rarity": 50,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "church-chapel",
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Cross and Car Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c833ffff",
+  "rarity": 95,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": null,
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c837ffff",
+  "rarity": 64,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture"
+  ],
+  "placeName": "Derwent Tool Company",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c83bffff",
+  "rarity": 53,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "buildings"
+  ],
+  "placeName": "Dryad Works",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c863ffff",
+  "rarity": 77,
+  "tier": "rare",
+  "items": [
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "Hampden View Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c867ffff",
+  "rarity": 46,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "St Bart's Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c86bffff",
+  "rarity": 84,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Carnaby Fisheries",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c86fffff",
+  "rarity": 62,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "The Belle View",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c877ffff",
+  "rarity": 52,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "heritage-building"
+  ],
+  "placeName": "Old Spa Well",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c8a7ffff",
+  "rarity": 89,
+  "tier": "rare",
+  "items": [
+   "public-sculpture-mosaic",
+   "street-furniture"
+  ],
+  "placeName": "Boy and the Bird",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c8afffff",
+  "rarity": 85,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Parkwood Springs Forest Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420c903ffff",
-  "rarity": 12,
+  "rarity": 3,
   "tier": "common",
   "items": [
    "tree",
@@ -13,11 +190,11 @@
   ],
   "placeName": "Nursery Street Pocket Park",
   "gem": false,
-  "deadZoneHint": true
+  "deadZoneHint": false
  },
  {
   "h3": "8919420c907ffff",
-  "rarity": 33,
+  "rarity": 8,
   "tier": "common",
   "items": [
    "tree",
@@ -33,7 +210,7 @@
  },
  {
   "h3": "8919420c90bffff",
-  "rarity": 36,
+  "rarity": 9,
   "tier": "common",
   "items": [
    "tree",
@@ -49,7 +226,7 @@
  },
  {
   "h3": "8919420c90fffff",
-  "rarity": 7,
+  "rarity": 2,
   "tier": "common",
   "items": [
    "independent-shopfront",
@@ -74,9 +251,41 @@
   ]
  },
  {
+  "h3": "8919420c913ffff",
+  "rarity": 13,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "water",
+   "public-sculpture-mosaic",
+   "church-chapel"
+  ],
+  "placeName": "Destiny House Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c917ffff",
+  "rarity": 23,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "bridge",
+   "public-sculpture-mosaic",
+   "signposts",
+   "water"
+  ],
+  "placeName": "The Straddle",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
   "h3": "8919420c91bffff",
-  "rarity": 52,
-  "tier": "uncommon",
+  "rarity": 21,
+  "tier": "common",
   "items": [
    "tree",
    "street-furniture",
@@ -90,8 +299,36 @@
   "deadZoneHint": true
  },
  {
+  "h3": "8919420c923ffff",
+  "rarity": 36,
+  "tier": "common",
+  "items": [
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "independent-shopfront",
+   "street-art-mural",
+   "signposts",
+   "tree"
+  ],
+  "placeName": "South Street Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c927ffff",
+  "rarity": 89,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Cholera Monument Grounds",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420c92bffff",
-  "rarity": 10,
+  "rarity": 3,
   "tier": "common",
   "items": [
    "street-furniture",
@@ -116,9 +353,55 @@
   ]
  },
  {
-  "h3": "8919420c93bffff",
-  "rarity": 48,
+  "h3": "8919420c92fffff",
+  "rarity": 39,
+  "tier": "common",
+  "items": [
+   "street-furniture",
+   "signposts",
+   "statue-monument",
+   "viewpoint",
+   "tree",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Cholera Monument",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c933ffff",
+  "rarity": 36,
+  "tier": "common",
+  "items": [
+   "street-furniture",
+   "tree",
+   "public-sculpture-mosaic",
+   "independent-shopfront",
+   "street-art-mural",
+   "plaque"
+  ],
+  "placeName": "Church Of God Of Prophecy",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c937ffff",
+  "rarity": 68,
   "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "The Salvation Army Sheffield Castle",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c93bffff",
+  "rarity": 16,
+  "tier": "common",
   "items": [
    "street-furniture",
    "tree",
@@ -133,8 +416,8 @@
  },
  {
   "h3": "8919420c943ffff",
-  "rarity": 57,
-  "tier": "uncommon",
+  "rarity": 24,
+  "tier": "common",
   "items": [
    "independent-shopfront",
    "tree",
@@ -145,12 +428,12 @@
   ],
   "placeName": "Krynkl",
   "gem": false,
-  "deadZoneHint": true
+  "deadZoneHint": false
  },
  {
   "h3": "8919420c947ffff",
-  "rarity": 50,
-  "tier": "uncommon",
+  "rarity": 17,
+  "tier": "common",
   "items": [
    "tree",
    "independent-shopfront",
@@ -164,8 +447,8 @@
  },
  {
   "h3": "8919420c94bffff",
-  "rarity": 86,
-  "tier": "rare",
+  "rarity": 62,
+  "tier": "uncommon",
   "items": [
    "street-furniture",
    "independent-shopfront"
@@ -176,8 +459,8 @@
  },
  {
   "h3": "8919420c94fffff",
-  "rarity": 45,
-  "tier": "uncommon",
+  "rarity": 15,
+  "tier": "common",
   "items": [
    "tree",
    "independent-shopfront",
@@ -191,8 +474,24 @@
   "deadZoneHint": false
  },
  {
+  "h3": "8919420c953ffff",
+  "rarity": 11,
+  "tier": "common",
+  "items": [
+   "public-sculpture-mosaic",
+   "water",
+   "independent-shopfront",
+   "bridge",
+   "viewpoint",
+   "industrial-relic"
+  ],
+  "placeName": "Kelham Weir",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420c957ffff",
-  "rarity": 29,
+  "rarity": 7,
   "tier": "common",
   "items": [
    "tree",
@@ -204,7 +503,7 @@
   ],
   "placeName": "City Life",
   "gem": false,
-  "deadZoneHint": true,
+  "deadZoneHint": false,
   "placeFacts": [
    {
     "text": "Kelham Island Museum, an industrial museum beside the River Don, opened in 1982.",
@@ -217,8 +516,22 @@
   ]
  },
  {
+  "h3": "8919420c95bffff",
+  "rarity": 31,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "public-sculpture-mosaic",
+   "church-chapel"
+  ],
+  "placeName": "Masjid Risalah",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420c963ffff",
-  "rarity": 2,
+  "rarity": 0,
   "tier": "common",
   "items": [
    "tree",
@@ -234,7 +547,7 @@
  },
  {
   "h3": "8919420c967ffff",
-  "rarity": 19,
+  "rarity": 5,
   "tier": "common",
   "items": [
    "tree",
@@ -250,7 +563,7 @@
  },
  {
   "h3": "8919420c96bffff",
-  "rarity": 14,
+  "rarity": 4,
   "tier": "common",
   "items": [
    "tree",
@@ -276,7 +589,7 @@
  },
  {
   "h3": "8919420c96fffff",
-  "rarity": 26,
+  "rarity": 6,
   "tier": "common",
   "items": [
    "tree",
@@ -292,7 +605,7 @@
  },
  {
   "h3": "8919420c973ffff",
-  "rarity": 5,
+  "rarity": 1,
   "tier": "common",
   "items": [
    "independent-shopfront",
@@ -322,7 +635,7 @@
  },
  {
   "h3": "8919420c977ffff",
-  "rarity": 0,
+  "rarity": 1,
   "tier": "common",
   "items": [
    "tree",
@@ -352,7 +665,7 @@
  },
  {
   "h3": "8919420c97bffff",
-  "rarity": 38,
+  "rarity": 11,
   "tier": "common",
   "items": [
    "tree",
@@ -367,8 +680,298 @@
   "deadZoneHint": false
  },
  {
+  "h3": "8919420c983ffff",
+  "rarity": 51,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Masjid Sunnah",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c987ffff",
+  "rarity": 58,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "church-chapel"
+  ],
+  "placeName": "Baitul Afiyat Mosque",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c98bffff",
+  "rarity": 33,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "church-chapel",
+   "buildings",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Rock Christian Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c98fffff",
+  "rarity": 30,
+  "tier": "common",
+  "items": [
+   "tree",
+   "bridge",
+   "independent-shopfront",
+   "water",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "Albion House",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c993ffff",
+  "rarity": 79,
+  "tier": "rare",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Ellesmere Children's Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c997ffff",
+  "rarity": 45,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Parker",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420c99bffff",
+  "rarity": 59,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "church-chapel",
+   "street-furniture",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Ellesmere Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9a3ffff",
+  "rarity": 48,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "independent-shopfront",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": null,
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9abffff",
+  "rarity": 72,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "tree",
+   "independent-shopfront",
+   "church-chapel"
+  ],
+  "placeName": "St. John's Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9afffff",
+  "rarity": 94,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Hyde Park Terrace",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9b3ffff",
+  "rarity": 54,
+  "tier": "uncommon",
+  "items": [
+   "bridge",
+   "street-furniture",
+   "church-chapel"
+  ],
+  "placeName": "C3 Hope",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9bbffff",
+  "rarity": 56,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "water",
+   "bridge",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings"
+  ],
+  "placeName": "Finesse Boats Ltd.",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9c3ffff",
+  "rarity": 83,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture"
+  ],
+  "placeName": "Astrea Academy Sheffield",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9c7ffff",
+  "rarity": 85,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Verdon Street Recreation Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9cbffff",
+  "rarity": 42,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture"
+  ],
+  "placeName": "Neepsend",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9cfffff",
+  "rarity": 60,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture"
+  ],
+  "placeName": "Millowners Arms",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9d3ffff",
+  "rarity": 87,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "church-chapel"
+  ],
+  "placeName": "Christ Church Pitsmoor",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9d7ffff",
+  "rarity": 87,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "church-chapel"
+  ],
+  "placeName": "Somerset Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420c9dbffff",
+  "rarity": 83,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront"
+  ],
+  "placeName": "Woodside",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420ca37ffff",
+  "rarity": 95,
+  "tier": "legendary",
+  "items": [
+   "tree",
+   "street-furniture"
+  ],
+  "placeName": "Walkley Bank",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420caa7ffff",
+  "rarity": 92,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Lower Walkley",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420caafffff",
+  "rarity": 93,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "independent-shopfront",
+   "tree"
+  ],
+  "placeName": "Lower Walkley Community Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420cb03ffff",
-  "rarity": 100,
+  "rarity": 96,
   "tier": "legendary",
   "items": [
    "tree",
@@ -381,8 +984,8 @@
  },
  {
   "h3": "8919420cb07ffff",
-  "rarity": 64,
-  "tier": "uncommon",
+  "rarity": 32,
+  "tier": "common",
   "items": [
    "tree",
    "street-furniture",
@@ -405,8 +1008,8 @@
  },
  {
   "h3": "8919420cb0bffff",
-  "rarity": 95,
-  "tier": "legendary",
+  "rarity": 73,
+  "tier": "rare",
   "items": [
    "tree",
    "independent-shopfront",
@@ -418,8 +1021,8 @@
  },
  {
   "h3": "8919420cb0fffff",
-  "rarity": 83,
-  "tier": "rare",
+  "rarity": 54,
+  "tier": "uncommon",
   "items": [
    "tree",
    "buildings"
@@ -430,8 +1033,8 @@
  },
  {
   "h3": "8919420cb13ffff",
-  "rarity": 79,
-  "tier": "rare",
+  "rarity": 42,
+  "tier": "uncommon",
   "items": [
    "independent-shopfront",
    "buildings",
@@ -443,8 +1046,8 @@
  },
  {
   "h3": "8919420cb17ffff",
-  "rarity": 69,
-  "tier": "uncommon",
+  "rarity": 34,
+  "tier": "common",
   "items": [
    "tree",
    "street-furniture",
@@ -467,7 +1070,7 @@
  },
  {
   "h3": "8919420cb1bffff",
-  "rarity": 98,
+  "rarity": 91,
   "tier": "legendary",
   "items": [
    "tree",
@@ -479,8 +1082,8 @@
  },
  {
   "h3": "8919420cb23ffff",
-  "rarity": 62,
-  "tier": "uncommon",
+  "rarity": 28,
+  "tier": "common",
   "items": [
    "tree",
    "street-furniture",
@@ -492,9 +1095,22 @@
   "deadZoneHint": false
  },
  {
-  "h3": "8919420cb2bffff",
-  "rarity": 60,
+  "h3": "8919420cb27ffff",
+  "rarity": 66,
   "tier": "uncommon",
+  "items": [
+   "tree",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Robert Winston Building",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb2bffff",
+  "rarity": 27,
+  "tier": "common",
   "items": [
    "tree",
    "independent-shopfront"
@@ -504,9 +1120,22 @@
   "deadZoneHint": false
  },
  {
+  "h3": "8919420cb2fffff",
+  "rarity": 74,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "College House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420cb33ffff",
-  "rarity": 40,
-  "tier": "uncommon",
+  "rarity": 12,
+  "tier": "common",
   "items": [
    "tree",
    "independent-shopfront",
@@ -519,20 +1148,20 @@
  },
  {
   "h3": "8919420cb37ffff",
-  "rarity": 90,
-  "tier": "legendary",
+  "rarity": 69,
+  "tier": "uncommon",
   "items": [
    "street-furniture",
    "buildings"
   ],
   "placeName": "Sheffield Institute for Translational Neuroscience",
-  "gem": true,
+  "gem": false,
   "deadZoneHint": false
  },
  {
   "h3": "8919420cb3bffff",
-  "rarity": 74,
-  "tier": "rare",
+  "rarity": 40,
+  "tier": "uncommon",
   "items": [
    "independent-shopfront",
    "street-furniture",
@@ -554,9 +1183,135 @@
   ]
  },
  {
-  "h3": "8919420cb77ffff",
+  "h3": "8919420cb43ffff",
+  "rarity": 46,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Carnall's Autocentre Ltd",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb47ffff",
+  "rarity": 23,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Wesley Hall",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb53ffff",
+  "rarity": 50,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "tree",
+   "buildings",
+   "independent-shopfront"
+  ],
+  "placeName": "Bolehill Recreation Ground",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb57ffff",
+  "rarity": 41,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "street-art-mural",
+   "heritage-building"
+  ],
+  "placeName": "St. Lukes Hospice Shop",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb63ffff",
+  "rarity": 97,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Hallamgate House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb67ffff",
+  "rarity": 17,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "plaque",
+   "church-chapel"
+  ],
+  "placeName": "Broomhill Methodist Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb6bffff",
+  "rarity": 100,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Redlands Business Centre",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb6fffff",
+  "rarity": 47,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Birkdale School",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb73ffff",
   "rarity": 67,
   "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings",
+   "statue-monument",
+   "street-art-mural"
+  ],
+  "placeName": "It's Interventional",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb77ffff",
+  "rarity": 34,
+  "tier": "common",
   "items": [
    "independent-shopfront",
    "street-furniture",
@@ -567,9 +1322,34 @@
   "deadZoneHint": false
  },
  {
+  "h3": "8919420cb7bffff",
+  "rarity": 93,
+  "tier": "legendary",
+  "items": [
+   "tree",
+   "buildings"
+  ],
+  "placeName": "Mary Tozer House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb83ffff",
+  "rarity": 65,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront"
+  ],
+  "placeName": "The Butterfly Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420cb87ffff",
-  "rarity": 88,
-  "tier": "rare",
+  "rarity": 66,
+  "tier": "uncommon",
   "items": [
    "street-furniture",
    "tree",
@@ -591,9 +1371,21 @@
   ]
  },
  {
-  "h3": "8919420cb8fffff",
-  "rarity": 93,
+  "h3": "8919420cb8bffff",
+  "rarity": 97,
   "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Birkendale",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb8fffff",
+  "rarity": 72,
+  "tier": "rare",
   "items": [
    "street-furniture",
    "tree"
@@ -603,8 +1395,48 @@
   "deadZoneHint": false
  },
  {
+  "h3": "8919420cb93ffff",
+  "rarity": 60,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Philadelphia Gardens",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb97ffff",
+  "rarity": 30,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Philadelphia Wesleyan Reform Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cb9bffff",
+  "rarity": 56,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture"
+  ],
+  "placeName": "Ruskin Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "8919420cba3ffff",
-  "rarity": 21,
+  "rarity": 26,
   "tier": "common",
   "items": [
    "tree",
@@ -634,7 +1466,7 @@
  },
  {
   "h3": "8919420cba7ffff",
-  "rarity": 24,
+  "rarity": 7,
   "tier": "common",
   "items": [
    "tree",
@@ -650,7 +1482,7 @@
  },
  {
   "h3": "8919420cbabffff",
-  "rarity": 17,
+  "rarity": 5,
   "tier": "common",
   "items": [
    "tree",
@@ -680,8 +1512,8 @@
  },
  {
   "h3": "8919420cbafffff",
-  "rarity": 43,
-  "tier": "uncommon",
+  "rarity": 19,
+  "tier": "common",
   "items": [
    "tree",
    "street-furniture",
@@ -696,8 +1528,8 @@
  },
  {
   "h3": "8919420cbb3ffff",
-  "rarity": 81,
-  "tier": "rare",
+  "rarity": 44,
+  "tier": "uncommon",
   "items": [
    "tree",
    "street-furniture",
@@ -709,7 +1541,7 @@
  },
  {
   "h3": "8919420cbb7ffff",
-  "rarity": 31,
+  "rarity": 9,
   "tier": "common",
   "items": [
    "tree",
@@ -739,8 +1571,8 @@
  },
  {
   "h3": "8919420cbbbffff",
-  "rarity": 76,
-  "tier": "rare",
+  "rarity": 49,
+  "tier": "uncommon",
   "items": [
    "tree",
    "street-furniture",
@@ -767,9 +1599,512 @@
   ]
  },
  {
-  "h3": "891942396d3ffff",
+  "h3": "8919420cbc3ffff",
+  "rarity": 75,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Walkley Ebeneezer",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbc7ffff",
+  "rarity": 74,
+  "tier": "rare",
+  "items": [
+   "church-chapel",
+   "street-furniture",
+   "tree",
+   "independent-shopfront"
+  ],
+  "placeName": "Matlock Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbcbffff",
+  "rarity": 98,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": null,
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbcfffff",
+  "rarity": 61,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "church-chapel"
+  ],
+  "placeName": "St Timothy's Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbd3ffff",
+  "rarity": 32,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "street-art-mural",
+   "buildings",
+   "tree"
+  ],
+  "placeName": "Walkley Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbd7ffff",
+  "rarity": 77,
+  "tier": "rare",
+  "items": [
+   "public-sculpture-mosaic",
+   "independent-shopfront",
+   "street-furniture",
+   "church-chapel",
+   "street-art-mural",
+   "buildings"
+  ],
+  "placeName": "St. Mary's Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cbdbffff",
+  "rarity": 82,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "public-sculpture-mosaic",
+   "street-furniture"
+  ],
+  "placeName": "Walkley Millennium Green",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cd2bffff",
+  "rarity": 80,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "independent-shopfront",
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "St Peter",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cd2fffff",
+  "rarity": 78,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "buildings"
+  ],
+  "placeName": "Hi Chaii",
+  "gem": false,
+  "deadZoneHint": true
+ },
+ {
+  "h3": "8919420cd67ffff",
+  "rarity": 99,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Watoto Pre-School",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cd6bffff",
+  "rarity": 37,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "church-chapel"
+  ],
+  "placeName": "Pitsmoor Methodist Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919420cd6fffff",
+  "rarity": 86,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "church-chapel",
+   "buildings"
+  ],
+  "placeName": "St Catherine's Catholic Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239443ffff",
+  "rarity": 90,
+  "tier": "legendary",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Discovery Academy",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423944bffff",
+  "rarity": 71,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "statue-monument"
+  ],
+  "placeName": "Shop n Drive",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239453ffff",
+  "rarity": 81,
+  "tier": "rare",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "The Avenue Skin Clinic",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423945bffff",
+  "rarity": 48,
+  "tier": "uncommon",
+  "items": [
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Seven Hills School",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942394cbffff",
+  "rarity": 79,
+  "tier": "rare",
+  "items": [
+   "buildings",
+   "street-furniture",
+   "statue-monument",
+   "independent-shopfront"
+  ],
+  "placeName": "Norfolk House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942394dbffff",
+  "rarity": 99,
+  "tier": "legendary",
+  "items": [
+   "street-furniture",
+   "tree"
+  ],
+  "placeName": "Skye Edge Fields",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239613ffff",
+  "rarity": 26,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "street-art-mural"
+  ],
+  "placeName": "The Railway Hotel",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423961bffff",
+  "rarity": 29,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "The Cremorne",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239643ffff",
+  "rarity": 38,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "independent-shopfront",
+   "buildings",
+   "water"
+  ],
+  "placeName": "Anglican Chapel",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423964bffff",
+  "rarity": 20,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "buildings",
+   "street-art-mural",
+   "water"
+  ],
+  "placeName": "The Berkeley Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239653ffff",
   "rarity": 55,
   "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Sheffield General Cemetery Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239657ffff",
+  "rarity": 81,
+  "tier": "rare",
+  "items": [
+   "street-furniture",
+   "buildings"
+  ],
+  "placeName": "Porter Brook Medical Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423965bffff",
+  "rarity": 52,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture"
+  ],
+  "placeName": "Collegiate Crescent Learning Centre",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239683ffff",
+  "rarity": 91,
+  "tier": "legendary",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "tree",
+   "buildings"
+  ],
+  "placeName": "OneNineTwo",
+  "gem": true,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239687ffff",
+  "rarity": 70,
+  "tier": "rare",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "statue-monument",
+   "buildings",
+   "water"
+  ],
+  "placeName": "B&Q",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423968bffff",
+  "rarity": 14,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "buildings",
+   "street-furniture",
+   "water",
+   "church-chapel"
+  ],
+  "placeName": "Saint Mary's",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423968fffff",
+  "rarity": 28,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Legends of the Lane",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239693ffff",
+  "rarity": 10,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "water",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "Matilda Street Pocket Park",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194239697ffff",
+  "rarity": 63,
+  "tier": "uncommon",
+  "items": [
+   "street-furniture",
+   "independent-shopfront",
+   "signposts",
+   "water"
+  ],
+  "placeName": "The Sheaf Screen and Sheaf Walk",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919423969bffff",
+  "rarity": 15,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "street-furniture",
+   "water",
+   "public-sculpture-mosaic",
+   "signposts"
+  ],
+  "placeName": "Pinder Bros Ltd",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396c3ffff",
+  "rarity": 19,
+  "tier": "common",
+  "items": [
+   "street-furniture",
+   "independent-shopfront",
+   "tree",
+   "street-art-mural",
+   "buildings",
+   "church-chapel"
+  ],
+  "placeName": "Antioch Community Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396c7ffff",
+  "rarity": 21,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "water",
+   "street-art-mural"
+  ],
+  "placeName": "Porter Brook Viewing Area",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396cbffff",
+  "rarity": 76,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "independent-shopfront"
+  ],
+  "placeName": "Frogs",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396cfffff",
+  "rarity": 44,
+  "tier": "uncommon",
+  "items": [
+   "public-sculpture-mosaic",
+   "buildings",
+   "street-furniture",
+   "church-chapel",
+   "independent-shopfront",
+   "plaque"
+  ],
+  "placeName": "Lansdowne Chapel",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942396d3ffff",
+  "rarity": 22,
+  "tier": "common",
   "items": [
    "tree",
    "independent-shopfront",
@@ -783,9 +2118,25 @@
   "deadZoneHint": false
  },
  {
+  "h3": "891942396d7ffff",
+  "rarity": 13,
+  "tier": "common",
+  "items": [
+   "tree",
+   "independent-shopfront",
+   "street-furniture",
+   "buildings",
+   "public-sculpture-mosaic",
+   "signposts"
+  ],
+  "placeName": "Concept House",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
   "h3": "891942396dbffff",
-  "rarity": 71,
-  "tier": "rare",
+  "rarity": 40,
+  "tier": "uncommon",
   "items": [
    "tree",
    "street-furniture",
@@ -793,6 +2144,121 @@
    "church-chapel"
   ],
   "placeName": "Headford Garden",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194276583ffff",
+  "rarity": 70,
+  "tier": "rare",
+  "items": [
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Oakholme Lodge 36",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194276587ffff",
+  "rarity": 25,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "church-chapel",
+   "buildings",
+   "water",
+   "heritage-building"
+  ],
+  "placeName": "Wycliffe Independent Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919427658bffff",
+  "rarity": 68,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "water"
+  ],
+  "placeName": "Halifax Hall",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919427658fffff",
+  "rarity": 18,
+  "tier": "common",
+  "items": [
+   "independent-shopfront",
+   "street-furniture",
+   "water",
+   "church-chapel",
+   "statue-monument",
+   "plaque"
+  ],
+  "placeName": "Kadampa Meditation Centre Sheffield",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194276593ffff",
+  "rarity": 38,
+  "tier": "common",
+  "items": [
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic"
+  ],
+  "placeName": "Paxton Pavillions",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "89194276597ffff",
+  "rarity": 64,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "street-furniture",
+   "public-sculpture-mosaic",
+   "water",
+   "signposts"
+  ],
+  "placeName": "Sheffield Botanical Gardens",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "8919427659bffff",
+  "rarity": 43,
+  "tier": "uncommon",
+  "items": [
+   "tree",
+   "buildings",
+   "street-furniture",
+   "church-chapel",
+   "statue-monument"
+  ],
+  "placeName": "Sheffield Vineyard Church",
+  "gem": false,
+  "deadZoneHint": false
+ },
+ {
+  "h3": "891942765d7ffff",
+  "rarity": 58,
+  "tier": "uncommon",
+  "items": [
+   "independent-shopfront",
+   "tree",
+   "public-sculpture-mosaic",
+   "buildings"
+  ],
+  "placeName": "The Edge",
   "gem": false,
   "deadZoneHint": false
  }

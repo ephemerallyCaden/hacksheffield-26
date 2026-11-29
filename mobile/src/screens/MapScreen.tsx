@@ -34,7 +34,7 @@ import { artPixelSize, snapToArtPixel } from "../render/post";
 import { useReleaseOnUnmount } from "../render/release";
 import type { Navigate } from "../route";
 import { useShopHere } from "../shop/useShopHere";
-import { CHIP_HEIGHT, Chip } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
 import { Hud } from "../ui/HudBar";
 import { hudModel, type Hud as HudModel } from "../ui/hud";
 import { useInsets } from "../ui/insets";
@@ -513,14 +513,11 @@ export function MapScreen({ navigate }: Props) {
 
       {hud && <Hud hud={hud} onLayout={({ nativeEvent: { layout: box } }) => boxed("hud", box.y + box.height)} />}
       {chrome.offGrid && (
-        <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={chipBox}>
-          <Chip label="Off-grid ready" icon="offlineReady" />
+        <View style={[styles.offGrid, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={chipBox}>
+          <Key icon="offlineReady" float status accessibilityLabel="Off-grid ready" accessibilityHint="This map works with no signal" />
         </View>
       )}
-      <View
-        style={[styles.keys, { top: insets.top + layout.hudHeight + space.xxl + (chrome.offGrid ? CHIP_HEIGHT + space.sm : 0) }]}
-        onLayout={keysBox}
-      >
+      <View style={[styles.keys, { top: insets.top + layout.hudHeight + space.xxl }]} onLayout={keysBox}>
         {mapKeys(shopHere).map((key) => (
           <Key
             key={key.id}
@@ -583,7 +580,7 @@ export function MapScreen({ navigate }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
   status: { margin: space.xl, marginTop: 96, textAlign: "center" },
-  chip: { position: "absolute", right: layout.margin },
+  offGrid: { position: "absolute", left: layout.margin - space.xs },
   keys: { position: "absolute", right: layout.margin - space.xs, flexDirection: "row", gap: space.sm },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },

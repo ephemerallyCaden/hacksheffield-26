@@ -3,21 +3,25 @@ import Storage from "expo-sqlite/kv-store";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
+import { collectionCards, type SavedPrint } from "../collection/cards";
 import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
 import type { BadgeCard } from "../journal/badges";
 import type { Journal, JournalEntry } from "../journal/journal";
+import { flushNow, savedCards } from "../queue/current";
+import type { Card } from "../queue/queue";
 import type { Navigate } from "../route";
 import { AppBar } from "../ui/AppBar";
 import { Rule } from "../ui/Ink";
 import { useInsets } from "../ui/insets";
 import { Loading } from "../ui/Loading";
 import { Paper } from "../ui/Paper";
-import { Print } from "../ui/Print";
+import { Latent, Print } from "../ui/Print";
 import { Sheet } from "../ui/Sheet";
 import { Snackbar } from "../ui/Snackbar";
 import { localSprite } from "../ui/sprites";
 import { EmptyJournal } from "../ui/states";
 import { Figures, UiText } from "../ui/Text";
+import { TextButton } from "../ui/TextButton";
 import { Texture } from "../ui/Texture";
 import { color, layout, size, space, tier as tiers } from "../ui/theme";
 import { tierLook } from "../ui/tier";
@@ -35,16 +39,47 @@ const WELL = size.localSmall;
 /** A silhouette's baseline is ink at 55% (ui.css `.tile__art::after`); an unmet Local is ink at 10%. */
 const BASELINE_OPACITY = 0.55;
 const UNMET_OPACITY = 0.1;
+/** A flush uploads its cards together; the profile reloads once this long after the last of them develops. */
+const RELOAD_MS = 500;
 
 const unsprited = [...new Set(catalogue.map((entry) => entry.sprite))].filter((sprite) => !localSprite(sprite));
 if (unsprited.length > 0) console.log(`field journal: no card sprite for ${unsprited.join(", ")}; drawing a placeholder`);
 
-/** The field journal: every Local in the catalogue, met or a silhouette, by family, then every badge, earned or empty. From `GET /api/me`. */
+/**
+ * The field journal: snapshots saved off the grid (#60), then every Local in the catalogue, met or a silhouette, by
+ * family, then every badge, earned or empty. The Locals and badges are from `GET /api/me`; the saved snapshots are on
+ * the phone, so they show with no signal too.
+ */
 export function CollectionScreen({ navigate }: Props) {
   const [state, dispatch] = useReducer(collectionReducer, initialCollection);
   const [badge, setBadge] = useState<BadgeCard>();
+  const [cards, setCards] = useState<Card[]>([]);
   const backToMap = () => navigate({ type: "backToMap" });
   const { bottom } = useInsets();
+
+  // The saved snapshots. One that develops into a Local while the journal is open puts it on the pages, so the profile
+  // reloads once per flush; a reload that fails keeps the pages as they are.
+  useEffect(() => {
+    let locals: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () =>
+      void fetchProfile(client).then((result) => {
+        if (result.kind === "profile") dispatch({ type: "settled", result });
+      });
+    const stop = savedCards.watch((list) => {
+      const now = list.filter((card) => card.state === "developed" && card.result.local).length;
+      if (locals !== undefined && now > locals) {
+        clearTimeout(timer);
+        timer = setTimeout(reload, RELOAD_MS);
+      }
+      locals = now;
+      setCards(list);
+    });
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (state.status !== "loading") return;
@@ -58,6 +93,7 @@ export function CollectionScreen({ navigate }: Props) {
   }, [state.status]);
 
   const opened = state.status === "ready" || state.status === "empty" ? state : undefined;
+  const { saved, undevelopedCount } = collectionCards(cards);
   const journal = opened?.journal;
   const met = journal?.families.reduce((sum, family) => sum + family.met, 0) ?? 0;
   const total = journal?.families.reduce((sum, family) => sum + family.total, 0) ?? 0;
@@ -73,16 +109,17 @@ export function CollectionScreen({ navigate }: Props) {
 
       {state.status === "loading" && <Loading label="Opening your journal…" />}
 
-      {opened && (
+      {(opened || saved.length > 0) && (
         <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
-          <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />
+          {saved.length > 0 && <SavedPrints prints={saved} waiting={undevelopedCount} onDevelopNow={flushNow} />}
+          {opened && <JournalPages journal={opened.journal} badges={opened.badges} onBadge={setBadge} />}
         </ScrollView>
       )}
 
       {badge ? (
         <BadgeSheet key={badge.id} badge={badge} onClose={() => setBadge(undefined)} />
       ) : (
-        state.status === "empty" && <EmptyJournal onNotNow={backToMap} onExplore={backToMap} />
+        state.status === "empty" && saved.length === 0 && <EmptyJournal onNotNow={backToMap} onExplore={backToMap} />
       )}
 
       {state.status === "error" && (
@@ -189,6 +226,44 @@ function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }
   return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
 }
 
+/**
+ * Snapshots saved off the grid (#60): each a latent print with what it waits for, and Develop now to upload it at once.
+ * A failed one shows why in the kit's error snackbar instead (#255).
+ */
+function SavedPrints({ prints, waiting, onDevelopNow }: { prints: SavedPrint[]; waiting: number; onDevelopNow: () => void }) {
+  return (
+    <>
+      <SectionHead title="Saved off the grid" measure={`${waiting} to develop`} label={`${waiting} to develop`} />
+      {prints.map((print) => (
+        <View key={print.clientId} style={styles.entry}>
+          <View style={styles.printAt}>
+            <Print size={WELL}>
+              <Latent>
+                <Image source={{ uri: print.snapshotUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              </Latent>
+            </Print>
+          </View>
+          <View style={styles.entryText}>
+            {print.error ? (
+              <Snackbar title={print.title} detail={print.line} />
+            ) : (
+              <>
+                <UiText variant="title">{print.title}</UiText>
+                <UiText variant="body">{print.line}</UiText>
+              </>
+            )}
+            {print.developNow && (
+              <View style={styles.developNow}>
+                <TextButton label="Develop now" onPress={onDevelopNow} accessibilityHint="Uploads your saved snapshots now" />
+              </View>
+            )}
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
 /** Cosmetics as hand-ruled rows. */
 function Rows({ title, rows }: { title: string; rows: { key: string; name: string }[] }) {
   return (
@@ -274,4 +349,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "baseline", gap: space.md, minHeight: size.touchMin, paddingVertical: 13 },
   error: { paddingHorizontal: space.md, paddingTop: space.lg },
   badgeLine: { marginTop: space.md },
+  developNow: { alignSelf: "flex-start" },
 });

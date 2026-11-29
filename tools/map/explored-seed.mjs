@@ -52,10 +52,15 @@ const { hints, deadZones } = await (await handleGetMap(request, { env, root: pro
 const unexplored = new Set([...walk, ...hints, ...deadZones]);
 const open = (cell) => city.has(cell) && !unexplored.has(cell);
 
+/** How many rings from a place's own hex its neighbourhood may start, at the nearest open cell: a gem's hint or a dead zone can cover the hex on a bigger board (#399). */
+const NEAREST_RINGS = 3;
 const centres = PLACES.map(({ name, lat, lng }) => {
-  const centre = latLngToCell(lat, lng, HEX_RESOLUTION);
-  if (!open(centre)) throw new Error(`${name}'s hex ${centre} is outside Sheffield or on the walk, a hint or a dead zone`);
-  return centre;
+  const own = latLngToCell(lat, lng, HEX_RESOLUTION);
+  for (let k = 0; k <= NEAREST_RINGS; k++) {
+    const nearest = gridDisk(own, k).filter(open).sort()[0];
+    if (nearest) return nearest;
+  }
+  throw new Error(`${name}'s hex ${own} and the ${NEAREST_RINGS} rings round it are outside Sheffield or on the walk, a hint or a dead zone`);
 });
 const seed = new Set(board.filter((cell) => !unexplored.has(cell)));
 const target = Math.ceil(sheffield.total * SHARE);

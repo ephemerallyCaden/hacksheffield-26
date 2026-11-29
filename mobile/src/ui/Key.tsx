@@ -17,13 +17,54 @@ type Props = {
   /** Over a camera feed or the map: the ring gets a light paper scrim. */
   float?: boolean;
   disabled?: boolean;
+  /** A state shown as a key, not a control (the map's off-grid mark): no press, and read out as an image. */
+  status?: boolean;
 };
 
-/** A round 56 dp icon key with its hand-inked ring and its label under it; the whole column is the touch target. */
-export function Key({ icon, label, onPress, accessibilityLabel, accessibilityHint, float = false, disabled = false }: Props) {
+/**
+ * A round 56 dp icon key with its hand-inked ring and its label under it; the whole column is the touch target. As a
+ * `status`, it's the same mark with no press.
+ */
+export function Key(props: Props) {
+  const { icon, label, onPress, accessibilityLabel, accessibilityHint, float = false, disabled = false, status = false } = props;
   const bare = label === undefined;
   const ring = bare ? size.touchMin : size.key;
   const ink = useMemo(() => [inkRing(ring, line.bold, color.ink, { seed: seedFor(icon) })], [icon, ring]);
+  const face = (pressed: boolean) => (
+    <>
+      <View
+        style={[
+          styles.ring,
+          bare && styles.bareRing,
+          float && styles.float,
+          disabled && styles.disabled,
+          pressed && !disabled && styles.pressed,
+        ]}
+      >
+        {pressed && !disabled && <Texture name="hatch" radius={ring / 2} />}
+        {!disabled && <Ink width={ring} height={ring} paths={ink} />}
+        <Icon name={icon} opacity={disabled ? 0.45 : 1} />
+      </View>
+      {label && (
+        <UiText variant="label" tone={disabled ? "pencil" : "ink"} numberOfLines={1}>
+          {label}
+        </UiText>
+      )}
+    </>
+  );
+  if (status) {
+    return (
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityHint={accessibilityHint}
+        style={[styles.key, bare && styles.bareKey]}
+      >
+        {face(false)}
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
@@ -35,28 +76,7 @@ export function Key({ icon, label, onPress, accessibilityLabel, accessibilityHin
       hitSlop={bare ? 4 : 0}
       style={[styles.key, bare && styles.bareKey]}
     >
-      {({ pressed }) => (
-        <>
-          <View
-            style={[
-              styles.ring,
-              bare && styles.bareRing,
-              float && styles.float,
-              disabled && styles.disabled,
-              pressed && !disabled && styles.pressed,
-            ]}
-          >
-            {pressed && !disabled && <Texture name="hatch" radius={ring / 2} />}
-            {!disabled && <Ink width={ring} height={ring} paths={ink} />}
-            <Icon name={icon} opacity={disabled ? 0.45 : 1} />
-          </View>
-          {label && (
-            <UiText variant="label" tone={disabled ? "pencil" : "ink"} numberOfLines={1}>
-              {label}
-            </UiText>
-          )}
-        </>
-      )}
+      {({ pressed }) => face(pressed)}
     </Pressable>
   );
 }

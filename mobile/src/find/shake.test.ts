@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFeel } from "../feel/feel";
-import { answer, DEVELOP_START, isDeveloped, progress, sense, type Develop, type Reading } from "./shake";
+import { answer, DEVELOP_START, isDeveloped, progress, sense, tap, type Develop, type Reading } from "./shake";
 
 /** The phone lying still: gravity only. */
 const REST: Reading = { x: 0, y: 0, z: 1 };
@@ -80,5 +80,33 @@ describe("shake to develop (#289): injected accelerometer readings and clock", (
     const still = answer(DEVELOP_START, 5_000);
     expect(isDeveloped(still, 5_000 + 2_000)).toBe(false);
     expect(isDeveloped(still, 5_000 + 3_000)).toBe(true);
+  });
+});
+
+describe("tap to develop (#431)", () => {
+  it("adds taps and shakes to the same progress with one step per 250 ms", () => {
+    const tapped = tap(DEVELOP_START, 100);
+    expect(progress(tapped, 100)).toBe(1 / 8);
+    expect(tap(tapped, 349)).toBe(tapped);
+    expect(sense(tapped, STROKE, 349)).toBe(tapped);
+
+    const shaken = sense(tapped, STROKE, 350);
+    expect(progress(shaken, 350)).toBe(2 / 8);
+    const answered = answer(shaken, 360);
+    expect(tap(answered, 599)).toBe(answered);
+    const tappedAfterAnswer = tap(answered, 600);
+    expect(tappedAfterAnswer.shaken - answered.shaken).toBe(1 / 4);
+    expect(sense(tappedAfterAnswer, STROKE, 849)).toBe(tappedAfterAnswer);
+    expect(sense(tappedAfterAnswer, STROKE, 850).shaken).toBe(3 / 4);
+  });
+
+  it("finishes without a sensor either by tapping or by self-developing", () => {
+    const still = answer(DEVELOP_START, 1_000);
+    const tapped = [1_000, 1_250, 1_500, 1_750].reduce((d, now) => tap(d, now), still);
+    expect(progress(tapped, 1_750)).toBe(1);
+    expect(isDeveloped(tapped, 1_750)).toBe(true);
+    expect(tap(tapped, 2_000)).toBe(tapped);
+    expect(isDeveloped(still, 3_499)).toBe(false);
+    expect(isDeveloped(still, 3_500)).toBe(true);
   });
 });

@@ -39,13 +39,18 @@ WALK = ["8919420cb03ffff", "8919420cb07ffff", "8919420cbabffff", "8919420cbbbfff
 
 UA = {"User-Agent": "hackathon-rarity-pipeline/0.1 (HackSheffield demo)"}
 OVERPASS = "https://overpass-api.de/api/interpreter"
-SEARCH_RADIUS_M = 230  # a res-9 hex's circumradius is ~200 m; results are assigned to hexes by their own coordinates
 
 # Tiers by rarity (contracts/tier.ts); the same bands the placeholder sample used.
 TIER_BANDS = [(90, "legendary"), (70, "rare"), (40, "uncommon"), (0, "common")]
 GEM_MIN_RARITY = 90
 GEM_SPACING_M = 1000
+# At least this many dead-zone hints, and one per 25 hexes on a bigger board (#399).
 DEAD_ZONE_HINTS = 4
+# The walk's first hex is its hidden gem, pinned at least this rare (#399).
+WALK_GEM = WALK[0]
+PINNED_RARITY = 96
+# The bbox a run's caches belong to (its --bbox), so no answer for one area is reused for another (#399).
+AREA = "_".join(str(v) for v in DEMO_BBOX)
 
 # Named OSM feature → the hex's placeName, most specific first. Streets are left out on purpose: almost every hex
 # has one, and "met on Leopold Street" says less than "met at Weston Park".
@@ -94,11 +99,14 @@ def item_categories(t):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--bbox", default=",".join(str(v) for v in DEMO_BBOX), help="south,west,north,east (as pipeline/terrain.py's)")
     ap.add_argument("--refresh", action="store_true")
     args = ap.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
+    global AREA
+    AREA = args.bbox.replace(",", "_")
 
-    s, w, n, e = DEMO_BBOX
+    s, w, n, e = (float(v) for v in args.bbox.split(","))
     overlapping = h3.h3shape_to_cells_experimental(h3.LatLngPoly([(s, w), (s, e), (n, e), (n, w)]), RES, contain="overlap")
     cells = sorted({cell for o in overlapping for cell in h3.grid_disk(o, 1)})
     cellset = set(cells)
@@ -122,16 +130,21 @@ def main():
     documentation = {c: sum(norm[k][c] for k in signals) / len(signals) for c in cells}
     order = sorted(cells, key=lambda c: (documentation[c], c))  # least documented first; hex id breaks ties
     rarity = {c: round(100 * (1 - i / (len(cells) - 1))) for i, c in enumerate(order)}
+    # The walk starts at its hidden gem (#54); rarity is a percentile within the run, so a bigger board re-ranks every
+    # hex. Pin it, so the demo's gem stays legendary however large the board (#399).
+    rarity[WALK_GEM] = max(rarity[WALK_GEM], PINNED_RARITY)
 
-    gems = []
+    gems = [WALK_GEM]
     for c in sorted(cells, key=lambda c: -rarity[c]):
+        if c == WALK_GEM:
+            continue
         if rarity[c] < GEM_MIN_RARITY:
             break
         if terrain[c]["terrain"] != "water" and all(h3.great_circle_distance(h3.cell_to_latlng(c), h3.cell_to_latlng(g), "m") >= GEM_SPACING_M for g in gems):
             gems.append(c)
     # Dead-zone hints are hand-picked (no mast data at this scale): the lowest-lying hexes, the valley floors where
     # signal is worst, off the walk so the demo's own path keeps signal.
-    dead_zones = sorted((c for c in cells if c not in WALK), key=lambda c: terrain[c]["elevation"])[:DEAD_ZONE_HINTS]
+    dead_zones = sorted((c for c in cells if c not in WALK), key=lambda c: terrain[c]["elevation"])[:max(DEAD_ZONE_HINTS, round(len(cells) / 25))]
 
     place_facts = json.loads((ROOT / "pipeline" / "place-facts.json").read_text(encoding="utf-8"))
     off_board = sorted(set(place_facts) - set(cells))
@@ -185,18 +198,30 @@ def polite_get(url, params, attempts=6):
 
 
 def per_hex_geosearch(host, namespace, cells, cellset, refresh, keep=lambda title: True):
-    """Geotagged pages near each hex centre, deduplicated and assigned to hexes by their own coordinates."""
-    cache = RAW / f"geosearch-{host.split('.')[0]}-{namespace}.json"
+    """Geotagged pages over the board, deduplicated and assigned to hexes by their own coordinates.
+
+    One query per tile of the board's bbox (#399), not one per hex: a tile that fills the 500-result limit splits in
+    four, so a 150-hex board takes tens of requests, not hundreds, and stays within Wikimedia's rate limits."""
+    cache = RAW / f"geosearch-{host.split('.')[0]}-{namespace}-{AREA}.json"
     if refresh or not cache.exists():
-        print(f"querying {host} geosearch for {len(cells)} hexes …")
+        corners = [p for c in cells for p in h3.cell_to_boundary(c)]
+        bbox = (max(p[0] for p in corners), min(p[1] for p in corners), min(p[0] for p in corners), max(p[1] for p in corners))
+        print(f"querying {host} geosearch over the board's bbox …")
         pages = {}
-        for c in cells:
-            lat, lng = h3.cell_to_latlng(c)
-            p = {"action": "query", "list": "geosearch", "gscoord": f"{lat}|{lng}", "gsradius": SEARCH_RADIUS_M,
-                 "gslimit": 500, "gsnamespace": namespace, "format": "json"}
-            r = polite_get(f"https://{host}/w/api.php", p)
-            for page in r.json().get("query", {}).get("geosearch", []):
+        tiles, asked = [bbox], 0
+        while tiles:
+            top, left, bottom, right = tiles.pop()
+            p = {"action": "query", "list": "geosearch", "gsbbox": f"{top}|{left}|{bottom}|{right}", "gslimit": 500,
+                 "gsnamespace": namespace, "format": "json"}
+            found = polite_get(f"https://{host}/w/api.php", p).json().get("query", {}).get("geosearch", [])
+            asked += 1
+            if len(found) >= 500:
+                mid_lat, mid_lng = (top + bottom) / 2, (left + right) / 2
+                tiles += [(top, left, mid_lat, mid_lng), (top, mid_lng, mid_lat, right), (mid_lat, left, bottom, mid_lng), (mid_lat, mid_lng, bottom, right)]
+                continue
+            for page in found:
                 pages[page["pageid"]] = {"title": page["title"], "lat": page["lat"], "lon": page["lon"]}
+        print(f"  {asked} requests, {len(pages)} pages")
         cache.write_text(json.dumps(pages), encoding="utf-8")
     counts = Counter()
     for page in json.loads(cache.read_text(encoding="utf-8")).values():
@@ -208,7 +233,7 @@ def per_hex_geosearch(host, namespace, cells, cellset, refresh, keep=lambda titl
 
 def osm_named(cellset, refresh):
     """Named OSM features per hex (not streets): counts, the most specific name, and the item categories seen."""
-    cache = RAW / "osm-named.json"
+    cache = RAW / f"osm-named-{AREA}.json"
     boundary = [p for c in cellset for p in h3.cell_to_boundary(c)]
     s, w = min(p[0] for p in boundary), min(p[1] for p in boundary)
     n, e = max(p[0] for p in boundary), max(p[1] for p in boundary)
