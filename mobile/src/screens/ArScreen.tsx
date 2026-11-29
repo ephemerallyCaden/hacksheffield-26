@@ -175,10 +175,10 @@ function MarkerAr() {
       </MarkerSceneContext.Provider>
       <ViroObjectDetector
         style={styles.detector}
-        model="yoloe-26n-text"
+        model="yoloe-26n-demo"
         mode="prompt-free"
         maxFPS={5}
-        confidenceThreshold={0.5}
+        confidenceThreshold={0.25}
         onReady={() => console.log("AR-MARKERS detector-ready")}
         onError={({ error }) => console.log(`AR-MARKERS detector-error ${error}`)}
         onDetection={onDetection}
