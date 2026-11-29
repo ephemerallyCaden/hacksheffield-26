@@ -9,7 +9,7 @@ type Action = { icon: IconName; label: string; onPress?: () => void; accessibili
 type Props = {
   onJournal?: () => void;
   /** The round primary in the middle: Walk at rest, Open AR when something stirs. */
-  primary: Action & { busy?: boolean; awake?: boolean };
+  primary: Action & { busy?: boolean; awake?: boolean; onLongPress?: () => void };
   /** The key on the right: AR at rest, "Not now" when something stirs. */
   end: Action;
 };
