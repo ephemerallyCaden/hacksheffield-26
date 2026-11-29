@@ -3,15 +3,16 @@ import { AppState } from "react-native";
 import { crossfade, duck, nextBarAt } from "./music-time";
 
 /**
- * The game's music (#479): the `map` and `ar` loops, one adaptive song at 84 BPM, and the `develop` swell. The tracks
- * in mobile/assets/music/ are silent placeholders (tools/sfx) until the generated music lands. The flat sounds' audio
+ * The game's music (#479): the `map` and `ar` loops, one adaptive song at 84 BPM, and the `develop` swell, as OGG Vorbis
+ * (Metro bundles .ogg through metro.config.mjs). Until the generated tracks land, mobile/assets/music/ holds silent
+ * quarter-second placeholders of the same names. The flat sounds' audio
  * mode (`AUDIO_MODE`, set in device.ts) holds for these too: they mix with other apps and stay quiet in silent mode
  * (#288). Everything is fire-and-forget: a failure is logged and never holds up the find flow (C2).
  */
 const SOURCES = {
-  map: require("../../assets/music/map.wav"),
-  ar: require("../../assets/music/ar.wav"),
-  develop: require("../../assets/music/develop.wav"),
+  map: require("../../assets/music/map.ogg"),
+  ar: require("../../assets/music/ar.ogg"),
+  develop: require("../../assets/music/develop.ogg"),
 };
 
 /** The loop each route plays. */

@@ -139,12 +139,3 @@ for (const [name, make] of Object.entries(SOUNDS)) {
   writeFileSync(path.join(OUT, `${name}.wav`), wav(samples));
   console.log(`sfx ${name}.wav: ${Math.round((samples.length / RATE) * 1000)} ms`);
 }
-
-// Placeholders for #479's music, until the generated tracks land: a quarter second of silence each, in
-// mobile/assets/music/, so the app builds and its loops run. Replace them with the real files.
-const MUSIC = path.join(import.meta.dirname, "..", "..", "mobile", "assets", "music");
-mkdirSync(MUSIC, { recursive: true });
-const bar = new Float64Array(Math.round(0.25 * RATE));
-for (const name of ["map", "ar", "develop"]) writeFileSync(path.join(MUSIC, `${name}.wav`), wav(bar));
-console.log("music placeholders: map.wav, ar.wav, develop.wav (silent)");
-
