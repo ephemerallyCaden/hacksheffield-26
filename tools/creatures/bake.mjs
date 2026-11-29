@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { PART } from "./animate.mjs";
 
 /** True when `node` sits inside a subtree called `name` (such as kit.face's "face"), below `root`. */
 export function inPart(node, root, name) {
@@ -112,11 +113,14 @@ function merged(groups) {
  * material without them, and an entry's `userData` holds what to put back on a mesh (tone, textures) or null.
  * Meshes inside an "outline" subtree (from `kit.outline`) go to `outline`. With `outline: { thickness, material }`,
  * `outline` also gets an inverted hull `thickness` metres out round every body mesh but glowing ones, in `material`,
- * each hull made from its whole mesh so it stays closed across tone and texture seams.
+ * each hull made from its whole mesh so it stays closed across tone and texture seams. With `skip(node)`, the subtrees
+ * of nodes it picks are left out (a rig part's own bake leaves out the parts inside it). A root scaled to nothing
+ * bakes to nothing.
  * @returns {{ body: { material: THREE.Material | THREE.Material[], geometry: THREE.BufferGeometry, userData: object | null }[], face: typeof body, outline: typeof body }}
  */
-export function bake(root, { paint = true, outline } = {}) {
+export function bake(root, { paint = true, outline, skip } = {}) {
   root.updateWorldMatrix(true, true);
+  if (root.matrixWorld.determinant() === 0) return { body: [], face: [], outline: [] };
   const inverse = root.matrixWorld.clone().invert();
   const body = new Map();
   const face = new Map();
@@ -132,7 +136,12 @@ export function bake(root, { paint = true, outline } = {}) {
     if (!target.has(key)) target.set(key, []);
     target.get(key).push(geometry);
   };
-  root.traverseVisible((node) => {
+  const walk = (node, visit) => {
+    if (!node.visible) return;
+    visit(node);
+    for (const child of node.children) if (!skip?.(child)) walk(child, visit);
+  };
+  walk(root, (node) => {
     if (!node.isMesh) return;
     const inside = inFace(node, root);
     const drawn = inPart(node, root, "outline");
@@ -148,3 +157,28 @@ export function bake(root, { paint = true, outline } = {}) {
   });
   return { body: merged(body), face: merged(face), outline: merged(rims) };
 }
+
+/**
+ * The rig parts under `root` (design/ANIMATION.md): visible nodes named by the rig convention, in traversal order.
+ * Throws when two share a name, or a joint isn't inside its limb (`forearm-*` in `arm-*`, `shin-*` in `leg-*`).
+ */
+export function rigParts(root) {
+  const found = [];
+  root.traverseVisible((node) => {
+    if (node !== root && PART.test(node.name)) found.push(node);
+  });
+  const names = new Set();
+  for (const node of found) {
+    if (names.has(node.name)) throw new Error(`two rig parts are named "${node.name}"; each part name is used once`);
+    names.add(node.name);
+    const joint = /^(forearm|shin)-([lr])$/.exec(node.name);
+    if (joint) {
+      const limb = `${joint[1] === "forearm" ? "arm" : "leg"}-${joint[2]}`;
+      if (!inPart(node, root, limb)) throw new Error(`"${node.name}" must sit inside "${limb}": the ${joint[1] === "forearm" ? "elbow is in the arm" : "knee is in the leg"}`);
+    }
+  }
+  return found;
+}
+
+/** Whether a creature with these rig parts (from rigParts) is rigged: it has one besides the face every creature has. */
+export const isRigged = (parts) => parts.some((node) => node.name !== "face");
