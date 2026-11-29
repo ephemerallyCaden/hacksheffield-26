@@ -14,8 +14,11 @@ export type StreetWay = { kind: string; named?: boolean; points: [number, number
 /** A path in a hex's own metres, as the town plan and the tiles take it: [x, z] from its centre, z towards the front. */
 export type HexPath = { points: [number, number][]; width: number };
 
-/** The board and its geometry for laying streets into its hexes: board px per metre of the model, and a hex's shape. */
-export type StreetBoard = { board: Board; shape: HexShape; pixelsPerMetre: number };
+/**
+ * The board and its geometry for laying streets into its hexes: board px per metre of the model, a hex's shape, and its
+ * art pixel in board px (2 if left out; STREET_WIDTH is for 2).
+ */
+export type StreetBoard = { board: Board; shape: HexShape; pixelsPerMetre: number; artPixel?: number };
 
 /** A footway, path, steps or pedestrian way with no name is a main path, drawn in explored hexes, from this long. */
 export const MAIN_PATH_METRES = 60;
@@ -88,12 +91,12 @@ function fromSegment(p: readonly number[], a: readonly number[], b: readonly num
 
 /**
  * Each hex's stretch of `ways` in its own metres, STREET_WIDTH wide: each way cut to its runs through the hex (a step
- * past its edge, so a street meets the next hex's half of it), simplified to within a board px.
+ * past its edge, so a street meets the next hex's half of it), simplified to within half an art pixel.
  */
-export function hexPaths({ board, shape, pixelsPerMetre: ppm }: StreetBoard, ways: readonly StreetWay[]): Map<string, HexPath[]> {
+export function hexPaths({ board, shape, pixelsPerMetre: ppm, artPixel = 2 }: StreetBoard, ways: readonly StreetWay[]): Map<string, HexPath[]> {
   const paths = new Map<string, HexPath[]>();
   for (const { kind, points } of ways) {
-    const width = (STREET_WIDTH[kind] ?? 0) / ppm;
+    const width = ((STREET_WIDTH[kind] ?? 0) * artPixel) / 2 / ppm;
     if (!width) continue;
     const fine = resample(board, points);
     const owners = fine.map((p) => hexAt(board, shape, p)?.h3 ?? null);
@@ -103,7 +106,7 @@ export function hexPaths({ board, shape, pixelsPerMetre: ppm }: StreetBoard, way
       const local = (p: [number, number]): [number, number] => [(p[0] - hex.x) / ppm, (p[1] - hex.base) / (ppm * shape.squash)];
       let run: [number, number][] = [];
       const end = () => {
-        if (run.length > 1) (paths.get(h3) ?? paths.set(h3, []).get(h3)!).push({ points: simplify(run, 1 / ppm), width });
+        if (run.length > 1) (paths.get(h3) ?? paths.set(h3, []).get(h3)!).push({ points: simplify(run, artPixel / 2 / ppm), width });
         run = [];
       };
       fine.forEach((p, i) => {
@@ -134,10 +137,11 @@ export function streetCrossings({ board, shape }: StreetBoard, ways: readonly St
   return new Map([...sides].map(([h3, set]) => [h3, [...set]]));
 }
 
-// The develop edge (design/motion.md): the revealed mask blurred 6 board px, plus noise 0.9 × n − 0.45, cut at 0.5.
+// The develop edge (design/motion.md): the revealed mask blurred 6 board px at 2 board px an art pixel (3 art px), plus
+// noise 0.9 × n − 0.45, cut at 0.5. A board of another art pixel scales the blur (#369).
 const [BLUR, NOISE] = [6, 0.9];
-// A street's width on the board in px, by its `highway` kind, the same in the fog and in explored hexes (#332): thin,
-// so the houses have room (an art pixel is 2 px).
+// A street's width in board px at 2 board px an art pixel, by its `highway` kind, the same in the fog and in explored
+// hexes (#332): thin, so the houses have room. A board of another art pixel scales it (`artPixel`, #369).
 export const STREET_WIDTH: Readonly<Record<string, number>> = {
   primary: 10,
   secondary: 9,
@@ -200,11 +204,11 @@ function noise(x: number, y: number): number {
  * screen, back to front so a hex in front covers the one behind, fogged unless revealed, and fogged round the board.
  * The edge is the develop dither: blurred BLUR board px, with noise, cut at a half.
  */
-export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<string>, scale = 2): Mask {
+export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<string>, scale = 2, artPixel = 2): Mask {
   const mask = emptyMask(board, scale);
   for (const hex of board.hexes) fillHex(mask, hex, shape, revealed.has(hex.h3) ? 255 : 1);
   const values = Float32Array.from(mask.data, (v) => (v === 255 ? 1 : 0));
-  const reach = Math.max(1, Math.round(BLUR / scale / 2));
+  const reach = Math.max(1, Math.round((BLUR * artPixel) / 2 / scale / 2));
   blur(values, mask.width, mask.height, reach);
   blur(values, mask.width, mask.height, reach);
   for (let i = 0; i < values.length; i++) {
@@ -222,10 +226,9 @@ export function fogMask(board: Board, shape: HexShape, revealed: ReadonlySet<str
  */
 export function streetMask(board: Board, shape: HexShape, ways: readonly StreetWay[], scale = 2, lift: (hex: BoardHex) => number = () => 0, artPixel = 2): Mask {
   const mask = emptyMask(board, scale);
-  if (artPixel !== 2) throw new Error(`not implemented: streets at ${artPixel} board px an art pixel`);
   const cover = new Float32Array(mask.width * mask.height);
   for (const { kind, points } of ways) {
-    const half = (STREET_WIDTH[kind] ?? 0) / 2;
+    const half = ((STREET_WIDTH[kind] ?? 0) * artPixel) / 4;
     if (!half) continue;
     const fine = resample(board, points);
     for (let i = 0; i + 1 < fine.length; i++) {
