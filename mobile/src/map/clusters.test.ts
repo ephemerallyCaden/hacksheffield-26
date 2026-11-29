@@ -105,6 +105,14 @@ describe("a packed storybook village on the demo board, round 3 (#16)", () => {
     }
   });
 
+  it("roofs each cluster in one colour, brown and terracotta on most clusters, slate and moss as accents on about one in four", () => {
+    const groups = plans().flatMap(({ plan }) => clusters(plan.houses));
+    for (const group of groups) expect(new Set(group.map((house) => house.roof)).size, group.map((house) => house.at.join(",")).join(" ")).toBe(1);
+    const accents = groups.filter(([house]) => house.roof === "slate" || house.roof === "moss").length / groups.length;
+    expect(accents).toBeGreaterThanOrEqual(0.1);
+    expect(accents).toBeLessThanOrEqual(0.4);
+  });
+
   it("lays lawns and garden grass between the clusters, clear of the streets and the houses", () => {
     for (const { plan, houses } of plans()) {
       if (houses <= 6) expect(plan.lawns.length).toBeGreaterThan(0);
