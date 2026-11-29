@@ -15,7 +15,10 @@ export interface OpenDatabaseOptions {
   log?: (message: string) => void;
 }
 
-/** A fresh, empty in-memory PGlite database with no migrations applied. */
+/**
+ * A fresh, empty in-memory PGlite database with no migrations applied. PGlite runs one transaction at a time, so
+ * transactions that lock a row (`for update`) serialise here as they do on Postgres (#465).
+ */
 export async function createMemoryDb(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const pg = await PGlite.create();
