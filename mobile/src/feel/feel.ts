@@ -14,6 +14,8 @@ export type Feel = {
   play: (beat: Beat, scene?: (sound: Sfx) => void) => void;
   /** A shake developing the print (#289): a haptic tick, quicker as `progress` (0 to 1) nears full. */
   tick: (progress: number) => void;
+  /** The print resolves into a Local (#290): the resolve beat, its buzz pulsed `pulses` times, once per tier step. */
+  resolve: (pulses: number) => void;
 };
 
 /**
@@ -60,6 +62,9 @@ export function createFeel(platform: FeelPlatform): Feel {
     },
     tick(progress) {
       buzz("shake tick", shakeTick(progress));
+    },
+    resolve(pulses) {
+      throw new Error(`not implemented: resolve(${pulses})`);
     },
   };
 }

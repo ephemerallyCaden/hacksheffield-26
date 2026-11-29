@@ -32,7 +32,7 @@ export function sense(d: Develop, { x, y, z }: Reading, now: number): Develop {
 }
 
 /** The server answered at `now` with a Local: from here a few shakes finish the print, or it fills by itself. */
-export function answer(d: Develop, now: number): Develop {
+export function answer(d: Develop, now: number, holdMs = 0): Develop {
   return d.answeredAt === undefined ? { ...d, answeredAt: now } : d;
 }
 
