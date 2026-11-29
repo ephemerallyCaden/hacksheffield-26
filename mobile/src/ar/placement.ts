@@ -1,7 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
-import { LOCAL_HEIGHT, POPOUT_REST } from "../find/popout";
+import { LOCAL_HEIGHT, LOCAL_SCALE, POPOUT_REST } from "../find/popout";
 import { candidatesBySpecies, detectionAtTap, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
@@ -24,7 +24,7 @@ const TAP_SLOP = 10;
 const TAP_MAX_MS = 500;
 
 /** A resting Local's front stays at least this far (m) from the camera: any nearer and it fills the lens with colour. */
-const POPOUT_CLEARANCE = 0.6;
+const POPOUT_CLEARANCE = 0.4;
 
 /** The most of the view's height (radians) a resting Local spans: a phone's portrait AR view is about 60° tall. */
 const VIEW_FIT = (50 * Math.PI) / 180;
@@ -32,8 +32,8 @@ const VIEW_FIT = (50 * Math.PI) / 180;
 /** How far (m) a Local's spot moves at a time while it looks for room. */
 const ROOM_STEP = 0.01;
 
-/** A popped-out Local rests this far (m) in front of its spot, towards the camera (motion.md §3). */
-const REST_FORWARD = POPOUT_REST.position[2];
+/** A popped-out Local rests this far (m) in front of its spot, towards the camera: the settle step at `LOCAL_SCALE` (motion.md §3). */
+const REST_FORWARD = POPOUT_REST.position[2] * LOCAL_SCALE;
 
 const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
 
@@ -154,8 +154,8 @@ export function screenPoint(projection: unknown, screen: ScreenSize, pixelRatio:
 /** A Local's size in metres: its height, and how far across it stands on the floor (front to back and side to side). */
 export type LocalSize = { height: number; footprint: number };
 
-/** Every Local: about 50 cm tall and 35 cm across, and never rescaled (`design/creatures/STYLE.md` rule 2). */
-export const LOCAL_SIZE: LocalSize = { height: LOCAL_HEIGHT, footprint: 0.35 };
+/** Every Local as AR shows it: its native 50 cm by 35 cm across at `LOCAL_SCALE`. */
+export const LOCAL_SIZE: LocalSize = { height: LOCAL_HEIGHT * LOCAL_SCALE, footprint: 0.35 * LOCAL_SCALE };
 
 /** The unit direction across the floor (x, z) from `from` to `to`, and how far; straight up or down, Viro's first forward (-z). */
 function acrossFloor(from: Anchor, to: Anchor) {
@@ -169,7 +169,8 @@ function acrossFloor(from: Anchor, to: Anchor) {
  * Where a Local popping out of the object at `anchor` stands: on the anchor's floor height, pushed away from the
  * `camera` along the floor until its resting front is `POPOUT_CLEARANCE` from the lens and it spans at most `VIEW_FIT`
  * of the view's height. Then, while it's within a footprint of a Local already `standing`, it slides sideways (right
- * first, never further back, where the other Local would hide it). It never rescales the Local to fit.
+ * first, never further back, where the other Local would hide it). It never rescales the Local to fit: `size` is the
+ * size AR shows it at (`LOCAL_SIZE`).
  */
 export function popoutSpot(anchor: Anchor, camera: Anchor, standing: readonly Anchor[], size: LocalSize): Anchor {
   const floor = anchor[1];
@@ -189,7 +190,7 @@ export function popoutSpot(anchor: Anchor, camera: Anchor, standing: readonly An
 /** The middle of a Local at rest: `REST_FORWARD` from its `spot` towards the `camera`, half its height up. */
 export function restCentre(spot: Anchor, camera: Anchor): Anchor {
   const back = acrossFloor(spot, camera);
-  return [spot[0] + back.x * REST_FORWARD, spot[1] + LOCAL_HEIGHT / 2, spot[2] + back.z * REST_FORWARD];
+  return [spot[0] + back.x * REST_FORWARD, spot[1] + LOCAL_SIZE.height / 2, spot[2] + back.z * REST_FORWARD];
 }
 
 /** The camera's world position from `getCameraOrientationAsync()`, or `null` when it didn't resolve to one. */
