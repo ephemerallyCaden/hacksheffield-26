@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Atlas, Board, BoardHex, Rect, Side } from "./board";
-import { drawBoard } from "./draw";
+import { drawBoard, drawIds } from "./draw";
 
 const SIDES: Side[] = ["n", "ne", "se", "s", "sw", "nw"];
 const rect = (x: number, y: number): Rect => ({ x, y, w: 10, h: 10 });
@@ -67,7 +67,7 @@ describe("the map's revealed-hex overlay (#16)", () => {
   });
 
   it("lists the tall grass of revealed hexes only, before or after the player by its base (#241)", () => {
-    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0, id: 0 });
+    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0 });
     const grass = [clump("a", 9), clump("b", 15), clump("c", 18)];
     const { grass: drawn } = drawBoard({ ...BOARD, grass }, ATLAS, { revealed: new Set(["a", "b"]), player: { base: 12 } });
     expect(drawn).toEqual({ behind: [grass[0]], front: [grass[1]] });
@@ -87,5 +87,25 @@ describe("the map's revealed-hex overlay (#16)", () => {
       at(ATLAS.overlays.fog[0], c),
       at(ATLAS.overlays["fog-edge"][5], c),
     ]);
+  });
+
+  it("numbers the ID layer in draw order, the player with its own, so the post-process inks whatever is in front (#241)", () => {
+    const clump = (h3: string, base: number) => ({ h3, x: 10, y: base - 2, base, variant: 0, scale: 1, phase: 0 });
+    // A stands two steps up, with its south cliff stacked twice; the player stands between A and B.
+    const board: Board = {
+      ...BOARD,
+      hexes: [hex("a", 10, 2, { s: "b" }, [{ style: "cliff", side: "s", drop: 2 }]), ...BOARD.hexes.slice(1)],
+      grass: [clump("a", 9), clump("b", 15)],
+    };
+    const layers = drawBoard(board, ATLAS, { revealed: new Set(["a", "b"]), current: "a", player: { base: 12 } });
+    const piece = (p: number) => ({ source: "ids", colour: p * 256 + 255, colorBlend: "modulate" });
+    const one = (p: number) => ({ source: "image", colour: p * 256 + 1, colorBlend: "dstIn" });
+    // Grounds and the glow take no ID; A's two cliff steps share one; the fog clears the IDs under it, its edge none.
+    expect(drawIds(ATLAS, layers)).toEqual({
+      behind: [null, null, null, piece(1), piece(1), piece(2)],
+      grass: { behind: [one(3)], front: [one(5)] },
+      player: one(4),
+      front: [piece(6), { source: "image", blend: "dstOut" }, null],
+    });
   });
 });

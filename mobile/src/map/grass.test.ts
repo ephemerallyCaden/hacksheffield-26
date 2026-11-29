@@ -6,7 +6,8 @@ import coverJson from "../../../fixtures/cover/demo.v1.json";
 import terrainJson from "../../../fixtures/terrain/sample.v1.json";
 import walkJson from "../../../fixtures/tracks/demo-walk.json";
 import type { Atlas } from "./board";
-import { CLUMP_IDS, grassField, leanTarget, MAX_LEAN, springStep, type Spring } from "./grass";
+import { drawIds } from "./draw";
+import { grassField, leanTarget, MAX_LEAN, springStep, type Spring } from "./grass";
 import { layoutBoard } from "./layout";
 import { pathPlan, streetSides } from "./plan";
 
@@ -89,13 +90,14 @@ describe("tall grass that parts round the player (#241)", () => {
     expect(grassField(board, options)).toEqual(grass);
   });
 
-  it("gives every clump an object ID of its own, past the atlas's, so the post-process inks between clumps", () => {
+  it("gives every clump its own ID in the ID layer, rising in draw order, so the post-process inks between clumps", () => {
     const { grass } = demo();
-    const ids = grass.map((clump) => clump.id);
-    expect(new Set(ids).size).toBe(grass.length);
-    for (const id of ids) {
-      expect(id).toBeGreaterThanOrEqual(CLUMP_IDS);
-      expect(id).toBeLessThan(2 ** 24);
-    }
+    const atlas = { ...ATLAS, sides: [], tiles: {}, layers: { ground: {}, props: {} }, edges: {}, overlays: { fog: [], "fog-edge": [], highlight: [] } } as Atlas;
+    const ids = drawIds(atlas, { behind: [], front: [], grass: { behind: grass, front: [] } }).grass.behind;
+    const colours = ids.map((draw) => (draw && "colour" in draw ? draw.colour : -1));
+    expect(new Set(colours).size).toBe(grass.length);
+    expect(colours).toEqual([...colours].sort((a, b) => a - b));
+    expect(Math.min(...colours)).toBeGreaterThan(0);
+    expect(Math.max(...colours)).toBeLessThan(2 ** 24);
   });
 });

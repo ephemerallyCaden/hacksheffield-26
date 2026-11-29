@@ -6,7 +6,7 @@ import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { drawBoard } from "../../mobile/src/map/draw.ts";
 import { layoutBoard } from "../../mobile/src/map/layout.ts";
-import { CLUMP_IDS, grassField } from "../../mobile/src/map/grass.ts";
+import { grassField } from "../../mobile/src/map/grass.ts";
 import { houseCounts, pathPlan, streetSides, townPlan } from "../../mobile/src/map/plan.ts";
 import { encodePng, encodeRgbaPng, hexBytes } from "../creatures/png.mjs";
 import { hashString, seededRandom } from "../creatures/seed.mjs";
@@ -196,7 +196,7 @@ function packAtlas({ json, frames, ids: objectIds }, overlays, background, used)
     (layout[group][id] ??= [])[i] = rect;
   });
   const packed = { ...json, background, tiles: {}, layers: { ground: layout.ground, props: layout.props }, edges: layout.edges, overlays: layout.overlays, sprites: layout.sprites };
-  if (idSheet) packed.ids = { image: "tiles-ids.png", ground: IDS.ground, fog: IDS.fog, clumps: CLUMP_IDS };
+  if (idSheet) packed.ids = { image: "tiles-ids.png" };
   return { json: packed, png: encodeRgbaPng(width, height, sheet), idsPng: idSheet && encodeRgbaPng(width, height, idSheet), sheet: { width, rgba: sheet } };
 }
 
@@ -285,7 +285,6 @@ export async function demoPack({ style, tiles }, root) {
     sprites.push({ id: prop.meta.id, pieces: built });
   }
   const rendered = await renderAtlas(tiles, style, pieces, sprites);
-  if (rendered.ids && rendered.ids.next > CLUMP_IDS) throw new Error(`the atlas has ${rendered.ids.next} object IDs, past the clumps' (${CLUMP_IDS})`);
   // Each piece is its tile's next variant, in order.
   const variants = Object.fromEntries(tiles.map(({ meta }) => [meta.id, meta.variants]));
   drawGrid(rendered, style.map, pieces, variants);

@@ -5,14 +5,8 @@ import type { Board } from "./board";
 
 type Point = [number, number];
 
-/**
- * One clump of tall grass on the board: its base (its pivot) at (`x`, `y`) in board pixels, drawn `scale` times, and
- * its object ID for the post-process's ink (design/map/README.md → The object-ID atlas).
- */
-export type GrassClump = { h3: string; x: number; y: number; base: number; variant: number; scale: number; phase: number; id: number };
-
-/** The first clump's object ID: the clumps' IDs count up from here, past every object in the atlas. */
-export const CLUMP_IDS = 0x800000;
+/** One clump of tall grass on the board: its base (its pivot) at (`x`, `y`) in board pixels, drawn `scale` times. */
+export type GrassClump = { h3: string; x: number; y: number; base: number; variant: number; scale: number; phase: number };
 
 /** A clump's lean about its base, in radians (positive leans right on screen), and how fast it's turning. */
 export type Spring = { angle: number; velocity: number };
@@ -63,14 +57,14 @@ function fromSegment(p: Point, a: Point, b: Point): number {
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
 }
 
-/** The clumps of tall grass on the board's grass hexes, seeded per hex, back to front by base, with IDs in that order. */
+/** The clumps of tall grass on the board's grass hexes, seeded per hex, back to front by base. */
 export function grassField(board: Board, options: GrassOptions): GrassClump[] {
   const { radius, pixelsPerMetre, squash, variants, seed, terrains, paths = {} } = options;
   const apothem = (radius * Math.sqrt(3)) / 2;
   const normals = Array.from({ length: 6 }, (_, k): Point => [Math.sin((k * Math.PI) / 3), -Math.cos((k * Math.PI) / 3)]);
   const inside = ([u, v]: Point) => Math.min(...normals.map(([nx, nz]) => apothem - (u * nx + v * nz)));
   const round = (value: number) => Math.round(value * 10) / 10;
-  const clumps: Omit<GrassClump, "id">[] = [];
+  const clumps: GrassClump[] = [];
   for (const hex of board.hexes.filter((h) => terrains.includes(h.terrain))) {
     const random = seeded(hash(`${seed}:grass:${hex.h3}`));
     const lanes = paths[hex.h3] ?? [];
@@ -94,7 +88,7 @@ export function grassField(board: Board, options: GrassOptions): GrassClump[] {
       });
     }
   }
-  return clumps.sort((a, b) => a.base - b.base || a.x - b.x).map((clump, n) => ({ ...clump, id: CLUMP_IDS + n }));
+  return clumps.sort((a, b) => a.base - b.base || a.x - b.x);
 }
 
 /**

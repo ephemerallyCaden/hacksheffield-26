@@ -71,3 +71,16 @@ export function drawBoard(board: Board, atlas: Atlas, view: BoardView): { behind
   const ahead = (clump: GrassClump) => Boolean(view.player && clump.base > view.player.base);
   return { behind, front, grass: { behind: shownGrass.filter((c) => !ahead(c)), front: shownGrass.filter(ahead) } };
 }
+
+/**
+ * How one sprite goes into the ID layer (design/map/README.md → The object-ID atlas), not drawn when null.
+ */
+export type IdDraw = { source: "ids" | "image"; colour: number; colorBlend: "modulate" | "dstIn" } | { source: "image"; blend: "dstOut" } | null;
+
+/** The ID layer's plan for drawBoard's `layers` and the player, in draw order. */
+export function drawIds(
+  atlas: Atlas,
+  layers: { behind: Sprite[]; front: Sprite[]; grass: { behind: GrassClump[]; front: GrassClump[] } },
+): { behind: IdDraw[]; grass: { behind: IdDraw[]; front: IdDraw[] }; player: IdDraw; front: IdDraw[] } {
+  throw new Error(`not implemented: drawIds for ${atlas.frame.join("×")}, ${layers.behind.length} sprites`);
+}
