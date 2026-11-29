@@ -319,7 +319,6 @@ function MarkerAr({ navigate }: Props) {
     );
     console.log(`AR-FIND ${id} developed: ${developed.screen}`);
     if (developed.screen === "popout") {
-      feel.play("resolve");
       const { local } = developed;
       setFind((f) => (f.step === "develop" ? { ...f, local } : f));
     } else if (developed.screen === "miss") {
