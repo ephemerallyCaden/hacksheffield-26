@@ -204,6 +204,7 @@ describe("Interact with no signal (#60)", () => {
 
     expect(screen).toMatchObject({ screen: "popout", local: { localId: "traffic-cone", name: "Conekin" } });
     expect(fetch).toHaveBeenCalledTimes(1);
+    await queue.revealed(CONE_ID);
     expect(collectionCards(await queue.store.list()).saved, "nothing waits in the queue").toEqual([]);
   });
 });
@@ -296,6 +297,7 @@ describe("NetInfo is only a hint at Interact (#464)", () => {
     const posts = findPosts(fetch);
     expect(posts).toHaveLength(1);
     expect((posts[0]?.[1]?.body as FormData).get("offline")).not.toBe("true");
+    await queue.revealed(CONE_ID);
     expect(collectionCards(await queue.store.list()).saved, "nothing saved off the grid").toEqual([]);
   });
 
@@ -499,6 +501,7 @@ describe("Interact saves the snapshot to the queue before any network call (#481
     });
 
     expect(screen).toMatchObject({ screen: "popout", local: { name: "Conekin" } });
+    await app.queue.revealed(CONE_ID);
     expect(await app.store.list(), "the card is marked revealed").toEqual([
       expect.objectContaining({ clientId: CONE_ID, state: "developed", poppedOut: true }),
     ]);

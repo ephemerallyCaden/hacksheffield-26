@@ -397,6 +397,7 @@ function MarkerAr({ navigate }: Props) {
     } else {
       console.log(`AR-FIND no surface: flat pop-out for ${local.localId}`);
     }
+    void offlineQueue.revealed(id);
     setFind({ step: "popout", target, local, stage: "popping" });
   }, [logRest, settle]);
 
