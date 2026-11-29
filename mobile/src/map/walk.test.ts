@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import { type Clock, simulateWalk, type WalkPosition } from "./walk";
 
-const DEMO_WALK = path.join(import.meta.dirname, "..", "..", "..", "fixtures", "tracks", "demo-walk.json");
-const track: WalkPosition[] = JSON.parse(readFileSync(DEMO_WALK, "utf8"));
+const track: WalkPosition[] = demoWalk;
 
 /** A clock that only moves when the code under test sleeps on it. */
 function fakeClock(start: number): Clock {

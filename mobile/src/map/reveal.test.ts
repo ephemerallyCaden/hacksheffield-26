@@ -1,15 +1,13 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { latLngToCell } from "h3-js";
 import { describe, expect, test } from "vitest";
+import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import { createRevealer, type KeyValueStore, loadRevealed, saveRevealed } from "./reveal";
 
-const DEMO_WALK = path.join(import.meta.dirname, "..", "..", "..", "fixtures", "tracks", "demo-walk.json");
 /** The Diamond's hex, where the demo walk ends (contracts/track.test.ts). */
 const DEMO_HEX = "8919420cbb7ffff";
 
 type Position = { offsetMs: number; lat: number; lng: number };
-const track: Position[] = JSON.parse(readFileSync(DEMO_WALK, "utf8"));
+const track: Position[] = demoWalk;
 
 function memoryStore(data: Map<string, string>): KeyValueStore {
   return {
