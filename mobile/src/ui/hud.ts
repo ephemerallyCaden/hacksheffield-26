@@ -1,7 +1,11 @@
 import type { PlayerProfile } from "../../../contracts/player-profile";
 
-/** What the one-line HUD shows: the level, the title, the XP figure, how full the XP rule is (0 to 1) and the Waypoints balance. */
-export type Hud = { level: number; title: string; figure: string; fill: number; waypoints: number; label: string };
+/**
+ * What the one-line HUD shows: the level, the title, the XP figure, how full the XP rule is (0 to 1) and the Waypoints
+ * balance. During a find (#69) it also shows the find's "+N XP" (`gained`) and the share of the rule that XP has filled
+ * so far (`gain`, in amber after the ink).
+ */
+export type Hud = { level: number; title: string; figure: string; fill: number; waypoints: number; label: string; gain?: number; gained?: string };
 
 /** `n` held to 0…1, for fills. */
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -35,4 +39,21 @@ export function hudModel(
     waypoints,
     label: `Level ${level}, ${title}, ${xp} of ${next} XP, ${waypoints} Waypoints`,
   };
+}
+
+/**
+ * The HUD during a find (#69): `hudModel` of the player `now`, its XP rule split into the ink earned before the find
+ * (`xpBefore`) and, in amber, what the find's `xpGained` has added so far, with "+N XP".
+ */
+export function findHud(
+  now: Pick<PlayerProfile, "xp" | "level" | "title" | "waypoints">,
+  xpBefore: number,
+  xpGained: number,
+  levelThresholds: readonly number[],
+): Hud {
+  const hud = hudModel(now, levelThresholds);
+  if (xpGained <= 0) return hud;
+  const earned = hudModel({ ...now, xp: xpBefore }, levelThresholds).fill;
+  const gained = `+${xpGained} XP`;
+  return { ...hud, fill: earned, gain: hud.fill - earned, gained, label: `${hud.label}, ${gained}` };
 }
