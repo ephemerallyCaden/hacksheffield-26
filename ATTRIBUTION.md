@@ -11,6 +11,7 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | landmarks (places of worship, memorials, viewpoints, peaks, historic sites) | ODbL. © OpenStreetMap contributors |
 | [Kontur Population](https://data.humdata.org/organization/kontur) (Great Britain, 2023-11-01, `kontur_population_GB_20231101`) | population density per hex | CC BY 4.0. © Kontur |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-cover.mjs`, #16; the overpass.kumi.systems mirror, queried 2026-11-29) | the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length (`fixtures/cover/`) | ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see `fixtures/cover/README.md`) |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-streets.mjs`, #312; overpass-api.de, queried 2026-11-29) | the demo map's real streets, footways, paths and steps, which show through the fog of war (`fixtures/streets/`, and the street mask `mobile/assets/map/streets.png` drawn from them) | ODbL. © OpenStreetMap contributors. The street data is a derived database, shared under the ODbL (see `fixtures/streets/README.md`) |
 
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.

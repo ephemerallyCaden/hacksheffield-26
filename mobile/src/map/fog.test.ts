@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Board, BoardHex } from "./board";
 import { fogMask, streetMask } from "./fog";
 
-// Two hexes in one column, 40 px across the corners, rows squashed to half: A, and B a row in front of it, two steps up.
-const SHAPE = { radius: 40, squash: 0.5 };
+// Two hexes in one column, 40 px corner to centre, rows squashed to 0.6: A, and B a row in front of it, two steps up
+// (its raised back edge still 11 px in front of A's centre).
+const SHAPE = { radius: 40, squash: 0.6 };
 const ROW = Math.sqrt(3) * SHAPE.radius * SHAPE.squash;
-const RISE = 10;
+const RISE = 5;
 const hex = (h3: string, x: number, base: number, height: number): BoardHex => ({ h3, terrain: "grass", variant: 0, height, x, y: base - height * RISE, base, neighbours: {}, edges: [] });
 const [A, B] = [hex("a", 100, 100, 0), hex("b", 100, 100 + ROW, 2)];
 // x = 1000 · lng and y = −1000 · lat, in board px at height 0.
