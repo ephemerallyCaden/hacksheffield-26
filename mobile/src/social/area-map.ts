@@ -22,7 +22,7 @@ const KM_PER_DEGREE = 111.2;
 const COS = Math.cos((54 * Math.PI) / 180);
 /** The UK and Ireland, which the map opens on, and Western Europe, which it can be dragged over. */
 const UK: Bounds = { south: 49.8, west: -10.7, north: 60.9, east: 1.9 };
-const WESTERN_EUROPE: Bounds = { south: 35, west: -15, north: 66, east: 25 };
+const WESTERN_EUROPE: Bounds = { south: 36, west: -14, north: 66, east: 25 };
 /** The map zooms from about this many km across (a city's streets) out to this many (Western Europe). */
 const CLOSEST_KM = 25;
 const WIDEST_KM = 3000;
