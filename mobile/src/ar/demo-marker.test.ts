@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { ViroDetectedObject, ViroDetectionEvent } from "@reactvision/react-viro";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import catalogue from "../../../catalogue/locals.v1.json";
@@ -6,13 +8,26 @@ import type { CatalogueEntry } from "../../../contracts/local-catalogue";
 import type { Marker } from "../../../contracts/marker";
 import { markerBoxes, seeBoxes, type Sightings } from "./boxes";
 import { createDemoMarker, DEMO_MARKERS, withDemoMarker } from "./demo-marker";
-import { createMarkerTracker, MARKER_CANDIDATES, MARKER_EXPIRY_EVENTS, type DetectedMarker } from "./markers";
+import { candidatesBySpecies, createMarkerTracker, MARKER_CANDIDATES, MARKER_EXPIRY_EVENTS, type DetectedMarker } from "./markers";
 import { createPlacementQueue, flatTarget } from "./placement";
 
 /** The demo phone's AR view, in dp (`fixtures/detect/device`). */
 const VIEW = { width: 361, height: 780 };
 
 const CATALOGUE = catalogue as readonly CatalogueEntry[];
+
+/** The app's bundled art: `models/<model>.glb` and `sprites/<sprite>.png`. */
+const ASSETS_DIR = path.join(import.meta.dirname, "..", "..", "assets");
+
+/** The flower Locals with a model and a sprite (#493), in catalogue order: the flower family's Sprigling, then the flowers. */
+const FLOWERS = [
+  { id: "flower-plant", name: "Sprigling" },
+  { id: "flower-bluebell", name: "Belle" },
+  { id: "flower-daffodil", name: "Daffy" },
+  { id: "flower-dandelion", name: "Dandy" },
+  { id: "flower-foxglove", name: "Foxy" },
+  { id: "flower-poppy", name: "Pip" },
+];
 
 /** A detection on `VIEW`: `box` is its dp `screenBoundingBox`, and `boundingBox` the same box normalised. */
 function detection(label: string, box: Marker["box"], confidence = 0.8): ViroDetectedObject {
@@ -48,8 +63,8 @@ afterEach(() => {
 });
 
 describe("Debug's Demo marker section (#475)", () => {
-  it("has one choice per Local the detector can name, read from MARKER_CANDIDATES and named from the catalogue, and Off, with the active choice known", () => {
-    expect(DEMO_MARKERS.map(({ id }) => id)).toEqual(Object.keys(MARKER_CANDIDATES.floors));
+  it("has one choice per Local the detector can name, read from MARKER_CANDIDATES, then the flower Locals (#493), each named from the catalogue, and Off, with the active choice known", () => {
+    expect(DEMO_MARKERS.map(({ id }) => id)).toEqual([...Object.keys(MARKER_CANDIDATES.floors), ...FLOWERS.map(({ id }) => id)]);
     for (const { id, name } of DEMO_MARKERS) expect(name, id).toBe(CATALOGUE.find((entry) => entry.id === id)?.name);
     expect(DEMO_MARKERS).toEqual(
       expect.arrayContaining([
@@ -141,5 +156,80 @@ describe("the demo marker's choice and log lines (#475)", () => {
     const afterOff = lines().length;
     demo.used("grindylow");
     expect(lines(), "Off: Interact logs nothing for it").toHaveLength(afterOff);
+  });
+});
+
+/** The Local the find request Interact makes for `marker` resolves to, as the server's `detectedLocal` resolves it. */
+function interactFind(marker: string) {
+  const request = FindRequest.parse({
+    clientId: "3f2b8c1e-6a4d-4e9b-9c7a-1d2e3f4a5b6c",
+    h3: "89195da49b7ffff",
+    takenAt: "2026-11-29T12:00:00Z",
+    simulated: true,
+    marker,
+  });
+  // As the server's `detectedLocal` does: the catalogue species or family with the marker's id.
+  return CATALOGUE.find((entry) => (entry.kind === "species" || entry.kind === "family") && entry.id === request.marker);
+}
+
+describe("flower Locals in Debug's demo marker (#493)", () => {
+  it("lists, after the cone, plant, Gargle and Grindylow (unchanged), every flower Local with a model and a sprite: Sprigling, Belle, Daffy, Dandy, Foxy and Pip", () => {
+    const detectable = Object.keys(MARKER_CANDIDATES.floors);
+    expect(DEMO_MARKERS.slice(0, detectable.length), "the detector's Locals first, as #475 made them").toEqual([
+      { id: "traffic-cone", name: "Conekin" },
+      { id: "potted-plant", name: "Pottle" },
+      { id: "church-chapel", name: "Gargle" },
+      { id: "grindylow", name: "Grindylow" },
+    ]);
+    expect(DEMO_MARKERS.slice(detectable.length), "then the flowers").toEqual(FLOWERS);
+
+    const hasArt = ({ model, sprite }: CatalogueEntry) =>
+      existsSync(path.join(ASSETS_DIR, "models", `${model}.glb`)) && existsSync(path.join(ASSETS_DIR, "sprites", `${sprite}.png`));
+    const flowersWithArt = CATALOGUE.filter((entry) => entry.family === "flower-plant" && !detectable.includes(entry.id) && hasArt(entry));
+    expect(flowersWithArt.map(({ id }) => id), "every flower Local with a model and a sprite, and only those").toEqual(FLOWERS.map(({ id }) => id));
+  });
+
+  it("choosing a flower puts its '!' with its box on the centre of AR's view, and Interact on it sends that flower's catalogue id, which resolves to its Local", () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    for (const { id, name } of FLOWERS) {
+      const demo = createDemoMarker();
+      demo.choose(id);
+      expect(demo.current(), id).toBe(id);
+
+      const events = demoEvents(demo.current(), 3);
+      const placed = place(events);
+      expect(placed.map(({ label }) => label), `${id}: one '!'`).toEqual([id]);
+      const centre = centreOf(placed[0].box);
+      expect(centre.x, id).toBeCloseTo(VIEW.width / 2);
+      expect(centre.y, id).toBeCloseTo(VIEW.height / 2);
+      expect(flatTarget(events[2], VIEW)?.label, `${id}, popped out flat with no surface`).toBe(id);
+
+      const local = interactFind(placed[0].label);
+      expect(local?.name, id).toBe(name);
+    }
+  });
+
+  it("leaves real detection as it was: nothing the detector reports places a flower, not even a copy of the demo marker's own detection, and a real cone's '!' still shows beside a demo flower", () => {
+    expect(MARKER_CANDIDATES.floors, "the detector's floors").toEqual({ "traffic-cone": 0.25, "potted-plant": 0.35, "church-chapel": 0.25, grindylow: 0.3 });
+
+    const centred = { x: 90, y: 270, width: 180, height: 240 };
+    const lookalikes = ["flower", "flower bed", "flower-plant", "flower plant", "flower-bluebell", "flower bluebell", "Flower Poppy", "bluebell", "Belle"];
+    for (const label of lookalikes) {
+      const events = Array.from({ length: MARKER_EXPIRY_EVENTS }, () => ({ detections: [detection(label, centred, 1)] }));
+      expect(candidatesBySpecies(events[0]).size, `${label}: no candidate`).toBe(0);
+      expect(place(events), `${label}: no '!'`).toEqual([]);
+      expect(flatTarget(events[0], VIEW), `${label}: nothing to pop out`).toBeNull();
+    }
+
+    // The native detector's events cross the bridge as plain data: a copy of the demo detection is just a detection.
+    for (const { id } of FLOWERS) {
+      const copied = withDemoMarker({ detections: [] }, id, VIEW).detections.map((d) => JSON.parse(JSON.stringify(d)) as ViroDetectedObject);
+      const events = Array.from({ length: MARKER_EXPIRY_EVENTS }, () => ({ detections: copied }));
+      expect(place(events), `a copy of ${id}'s demo detection`).toEqual([]);
+    }
+
+    const cone = detection("traffic cone", { x: 50, y: 500, width: 80, height: 120 });
+    const withCone = Array.from({ length: 3 }, () => withDemoMarker({ detections: [cone] }, "flower-daffodil", VIEW));
+    expect(place(withCone).map(({ label }) => label).sort(), "the real cone's '!' and the demo flower's").toEqual(["flower-daffodil", "traffic-cone"]);
   });
 });
