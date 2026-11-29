@@ -38,7 +38,7 @@ export function Disc({ icon, label, onPress, onLongPress, accessibilityHint, bus
     <View style={styles.slot}>
       {awake && (
         <>
-          <View style={styles.awake} pointerEvents="none">
+          <View style={styles.awake} pointerEvents="none" collapsable={false}>
             <Ink width={awakeSize} height={awakeSize} paths={INK.awake} />
           </View>
           <Sparkle size={14} twinkle style={styles.sparkleA} />

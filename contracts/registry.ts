@@ -18,6 +18,7 @@ import { Marker } from "./marker";
 import { PlayerProfile } from "./player-profile";
 import { Progression } from "./progression";
 import { PurchaseRequest, PurchaseResult } from "./purchase";
+import { Shop } from "./shop";
 import { TerrainPack } from "./terrain";
 import { TierStyles } from "./tier";
 import { DemoTrack } from "./track";
@@ -44,6 +45,7 @@ export const FIXTURE_CONTRACTS: ReadonlyArray<{ dir: string; schema: z.ZodType }
   { dir: "progression", schema: Progression },
   { dir: "district", schema: District },
   { dir: "cosmetic", schema: Cosmetic },
+  { dir: "shop", schema: Shop },
   { dir: "purchase-request", schema: PurchaseRequest },
   { dir: "purchase-result", schema: PurchaseResult },
   { dir: "terrain", schema: TerrainPack },
