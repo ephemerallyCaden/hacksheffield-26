@@ -1,3 +1,10 @@
+import { latLngToCell } from "h3-js";
+
+/** The H3 resolution of a revealable hex. */
+const HEX_RESOLUTION = 9;
+/** The store key the revealed set lives under. */
+const REVEALED_KEY = "map.revealedHexes";
+
 /** A position on the phone. It never leaves the phone; only H3 cells do (P1). */
 export interface LatLng {
   lat: number;
@@ -22,14 +29,32 @@ export interface RevealerOptions {
   revealed?: Iterable<string>;
 }
 
-export function createRevealer(_options: RevealerOptions = {}): Revealer {
-  throw new Error("not implemented");
+export function createRevealer(options: RevealerOptions = {}): Revealer {
+  const cells = new Set(options.revealed ?? []);
+  return {
+    enter({ lat, lng }) {
+      const cell = latLngToCell(lat, lng, HEX_RESOLUTION);
+      if (cells.has(cell)) return null;
+      cells.add(cell);
+      return cell;
+    },
+    revealed: () => [...cells],
+  };
 }
 
-export async function saveRevealed(_store: KeyValueStore, _cells: Iterable<string>): Promise<void> {
-  throw new Error("not implemented");
+export async function saveRevealed(store: KeyValueStore, cells: Iterable<string>): Promise<void> {
+  await store.setItem(REVEALED_KEY, JSON.stringify([...cells]));
 }
 
-export async function loadRevealed(_store: KeyValueStore): Promise<Set<string>> {
-  throw new Error("not implemented");
+/** A missing or unreadable saved set loads as empty. */
+export async function loadRevealed(store: KeyValueStore): Promise<Set<string>> {
+  const raw = await store.getItem(REVEALED_KEY);
+  if (raw === null) return new Set();
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((cell): cell is string => typeof cell === "string"));
+  } catch {
+    return new Set();
+  }
 }
