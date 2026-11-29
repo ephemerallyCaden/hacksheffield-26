@@ -389,6 +389,9 @@ describe("Walk to and Go to the Winter Garden, the demo flower's spot (#493)", (
     expect(goer.place()).toEqual({ h3: route.destination, simulated: true });
     expect(goer.state().stirring, "AR opens directly, not the stirs sheet").toBeNull();
     expect(goer.state().demoRoute).toBe(route.id);
+  });
+});
+
 /** The app's map session as `current.ts` makes it (#492): the walk to the Cathedral, the demo routes and the seed. */
 function appSession({ store = memoryStore(), clock = fakeClock() }: { store?: KeyValueStore; clock?: Clock } = {}) {
   return createMapSession({
