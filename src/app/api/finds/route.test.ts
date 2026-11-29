@@ -498,6 +498,42 @@ describe("A retried find never overwrites its first result (#175)", () => {
     });
   });
 
+  describe("A find's loot and its final result are written in one transaction (#249)", () => {
+    const RESULT_UPDATE = /update\s+finds\s+set[\s\S]*\bresult\s*=/i;
+
+    /** The server database, except that the statement storing a find's result fails, as a crash there would. */
+    function crashingOnResult(inner: Db): Db {
+      return {
+        query: async <T,>(sql: string, params?: unknown[]) => {
+          if (RESULT_UPDATE.test(sql)) throw new Error("crash before the result is stored");
+          return inner.query<T>(sql, params);
+        },
+        exec: (sql: string) => inner.exec(sql),
+        transaction: <T,>(fn: (tx: Db) => Promise<T>) => inner.transaction((tx) => fn(crashingOnResult(tx))),
+        close: () => inner.close(),
+      };
+    }
+
+    test("Given a failure between inserting the loot and updating the result, then neither the loot rows nor the result are stored", async () => {
+      const deviceId = uuid();
+      const body = fields();
+
+      const outcome = await handlePostFind(findRequest(deviceId, body), {
+        db: crashingOnResult(db),
+        catalogue: await loadCatalogue(),
+        now: () => NOW,
+      }).then(
+        (res) => res.status,
+        () => "threw",
+      );
+      expect(outcome).not.toBe(200);
+
+      const { findRows, lootRows } = await rowsOf(body.clientId);
+      expect(lootRows).toHaveLength(0);
+      for (const row of findRows) expect(row).toMatchObject({ result: null });
+    });
+  });
+
   describe("A retry of a find stored before the economy change returns its result (#267)", () => {
     const BADGE = { kind: "badge", id: "badge-traffic-cone", name: "Cone Badge", tier: "common" } as const;
     const OLD_LOCAL = {
