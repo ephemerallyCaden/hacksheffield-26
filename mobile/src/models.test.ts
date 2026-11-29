@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -45,7 +45,7 @@ nodeRequire.extensions[".glb"] = (module, filename) => {
 afterAll(() => {
   delete nodeRequire.extensions[".glb"];
 });
-const { modelSource } = await import("./models");
+const { hasHappy, modelSource } = await import("./models");
 
 describe("bundled creature models (#37)", () => {
   it("resolves every catalogue model id other than family-fallback to its GLB, and returns undefined for family-fallback and an unknown id", () => {
@@ -74,6 +74,22 @@ describe("bundled creature models (#37)", () => {
       const exists = existsSync(path.join(ASSETS_DIR, "sprites", `${sprite}.png`));
       if (AWAITING_ART.has(sprite)) expect(exists, `${id}: ${sprite}.png has landed; remove it from AWAITING_ART`).toBe(false);
       else expect(exists, `${id}: mobile/assets/sprites/${sprite}.png`).toBe(true);
+    }
+  });
+});
+
+/** The clip names in a GLB, from its glTF JSON chunk (the first, after the 12-byte header and the chunk's own 8). */
+function clipNames(file: string): string[] {
+  const glb = readFileSync(file);
+  const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8")) as { animations?: { name?: string }[] };
+  return (gltf.animations ?? []).map((animation) => animation.name ?? "");
+}
+
+describe("the clips AR plays on a bundled model (#496)", () => {
+  it("knows which bundled GLBs have the happy clip AR plays at random, and the idle it returns to", () => {
+    for (const id of glbIds) {
+      const clips = clipNames(path.join(MODELS_DIR, `${id}.glb`));
+      expect(hasHappy(modelSource(id)!), `${id}.glb has ${clips.join(", ") || "no clips"}`).toBe(clips.includes("happy") && clips.includes("idle"));
     }
   });
 });

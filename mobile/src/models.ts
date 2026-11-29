@@ -29,3 +29,16 @@ const MODELS = new Map<string, number>([
 export function modelSource(id: string): number | undefined {
   return MODELS.get(id);
 }
+
+/**
+ * The bundled GLBs with no clips: unrigged creatures (design/creatures/README.md → Animation). Every other one carries
+ * the clip library, `idle` and `happy` among them; models.test.ts checks this list against the files.
+ */
+const UNRIGGED = new Set<string>();
+
+const WITH_CLIPS = new Set([...MODELS].filter(([id]) => !UNRIGGED.has(id)).map(([, source]) => source));
+
+/** Whether a bundled GLB (`modelSource`'s value) has the `happy` clip AR plays at random, and the `idle` it returns to (#496). */
+export function hasHappy(source: number): boolean {
+  return WITH_CLIPS.has(source);
+}
