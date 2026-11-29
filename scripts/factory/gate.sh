@@ -308,10 +308,11 @@ missing_dep_dir() {
   return 1
 }
 
-# Manifests/lockfiles that differ from the merge-base, each with its content hash.
+# Every tracked manifest/lockfile in the worktree, each with its content hash. All of them, not only those that
+# differ from the merge-base: a merge from the base can bring a new dependency while leaving none different (#252).
 manifest_fingerprint() {
   local f
-  git -c core.quotePath=false diff --name-only "$MB" -- 2>/dev/null | grep -E "$MANIFEST_RE" | while IFS= read -r f; do
+  git -c core.quotePath=false ls-files | grep -E "$MANIFEST_RE" | while IFS= read -r f; do
     if [ -f "$f" ]; then printf '%s %s\n' "$f" "$(git hash-object -- "$f")"; else printf '%s deleted\n' "$f"; fi
   done
 }
@@ -325,8 +326,9 @@ install_step() {
   fp=$(manifest_fingerprint)
   # The last successful install in this worktree, so a changed lockfile installs once, not on every run.
   stamp="$FACTORY_STATE/install-stamps/$(printf '%s' "$FACTORY_ROOT" | git hash-object --stdin)"
-  if [ -z "$reason" ] && [ -n "$fp" ] && [ "$fp" != "$(cat "$stamp" 2>/dev/null)" ]; then
-    reason="manifests changed since $BASE_NAME"
+  if [ -z "$reason" ] && [ "$fp" != "$(cat "$stamp" 2>/dev/null)" ]; then
+    if [ -f "$stamp" ]; then reason="manifests changed since the last install"
+    else reason="no install recorded for this worktree"; fi
   fi
   if [ -z "$reason" ]; then step_line SKIP "deps up to date"; return 0; fi
   log "install: $reason"

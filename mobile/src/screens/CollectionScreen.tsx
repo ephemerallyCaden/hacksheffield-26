@@ -1,17 +1,24 @@
-import React, { useEffect, useReducer } from "react";
+import React, { useEffect, useReducer, type ReactNode } from "react";
 import Storage from "expo-sqlite/kv-store";
-import { ActivityIndicator, Button, ScrollView, StyleSheet, Text, View } from "react-native";
-import mapPalette from "../../../design/map/map-style.json";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import type { ApiClient } from "../api/client";
 import { fetchProfile } from "../api/me";
-import { collectionReducer, initialCollection, type LootRow } from "../collection/collection";
+import { catalogue, collectionReducer, initialCollection } from "../collection/collection";
+import type { Journal, JournalEntry } from "../journal/journal";
 import type { Navigate } from "../route";
+import { AppBar } from "../ui/AppBar";
+import { Rule } from "../ui/Ink";
+import { useInsets } from "../ui/insets";
+import { Loading } from "../ui/Loading";
+import { Paper } from "../ui/Paper";
+import { Print } from "../ui/Print";
+import { Snackbar } from "../ui/Snackbar";
+import { localSprite } from "../ui/sprites";
+import { EmptyJournal } from "../ui/states";
+import { Figures, UiText } from "../ui/Text";
+import { color, layout, size, space, tier as tiers } from "../ui/theme";
 
 type Props = { navigate: Navigate };
-
-const { ink, ramps } = mapPalette;
-
-const EMPTY_TEXT = "No Locals yet. Walk somewhere new.";
 
 const client: ApiClient = {
   baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000",
@@ -19,9 +26,20 @@ const client: ApiClient = {
   store: Storage,
 };
 
-/** The Locals the player has met and everything they dropped, from `GET /api/me`. */
+/** A Local's well: every Local at one scale on one floor (DESIGN.md → Fixed registration). */
+const WELL = size.localSmall;
+/** A silhouette's baseline is ink at 55% (ui.css `.tile__art::after`); an unmet Local is ink at 10%. */
+const BASELINE_OPACITY = 0.55;
+const UNMET_OPACITY = 0.1;
+
+const unsprited = [...new Set(catalogue.map((entry) => entry.sprite))].filter((sprite) => !localSprite(sprite));
+if (unsprited.length > 0) console.log(`field journal: no card sprite for ${unsprited.join(", ")}; drawing a placeholder`);
+
+/** The field journal: every Local in the catalogue, met or a silhouette, by family, then the player's badges. From `GET /api/me`. */
 export function CollectionScreen({ navigate }: Props) {
   const [state, dispatch] = useReducer(collectionReducer, initialCollection);
+  const backToMap = () => navigate({ type: "backToMap" });
+  const { bottom } = useInsets();
 
   useEffect(() => {
     if (state.status !== "loading") return;
@@ -34,97 +52,151 @@ export function CollectionScreen({ navigate }: Props) {
     };
   }, [state.status]);
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">Collection</Text>
-        <Button title="Back to map" onPress={() => navigate({ type: "backToMap" })} />
-      </View>
+  const journal = state.status === "ready" || state.status === "empty" ? state.journal : undefined;
+  const met = journal?.families.reduce((sum, family) => sum + family.met, 0) ?? 0;
+  const total = journal?.families.reduce((sum, family) => sum + family.total, 0) ?? 0;
 
-      {state.status === "ready" ? (
-        <ScrollView contentContainerStyle={styles.list}>
-          <Section title="Locals" count={state.view.locals.length}>
-            {state.view.locals.map((local) => (
-              <View key={local.key} style={styles.card} accessible>
-                <Text style={styles.name}>{local.name}</Text>
-                <Text style={styles.detail}>{local.family} family</Text>
-                <Text style={styles.detail}>{local.stamp}</Text>
-              </View>
-            ))}
-          </Section>
-          <LootSection title="Badges" rows={state.view.badges} />
+  return (
+    <Paper ground="gridQuiet" style={styles.screen}>
+      <AppBar
+        title="Field journal"
+        onBack={backToMap}
+        backLabel="Back to the map"
+        end={journal && <Figures variant="label" accessibilityLabel={`${met} of ${total} met`}>{`${met} / ${total} met`}</Figures>}
+      />
+
+      {state.status === "loading" && <Loading label="Opening your journal…" />}
+
+      {journal && (
+        <ScrollView contentContainerStyle={[styles.page, { paddingBottom: bottom + space.xxl }]}>
+          <JournalPages journal={journal} />
         </ScrollView>
-      ) : (
-        <View style={styles.status}>
-          {state.status === "loading" && <ActivityIndicator size="large" color={ink} />}
-          <Text style={styles.message} accessibilityLiveRegion="polite">
-            {state.status === "loading" ? "Loading your collection…" : state.status === "empty" ? EMPTY_TEXT : state.message}
-          </Text>
-          {state.status === "error" && <Button title="Retry" onPress={() => dispatch({ type: "retry" })} />}
+      )}
+
+      {state.status === "empty" && <EmptyJournal onNotNow={backToMap} onExplore={backToMap} />}
+
+      {state.status === "error" && (
+        <View style={styles.error}>
+          <Snackbar title={state.message} action={{ label: "Try again", onPress: () => dispatch({ type: "retry" }) }} />
         </View>
       )}
-    </View>
+    </Paper>
   );
 }
 
-function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function JournalPages({ journal }: { journal: Journal }) {
   return (
     <>
-      <Text style={styles.section} accessibilityRole="header">{title} ({count})</Text>
-      {count === 0 && <Text style={styles.none}>None yet.</Text>}
-      {children}
+      {journal.waypoints !== undefined && (
+        <View style={styles.row} accessible accessibilityRole="text" accessibilityLabel={`${journal.waypoints} Waypoints`}>
+          <UiText variant="bodyStrong">Waypoints</UiText>
+          <UiText variant="figure" style={styles.measure}>
+            {journal.waypoints}
+          </UiText>
+        </View>
+      )}
+      {journal.families.map((family) => (
+        <React.Fragment key={family.family}>
+          <SectionHead title={family.name} measure={`${family.met} / ${family.total}`} label={`${family.met} of ${family.total} met`} />
+          {family.entries.map((entry) => (
+            <Entry key={entry.id} entry={entry} />
+          ))}
+        </React.Fragment>
+      ))}
+      <Rows title="Badges" rows={journal.badges.map((badge) => ({ key: badge.id, name: badge.name }))} />
+      {journal.cosmetics && <Rows title="Cosmetics" rows={journal.cosmetics.map((id) => ({ key: id, name: id }))} />}
     </>
   );
 }
 
-function LootSection({ title, rows }: { title: string; rows: LootRow[] }) {
+function SectionHead({ title, measure, label }: { title: string; measure: string; label?: string }) {
   return (
-    <Section title={title} count={rows.length}>
-      {rows.map((row) => (
-        <View key={row.key} style={styles.lootRow} accessible>
-          <Text style={styles.lootName}>{row.name}</Text>
-          {row.count > 1 && <Text style={styles.detail}>×{row.count}</Text>}
-        </View>
+    <View style={styles.sectionHead} accessible accessibilityRole="header" accessibilityLabel={label ? `${title}, ${label}` : title}>
+      <UiText variant="title">{title}</UiText>
+      <UiText variant="figure" style={styles.measure}>
+        {measure}
+      </UiText>
+    </View>
+  );
+}
+
+/** A met Local as a print on its tier's sky, with its tier, lore, its line about the place and where it was met. */
+function Entry({ entry }: { entry: JournalEntry }) {
+  if (entry.status === "unmet") return <Silhouette sprite={entry.sprite} />;
+  const { name: tierName, sky } = tiers[entry.tier];
+  return (
+    <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel={`${entry.name}, ${tierName}. ${entry.lore} Met ${entry.stamp}`}>
+      <Print size={WELL} sky={sky}>
+        <Portrait sprite={entry.sprite} />
+      </Print>
+      <View style={styles.entryText}>
+        <UiText variant="title">{entry.name}</UiText>
+        <UiText variant="label">{tierName}</UiText>
+        <UiText variant="body">{entry.lore}</UiText>
+        {entry.placeLore && <UiText variant="body">“{entry.placeLore}”</UiText>}
+        <Figures variant="caption">{entry.stamp}</Figures>
+      </View>
+    </View>
+  );
+}
+
+/** A Local still to find: its shape in ink at 10% on a hairline baseline, and "???". */
+function Silhouette({ sprite }: { sprite: string }) {
+  return (
+    <View style={styles.entry} accessible accessibilityRole="text" accessibilityLabel="A Local not yet met">
+      <View style={styles.silhouette}>
+        <Rule color={color.ink} opacity={BASELINE_OPACITY} inset={space.md} width={WELL} seed={sprite} />
+        <Portrait sprite={sprite} unmet />
+      </View>
+      <View style={styles.entryText}>
+        <UiText variant="title">???</UiText>
+      </View>
+    </View>
+  );
+}
+
+/** The card sprite, or a round placeholder until the art pipeline ships one. */
+function Portrait({ sprite, unmet = false }: { sprite: string; unmet?: boolean }) {
+  const source = localSprite(sprite);
+  const tint = unmet ? { tintColor: color.ink, opacity: UNMET_OPACITY } : undefined;
+  if (!source) return <View style={[styles.local, styles.placeholder, unmet && { opacity: UNMET_OPACITY }]} />;
+  return <Image source={source} style={[styles.local, tint]} resizeMode="contain" />;
+}
+
+/** Badges or cosmetics as hand-ruled rows. */
+function Rows({ title, rows }: { title: string; rows: { key: string; name: string }[] }) {
+  return (
+    <>
+      <SectionHead title={title} measure={`${rows.length}`} />
+      {rows.length === 0 && <UiText variant="caption">None yet.</UiText>}
+      {rows.map((row, i) => (
+        <Ruled key={row.key} last={i === rows.length - 1} seed={row.key}>
+          <UiText variant="body">{row.name}</UiText>
+        </Ruled>
       ))}
-    </Section>
+    </>
+  );
+}
+
+function Ruled({ children, last, seed }: { children: ReactNode; last: boolean; seed: string }) {
+  return (
+    <View style={styles.row}>
+      {children}
+      {!last && <Rule color={color.line} seed={seed} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ramps.fog.light },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 56,
-    paddingBottom: 12,
-  },
-  title: { fontSize: 28, fontWeight: "bold", color: ink },
-  status: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  message: { fontSize: 18, color: ink, textAlign: "center" },
-  list: { gap: 8, paddingHorizontal: 16, paddingBottom: 32 },
-  section: { fontSize: 20, fontWeight: "bold", color: ink, marginTop: 16 },
-  none: { fontSize: 16, color: ramps.window.base },
-  card: {
-    gap: 2,
-    padding: 12,
-    borderWidth: 2,
-    borderColor: ink,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  name: { fontSize: 18, fontWeight: "bold", color: ink },
-  detail: { fontSize: 15, color: ramps.window.base },
-  lootRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: ink,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  lootName: { fontSize: 16, color: ink },
+  screen: { flex: 1 },
+  page: { paddingHorizontal: layout.margin },
+  sectionHead: { flexDirection: "row", alignItems: "baseline", gap: space.md, marginTop: space.xl, marginBottom: space.md },
+  measure: { marginLeft: "auto" },
+  entry: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, marginBottom: space.xl },
+  entryText: { flex: 1, gap: space.xs },
+  silhouette: { width: WELL + 2 * space.md, height: WELL, alignItems: "center", justifyContent: "flex-end" },
+  local: { width: WELL, height: WELL },
+  placeholder: { borderRadius: WELL / 2, backgroundColor: color.paperDim },
+  row: { flexDirection: "row", alignItems: "baseline", gap: space.md, minHeight: size.touchMin, paddingVertical: 13 },
+  error: { paddingHorizontal: space.md, paddingTop: space.lg },
 });

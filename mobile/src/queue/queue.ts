@@ -30,6 +30,8 @@ export type SnapshotQueue = {
   flush(): Promise<void>;
   /** How many cards are still undeveloped. */
   size(): Promise<number>;
+  /** True once a 401 has stopped every later flush. */
+  isRejected(): boolean;
 };
 
 const PING_TIMEOUT_MS = 4_000;
@@ -105,6 +107,10 @@ export function createQueue(deps: { store: QueueStore; client: ApiClient }): Sna
     async size() {
       return (await store.list()).filter((card) => card.state === "undeveloped").length;
     },
+
+    isRejected() {
+      return rejected;
+    },
   };
 }
 
@@ -120,9 +126,12 @@ export type Clock = {
   clearTimeout(handle: unknown): void;
 };
 
-/** Flushes on start, on each trigger, and every 3 s while the queue isn't empty. Returns a function that stops it. */
+/**
+ * Flushes on start, on each trigger, and every 3 s while the queue isn't empty and hasn't been stopped by a 401.
+ * Returns a function that stops it.
+ */
 export function scheduleFlush(deps: {
-  queue: Pick<SnapshotQueue, "flush" | "size">;
+  queue: Pick<SnapshotQueue, "flush" | "size"> & Partial<Pick<SnapshotQueue, "isRejected">>;
   clock: Clock;
   events: FlushEvents;
 }): () => void {
@@ -142,7 +151,7 @@ export function scheduleFlush(deps: {
     } catch (error) {
       console.warn(`queue flush failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (stopped) return;
+    if (stopped || queue.isRejected?.()) return;
     const pending = await queue.size().catch(() => 0);
     disarm();
     if (pending > 0 && !stopped) timer = clock.setTimeout(() => void run(), FLUSH_EVERY_MS);

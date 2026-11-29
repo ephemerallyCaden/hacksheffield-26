@@ -6,7 +6,7 @@ import {
   ViroObjectDetector,
   type ViroDetectionEvent,
 } from "@reactvision/react-viro";
-import { Button, PixelRatio, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { Linking, PixelRatio, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import type { Marker } from "../../../contracts/marker";
 import { createMarkerTracker, hitTestPoint, type DetectedMarker, type Point } from "../ar/markers";
 import { MarkerScene, MarkerSceneContext } from "../ar/MarkerScene";
@@ -23,6 +23,7 @@ import {
 } from "../ar/placement";
 import { useFirstInteractNotice } from "../notices/useFirstInteractNotice";
 import type { Navigate } from "../route";
+import { ArChrome, ArGate } from "../ui/ArChrome";
 
 type Props = { navigate: Navigate };
 
@@ -36,12 +37,15 @@ const touchPoint = (e: GestureResponderEvent): TouchPoint => ({ x: e.nativeEvent
 /** AR mode: asks for the camera, then runs the detector and places a "!" over each object with a Local in it. */
 export function ArScreen({ navigate }: Props) {
   const [gate, setGate] = useState<Gate>("checking");
+  /** Bumped by the no-camera sheet's Allow, to ask again; a second refusal opens the app's settings. */
+  const [asks, setAsks] = useState(0);
 
   useEffect(() => {
     let live = true;
     requestRequiredPermissions(["camera"]).then(
       (result) => {
         console.log(`AR-MARKERS camera ${result.camera === false ? "denied" : "granted"}`);
+        if (result.camera === false && asks > 0) void Linking.openSettings();
         if (live) setGate(result.camera === false ? "no-camera" : "ready");
       },
       (error: unknown) => {
@@ -52,28 +56,28 @@ export function ArScreen({ navigate }: Props) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [asks]);
 
   return (
     <View style={styles.screen}>
       {gate === "ready" ? (
-        <MarkerAr />
+        <MarkerAr navigate={navigate} />
       ) : (
-        <View style={styles.center}>
-          <Text style={styles.message} accessibilityLiveRegion="polite">
-            {gate === "checking" ? "Starting AR…" : "AR mode needs camera access."}
-          </Text>
-        </View>
+        <ArGate
+          camera={gate === "checking" ? "checking" : "denied"}
+          onClose={() => navigate({ type: "backToMap" })}
+          onAllowCamera={() => {
+            setGate("checking");
+            setAsks((n) => n + 1);
+          }}
+        />
       )}
-      <View style={styles.actions}>
-        <Button title="Back to map" onPress={() => navigate({ type: "backToMap" })} />
-      </View>
     </View>
   );
 }
 
 /** The running AR session: detector → 3-of-5 debounce → bottom-centre hit test → a "!" locked to that first hit. */
-function MarkerAr() {
+function MarkerAr({ navigate }: Props) {
   const navigatorRef = useRef<ViroARSceneNavigator>(null);
   const sceneRef = useRef<ViroARScene>(null);
   const [tracker] = useState(createMarkerTracker);
@@ -154,47 +158,52 @@ function MarkerAr() {
   const scene = useMemo(() => ({ markers, markersVisible: true, sceneRef }), [markers]);
 
   return (
-    <View
-      style={styles.screen}
-      onTouchStart={(e) => {
-        touchStart.current = e.nativeEvent.touches.length === 1 ? touchPoint(e) : null;
-      }}
-      onTouchEnd={(e) => {
-        const start = touchStart.current;
-        touchStart.current = null;
-        const end = touchPoint(e);
-        if (start && isTap(start, end)) void onTap(end);
-      }}
-    >
-      <MarkerSceneContext.Provider value={scene}>
-        <ViroARSceneNavigator
-          ref={navigatorRef}
-          autofocus
-          depthEnabled
-          initialScene={{ scene: MarkerScene }}
-          onTrackingUpdated={(state, reason) => console.log(`AR-MARKERS tracking ${state} ${reason}`)}
-          style={styles.screen}
+    <>
+      <View
+        style={styles.screen}
+        onTouchStart={(e) => {
+          touchStart.current = e.nativeEvent.touches.length === 1 ? touchPoint(e) : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchStart.current;
+          touchStart.current = null;
+          const end = touchPoint(e);
+          if (start && isTap(start, end)) void onTap(end);
+        }}
+      >
+        <MarkerSceneContext.Provider value={scene}>
+          <ViroARSceneNavigator
+            ref={navigatorRef}
+            autofocus
+            depthEnabled
+            initialScene={{ scene: MarkerScene }}
+            onTrackingUpdated={(state, reason) => console.log(`AR-MARKERS tracking ${state} ${reason}`)}
+            style={styles.screen}
+          />
+        </MarkerSceneContext.Provider>
+        <ViroObjectDetector
+          style={styles.detector}
+          model="yoloe-26n-demo"
+          mode="prompt-free"
+          maxFPS={5}
+          confidenceThreshold={0.25}
+          onReady={() => console.log("AR-MARKERS detector-ready")}
+          onError={({ error }) => console.log(`AR-MARKERS detector-error ${error}`)}
+          onDetection={onDetection}
         />
-      </MarkerSceneContext.Provider>
-      <ViroObjectDetector
-        style={styles.detector}
-        model="yoloe-26n-text"
-        mode="prompt-free"
-        maxFPS={5}
-        confidenceThreshold={0.5}
-        onReady={() => console.log("AR-MARKERS detector-ready")}
-        onError={({ error }) => console.log(`AR-MARKERS detector-error ${error}`)}
-        onDetection={onDetection}
+      </View>
+      <ArChrome
+        markers={markers.length}
+        interactEnabled={false}
+        onClose={() => navigate({ type: "backToMap" })}
+        onJournal={() => navigate({ type: "openCollection" })}
       />
       {notice}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  message: { fontSize: 18, textAlign: "center" },
-  actions: { position: "absolute", left: 24, right: 24, bottom: 48 },
   detector: { position: "absolute", width: 0, height: 0 },
 });

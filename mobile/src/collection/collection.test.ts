@@ -1,68 +1,35 @@
 import { describe, expect, it } from "vitest";
+import shippedCatalogue from "../../../catalogue/locals.v1.json";
 import demoProfile from "../../../fixtures/player-profile/demo.v1.json";
+import { LocalCatalogue } from "../../../contracts/local-catalogue";
 import { PlayerProfile } from "../../../contracts/player-profile";
 import type { ProfileError } from "../api/me";
-import { collectionReducer, collectionView, initialCollection } from "./collection";
+import { collectionReducer, initialCollection } from "./collection";
 
 const demo = PlayerProfile.parse(demoProfile);
-
-describe("collectionView", () => {
-  it("lists each met Local with its name, its family's name and a stamp line of date and grid reference", () => {
-    const profile = PlayerProfile.parse({
-      ...demoProfile,
-      locals: [
-        ...demoProfile.locals,
-        {
-          localId: "rubber-duck",
-          kind: "species",
-          name: "Quackle",
-          family: "oddity",
-          tier: "common",
-          stamp: { date: "2026-12-01", gridRef: "SK 34 88" },
-        },
-      ],
-    });
-
-    expect(collectionView(profile).locals).toMatchObject([
-      { name: "Conekin", family: "Kerbkin", stamp: "28 Nov 2026 · SK 35 87" },
-      { name: "Quackle", family: "Oddling", stamp: "1 Dec 2026 · SK 34 88" },
-    ]);
-  });
-
-  it("lists every badge, a repeated drop once with its count, in the order they first dropped", () => {
-    const profile = PlayerProfile.parse({
-      ...demoProfile,
-      loot: [
-        { kind: "badge", id: "oddity-badge", name: "Oddling Badge" },
-        { kind: "badge", id: "street-furniture-badge", name: "Kerbkin Badge" },
-        { kind: "badge", id: "oddity-badge", name: "Oddling Badge" },
-      ],
-    });
-
-    expect(collectionView(profile).badges).toMatchObject([
-      { name: "Oddling Badge", count: 2 },
-      { name: "Kerbkin Badge", count: 1 },
-    ]);
-  });
-});
+const catalogue = LocalCatalogue.parse(shippedCatalogue);
 
 describe("collectionReducer", () => {
-  it("opens loading and shows the collection once the profile arrives", () => {
+  it("opens loading and shows the field journal of the shipped catalogue once the profile arrives", () => {
     expect(initialCollection).toEqual({ status: "loading" });
-    expect(collectionReducer(initialCollection, { type: "settled", result: { kind: "profile", profile: demo } })).toMatchObject({
-      status: "ready",
-      view: {
-        locals: [{ name: "Conekin", family: "Kerbkin", stamp: "28 Nov 2026 · SK 35 87" }],
-        badges: [{ name: "Kerbkin Badge", count: 1 }],
-      },
-    });
+    const state = collectionReducer(initialCollection, { type: "settled", result: { kind: "profile", profile: demo } });
+
+    expect(state).toMatchObject({ status: "ready", journal: { badges: [{ id: "street-furniture-badge", name: "Kerbkin Badge" }] } });
+    if (state.status !== "ready") return;
+    const entries = state.journal.families.flatMap((family) => family.entries);
+    expect(entries.map((entry) => entry.id).sort()).toEqual(catalogue.map((entry) => entry.id).sort());
+    expect(entries.find((entry) => entry.id === "traffic-cone")).toMatchObject({ status: "met", name: "Conekin", stamp: "28 Nov 2026 · SK 35 87" });
   });
 
-  it("shows the empty state when no Locals and no loot have been collected", () => {
+  it("shows the empty state, over a journal of silhouettes, when no Locals and no badges have been collected", () => {
     const empty = PlayerProfile.parse({ ...demoProfile, locals: [], loot: [] });
-    expect(collectionReducer(initialCollection, { type: "settled", result: { kind: "profile", profile: empty } })).toEqual({
-      status: "empty",
-    });
+    const state = collectionReducer(initialCollection, { type: "settled", result: { kind: "profile", profile: empty } });
+
+    expect(state).toMatchObject({ status: "empty", journal: { badges: [] } });
+    if (state.status !== "empty") return;
+    const entries = state.journal.families.flatMap((family) => family.entries);
+    expect(entries).toHaveLength(catalogue.length);
+    expect(entries.every((entry) => entry.status === "unmet")).toBe(true);
   });
 
   it("shows an error with a message for every failure, and Retry goes back to loading", () => {

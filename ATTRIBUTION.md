@@ -11,6 +11,7 @@ Open data the game is built from. The credits screen (#64) lists these.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API | landmarks (places of worship, memorials, viewpoints, peaks, historic sites) | ODbL. © OpenStreetMap contributors |
 | [Kontur Population](https://data.humdata.org/organization/kontur) (Great Britain, 2023-11-01, `kontur_population_GB_20231101`) | population density per hex | CC BY 4.0. © Kontur |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/map-cover.mjs`, #16; the overpass.kumi.systems mirror, queried 2026-11-29) | the demo map's ground cover per hex: buildings, green space, woods, paved squares and street length (`fixtures/cover/`) | ODbL. © OpenStreetMap contributors. The derived cover data is a derived database, shared under the ODbL (see `fixtures/cover/README.md`) |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API (`pipeline/city-cells.mjs`, #298; overpass-api.de, queried 2026-11-29) | the City of Sheffield's administrative boundary (relation 106956), filled to H3 res-9 cells for the map's "% explored" (`fixtures/city/`) | ODbL. © OpenStreetMap contributors. The cell set is a derived database, shared under the ODbL (see `fixtures/city/README.md`) |
 
 ## Hex rarity (`pipeline/rarity.py`, #54)
 Only counts and coordinates are used, never the photos or text themselves.
@@ -43,3 +44,11 @@ The facts a Local may mention about where it was found, hand-written in our own 
 | [Church of St Mark, Broomhill](https://en.wikipedia.org/wiki/Church_of_St_Mark,_Broomhill) | St Mark's, Broomhill |
 
 Text of English Wikipedia articles: CC BY-SA 4.0, © Wikipedia contributors.
+
+## UI font (`mobile/assets/fonts`, #39)
+| Font | Used for | Licence and credit |
+|---|---|---|
+| [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), by the Braille Institute of America with Applied Design Works | every word in the app (Regular, SemiBold, ExtraBold and Italic) | SIL Open Font License 1.1, `mobile/assets/fonts/AtkinsonHyperlegibleNext-OFL.txt`. Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors |
+| [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono), by the Braille Institute of America with Applied Design Works | every figure (Medium) | SIL Open Font License 1.1, `mobile/assets/fonts/AtkinsonHyperlegibleMono-OFL.txt`. Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors |
+
+The files are static instances cut from the variable fonts in the Google Fonts repository; `design/ui/ATTRIBUTION.md` records how and their hashes.

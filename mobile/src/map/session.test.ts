@@ -47,6 +47,16 @@ const samePlace = (a: LatLng, b: LatLng) => a.lat === b.lat && a.lng === b.lng;
 /** The res-9 cells the track enters, in order of first entry. */
 const walkedCells = [...new Set(track.map(({ lat, lng }) => latLngToCell(lat, lng, 9)))];
 
+const route = track.map(({ lat, lng }) => ({ lat, lng }));
+
+/** Taps "Simulate walk" until the player reaches the end of the track: the walk pauses at each stir (#291). */
+async function walkToTheEnd(session: MapSession) {
+  for (let tap = 0; tap < track.length; tap++) {
+    await session.simulateWalk();
+    if (samePlace(session.state().player, route[route.length - 1])) return;
+  }
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -57,9 +67,9 @@ describe("the map session (#16)", () => {
     const session = createMapSession({ store: memoryStore(), clock: fakeClock(), track });
     const places = record(session, (s) => s.player, samePlace);
 
-    await session.simulateWalk();
+    await walkToTheEnd(session);
 
-    expect(places).toEqual(track.map(({ lat, lng }) => ({ lat, lng })));
+    expect(places).toEqual(route);
     expect(session.state().walking).toBe(false);
     const simulatedLines = log.mock.calls.filter((args) => args.some((a) => String(a).includes("simulated position")));
     expect(simulatedLines).toHaveLength(track.length);
@@ -70,9 +80,10 @@ describe("the map session (#16)", () => {
     const session = createMapSession({ store: memoryStore(), clock: fakeClock(), track });
     const stirs = record(session, (s) => s.stirring, (a, b) => a === b);
 
-    await session.simulateWalk();
+    await walkToTheEnd(session);
 
-    expect(stirs.filter((cell) => cell !== null)).toEqual(walkedCells);
+    // The hex the walk starts in is revealed but doesn't stir: a stir is walking into a never-entered hex (#291).
+    expect(stirs.filter((cell) => cell !== null)).toEqual(walkedCells.slice(1));
     expect(session.state().stirring).toBe(DEMO_HEX);
     expect([...session.state().revealed].sort()).toEqual([...walkedCells].sort());
     session.answerStir();
@@ -82,7 +93,7 @@ describe("the map session (#16)", () => {
   test("Revealed hexes are still there after an app restart, and walking through them again stirs nothing", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const data = new Map<string, string>();
-    await createMapSession({ store: memoryStore(data), clock: fakeClock(), track }).simulateWalk();
+    await walkToTheEnd(createMapSession({ store: memoryStore(data), clock: fakeClock(), track }));
 
     const restarted = createMapSession({ store: memoryStore(data), clock: fakeClock(), track });
     await restarted.load();
@@ -91,6 +102,44 @@ describe("the map session (#16)", () => {
     const stirs = record(restarted, (s) => s.stirring, (a, b) => a === b);
     await restarted.simulateWalk();
     expect(stirs).toEqual([null]);
+  });
+});
+
+describe("cutting the demo's dead time (#291)", () => {
+  test("Tapping \"Simulate walk\" reaches the first new hex and shows \"Something stirs here\" within 6 s", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const clock = fakeClock();
+    const session = createMapSession({ store: memoryStore(), clock, track });
+    const stirs: { cell: string; at: number }[] = [];
+    session.subscribe(() => {
+      const { stirring } = session.state();
+      if (stirring !== null && stirring !== stirs[stirs.length - 1]?.cell) stirs.push({ cell: stirring, at: clock.now() });
+    });
+
+    await session.simulateWalk();
+
+    const [first] = stirs;
+    expect(first?.cell).toBe(walkedCells[1]);
+    expect(first?.at).toBeLessThanOrEqual(6000);
+  });
+
+  test("The walk pauses when a hex stirs, and tapping \"Simulate walk\" again carries on along the same track, still ending at the Diamond", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const session = createMapSession({ store: memoryStore(), clock: fakeClock(), track });
+    const places = record(session, (s) => s.player, samePlace);
+
+    for (const cell of walkedCells.slice(1)) {
+      await session.simulateWalk();
+
+      const { player, stirring, walking } = session.state();
+      expect(walking).toBe(false);
+      expect(stirring).toBe(cell);
+      expect(latLngToCell(player.lat, player.lng, 9), "the player stops in the hex that stirs").toBe(cell);
+      expect(places, "the walk so far follows the track").toEqual(route.slice(0, places.length));
+    }
+
+    expect(places).toEqual(route);
+    expect(session.state().stirring).toBe(DEMO_HEX);
   });
 });
 
