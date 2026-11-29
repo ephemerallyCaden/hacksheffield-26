@@ -3,6 +3,7 @@ import { registerRootComponent } from "expo";
 import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, PermissionsAndroid, ScrollView, StyleSheet, Text } from "react-native";
 import { ItemCategory } from "../../contracts/item-category";
+import { describePermissions } from "./permissions";
 
 const exampleCategory = ItemCategory.parse("heritage-building");
 const serverUrl = process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000";
@@ -34,12 +35,11 @@ function App() {
   async function requestPermissions() {
     try {
       const result = await PermissionsAndroid.requestMultiple([CAMERA, ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION]);
-      const granted = PermissionsAndroid.RESULTS.GRANTED;
-      const camera = result[CAMERA] === granted ? "granted" : "unavailable";
-      const location = result[ACCESS_FINE_LOCATION] === granted || result[ACCESS_COARSE_LOCATION] === granted
-        ? "granted"
-        : "unavailable";
-      setPermissions(`Camera access ${camera}. Location access ${location}.`);
+      setPermissions(describePermissions({
+        camera: result[CAMERA],
+        fineLocation: result[ACCESS_FINE_LOCATION],
+        coarseLocation: result[ACCESS_COARSE_LOCATION],
+      }));
     } catch {
       setPermissions("Could not request camera and location access.");
     }

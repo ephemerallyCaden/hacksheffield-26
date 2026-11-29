@@ -12,6 +12,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.{ts,tsx}"],
-    exclude: [...configDefaults.exclude, ".sandboxes/**", "e2e/**", ".next/**", "pipeline/**"],
+    exclude: [...configDefaults.exclude, "**/dist/**", ".sandboxes/**", "e2e/**", ".next/**", "pipeline/**"],
   },
 });
