@@ -1,7 +1,6 @@
 import Storage from "expo-sqlite/kv-store";
-import { latLngToCell } from "h3-js";
 import demoWalk from "../../../fixtures/tracks/demo-walk.json";
-import { HEX_RESOLUTION } from "./reveal";
+import { phoneLocation } from "./location";
 import { createMapSession } from "./session";
 
 /**
@@ -12,11 +11,6 @@ export const mapSession = createMapSession({
   store: Storage,
   clock: { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
   track: demoWalk,
+  location: phoneLocation,
 });
 void mapSession.load();
-
-/** The res-9 cell the player stands in: the hex a find is made in (P1: the cell leaves the phone, the position doesn't). */
-export function currentHex(): string {
-  const { lat, lng } = mapSession.state().player;
-  return latLngToCell(lat, lng, HEX_RESOLUTION);
-}
