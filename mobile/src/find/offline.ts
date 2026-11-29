@@ -1,5 +1,5 @@
 import type { ApiClient } from "../api/client";
-import { sendFind, type SnapshotFile } from "../api/finds";
+import { sendFind, type FindInput, type SnapshotFile } from "../api/finds";
 import type { Card, QueuedSnapshot, SnapshotQueue } from "../queue/queue";
 import { hasInternet, type NetState } from "../queue/triggers";
 import { developFind, type DevelopDeps, type DevelopedScreen } from "./develop";
@@ -24,9 +24,10 @@ type SaveDeps = Omit<DevelopDeps, "submit"> & {
 const UNDEVELOPED: Undeveloped = { screen: "undeveloped" };
 
 /**
- * Interact's develop with the Off the Grid branch (#60). With no internet (NetInfo), or when the upload never reaches
- * the server, the snapshot is saved in the queue with `offline: true` (+1 tier) and the print stays undeveloped; the
- * queue develops it once signal returns. Otherwise it develops as #20's find does.
+ * Interact's develop with the Off the Grid branch (#60). With no internet (NetInfo), or when an upload never reaches
+ * the server, the snapshot is saved in the queue and the print stays undeveloped; the queue develops it once signal
+ * returns. It is `offline: true` (+1 tier) only if no attempt reached the server: a find the server already answered
+ * `developing` was made with signal. Otherwise it develops as #20's find does.
  */
 export async function developOrSave(
   snapshot: Omit<QueuedSnapshot, "offline">,
@@ -37,18 +38,21 @@ export async function developOrSave(
     console.warn(`offline: NetInfo failed (${String(error)}); trying the upload`);
     return { isConnected: null, isInternetReachable: null };
   });
+  let reached = false;
   if (hasInternet(state)) {
-    const developed = await developFind(
-      { ...fields, snapshot: deps.snapshotFile(snapshotUri) },
-      { ...deps, submit: (input) => sendFind(input, deps.client) },
-    );
+    const submit = async (input: FindInput) => {
+      const screen = await sendFind(input, deps.client);
+      if (screen.screen !== "offline") reached = true;
+      return screen;
+    };
+    const developed = await developFind({ ...fields, snapshot: deps.snapshotFile(snapshotUri) }, { ...deps, submit });
     if (developed.screen !== "offline") return developed;
-    console.warn(`offline: find ${snapshot.clientId} never reached the server; saving it undeveloped`);
+    console.warn(`offline: find ${snapshot.clientId} lost the server${reached ? " after it answered, so no Off the Grid bonus" : ""}; saving it undeveloped`);
   } else {
     console.warn(`offline: no internet (NetInfo); saving find ${snapshot.clientId} undeveloped`);
   }
   try {
-    await deps.queue.add({ ...snapshot, offline: true });
+    await deps.queue.add({ ...snapshot, offline: !reached });
   } catch (error) {
     console.warn(`offline: could not save find ${snapshot.clientId}: ${String(error)}`);
     return { screen: "unreachable", text: "Couldn't save the snapshot. Try again." };

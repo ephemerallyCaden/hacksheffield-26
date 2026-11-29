@@ -101,12 +101,6 @@ export async function sendFind(input: FindInput, client: ApiClient): Promise<Fin
   return { screen: upload.kind };
 }
 
-/** `sendFind` for a caller that only retries (#20): an upload that never reached the server is still `developing`. */
-export async function submitFind(input: FindInput, client: ApiClient): Promise<FindScreen> {
-  const screen = await sendFind(input, client);
-  return screen.screen === "offline" ? { screen: "developing" } : screen;
-}
-
 /**
  * Uploads a snapshot to `POST /api/finds` and returns the validated `FindResult`, `developing`, `offline` when it got no
  * answer, or `error`. Times out after 20 s.

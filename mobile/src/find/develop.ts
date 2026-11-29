@@ -26,7 +26,7 @@ export async function developFind(input: FindInput, deps: DevelopDeps): Promise<
   for (let retry = 0; ; retry++) {
     if (deps.signal?.aborted) return UNREACHABLE;
     const screen = await deps.submit(input);
-    // A 400/401/413 never succeeds on a retry, so it ends the find at once (submitFind logs which it was).
+    // A 400/401/413 never succeeds on a retry, so it ends the find at once (sendFind logs which it was).
     if (screen.screen === "error") return UNREACHABLE;
     if (screen.screen !== "developing") return screen;
     if (retry === MAX_RETRIES) {

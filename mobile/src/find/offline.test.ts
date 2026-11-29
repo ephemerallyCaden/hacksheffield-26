@@ -110,6 +110,22 @@ describe("Interact with no signal (#60)", () => {
     expect(await queue.store.list()).toEqual([expect.objectContaining({ clientId: DUCK_ID, offline: true, state: "undeveloped" })]);
   });
 
+  it("a find the server answered `developing` that then loses signal on a retry is saved undeveloped without the Off the Grid bonus", async () => {
+    const queue = memoryQueue();
+    let answered = false;
+    const { client, fetch } = clientWith(async () => {
+      if (answered) throw new TypeError("Network request failed");
+      answered = true;
+      return Response.json({ status: "developing" });
+    });
+
+    const screen = await developOrSave(grabbed(), { netState: async () => ONLINE, queue, client, snapshotFile: jpegFile, wait: noWait });
+
+    expect(screen).toEqual({ screen: "undeveloped" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await queue.store.list()).toEqual([expect.objectContaining({ clientId: DUCK_ID, offline: false, state: "undeveloped" })]);
+  });
+
   it("with internet and an answer from the server, the find develops as before and nothing is queued", async () => {
     const queue = memoryQueue();
     const { client, fetch } = clientWith(async () => Response.json(localCone));

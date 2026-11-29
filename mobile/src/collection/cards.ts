@@ -3,7 +3,7 @@ import type { Card } from "../queue/queue";
 /** A queued card as the collection lists it: `failed` cards carry an error state the screen renders. */
 export type CollectionCard = { clientId: string; marker: string; state: Card["state"]; error: boolean };
 
-/** A snapshot still on the phone, as the journal shows it (#60): undeveloped with "Develop now", or failed without it. */
+/** A snapshot still on the phone, as the journal shows it (#60): undeveloped with "Develop now", or failed (refused, or its file gone) without it. */
 export type SavedPrint = { clientId: string; snapshotUri: string; title: string; line: string; developNow: boolean };
 
 export type CollectionCards = {
@@ -20,7 +20,7 @@ type SavedCard = Exclude<Card, { state: "developed" }>;
 function savedPrint(card: SavedCard): SavedPrint {
   const { clientId, snapshotUri } = card;
   if (card.state === "failed") {
-    return { clientId, snapshotUri, title: "Couldn't develop", line: "The server couldn't read this snapshot.", developNow: false };
+    return { clientId, snapshotUri, title: "Couldn't develop", line: "This snapshot can't be sent, so it won't develop.", developNow: false };
   }
   const line = card.offline ? "Develops back on the grid · +1 tier" : "Develops back on the grid";
   return { clientId, snapshotUri, title: "Undeveloped", line, developNow: true };
