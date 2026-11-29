@@ -17,6 +17,7 @@ import { MapBoard } from "../map/MapBoard";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { createMapSession } from "../map/session";
+import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
@@ -123,6 +124,8 @@ export function MapScreen({ navigate }: Props) {
   }, []);
 
   const zoom = Math.max(1, Math.round((viewport.width * PixelRatio.get()) / (COLUMNS * atlas.board.column))) / PixelRatio.get();
+  const ratio = PixelRatio.get();
+  const pixelSize = artPixelSize(atlasJson.hex.width * zoom, ratio);
   const { position, frame } = poseAt(glide.current, now);
   const at = locate(board, position);
   // The board changes only when a hex is revealed, the hints change, the adventurer's hex changes or it passes a row.
@@ -132,14 +135,18 @@ export function MapScreen({ navigate }: Props) {
     return drawBoard(board, atlas, { revealed, current: at.cell, player: { base }, ...hinted });
   }, [revealed, at.cell, split, hinted]);
   const scale = PLAYER_SCALE && frame.pixelsPerMetre ? PLAYER_SCALE / frame.pixelsPerMetre : 1;
-  const player = { rect: frame.rect, x: Math.round(at.x - frame.anchor[0] * scale), y: Math.round(at.y - frame.anchor[1] * scale), scale };
+  // The adventurer steps in whole art pixels, so the post-process pixelates its frame the same way at every step and it
+  // doesn't shimmer as it runs.
+  const onGrid = (value: number) => snapToArtPixel(value * zoom, pixelSize, ratio) / zoom;
+  const player = { rect: frame.rect, x: onGrid(at.x - frame.anchor[0] * scale), y: onGrid(at.y - frame.anchor[1] * scale), scale };
 
-  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board.
+  // The camera follows the adventurer, plus however far the board has been dragged, kept over the board, in whole
+  // art pixels.
   const clamp = (value: number, size: number) => Math.min(size, Math.max(0, value));
   const camera = { x: clamp(at.x + drag.x, board.size[0]), y: clamp(at.y + drag.y, board.size[1]) };
   const offset = {
-    x: PixelRatio.roundToNearestPixel(viewport.width / 2 - camera.x * zoom),
-    y: PixelRatio.roundToNearestPixel(viewport.height / 2 - camera.y * zoom),
+    x: snapToArtPixel(viewport.width / 2 - camera.x * zoom, pixelSize, ratio),
+    y: snapToArtPixel(viewport.height / 2 - camera.y * zoom, pixelSize, ratio),
   };
 
   const dragged = useRef(drag);
@@ -173,7 +180,19 @@ export function MapScreen({ navigate }: Props) {
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
         {tiles && figure && viewport.width > 0 ? (
-          <MapBoard style={StyleSheet.absoluteFill} tiles={tiles} figure={figure} layers={sprites} player={player} background={BACKGROUND} zoom={zoom} offset={offset} />
+          <MapBoard
+            style={StyleSheet.absoluteFill}
+            tiles={tiles}
+            figure={figure}
+            layers={sprites}
+            player={player}
+            background={BACKGROUND}
+            zoom={zoom}
+            offset={offset}
+            size={viewport}
+            pixelSize={pixelSize}
+            ink={ink}
+          />
         ) : (
           <Text style={styles.status} accessibilityLiveRegion="polite">
             {failed ? "The map could not be loaded." : "Loading the map…"}
