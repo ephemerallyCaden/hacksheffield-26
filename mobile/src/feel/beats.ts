@@ -1,6 +1,6 @@
 import { keyMs, POPOUT_KEYS } from "../find/popout";
 
-/** A sound in `mobile/assets/sfx/`, synthesized by `tools/sfx/build.mjs` (#288). */
+/** A sound in `mobile/assets/sfx/`: ElevenLabs recordings (#479), replacing #288's synthesized drafts (`tools/sfx`). */
 export type Sfx = "tick.wav" | "click.wav" | "thump.wav" | "squeak.wav" | "bump.wav" | "plink.wav" | "collect.wav";
 
 /** One hit of feel: an Android vibration waveform (ms: wait, buzz, wait, buzz…) and a sound. */

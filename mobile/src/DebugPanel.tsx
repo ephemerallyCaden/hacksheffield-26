@@ -3,6 +3,7 @@ import { isARSupportedOnDevice } from "@reactvision/react-viro";
 import { Button, Linking, Modal, PermissionsAndroid, StyleSheet, Switch, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { ItemCategory } from "../../contracts/item-category";
+import { DemoMarkerSection } from "./DemoMarkerSection";
 import { describeDeviceId, readDeviceId, type KeyValueStore } from "./identity";
 import { DEMO_ROUTES } from "./map/demo-routes";
 import { describePermissions } from "./permissions";
@@ -93,6 +94,7 @@ export function DebugPanel({ store, realLocation, locationError, onRealLocation,
         <UiText variant="label">Device id</UiText>
         <UiText variant="figureSmall" selectable>{describeDeviceId(deviceId)}</UiText>
       </View>
+      <DemoMarkerSection />
       <View style={styles.toggle}>
         <Text>Use real location</Text>
         <Switch value={realLocation} onValueChange={onRealLocation} accessibilityLabel="Use real location" />

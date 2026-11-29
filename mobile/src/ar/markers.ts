@@ -64,6 +64,13 @@ export function speciesIdForClass(className: string): string | null {
   return SPECIES_IDS.has(id) ? id : null;
 }
 
+/** A detector class name `speciesIdForClass` maps to `markerId` (Debug's demo marker, #475), or `null` when none does. */
+export function classForMarker(markerId: string): string | null {
+  if (speciesIdForClass(markerId) === markerId) return markerId;
+  for (const [className, id] of CLASS_ALIASES) if (id === markerId) return className;
+  return null;
+}
+
 /** The detection's box in dp; the detector reports it as `screenBoundingBox` on iOS and Android. */
 export function screenBox(d: ViroDetectedObject): Box | null {
   const b = d.screenBoundingBox;

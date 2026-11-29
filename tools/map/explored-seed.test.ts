@@ -22,11 +22,11 @@ async function boardLayers(): Promise<MapLayers> {
 }
 
 describe("the explored seed, mobile/assets/map/explored-seed.json (#396)", () => {
-  test("The seed is contiguous neighbourhoods, not scattered cells: every seeded cell has a seeded neighbour and the seed spans at least 5 res-7 districts", () => {
+  test("The seed is contiguous neighbourhoods, not scattered cells: every seeded cell has a seeded neighbour and the seed spans at least 10 res-7 districts (#484)", () => {
     const lonely = SEED.filter((cell) => !gridDisk(cell, 1).some((next) => next !== cell && seeded.has(next)));
 
     expect(lonely).toEqual([]);
-    expect(new Set(SEED.map((cell) => cellToParent(cell, 7))).size).toBeGreaterThanOrEqual(5);
+    expect(new Set(SEED.map((cell) => cellToParent(cell, 7))).size).toBeGreaterThanOrEqual(10);
   });
 
   test("The seed includes every board hex except the demo walk's hexes and the board's hint and dead-zone hexes", async () => {

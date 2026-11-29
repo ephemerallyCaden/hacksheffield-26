@@ -31,6 +31,8 @@ const DEMO = {
   terrace: 25,
   // Sheffield Cathedral, a listed church.
   landmarks: ["8919420c973ffff"],
+  // The Diamond (the University of Sheffield's), where the walk ends: its hex shows the building.
+  diamond: "8919420cbb7ffff",
   // The heart of the board (DEMO-AREA.md's first bbox, the walk's 43 cells and round them): only its hexes get pieces
   // of their own (real streets, swaying trees). The rest of the bigger board (#399) is drawn from the shared variants,
   // its real streets in the fog only, so the atlas stays within the memory budget after the AR out-of-memory (#365).
@@ -259,6 +261,32 @@ const HEART = (() => {
 // Land tiles that lay their plan's paths (tile.paths), and how far above their ground they lay them (metres).
 const PATH_LIFT = { town: 0.0055, grass: 0.014, woodland: 0.014, field: 0.014, moor: 0.018 };
 
+/** How far the Diamond's building reaches from its spot, and how far its spot may be from the hex's centre (metres). */
+const [DIAMOND_REACH, DIAMOND_ROAM] = [0.19, 0.07];
+
+/**
+ * `plan` with the Diamond's building: at the spot near the hex's centre furthest from its real streets, facing the
+ * camera, with the houses, trees, bushes, hedges and lawns on its footprint left out.
+ */
+function withDiamond(plan) {
+  const fromSegment = ([x, z], [ax, az], [bx, bz]) => {
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - ax - t * dx, z - az - t * dz);
+  };
+  const offStreet = (p) => Math.min(Infinity, ...(plan.paths ?? []).flatMap(({ points, width }) => points.slice(1).map((b, k) => fromSegment(p, points[k], b) - width / 2)));
+  let best = [0, 0];
+  for (let x = -DIAMOND_ROAM; x <= DIAMOND_ROAM + 1e-9; x += 0.01) {
+    for (let z = -DIAMOND_ROAM; z <= DIAMOND_ROAM + 1e-9; z += 0.01) {
+      const score = offStreet([x, z]) - 0.2 * Math.hypot(x, z);
+      if (score > offStreet(best) - 0.2 * Math.hypot(...best)) best = [x, z];
+    }
+  }
+  const clear = ({ at, from }) => Math.hypot(...(at ?? from).map((v, i) => v - best[i])) >= DIAMOND_REACH;
+  const keep = (list) => (list ?? []).filter(clear);
+  return { ...plan, diamond: { at: best, turn: 0.12 }, houses: keep(plan.houses), trees: keep(plan.trees), bushes: keep(plan.bushes), hedges: keep(plan.hedges), lawns: keep(plan.lawns) };
+}
+
 /**
  * A piece of its own for each town hex, and for each other land hex a real street runs through or the walk crosses:
  * its layout (plan.ts) from its kind, its rank in building cover, its green space and its real streets (#332: the named
@@ -285,7 +313,7 @@ function boardPieces(lattice, cover, route, town, radius, seed, paths) {
       radius,
       seed,
     );
-    return { h3: hex.h3, tile: "town", plan, streets: [] };
+    return { h3: hex.h3, tile: "town", plan: hex.h3 === DEMO.diamond ? withDiamond(plan) : plan, streets: [] };
   });
   const land = lattice.hexes
     .filter((hex) => HEART.has(hex.h3) && !townCells.has(hex.h3) && hex.terrain in PATH_LIFT && (paths.has(hex.h3) || route.includes(hex.h3)))
