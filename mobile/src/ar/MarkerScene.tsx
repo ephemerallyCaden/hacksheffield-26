@@ -2,17 +2,29 @@ import React, { createContext, useContext, type RefObject } from "react";
 import { ViroARScene, ViroBox, ViroMaterials, ViroNode } from "@reactvision/react-viro";
 import type { Marker } from "../../../contracts/marker";
 import { markerPosition } from "./placement";
+import { PopoutNode } from "./PopoutNode";
+
+/** A Local that has popped out of its object in this AR session (#20). */
+export type PoppedLocal = {
+  key: string;
+  localId: string;
+  anchor: Marker["anchor"];
+  model: number | undefined;
+  onSettled: () => void;
+};
 
 /** What `ArScreen` hands the scene; Viro renders the scene inside the navigator, so it arrives by context rather than props. */
 type MarkerSceneState = {
   markers: Marker[];
   /** `false` hides every "!" without unmounting it, so its anchor survives (Interact hides them for the snapshot, #20). */
   markersVisible: boolean;
+  /** The Locals popped out so far, each standing at its marker's anchor. */
+  locals: PoppedLocal[];
   /** Attached to the `ViroARScene`, for `performARHitTestWithPoint`. */
   sceneRef: RefObject<ViroARScene | null>;
 };
 
-export const MarkerSceneContext = createContext<MarkerSceneState>({ markers: [], markersVisible: true, sceneRef: { current: null } });
+export const MarkerSceneContext = createContext<MarkerSceneState>({ markers: [], markersVisible: true, locals: [], sceneRef: { current: null } });
 
 ViroMaterials.createMaterials({
   markerBang: { diffuseColor: "#FFD23F", lightingModel: "Constant" },
@@ -29,11 +41,11 @@ function Bang() {
 }
 
 /**
- * The AR scene: one billboard "!" per marker, each a direct child of `ViroARScene` at a fixed position,
- * so Viro anchors it where it was first placed and it never moves after.
+ * The AR scene: one billboard "!" per marker, and each popped-out Local, all direct children of `ViroARScene` at fixed
+ * positions, so Viro anchors each where it was first placed and it never moves after.
  */
 export function MarkerScene() {
-  const { markers, markersVisible, sceneRef } = useContext(MarkerSceneContext);
+  const { markers, markersVisible, locals, sceneRef } = useContext(MarkerSceneContext);
   return (
     <ViroARScene ref={sceneRef} onDepthReady={() => console.log("AR-MARKERS depth-ready")}>
       {markers.map((m) => (
@@ -45,6 +57,9 @@ export function MarkerScene() {
         >
           <Bang />
         </ViroNode>
+      ))}
+      {locals.map(({ key, ...local }) => (
+        <PopoutNode key={key} {...local} />
       ))}
     </ViroARScene>
   );

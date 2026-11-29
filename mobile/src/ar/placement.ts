@@ -1,7 +1,7 @@
 import type { ViroDetectionEvent } from "@reactvision/react-viro";
 import { z } from "zod";
 import type { Marker } from "../../../contracts/marker";
-import { bestBySpecies, detectionAtTap, screenBox, type DetectedMarker, type Point, type ScreenSize } from "./markers";
+import { bestBySpecies, detectionAtTap, screenBox, selectMarker, type DetectedMarker, type Point, type ScreenSize } from "./markers";
 
 /** A world position in metres, as `performARHitTestWithPoint` reports it. */
 type Anchor = Marker["anchor"];
@@ -118,10 +118,15 @@ export function interactMarker<M extends Pick<Marker, "confidence">>(
   screen: ScreenSize,
   pixelRatio: number,
 ): M | null {
-  void projected;
-  void screen;
-  void pixelRatio;
-  throw new Error("not implemented");
+  const inView: { marker: M; confidence: number; box: Marker["box"] }[] = [];
+  for (const { marker, projection } of projected) {
+    const parsed = Projection.safeParse(projection);
+    if (!parsed.success) continue;
+    const [x, y] = parsed.data.screenPosition.map((px) => px / pixelRatio);
+    if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
+    inView.push({ marker, confidence: marker.confidence, box: { x, y, width: 0, height: 0 } });
+  }
+  return selectMarker(inView, screen)?.marker ?? null;
 }
 
 /** Whether a touch from `start` to `end` is a tap: short and still, not a drag or a long press. */

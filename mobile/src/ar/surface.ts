@@ -8,6 +8,27 @@ export interface SurfaceWatch {
   expired(now: number): boolean;
 }
 
+/** Tracking can drop for seconds, so only NORMAL time counts towards the fallback (#6's spike). */
+const NO_SURFACE_MS = 8_000;
+
 export function createSurfaceWatch(): SurfaceWatch {
-  throw new Error("not implemented");
+  let normalMs = 0;
+  let normalSince: number | null = null;
+  let surface = false;
+  const elapsed = (now: number) => normalMs + (normalSince === null ? 0 : now - normalSince);
+  return {
+    tracking(normal, now) {
+      if (normal && normalSince === null) normalSince = now;
+      if (!normal && normalSince !== null) {
+        normalMs += now - normalSince;
+        normalSince = null;
+      }
+    },
+    found() {
+      surface = true;
+    },
+    expired(now) {
+      return !surface && elapsed(now) >= NO_SURFACE_MS;
+    },
+  };
 }

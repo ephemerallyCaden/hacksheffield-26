@@ -4,19 +4,18 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Button, PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { MapLayers } from "../../../contracts/map-layers";
 import mapPalette from "../../../design/map/map-style.json";
-import demoWalk from "../../../fixtures/tracks/demo-walk.json";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
+import { mapSession as session } from "../map/current";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
-import { createMapSession } from "../map/session";
 import type { Navigate } from "../route";
 
 type Props = { navigate: Navigate };
@@ -36,14 +35,6 @@ const PLAYER_SCALE = sheet.clips.idle.pixelsPerMetre ?? sheet.pixelsPerMetre;
 const COLUMNS = 5;
 /** How long the adventurer takes to run to the walk's next position: the track's step. */
 const STEP_MS = 2000;
-
-/** Module scope, not component state: the shell unmounts the map when it opens AR, and the walk must survive that. */
-const session = createMapSession({
-  store: Storage,
-  clock: { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
-  track: demoWalk,
-});
-void session.load();
 
 /** The hints last shown (on a cold start, the cached ones until the fetch answers), so a remount draws them at once. */
 let lastHints: MapLayers = NO_HINTS;
