@@ -15,11 +15,22 @@ export function postgresDb(url) {
     exec: async (text) => {
       await sql.unsafe(text);
     },
-    transaction: async () => {
-      throw new Error("not implemented");
-    },
+    transaction: (fn) => sql.begin((tx) => fn(transactionDb(tx))),
     close: () => sql.end(),
   };
+}
+
+/** A postgres.js transaction as a `Db`; a transaction opened inside it joins it. */
+function transactionDb(tx) {
+  const db = {
+    query: async (text, params = []) => [...(await tx.unsafe(text, params))],
+    exec: async (text) => {
+      await tx.unsafe(text);
+    },
+    transaction: (fn) => fn(db),
+    close: async () => {},
+  };
+  return db;
 }
 
 export async function migrate(db, dir = MIGRATIONS_DIR) {
