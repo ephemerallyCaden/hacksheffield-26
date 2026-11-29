@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 import { CAMERA_PACKAGES, findCameraPackages } from "./no-camera";
 
 const mobileDir = fileURLToPath(new URL("..", import.meta.url));
-const lint = () => new ESLint({ cwd: mobileDir });
+// The gate runs full mobile lint separately. Keep this scan focused on the camera policy.
+const lintCameraImports = () =>
+  new ESLint({ cwd: mobileDir, ruleFilter: ({ ruleId }) => ruleId === "no-restricted-imports" });
 
 describe("mobile/ never imports a camera library (#48, AGENTS.md P2)", () => {
   it("errors naming AGENTS.md P2 and Viro's takeScreenshot when a file in mobile/src imports expo-camera, expo-image-picker or react-native-vision-camera", async () => {
-    const eslint = lint();
+    const eslint = lintCameraImports();
     for (const pkg of CAMERA_PACKAGES) {
       const [result] = await eslint.lintText(`import * as Camera from "${pkg}";\nexport default Camera;\n`, {
         filePath: `${mobileDir}src/CameraProbe.tsx`,
@@ -31,12 +33,12 @@ describe("mobile/ never imports a camera library (#48, AGENTS.md P2)", () => {
     expect(findCameraPackages({ name: "x", dependencies: { "@reactvision/react-viro": "3.3.0" } })).toEqual([]);
   });
 
-  it("passes both checks on the current mobile/ code", async () => {
+  it("passes both camera checks on the current mobile/ code", async () => {
     const manifest = JSON.parse(readFileSync(`${mobileDir}package.json`, "utf8")) as Record<string, unknown>;
     const found = findCameraPackages(manifest);
     expect(found, `mobile/package.json lists camera libraries: ${found.join(", ")}`).toEqual([]);
 
-    const results = await lint().lintFiles(["src"]);
+    const results = await lintCameraImports().lintFiles(["src"]);
     const errors = results.flatMap((r) =>
       r.messages.filter((m) => m.severity === 2).map((m) => `${r.filePath}:${m.line} ${m.message}`),
     );
