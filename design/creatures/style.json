@@ -100,6 +100,7 @@
     "supersample": 4,
     "smooth": true,
     "framing": "clip",
-    "fill": 0.75
+    "fill": 0.75,
+    "pack": true
   }
 }
