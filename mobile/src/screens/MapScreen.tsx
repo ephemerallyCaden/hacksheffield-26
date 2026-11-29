@@ -1,13 +1,17 @@
 import { useImage } from "@shopify/react-native-skia";
 import Storage from "expo-sqlite/kv-store";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button, PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { PanResponder, PixelRatio, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { MapLayers } from "../../../contracts/map-layers";
+import type { PlayerProfile } from "../../../contracts/player-profile";
+import { Progression } from "../../../contracts/progression";
 import mapPalette from "../../../design/map/map-style.json";
+import progressionJson from "../../../fixtures/progression/default.v1.json";
 import boardJson from "../../assets/map/demo-board.json";
 import atlasJson from "../../assets/map/tiles.json";
 import sheetJson from "../../assets/sprites/player-sprites.json";
 import type { ApiClient } from "../api/client";
+import { cachedProfile, loadProfile } from "../api/profile-cache";
 import { DebugPanel } from "../DebugPanel";
 import { DEMO_BOUNDS, locate, type Atlas, type Board } from "../map/board";
 import { showBubbles, visibleBubbles, type BubbleTimes } from "../map/bubbles";
@@ -17,16 +21,31 @@ import { clearOfPlayer } from "../map/labels";
 import { drawBoard } from "../map/draw";
 import { cachedHints, loadHints, NO_HINTS } from "../map/hints";
 import { MapBoard } from "../map/MapBoard";
+import { SHEFFIELD, cityCompletion } from "../map/city";
 import { nextGoal } from "../map/nextGoal";
 import { facing, pose, type Direction, type PlayerSheet } from "../map/player";
 import type { LatLng } from "../map/reveal";
 import { MapNotices } from "../notices/MapNotices";
 import { artPixelSize, snapToArtPixel } from "../render/post";
 import type { Navigate } from "../route";
+import { Chip } from "../ui/Chip";
+import { Hud } from "../ui/HudBar";
+import { hudModel, type Hud as HudModel } from "../ui/hud";
+import { useInsets } from "../ui/insets";
+import { Loading } from "../ui/Loading";
+import { mapChrome } from "../ui/map-chrome";
+import { Paper } from "../ui/Paper";
+import { Pill } from "../ui/Pill";
+import { MapSheet, ServerUnreachable, StirsSheet } from "../ui/states";
+import { UiText } from "../ui/Text";
+import { layout, space } from "../ui/theme";
 
 type Props = { navigate: Navigate };
 
 const { ink, ramps } = mapPalette;
+
+/** The level thresholds the server levels players with (`src/server/progression.ts`), for the HUD's XP rule. */
+const { levelThresholds } = Progression.parse(progressionJson);
 
 const API: ApiClient = { baseUrl: process.env.EXPO_PUBLIC_SERVER_URL ?? "http://127.0.0.1:3000", fetch, store: Storage };
 
@@ -71,6 +90,9 @@ let lastHints: MapLayers = NO_HINTS;
 /** When each hint's speech bubble appeared, so a remount (back from AR) doesn't show the bubbles again (#62). */
 let bubbleTimes: BubbleTimes = new Map();
 
+/** The HUD last drawn, so coming back from AR or the journal shows it at once while the profile reloads. */
+let lastHud: HudModel | undefined;
+
 /** The adventurer gliding from one position to the next. */
 type Glide = { from: LatLng; to: LatLng; start: number; ms: number; direction: Direction };
 
@@ -97,6 +119,10 @@ function poseAt(glide: Glide, clock: number) {
 export function MapScreen({ navigate }: Props) {
   const { player: walker, revealed, stirring, walking } = useSyncExternalStore(session.subscribe, session.state);
   const [debug, setDebug] = useState(false);
+  const insets = useInsets();
+  const [hud, setHud] = useState(lastHud);
+  const [server, setServer] = useState<"loading" | "ok" | "unreachable">(lastHud ? "ok" : "loading");
+  const [attempt, setAttempt] = useState(0);
   const districts = useMemo(
     () => DISTRICT_LABELS.map((district) => ({ ...district, ...districtCompletion(revealed, district.cell, BOARD_CELLS) })),
     [revealed],
@@ -131,7 +157,29 @@ export function MapScreen({ navigate }: Props) {
       if (cached && lastHints === NO_HINTS) show(cached);
     });
     void loadHints(API, DEMO_BOUNDS).then(show);
-  }, []);
+  }, [attempt]);
+
+  // The HUD shows the profile saved on the phone at once, then the server's when it answers, so it stays up with no
+  // signal (#60, #61). "Can't reach the server" only when there's neither.
+  useEffect(() => {
+    let active = true;
+    const show = (profile: PlayerProfile) => {
+      lastHud = hudModel(profile, levelThresholds);
+      setHud(lastHud);
+      setServer("ok");
+    };
+    void cachedProfile(API.store).then((saved) => {
+      if (active && saved && !lastHud) show(saved);
+    });
+    void loadProfile(API).then((result) => {
+      if (!active) return;
+      if ("error" in result) setServer("unreachable");
+      else show(result.profile);
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   // Once the board is drawn, a hint seen for the first time gets its bubble; each frame while any bubble shows, redraw
   // only when one of them fades further or goes.
@@ -250,6 +298,29 @@ export function MapScreen({ navigate }: Props) {
     navigate({ type: "openAr" });
   }
 
+  function retry() {
+    setServer("loading");
+    setAttempt((n) => n + 1);
+  }
+
+  // The map works with no signal once its art has loaded and a hint layer is saved on the phone (#61 adds AR's models).
+  const offlineReady = tiles !== null && figure !== null && layers !== NO_HINTS;
+  const chrome = mapChrome({ walking, stirring: stirring !== null, server, offlineReady });
+  const city = useMemo(() => cityCompletion(revealed, SHEFFIELD), [revealed]);
+  // Above the sheet: "Can't reach the server", then the one goal (#292). While something stirs, the sheet itself says
+  // so, with Open AR.
+  const above = (
+    <View style={styles.above} pointerEvents="box-none">
+      {chrome.unreachable && <ServerUnreachable onRetry={retry} retrying={false} />}
+      {chrome.sheet !== "stirs" && (
+        <View style={styles.goal} accessibilityLiveRegion="polite">
+          <Chip label={goal.kind === "hint" ? `${goal.arrow} ${goal.text}` : goal.text} accessibilityLabel={goal.text} />
+        </View>
+      )}
+    </View>
+  );
+  const openJournal = () => navigate({ type: "openCollection" });
+
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} onLayout={measure} {...pan.panHandlers}>
@@ -313,47 +384,48 @@ export function MapScreen({ navigate }: Props) {
               </View>
             ))}
           </>
+        ) : failed ? (
+          <UiText variant="body" style={styles.status} accessibilityLiveRegion="polite">
+            The map could not be loaded.
+          </UiText>
         ) : (
-          <Text style={styles.status} accessibilityLiveRegion="polite">
-            {failed ? "The map could not be loaded." : "Loading the map…"}
-          </Text>
+          <Loading label="Loading the map…" />
         )}
       </View>
 
-      {stirring !== null && (
-        <View style={styles.stir}>
-          <Text style={styles.stirText} accessibilityLiveRegion="polite">Something stirs here</Text>
-          <Button title="Open AR" onPress={openAr} />
+      {hud && <Hud hud={hud} />}
+      {chrome.offGrid && (
+        <View style={[styles.chip, { top: insets.top + layout.hudHeight + space.xxl }]}>
+          <Chip label="Off-grid ready" icon="offlineReady" />
         </View>
       )}
 
-      <View style={styles.goalAt} pointerEvents="box-none">
-        <Text
-          style={styles.goal}
-          numberOfLines={1}
-          onPress={goal.kind === "stir" ? openAr : undefined}
-          accessibilityRole={goal.kind === "stir" ? "button" : "text"}
-          accessibilityLiveRegion="polite"
-        >
-          {goal.kind === "hint" ? `${goal.arrow} ${goal.text}` : goal.text}
-        </Text>
-      </View>
-
-      {debug && (
-        <ScrollView style={styles.debug} contentContainerStyle={styles.debugContent}>
-          <DebugPanel />
-          <Button title="Open AR mode" onPress={() => navigate({ type: "openAr" })} />
-          <Button title="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
-          <Button title="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
-          <Button title="Credits" onPress={() => navigate({ type: "openCredits" })} />
-        </ScrollView>
+      {chrome.sheet === "stirs" ? (
+        <StirsSheet onOpenAr={openAr} onJournal={openJournal} onNotNow={() => session.answerStir()} notice={above} />
+      ) : (
+        <MapSheet
+          onJournal={openJournal}
+          onWalk={walk}
+          onAr={() => navigate({ type: "openAr" })}
+          walking={chrome.sheet === "walking"}
+          onDebug={() => setDebug(true)}
+          caption={`${SHEFFIELD.name} · ${city.label} explored`}
+          progress={city.share}
+          notice={above}
+        />
       )}
 
-      <View style={styles.actions}>
-        <Button title="Simulate walk" onPress={walk} disabled={walking} />
-        <Button title="Collection" onPress={() => navigate({ type: "openCollection" })} />
-        <Button title={debug ? "Hide debug" : "Debug"} onPress={() => setDebug(!debug)} />
-      </View>
+      {debug && (
+        <Paper style={[styles.debug, { top: insets.top + space.sm, bottom: insets.bottom + space.sm }]}>
+          <ScrollView contentContainerStyle={styles.debugContent}>
+            <DebugPanel />
+            <Pill variant="secondary" wide label="Forget revealed hexes" onPress={() => void session.forgetRevealed()} disabled={walking} />
+            <Pill variant="secondary" wide label="Reveal the board" onPress={() => void session.revealBoard(BOARD_CELLS)} disabled={walking} />
+            <Pill variant="secondary" wide label="Credits" onPress={() => navigate({ type: "openCredits" })} />
+            <Pill wide label="Close debug" onPress={() => setDebug(false)} />
+          </ScrollView>
+        </Paper>
+      )}
 
       <MapNotices cell={at.cell} {...hinted} />
     </View>
@@ -362,20 +434,8 @@ export function MapScreen({ navigate }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BACKGROUND },
-  status: { margin: 24, marginTop: 96, textAlign: "center", color: ink },
-  stir: {
-    position: "absolute",
-    top: 56,
-    left: 16,
-    right: 16,
-    gap: 12,
-    padding: 16,
-    borderWidth: 2,
-    borderColor: ink,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  stirText: { fontSize: 20, fontWeight: "bold", color: ink, textAlign: "center" },
+  status: { margin: space.xl, marginTop: 96, textAlign: "center" },
+  chip: { position: "absolute", right: layout.margin },
   district: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   flag: { width: 20, height: 26, borderLeftWidth: 2, borderColor: ink },
   flagCloth: { width: 16, height: 12, borderWidth: 2, borderColor: ink, backgroundColor: ramps.highlight.base },
@@ -390,18 +450,8 @@ const styles = StyleSheet.create({
   },
   districtName: { fontSize: 12, fontWeight: "bold", color: ink },
   districtPercent: { fontSize: 11, color: ink },
-  goalAt: { position: "absolute", left: 16, right: 16, bottom: 80, alignItems: "center" },
-  goal: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderWidth: 2,
-    borderColor: ink,
-    borderRadius: 6,
-    backgroundColor: ramps.render.light,
-    fontSize: 13,
-    fontWeight: "bold",
-    color: ink,
-  },
+  above: { gap: space.sm },
+  goal: { alignItems: "center" },
   bubbleAt: { position: "absolute", width: LABEL_WIDTH, alignItems: "center" },
   bubble: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 2, borderColor: ink, borderRadius: 14, backgroundColor: ramps.render.light },
   bubbleText: { fontSize: 13, fontWeight: "600", color: ink },
@@ -415,15 +465,6 @@ const styles = StyleSheet.create({
     backgroundColor: ramps.render.light,
     transform: [{ rotate: "45deg" }],
   },
-  debug: {
-    position: "absolute",
-    top: 48,
-    left: 8,
-    right: 8,
-    bottom: 96,
-    borderRadius: 8,
-    backgroundColor: ramps.render.light,
-  },
-  debugContent: { gap: 12, padding: 8 },
-  actions: { position: "absolute", left: 16, right: 16, bottom: 32, flexDirection: "row", justifyContent: "space-between" },
+  debug: { position: "absolute", left: space.sm, right: space.sm, borderRadius: space.lg, overflow: "hidden" },
+  debugContent: { gap: space.md, padding: space.lg },
 });
