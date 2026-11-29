@@ -97,14 +97,15 @@ describe("a continuous town on the demo board, round 2 (#16)", () => {
     }
   });
 
-  it("steps a town hex down to the town beside it on a stone retaining wall, with steps where a street crosses, and keeps its tile's own edge elsewhere", () => {
+  it("steps down on steps wherever a street or path crosses a height edge, on a low stone retaining wall wherever either side is town, and keeps logs and cliffs for the open country", () => {
     const { board, streets } = demo();
     const byCell = new Map(board.hexes.map((hex) => [hex.h3, hex]));
     for (const hex of board.hexes) {
       for (const edge of hex.edges) {
         const next = byCell.get(hex.neighbours[edge.side]!)!;
         const crossed = (streets.get(hex.h3) ?? []).some(({ side }) => side === edge.side);
-        const want = hex.terrain === "town" && next.terrain === "town" ? (crossed ? "steps" : "wall") : TILES[hex.terrain as keyof typeof TILES].edge;
+        const town = hex.terrain === "town" || next.terrain === "town";
+        const want = crossed ? "steps" : town ? "wall" : TILES[hex.terrain as keyof typeof TILES].edge;
         expect(edge.style, `${hex.h3} ${edge.side}`).toBe(want);
       }
     }

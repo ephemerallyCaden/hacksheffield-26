@@ -12,8 +12,10 @@ export type TownPlan = {
   /** What stands in the middle of the square. */
   centre?: { at: Point; kind: "fountain" | "tree" | "well" };
   church?: { at: Point; turn: number };
-  /** Each house's walls `width` wide, `storeys` tall, under a `shape` of roof in the `roof` ramp. */
-  houses: { at: Point; turn: number; storeys: number; width: number; roof: string; shape: string }[];
+  /** Each house: its `form`, its walls `width` wide and `storeys` tall, under a `shape` of roof in the `roof` ramp. */
+  houses: { at: Point; turn: number; form: Form; storeys: number; width: number; roof: string; shape: string }[];
+  /** Lawns and garden grass on the town floor, half-sizes `x` and `z`, turned by `turn`. */
+  lawns: { at: Point; x: number; z: number; turn: number }[];
   trees: { at: Point; size: number }[];
   bushes: { at: Point; colour: string; size: number }[];
   hedges: { from: Point; to: Point }[];
@@ -35,6 +37,17 @@ export type TownHex = {
   /** The sides with town across them. Houses and gardens may reach over its south-facing ones, and keep clear of the
    * others, which belong to the town beside it. */
   town?: Side[];
+};
+
+/**
+ * The forms of house: a narrow, tall `tall` house, a `house`, and a wide, low `cottage` under a long roof, each with
+ * its widths (metres), storeys and roof shapes.
+ */
+export type Form = "tall" | "house" | "cottage";
+export const FORMS: Record<Form, { width: [number, number]; storeys: number[]; shapes: string[] }> = {
+  tall: { width: [0.038, 0.044], storeys: [3], shapes: ["hat", "hip"] },
+  house: { width: [0.046, 0.056], storeys: [2, 2, 3], shapes: ["hat", "gable", "hip"] },
+  cottage: { width: [0.068, 0.082], storeys: [1], shapes: ["gable"] },
 };
 
 /** The roof ramps and shapes a house can have (map-style.json, design/map/src/town.mjs). */
@@ -244,7 +257,7 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
     if (room(at) < 0 || offStreet(at) < 0.03 || onPlaza(at, 0.02) || nearChurch(at, 0.11)) continue;
     if (houses.some((house) => distance(house.at, at) < 0.058)) continue;
     // A seeded house; a roof unlike any house beside it.
-    const house = { at, turn, storeys: storeys(), width: Number((0.04 + random() * 0.018).toFixed(4)), roof: pick(ROOFS), shape: pick(SHAPES) };
+    const house = { at, turn, form: "house" as Form, storeys: storeys(), width: Number((0.04 + random() * 0.018).toFixed(4)), roof: pick(ROOFS), shape: pick(SHAPES) };
     const beside = houses.filter((other) => distance(other.at, at) < 0.075);
     for (let turnRoof = 0; turnRoof < ROOFS.length && beside.some((o) => o.roof === house.roof && o.shape === house.shape && o.storeys === house.storeys); turnRoof++) {
       house.roof = ROOFS[(ROOFS.indexOf(house.roof) + 1) % ROOFS.length];
@@ -295,5 +308,5 @@ export function townPlan(hex: TownHex, radius: number, seed: number): TownPlan {
   }
   // A square's centrepiece: a tree where the hex is green, else a fountain.
   const centre = plaza ? { at: hub, kind: hex.green >= 0.1 ? ("tree" as const) : ("fountain" as const) } : undefined;
-  return { paths, ...(plaza ? { plaza, centre } : {}), ...(church ? { church } : {}), houses, trees, bushes, hedges };
+  return { paths, ...(plaza ? { plaza, centre } : {}), ...(church ? { church } : {}), houses, lawns: [], trees, bushes, hedges };
 }
