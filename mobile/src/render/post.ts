@@ -51,6 +51,25 @@ export function gridOrigin(anchor: Point, pixelSize: number, ratio: number): [nu
   return [corner(anchor.x), corner(anchor.y)];
 }
 
+/** A map from one pixel space to another: `to = from × scale + translate`, the same on both axes' scale. */
+export type Mapping = { scale: number; translate: [number, number] };
+
+/**
+ * The world's layer at art-pixel resolution: one layer pixel per art pixel, over every art-pixel block a `size` dp
+ * canvas touches, with the grid anchored as `gridOrigin` anchors it. `toLayer` draws the world (dp) into it, so each
+ * layer pixel samples the world where the full-resolution pass sampled its block (the centre of the block's middle
+ * device pixel, shader.ts → `centreOf`); `toScreen` blows it up to device pixels, each layer pixel over its block.
+ * `boardCell` is the board's origin (`anchor`) in layer pixels, for the fog's noise.
+ */
+export function artLayer(
+  size: { width: number; height: number },
+  anchor: Point,
+  pixelSize: number,
+  ratio: number,
+): { pixel: number; size: [number, number]; toLayer: Mapping; toScreen: Mapping; boardCell: [number, number] } {
+  throw new Error("not implemented");
+}
+
 /** "#rrggbb" as an opaque [r, g, b, a], each 0 to 1. */
 function rgba(colour: string, name: string): number[] {
   if (!/^#[0-9a-f]{6}$/i.test(colour)) throw new Error(`the ${name} must be a colour as #rrggbb, got ${JSON.stringify(colour)}`);
