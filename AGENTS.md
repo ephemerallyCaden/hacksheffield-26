@@ -9,7 +9,7 @@ A pixel-art RPG of the real world for anyone who only knows the popular paths. W
 
 Demo path: the latest complete phase in `SPEC.md` → Build phases, played on the demo Android phone. Phase 1:
 1. A pixel map of the demo area. Tap "Simulate walk" and the character walks into a new hex.
-2. "Something stirs here" → AR mode: "!" markers float over the traffic cone, the duck and the plant on the table.
+2. "Something stirs here" → AR mode: "!" markers float over the traffic cone and the plant on the table.
 3. Point at the cone and press **Interact**: the snapshot develops, the creature pops out of the cone, and its badge drops. The collection shows it.
 
 ## Commands
