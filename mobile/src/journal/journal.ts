@@ -1,22 +1,12 @@
 import type { ItemCategory } from "../../../contracts/item-category";
 import type { LocalCatalogue, LocalKind } from "../../../contracts/local-catalogue";
-import type { Loot } from "../../../contracts/loot";
-import type { MetLocal } from "../../../contracts/player-profile";
-import type { Tier } from "../../../contracts/tier";
+import type { MetLocal, PlayerProfile } from "../../../contracts/player-profile";
 
-/** A met Local as the journal reads it; `tier` and `placeLore` show once `GET /api/me` carries them. */
-type JournalLocal = MetLocal & { tier?: Tier; placeLore?: string };
+/** The parts of a `PlayerProfile` the journal reads. */
+export type JournalProfile = Pick<PlayerProfile, "locals" | "loot" | "waypoints" | "cosmetics">;
 
-/** The parts of a `PlayerProfile` the journal reads; `waypoints` and `cosmetics` (owned ids) show once `GET /api/me` carries them (#230). */
-export type JournalProfile = {
-  locals: JournalLocal[];
-  loot: Loot[];
-  waypoints?: number;
-  cosmetics?: string[];
-};
-
-/** A Local the player has met: its card. */
-type MetEntry = {
+/** A Local the player has met: its card, with the tier and place line from `GET /api/me`. */
+type MetEntry = Pick<MetLocal, "tier" | "placeLore"> & {
   status: "met";
   id: string;
   kind: LocalKind;
@@ -25,8 +15,6 @@ type MetEntry = {
   lore: string;
   /** `28 Nov 2026 · SK 35 87`, then the place name when there is one. */
   stamp: string;
-  tier?: Tier;
-  placeLore?: string;
 };
 
 /** A Local still to find: a silhouette and "???". */
@@ -39,12 +27,10 @@ type JournalFamily = { family: ItemCategory; name: string; met: number; total: n
 
 type JournalBadge = { id: string; name: string };
 
-/** The whole field journal. */
-export type Journal = {
+/** The whole field journal, with the profile's Waypoints balance and owned cosmetic ids when it carries them. */
+export type Journal = Pick<PlayerProfile, "waypoints" | "cosmetics"> & {
   families: JournalFamily[];
   badges: JournalBadge[];
-  waypoints?: number;
-  cosmetics?: string[];
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -87,7 +73,7 @@ export function buildJournal(catalogue: LocalCatalogue, profile: JournalProfile)
 
   const badges = new Map<string, JournalBadge>();
   for (const drop of profile.loot) {
-    if (drop.kind === "badge" && !badges.has(drop.id)) badges.set(drop.id, { id: drop.id, name: drop.name });
+    if (!badges.has(drop.id)) badges.set(drop.id, { id: drop.id, name: drop.name });
   }
 
   return {

@@ -14,7 +14,7 @@ function meeting(...ids: string[]): JournalProfile {
   return {
     locals: ids.map((id) => {
       const entry = catalogue.find((candidate) => candidate.id === id)!;
-      return { localId: id, kind: entry.kind, name: entry.name, family: entry.family, stamp: demo.locals[0].stamp };
+      return { localId: id, kind: entry.kind, name: entry.name, family: entry.family, tier: "common", stamp: demo.locals[0].stamp };
     }),
     loot: [],
   };
@@ -70,6 +70,8 @@ describe("buildJournal", () => {
       name: "Conekin",
       lore: cone.lore,
       stamp: "28 Nov 2026 · SK 35 87",
+      tier: "uncommon",
+      placeLore: demo.locals[0].placeLore,
     });
   });
 

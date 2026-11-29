@@ -121,7 +121,7 @@ function EntryCard({ entry }: { entry: JournalEntry }) {
         <Text style={styles.name}>{entry.name}</Text>
         {met && (
           <>
-            {entry.tier && <Text style={styles.tier}>{entry.tier}</Text>}
+            <Text style={styles.tier}>{entry.tier}</Text>
             <Text style={styles.lore}>{entry.lore}</Text>
             {entry.placeLore && <Text style={styles.lore}>“{entry.placeLore}”</Text>}
             <Text style={styles.detail}>{entry.stamp}</Text>
