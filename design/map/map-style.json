@@ -2,7 +2,7 @@
   "name": "Off the Grid map palette v2 (richer, hue-shifted)",
   "seed": 99,
   "ink": "#2a1f3d",
-  "notes": "Each terrain borrows a creature hue family, muted but rich: v2 raised every terrain and prop ramp's chroma by 40% at the same hues (water by what the sRGB gamut allows), easing lightness down by up to 0.07 where a creature colour came too close: grass from moss, field from yellow (ochre), woodland from green, moor from pink, water from the teal between sky and green-shade, path from terracotta, town from stone with red-brick roofs, cliff from rust. `woodland` is the ground under the trees and `water` is deep water; `town` is the cobbled ground between the blocks. Every land base sits at OKLCH lightness 0.52-0.60, below the creatures (0.64-0.85; navy is carried by its chroma), so the stone golem stays readable on town and the green creatures on grass. Shades shift hue towards cool (greens to teal, water to blue) or red-purple (earths to brick and plum); lights shift warm. No shade is under lightness 0.37 or chroma 0.06 (fog aside), so nothing reads grey or black. Contrast (OKLab dE, creature base vs surface base, creature palette v2): min 0.10 (rust on path), at least 0.11 on every other terrain; water vs any land base >= 0.14. The ink rim does the rest. Overlays are drawn over the tile with a fill opacity of highlight 0.55, hint 0.18, deadzone 0.15; the hint rim and sparkles and the dead-zone hatching are opaque on top, because a violet or indigo wash over olive goes grey. The storybook village houses are built from `render` (cream walls whose shade turns pale blue), `town-roof` (warm brown hat roofs), `terracotta` (accent roofs, and the church's roof and spire), `window` (small dark window and door slots, a deep indigo rather than black) and `shrub` (the orange shrubs between the houses); the round bushes use `woodland-canopy`, and a hillside's terraces have `cliff` walls capped with `town` ground, as the height edges are. `flower` and `rock` are decor props (rule 6); grass tufts use the `grass` shade and leaves use `woodland-canopy`. Ink is the creature ink, a deep purple, never pure black. Dashed hex borders use it at 1 px (dash 3, gap 2) at tile scale.",
+  "notes": "Each terrain borrows a creature hue family, muted but rich: v2 raised every terrain and prop ramp's chroma by 40% at the same hues (water by what the sRGB gamut allows), easing lightness down by up to 0.07 where a creature colour came too close: grass from moss, field from yellow (ochre), woodland from green, moor from pink, water from the teal between sky and green-shade, path from terracotta, town from stone with red-brick roofs, cliff from rust. `woodland` is the ground under the trees and `water` is deep water; `town` is the cobbled ground between the blocks. Every land base sits at OKLCH lightness 0.52-0.60, below the creatures (0.64-0.85; navy is carried by its chroma), so the stone golem stays readable on town and the green creatures on grass. Shades shift hue towards cool (greens to teal, water to blue) or red-purple (earths to brick and plum); lights shift warm. No shade is under lightness 0.37 or chroma 0.06 (fog aside), so nothing reads grey or black. Contrast (OKLab dE, creature base vs surface base, creature palette v2): min 0.10 (rust on path), at least 0.11 on every other terrain; water vs any land base >= 0.14. The ink rim does the rest. Overlays are drawn over the tile with a fill opacity of highlight 0.55, hint 0.18, deadzone 0.15; the hint rim and sparkles and the dead-zone hatching are opaque on top, because a violet or indigo wash over olive goes grey. The storybook village houses are built from `render` (cream walls whose shade turns pale blue), `town-roof` (warm brown hat roofs), `terracotta` (accent roofs, and the church's roof and spire), `window` (small dark window and door slots, a deep indigo rather than black) and `shrub` (the orange shrubs between the houses); the round bushes use `woodland-canopy`, and a hillside's terraces have `cliff` walls capped with `town` ground, as the height edges are. The Diamond is `glass` (pale cool-blue panels), `silver` (its lattice fins, a light lavender, never grey) and `lit` (its warm-lit glazing), under a flat `silver` roof. `flower` and `rock` are decor props (rule 6); grass tufts use the `grass` shade and leaves use `woodland-canopy`. Ink is the creature ink, a deep purple, never pure black. Dashed hex borders use it at 1 px (dash 3, gap 2) at tile scale.",
   "ramps": {
     "grass": {
       "light": "#96983f",
@@ -93,6 +93,21 @@
       "light": "#56619c",
       "base": "#3c4177",
       "shade": "#352d60"
+    },
+    "glass": {
+      "light": "#88aae2",
+      "base": "#7392d4",
+      "shade": "#6a6fc0"
+    },
+    "silver": {
+      "light": "#eaecfc",
+      "base": "#c9cdf1",
+      "shade": "#a99bdc"
+    },
+    "lit": {
+      "light": "#ffe7a3",
+      "base": "#ffc766",
+      "shade": "#f08d57"
     },
     "shrub": {
       "light": "#f6b860",

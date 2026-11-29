@@ -206,51 +206,86 @@ function church(THREE, kit) {
   return group;
 }
 
+/** A flat diamond pane `across` × `tall`, facing +Z, centred on the origin. */
+function pane(THREE, kit, across, tall, colour) {
+  const corners = [[-across / 2, 0], [0, -tall / 2], [across / 2, 0], [0, tall / 2]];
+  return kit.mesh(new THREE.ShapeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y)))), colour);
+}
+
+// The Diamond's lattice: cells CELL wide and CELL_HIGH tall (wide, flat diamonds, as on the building), ROWS of them
+// over the ground floor, the fins FIN wide and PROUD of the panels.
+const [CELL, CELL_HIGH, ROWS, FIN, PROUD] = [0.06, 0.037, 4, 0.007, 0.005];
+// Per wall, round from the front (see diamond()): its warm-lit cells, by their centres, and its big diamond, four
+// cells round a node with the fins inside left out; each [i, j] in half cells along the wall from its first corner and
+// half rows up from the ground floor.
+const GLAZING = [
+  { lit: [[5, 2], [6, 1], [6, 3], [7, 2], [5, 6], [6, 5], [6, 7]], big: [3, 5] },
+  { lit: [] },
+  { lit: [] },
+  { lit: [[2, 4], [3, 5]] },
+];
+
 /**
- * The landmark at the Diamond, the University of Sheffield's: a wide glass block (slate glass, its ground floor darker
- * glazing) under a faceted glass peak, its walls under a bold diagonal lattice of light stone fins.
+ * The landmark at the Diamond, the University of Sheffield's, after its photo: a flat-topped box wrapped above its
+ * ground floor in a lattice of wide, flat diamonds. Light silver fins stand proud of pale cool-blue panels, meeting in
+ * nodes that serrate the corners, under a flat silver roof whose edge runs straight over them. One big diamond spans
+ * four cells, a few clusters of cells are warm-lit glazing, and the ground floor is a band of warm-lit glass set back
+ * under the lattice, on slim posts.
  */
 function diamond(THREE, kit) {
   const group = new THREE.Group();
-  const [w, d, h, ground] = [0.24, 0.15, 0.12, 0.026];
-  group.add(place(kit.box(w, ground, d, "window"), 0, ground / 2, 0));
-  group.add(place(kit.box(w, h - ground, d, "slate"), 0, ground + (h - ground) / 2, 0));
-  group.add(stack(THREE, kit, [
-    { y: h, x: w / 2 + 0.004, z: d / 2 + 0.004 },
-    { y: h + 0.05, x: w * 0.3, z: d * 0.3 },
-    { y: h + 0.095, x: 0.02, z: 0.008 },
-  ], "slate", 0.5));
-  // The lattice: bands at ±45° across each wall above the ground floor, cut to the wall.
-  const [band, step] = [0.008, 0.05];
-  const lattice = (span, [v0, v1], put) => {
-    for (const slope of [1, -1]) {
-      for (let c = -span - (v1 - v0); c <= span + (v1 - v0); c += step) {
-        // The line u = c + slope × (v − v0), cut to |u| ≤ span and v0 ≤ v ≤ v1.
-        const [p, q] = [(-span - c) / slope, (span - c) / slope];
-        const [lo, hi] = [Math.max(v0, v0 + Math.min(p, q)), Math.min(v1, v0 + Math.max(p, q))];
-        const length = (hi - lo) * Math.SQRT2;
-        if (length < 0.02) continue;
-        const v = (lo + hi) / 2;
-        put(c + slope * (v - v0), v, length, slope);
+  const [w, d, ground, inset] = [0.24, 0.15, 0.03, 0.008];
+  const top = ground + ROWS * CELL_HIGH;
+  // The corners' nodes stand out past both walls, by about two art pixels.
+  const node = 0.02;
+  const [eave, lip] = [2 * PROUD + 0.002, 0.004];
+  group.add(place(kit.box(w - 2 * inset, ground, d - 2 * inset, "lit"), 0, ground / 2, 0));
+  group.add(place(kit.box(w, top - ground, d, "glass"), 0, (ground + top) / 2, 0));
+  // The roof reaches over the fins, so the roofline runs straight over their ends, with a low parapet round it and a
+  // plant room on it.
+  const roof = place(kit.box(w + eave, 0.007, d + eave, "silver"), 0, top + 0.0015, 0);
+  roof.name = "roof";
+  group.add(roof);
+  const [rx, rz] = [(w + eave) / 2, (d + eave) / 2];
+  for (const side of [-1, 1]) {
+    group.add(place(kit.box(2 * rx, 0.004, lip, "silver"), 0, top + 0.007, side * (rz - lip / 2)));
+    group.add(place(kit.box(lip, 0.004, 2 * rz, "silver"), side * (rx - lip / 2), top + 0.007, 0));
+  }
+  group.add(place(kit.box(0.09, 0.014, 0.05, "silver"), 0.025, top + 0.012, -0.022));
+  const half = CELL / 2;
+  const levels = 2 * ROWS;
+  // Round from the front: each wall's length, middle and turn (its +X along the wall, +Z out), and its first corner's
+  // parity: the nodes along a wall are the half-cell points [i, j] with i + j + parity even.
+  let parity = 0;
+  const walls = [[w, [0, d / 2], 0], [d, [w / 2, 0], Math.PI / 2], [w, [0, -d / 2], Math.PI], [d, [-w / 2, 0], -Math.PI / 2]];
+  walls.forEach(([length, [mx, mz], turn], k) => {
+    const cells = Math.round(length / half);
+    const wall = place(new THREE.Group(), mx, 0, mz);
+    wall.rotation.y = turn;
+    const at = (i, j) => [-length / 2 + i * half, ground + (j * CELL_HIGH) / 2];
+    const isNode = (i, j) => (i + j + parity) % 2 === 0;
+    const { lit, big } = GLAZING[k];
+    // A strut inside the big diamond: its middle within the big diamond's four cells.
+    const inside = (i, j) => big && Math.abs(i - big[0]) + Math.abs(j - big[1]) < 2;
+    for (let i = 0; i < cells; i++) {
+      for (let j = 0; j <= levels; j++) {
+        if (!isNode(i, j)) continue;
+        for (const rise of [1, -1]) {
+          if (j + rise < 0 || j + rise > levels || inside(i + 0.5, j + rise / 2)) continue;
+          const [[x0, y0], [x1, y1]] = [at(i, j), at(i + 1, j + rise)];
+          const strut = kit.box(Math.hypot(x1 - x0, y1 - y0) + FIN * 0.6, FIN, PROUD, "silver");
+          strut.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+          wall.add(place(strut, (x0 + x1) / 2, (y0 + y1) / 2, PROUD / 2));
+        }
       }
     }
-  };
-  const rows = [ground, h];
-  lattice(w / 2, rows, (u, v, length, slope) => {
-    for (const side of [1, -1]) {
-      const fin = kit.box(length, band, 0.004, "render");
-      fin.rotation.z = slope * side * (Math.PI / 4);
-      group.add(place(fin, u * side, v, side * (d / 2 + 0.002)));
-    }
+    for (const [i, j] of lit) wall.add(place(pane(THREE, kit, CELL, CELL_HIGH, "lit"), ...at(i, j), 0.0006));
+    for (let i = 1; i < cells; i++) if (isNode(i, 0)) wall.add(place(kit.box(0.005, ground, 0.005, "silver"), at(i, 0)[0], ground / 2, 0.0025 - inset));
+    // The first corner's nodes, standing out past both walls.
+    for (let j = 0; j <= levels; j++) if (isNode(0, j)) wall.add(place(kit.box(node, FIN * 1.25, node, "silver"), -length / 2, at(0, j)[1], 0));
+    group.add(wall);
+    parity = (parity + cells) % 2;
   });
-  lattice(d / 2, rows, (u, v, length, slope) => {
-    for (const side of [1, -1]) {
-      const fin = kit.box(0.004, band, length, "render");
-      fin.rotation.x = -slope * side * (Math.PI / 4);
-      group.add(place(fin, side * (w / 2 + 0.002), v, u * side));
-    }
-  });
-  group.add(place(kit.box(w + 0.008, 0.006, d + 0.008, "render"), 0, h, 0));
   return group;
 }
 
