@@ -74,7 +74,7 @@ Every agent session behind this project was recorded with [Entire](https://githu
 | | Role |
 |---|---|
 | Caden ([@ephemerallyCaden](https://github.com/ephemerallyCaden)) | Ticket lead, front end, design and art: the creatures, the map tiles and the app screens |
-| Aweseome245 ([@Aweseome245](https://github.com/Aweseome245)) | AR and Android |
+| Anas ([@AMohammed72](https://github.com/AMohammed72)) | AR and Android |
 | Haris ([@Haris-Sul](https://github.com/Haris-Sul)) | Server, database, deploy and the demo |
 | Rand ([@randodeh](https://github.com/randodeh)) | Data: rarity, terrain, place facts, the catalogue and XP |
 
